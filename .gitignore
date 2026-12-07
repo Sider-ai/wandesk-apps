@@ -1,0 +1,7 @@
+node_modules
+dist/
+dist-wandesk/
+.DS_Store
+*.log
+.r2-uploaded.json
+scripts/.i18n-cache/

@@ -1,0 +1,16 @@
+# Wandesk Apps
+
+Open-source desktop applications forked and refactored for the **Wandesk 2.0** Cloud Desktop (`window.wandesk` native SDK).
+
+## Architecture Principles
+
+- **Native Wandesk SDK (`/apps/wandesk-sdk.js`)**: Zero external shims; all apps directly use `window.wandesk` (`fs`, `kv`, `auth`, `ai.run` / `ai.chat`, `ui`, `i18n`, `app.register`).
+- **Apps are Apps, Chat is Chat**: Embedded AI chat sidebars and floating FABs are removed at the source level. Unified window-level AI assistance lives in the OS Window AI Sidebar, while in-app atomic AI features create persistent tasks in the OS **AI Task Manager**.
+- **10-Language Localization**: Every app ships with localized dictionaries (`locales/<lang>.json`) supporting `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `ru`.
+- **Open Source**: Root license is MIT; individual app licenses (MIT / AGPL-3.0) are preserved in `apps/<appId>/LICENSE`.
+
+## Scripts
+
+- `node scripts/migrate-to-wandesk.mjs` — Migrate source references from Puter SDK to native `window.wandesk`.
+- `node scripts/generate-locales.mjs` — Generate 10-language UI dictionaries for apps using Kimi CLI.
+- `node scripts/build-and-publish.mjs [appIds...]` — Build apps and upload static artifacts + `APP.md` + `locales/` to Cloudflare R2.

@@ -1,0 +1,430 @@
+/* Batch Process and Diagnostics panels. */
+.batch-panel [hidden], .diag-panel [hidden] { display: none !important; }
+
+/* -------------------------------------------------------- Batch Process */
+
+.batch-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.batch-panel.drop {
+  outline: 2px dashed var(--accent);
+  outline-offset: -3px;
+}
+
+.batch-toolbar {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.batch-toolbar .spacer {
+  flex: 1;
+}
+
+.batch-list {
+  min-height: 84px;
+}
+
+.batch-table .batch-status-col {
+  width: 34%;
+}
+
+.batch-type,
+.batch-out {
+  max-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow frames keep just the file and its status. */
+@container (max-width: 420px) {
+  .batch-table .batch-type-col,
+  .batch-table .batch-out-col,
+  .batch-type,
+  .batch-out {
+    display: none;
+  }
+
+  .batch-table .batch-status-col {
+    width: 45%;
+  }
+}
+
+.batch-name {
+  max-width: 0;
+}
+
+.batch-name .name-cell span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.batch-status {
+  max-width: 0;
+}
+
+.batch-status-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.batch-status.st-done .batch-status-text {
+  color: var(--success);
+}
+
+.batch-status.st-error .batch-status-text {
+  color: var(--danger);
+}
+
+.batch-status.st-cancelled .batch-status-text,
+.batch-status.st-waiting .batch-status-text {
+  color: var(--text-faint);
+}
+
+.batch-progress {
+  height: 3px;
+  margin-bottom: 2px;
+  background: var(--meter-bg);
+}
+
+.batch-progress-bar {
+  height: 100%;
+  background: var(--accent);
+}
+
+.batch-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-panel);
+}
+
+.batch-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.batch-field .select {
+  flex: 1;
+  min-width: 0;
+}
+
+.batch-label {
+  flex: none;
+  width: 66px;
+  color: var(--text-dim);
+}
+
+.batch-export-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 66px;
+}
+
+.batch-export {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.batch-export-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-note {
+  padding-left: 66px;
+  font-size: var(--fs-sm);
+  color: var(--warning);
+}
+
+.batch-note[hidden] {
+  display: none;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.batch-actions .spacer {
+  flex: 1;
+}
+
+.batch-summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A batch run in progress: a small spinning ring before the count. */
+.batch-summary.busy::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 1.5px solid var(--text-faint);
+  border-top-color: var(--hot);
+  border-radius: 50%;
+  animation: file-status-spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .batch-summary.busy::before {
+    animation: none;
+  }
+}
+
+.batch-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min(420px, 80vw);
+}
+
+.batch-settings .form-grid > [hidden],
+.batch-loc > [hidden] {
+  display: none;
+}
+
+.batch-format-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.batch-format-settings:empty::before {
+  content: 'None';
+  color: var(--text-faint);
+}
+
+.batch-setting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.batch-loc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.batch-dir-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-dim);
+}
+
+.batch-dir {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-example {
+  font-size: var(--fs-sm);
+}
+
+@container (max-width: 360px) {
+  .batch-toolbar .btn span {
+    display: none;
+  }
+
+  /* Icons only: drawn like the toolbar's other icon buttons, not as empty pills. */
+  .batch-toolbar .btn {
+    justify-content: center;
+    width: var(--control);
+    height: var(--control);
+    min-width: 0;
+    padding: 0;
+    border-color: transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-dim);
+  }
+
+  .batch-toolbar .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-strong);
+  }
+
+  .batch-export {
+    flex-wrap: wrap;
+  }
+}
+
+/* ----------------------------------------------------------- Diagnostics */
+
+.diag-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* A panel too short for the list and its actions (phones) scrolls as a whole. */
+  overflow: hidden auto;
+  container-type: inline-size;
+}
+
+.diag-top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 50%;
+  padding: 6px 8px;
+  overflow: auto;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.diag-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.diag-row .select {
+  flex: 1;
+  min-width: 0;
+}
+
+.diag-label {
+  flex: none;
+  width: 48px;
+  color: var(--text-dim);
+}
+
+.diag-settings {
+  padding-top: 4px;
+}
+
+.diag-settings[hidden] {
+  display: none;
+}
+
+.diag-settings-toggle[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+.diag-toolbar {
+  flex-wrap: wrap;
+  gap: 4px;
+  position: static;
+}
+
+.diag-caption {
+  padding: 4px 8px;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.diag-caption:empty {
+  display: none;
+}
+
+.diag-note {
+  padding: 4px 8px 0;
+  font-size: var(--fs-sm);
+}
+
+.diag-note[hidden] {
+  display: none;
+}
+
+.diag-list {
+  min-height: 60px;
+}
+
+.diag-table tr.marked td {
+  color: var(--text-dim);
+}
+
+.diag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.diag-actions .spacer {
+  flex: 1;
+}
+
+.diag-count {
+  font-size: var(--fs-sm);
+}
+
+@container (max-width: 380px) {
+  .diag-settings .fx-params {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .diag-settings .fx-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0 8px;
+  }
+
+  .diag-settings .fx-row > .fx-scale {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .diag-settings .fx-row > .fx-choice {
+    grid-column: 2;
+  }
+
+  .diag-settings .fx-bool,
+  .diag-settings .fx-section {
+    grid-column: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .sa-type-btn {
+    min-height: 76px;
+  }
+
+  .sa-slider-row {
+    min-height: 36px;
+  }
+
+  input[type='range'].sa-slider {
+    height: 32px;
+  }
+}
