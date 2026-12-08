@@ -49,7 +49,7 @@ async function loadCredential(puter, parent, refused) {
     expires: Math.min(issued + lifetime, claims.exp * 1000),
   };
   if (puter.authToken !== parent)
-    throw Error('Your Puter account changed. Reopen the shared space.');
+    throw Error('Your Wandesk account changed. Reopen the shared space.');
   await puter.kv.set(key, credential, { disableSharing: true });
   return credential;
 }
@@ -67,7 +67,7 @@ export function tokenClaims(token) {
       (claims.uu !== undefined && claims.user_uid !== undefined)
     )
       return {};
-    // Puter's TokenService compresses auth types on the wire. Expiry and the
+    // Wandesk's TokenService compresses auth types on the wire. Expiry and the
     // full-access flag keep their full names. This only decodes metadata;
     // worker authentication still validates the token through Puter itself.
     const type =
@@ -125,7 +125,7 @@ export function refuseCredential(puter, headers) {
 
 export async function authorize(puter, server, body) {
   const parent = puter.authToken;
-  if (!parent) throw Error('Sign in with Puter to continue.');
+  if (!parent) throw Error('Sign in with Wandesk to continue.');
   let entry = credentials.get(puter);
   if (
     entry?.parent !== parent ||
@@ -150,7 +150,7 @@ export async function authorize(puter, server, body) {
     await hash(body),
   ]);
   if (puter.authToken !== parent)
-    throw Error('Your Puter account changed. Reopen the shared space.');
+    throw Error('Your Wandesk account changed. Reopen the shared space.');
   return {
     'puter-auth': credential.token,
     'x-wiki-proof': JSON.stringify({

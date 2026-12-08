@@ -1,8 +1,8 @@
-// Files handed over by the Puter desktop: the ones the app was launched with
+// Files handed over by the Wandesk desktop: the ones the app was launched with
 // (a double-click, "Open with") and those dragged onto its window from the
 // desktop or a folder window. They open where they live, as File → Open from
 // Puter does, so a .photo project or a PSD saves back to its own file.
-// https://docs.puter.com/UI/onLaunchedWithItems/
+// https://next.wandesk.ai
 import type { Editor } from '../../editor';
 import type { CloudItem } from './cloud';
 
@@ -34,16 +34,16 @@ export function openDriveItems(e: Editor, given: DriveItem | DriveItem[]) {
   })();
 }
 
-/** Register with the Puter desktop; call once the workspace is ready. */
+/** Register with the Wandesk desktop; call once the workspace is ready. */
 export function installLaunchOpen(e: Editor) {
   try {
     // The SDK answers at once from the launch address when the app was started with files.
     const ui = (window.wandesk as unknown as { ui?: LaunchUI } | undefined)?.ui;
     ui?.onLaunchedWithItems?.((items) => openDriveItems(e, items));
   } catch {
-    /* Not inside the Puter desktop, or an SDK without launch items. */
+    /* Not inside the Wandesk desktop, or an SDK without launch items. */
   }
-  // Files dragged in from the Puter desktop do not arrive as a browser drop:
+  // Files dragged in from the Wandesk desktop do not arrive as a browser drop:
   // the SDK dispatches a drop of its own with the drive's entries in its detail.
   window.addEventListener('drop', (ev) => {
     const items = (ev as unknown as CustomEvent<{ items?: DriveItem[] } | undefined>).detail?.items;

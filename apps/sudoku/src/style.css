@@ -304,7 +304,7 @@ svg.lucide {
 
 /* <puter-user-menu> (puter.js's; see ui/userMenu.js): where the loaded SDK has
    it, the account button above stands down and this takes its place, with the
-   Apps launcher on puter.com. Its parts take the top bar's looks: the icon
+   Apps launcher on wandesk.ai. Its parts take the top bar's looks: the icon
    button for Apps, the account button for Sign in. Its panels are the cards'
    surface, flat like everything else here. Nothing in it is taller than the
    buttons beside it, so the bar keeps its height. */

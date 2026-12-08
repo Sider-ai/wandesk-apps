@@ -399,12 +399,12 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
             title: isBroken
               ? `${att.path} is no longer there`
               : linked
-                ? `${att.path} (in your Puter Drive)`
+                ? `${att.path} (in your Wandesk Drive)`
                 : canPreview(att) ? `Open ${att.name}` : `Download ${att.name}`,
             onclick: () => (canPreview(att) ? openAttachment(att) : downloadAttachment(att)),
           }, att.name),
         linked && el('span.attach-tag', {
-          title: 'Linked from your Puter Drive, not copied here',
+          title: 'Linked from your Wandesk Drive, not copied here',
         }, isBroken ? 'missing' : 'linked'),
         web && el('span.attach-tag', {
           title: 'A web address this task points at, not a file kept here',
@@ -424,7 +424,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
               title: linked || web ? 'Remove this link?' : 'Delete attachment?',
               message: linked
                 ? `The link to "${att.name}" is removed from this task. The file `
-                  + 'stays exactly where it is in your Puter Drive.'
+                  + 'stays exactly where it is in your Wandesk Drive.'
                 : web
                   ? `The link to "${att.name}" is removed from this task. Nothing on the `
                     + 'web is touched.'
@@ -515,8 +515,8 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
         if (items.length) {
           renderAttachments();
           toast(items.length === 1
-            ? 'Linked from your Puter Drive'
-            : `${items.length} files linked from your Puter Drive`, { icon: 'link' });
+            ? 'Linked from your Wandesk Drive'
+            : `${items.length} files linked from your Wandesk Drive`, { icon: 'link' });
         }
       } catch (err) {
         console.error(err);
@@ -525,7 +525,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
         linkBtn.disabled = false;
       }
     },
-  }, ' Add from Puter');
+  }, ' Add from Wandesk');
 
   // ---- comments ----------------------------------------------------------
 

@@ -221,7 +221,7 @@ async function writeToPuter(st: AssetState, s: DocumentSession, files: AssetFile
     for (const f of files) {
       const target = joinPath(folder, f.path);
       if (st.written.get(target) === f.key) continue;
-      await withTimeout(cloudWrite(target, bytesBlob(f.bytes, f.mime)), PUTER_TIMEOUT_MS, `Writing ${f.path} to Puter`);
+      await withTimeout(cloudWrite(target, bytesBlob(f.bytes, f.mime)), PUTER_TIMEOUT_MS, `Writing ${f.path} to Wandesk`);
       if (token !== st.token) return;
       st.written.set(target, f.key);
     }
@@ -253,7 +253,7 @@ let popover: { el: HTMLElement; button: HTMLElement; close: () => void } | undef
 
 function popoverHtml(e: Editor): string {
   const st = assetState(e.session);
-  const where = st.folder && e.session.storage.path ? `Written to ${escapeXML(st.folder)}` : e.session.storage.path ? 'Written beside the document on Puter' : 'Kept for download (save the document to Puter to write a folder beside it)';
+  const where = st.folder && e.session.storage.path ? `Written to ${escapeXML(st.folder)}` : e.session.storage.path ? 'Written beside the document on Wandesk' : 'Kept for download (save the document to Wandesk to write a folder beside it)';
   const issues = st.issues
     .map(
       (i) =>

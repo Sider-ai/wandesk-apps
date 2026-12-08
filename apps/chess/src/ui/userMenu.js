@@ -1,7 +1,7 @@
 /**
  * puter.js's <puter-user-menu>: the account button (Sign in, or the player's
  * picture with Manage account, Usage, Open Puter, Send feedback and Sign out)
- * and, on a *.puter.com page, the Apps launcher. It goes at the far end of the
+ * and, on a *.wandesk.ai page, the Apps launcher. It goes at the far end of the
  * top bar, after the theme toggle.
  *
  * The element belongs to the Puter SDK, which this app loads only for online

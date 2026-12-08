@@ -1,5 +1,5 @@
 /**
- * Access to the Puter SDK (loaded from js.puter.com by index.html, or the
+ * Access to the Puter SDK (loaded from js.wandesk.ai by index.html, or the
  * offline stand-in in demo mode) and the signed-in user.
  */
 export function sdk() {
@@ -10,7 +10,7 @@ export function puterEnv() {
   return sdk()?.env || 'web';
 }
 
-/** Inside the Puter desktop the session belongs to Puter, so no sign out. */
+/** Inside the Wandesk desktop the session belongs to Wandesk, so no sign out. */
 export function canSignOut() {
   return puterEnv() !== 'app';
 }

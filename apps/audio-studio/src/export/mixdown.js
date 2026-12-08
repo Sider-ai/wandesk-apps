@@ -76,7 +76,7 @@ export async function exportMixdown(app, session, { state, start, end, clipIds =
     let dir = null;
     if (r.location.type === 'puter') {
       if (!puter.isSignedIn() && !(await puter.signIn().catch(() => false))) {
-        app.notify('Sign in to Puter to save there, or choose This device.', { error: true });
+        app.notify('Sign in to Wandesk to save there, or choose This device.', { error: true });
         initial = r;
         continue;
       }
@@ -137,7 +137,7 @@ export async function exportMixdown(app, session, { state, start, end, clipIds =
             onProgress(++done / files.length);
           }
         },
-        { delay: 600, detail: 'Uploading to Puter' },
+        { delay: 600, detail: 'Uploading to Wandesk' },
       );
       if (failure) throw failure;
       if (done) rememberRecent(app, { name: files[0].fileName, path: puter.joinPath(dir, files[0].fileName) });

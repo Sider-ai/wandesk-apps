@@ -811,7 +811,7 @@ export function createEventModal({
     guests.push(name ? { email, name, status: 'needs-action' } : { email, status: 'needs-action' });
     renderGuests();
     // First use of the guests feature: start resolving "who am I" now (this
-    // may pop Puter's permission prompt), so it's usually settled by the
+    // may pop Wandesk's permission prompt), so it's usually settled by the
     // time Save needs it to stamp the organizer — then join me to my own
     // event's list, since the organizer is implicitly a participant.
     ensureSelfEmail().then(maybeAddSelfGuest);
@@ -1413,7 +1413,7 @@ export function createEventModal({
     if (!times) return;
 
     // Stamping the organizer on a guest-bearing event needs to know who "me"
-    // is, which may pop Puter's permission prompt. Park this save on it (and
+    // is, which may pop Wandesk's permission prompt. Park this save on it (and
     // swallow further Save clicks meanwhile); the modal may have been closed —
     // or switched to task mode — by the time it settles.
     if (mode === 'event' && guests.length && !selfEmail && !(current && current.organizer)) {

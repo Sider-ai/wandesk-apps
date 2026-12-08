@@ -1,5 +1,5 @@
-// Saving to Puter (a native project, or the PSD or single image file a
-// document came from), opening from Puter, and Open Recent.
+// Saving to Wandesk (a native project, or the PSD or single image file a
+// document came from), opening from Wandesk, and Open Recent.
 import type { Editor } from '../../editor';
 import type { DocumentSession } from '../../app/session';
 import type { PhotoDocument } from '../../model/document';
@@ -155,7 +155,7 @@ async function store(e: Editor, s: DocumentSession, w: Written, to: { pick?: boo
   if (!to.pick && path && nameFormat(path) === w.format && (w.format !== 'psd' || extension(path) === w.ext)) {
     const item = await cloudWrite(path, w.blob);
     markSaved(e, s, w, item);
-    e.message(`Saved ${item.name} to Puter`);
+    e.message(`Saved ${item.name} to Wandesk`);
     return;
   }
   // The Puter picker never settles when dismissed: do not hold the editor busy.
@@ -168,7 +168,7 @@ async function store(e: Editor, s: DocumentSession, w: Written, to: { pick?: boo
         return;
       }
       markSaved(e, s, w, item);
-      e.message(`Saved ${item.name} to Puter`);
+      e.message(`Saved ${item.name} to Wandesk`);
     })
     .catch((error) => e.message(errorText(error)));
 }
@@ -230,7 +230,7 @@ export async function downloadProject(e: Editor) {
   void emitAppEvent('after-save', s);
 }
 
-/** Open files that live on Puter where they are: a .photo project or a PSD saves back to its path. */
+/** Open files that live on Wandesk where they are: a .photo project or a PSD saves back to its path. */
 export async function openCloudItems(e: Editor, items: CloudItem[]) {
   // One file that cannot be read or opened does not stop the others.
   const failed: string[] = [];
@@ -258,7 +258,7 @@ export async function openRecentEntry(e: Editor, entry: { name: string; source: 
   try {
     blob = src.kind === 'puter' ? await cloudRead(src.path) : src.kind === 'stored' ? await storedBlob(src.key) : src.blob;
   } catch (error) {
-    // Moved or deleted on Puter: the entry would fail every time.
+    // Moved or deleted on Wandesk: the entry would fail every time.
     if (src.kind !== 'puter' || !puterMissing(error)) throw error;
     removeRecent(e, entry);
     throw new Error(`${entry.name} is no longer at ${src.path} and was removed from Open Recent.`);

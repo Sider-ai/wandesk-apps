@@ -1216,7 +1216,7 @@ export class CollaborationSession {
   // them all. Saves whose edits already arrived over a peer link need no
   // such read, including ones that arrive after the notice: an edit and its
   // notice come together, and the notice is often handled first. The save's
-  // time, by Puter's clock or the saving instance's, still goes along for
+  // time, by Wandesk's clock or the saving instance's, still goes along for
   // workers from before record ids were named; times far from this
   // session's clock, as a peer could send, are ignored.
   // A save whose edits this session already holds, as one of its own or

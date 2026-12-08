@@ -1,6 +1,6 @@
 /**
  * The account menu shared by the home screen and the editor: theme,
- * shortcuts, about, and (outside the Puter desktop) sign in or out. Inside a
+ * shortcuts, about, and (outside the Wandesk desktop) sign in or out. Inside a
  * Puter app window the desktop owns the session, so neither is offered there.
  *
  * Where puter.js has <puter-user-menu> (user-menu.js), that holds the account
@@ -191,13 +191,13 @@ export function openLocaleDialog() {
   return modal;
 }
 
-const COMPANY = 'Puter Technologies Inc.';
+const COMPANY = 'Wandesk';
 
-/** Puter's own pages, for the row of links under the description. */
+/** Wandesk's own pages, for the row of links under the description. */
 const ABOUT_LINKS = [
-  ['appmenu.links.website', 'https://puter.com'],
-  ['appmenu.links.privacy', 'https://puter.com/privacy'],
-  ['appmenu.links.terms', 'https://puter.com/terms'],
+  ['appmenu.links.website', 'https://next.wandesk.ai'],
+  ['appmenu.links.privacy', 'https://next.wandesk.ai'],
+  ['appmenu.links.terms', 'https://next.wandesk.ai'],
 ];
 
 /**

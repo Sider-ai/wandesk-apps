@@ -1,5 +1,5 @@
 /**
- * Captions from speech: mix the project's speech to 16 kHz mono, send it to Puter
+ * Captions from speech: mix the project's speech to 16 kHz mono, send it to Wandesk
  * speech to text, and turn the timed words into caption cues. Also reads
  * and writes .srt / .vtt subtitle files.
  *

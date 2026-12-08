@@ -46,14 +46,14 @@ export async function chooseProject(app) {
         const f = await deviceOpen();
         if (f) finish({ name: f.name, buffer: f.buffer });
       } }, icon('device', 16), 'Choose a file on this device')),
-      signed ? h('h3.dlg-sub', 'Your projects in Puter') : h('p.field-hint', 'Sign in to link projects from your Puter storage.'),
+      signed ? h('h3.dlg-sub', 'Your projects in Wandesk') : h('p.field-hint', 'Sign in to link projects from your Puter storage.'),
       list,
     );
     if (signed)
       cloudList()
         .then(({ items }) => {
           clear(list);
-          if (!items.length) list.append(h('li.file-empty', 'No projects in Puter yet.'));
+          if (!items.length) list.append(h('li.file-empty', 'No projects in Wandesk yet.'));
           for (const f of items)
             list.append(h('li', h('button.file-item', { type: 'button', onClick: async () => finish({ name: f.name, path: f.path, buffer: await cloudRead(f.path) }) }, icon('cloud', 16), h('span.file-name', baseName(f.name)))));
         })

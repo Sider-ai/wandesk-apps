@@ -1,7 +1,7 @@
 /**
  * Delivering exported files: download to the device (always available) or
- * save to the user's Puter cloud through Puter's own file pickers when the
- * app runs with Puter and the user is signed in. Files always go to
+ * save to the user's Wandesk cloud through Wandesk's own file pickers when the
+ * app runs with Wandesk and the user is signed in. Files always go to
  * wandesk.fs (never key-value storage).
  */
 import { createZip } from './zip.js';
@@ -50,7 +50,7 @@ export async function deliverFiles(app, files, { dest = 'device', zip = false, z
     const ui = app.puter.ui;
     if (files.length === 1) {
       const item = await cancellable(ui.showSaveFilePicker(files[0].blob, files[0].name));
-      return item ? `Saved ${item.name || files[0].name} to Puter.` : null;
+      return item ? `Saved ${item.name || files[0].name} to Wandesk.` : null;
     }
     if (ui.showDirectoryPicker && app.puter.fs?.write) {
       let dir = await cancellable(ui.showDirectoryPicker());
@@ -61,7 +61,7 @@ export async function deliverFiles(app, files, { dest = 'device', zip = false, z
     }
     const blob = await createZip(files.map((f) => ({ name: f.name, data: f.blob })));
     const item = await cancellable(ui.showSaveFilePicker(blob, zipName));
-    return item ? `Saved ${item.name || zipName} to Puter.` : null;
+    return item ? `Saved ${item.name || zipName} to Wandesk.` : null;
   }
   for (let i = 0; i < files.length; i++) {
     downloadBlob(files[i].blob, files[i].name);

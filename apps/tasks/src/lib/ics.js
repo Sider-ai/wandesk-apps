@@ -101,7 +101,7 @@ export function buildICS(tasks, { calName = 'Tasks', now = new Date(), listNameO
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Tasks on Puter//EN',
+    'PRODID:-//Tasks on Wandesk//EN',
     'CALSCALE:GREGORIAN',
     `X-WR-CALNAME:${escapeText(calName)}`,
   ];

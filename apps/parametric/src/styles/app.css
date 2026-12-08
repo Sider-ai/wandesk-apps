@@ -104,7 +104,7 @@ input, textarea, [contenteditable] { user-select: text; -webkit-user-select: tex
 .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- Apps launcher (src/app/apps-panel.ts) ----------
-   A card under the 3×3 button showing puter.com/embed/apps, with a caret on the
+   A card under the 3×3 button showing wandesk.ai/embed/apps, with a caret on the
    button. Fixed on <body>; --apps-panel-top comes from the button, so the height
    fits the space below. An edge-to-edge sheet on phones. */
 .apps-btn[hidden] { display: none; }

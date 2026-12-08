@@ -5,10 +5,10 @@
  *   must allow cross-origin requests (CORS), some headers (Cookie, Host,
  *   Origin...) cannot be set, and only CORS-exposed response headers are
  *   visible.
- * - relay: a raw HTTP/1.1 client over puter.net sockets, Puter's socket
+ * - relay: a raw HTTP/1.1 client over puter.net sockets, Wandesk's socket
  *   relay (TLS runs in the browser). Works with any server, sends every
  *   header as written and shows every response header, but needs a
- *   signed-in Puter account.
+ *   signed-in Wandesk account.
  *
  * 'auto' sends through the relay when signed in, and from the browser for
  * local servers (the relay cannot reach them) and when signed out. When the
@@ -244,13 +244,13 @@ function classifyFetchError(resolved, err) {
   });
 }
 
-/** Socket opener backed by Puter's network relay. */
+/** Socket opener backed by Wandesk's network relay. */
 export function puterSockets(puter) {
   return (host, port, tls) => (tls ? new puter.net.tls.TLSSocket(host, port) : new puter.net.Socket(host, port));
 }
 
 export async function sendRelay(resolved, { files, signal, timeoutMs = 0, followRedirects: follow = true, openSocket, cookieJar, maxBytes = 100 * 1048576 } = {}) {
-  if (!openSocket) throw new SendError('Sign in to Puter to send requests through the Puter relay.', { code: 'signed-out', transport: 'relay', beforeConnect: true });
+  if (!openSocket) throw new SendError('Sign in to Wandesk to send requests through the Puter relay.', { code: 'signed-out', transport: 'relay', beforeConnect: true });
   let payload = null;
   let contentType = null;
   try {
@@ -370,7 +370,7 @@ export async function send(resolved, options = {}) {
     if (relayError) throw relayError;
     if (!relay) {
       const again = err.code === 'mixed-content' || canRetry(resolved) ? '' : ' The request may already have reached the server, so check before sending it again.';
-      err.hint = `${err.hint} Sign in to Puter to send it through the Puter relay.${again}`.trim();
+      err.hint = `${err.hint} Sign in to Wandesk to send it through the Puter relay.${again}`.trim();
       if (err.code !== 'mixed-content') err.code = 'cors';
     }
     throw err;

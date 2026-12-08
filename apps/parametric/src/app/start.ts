@@ -55,7 +55,7 @@ export class StartScreen {
           this.hide();
           app.newDocument('Part1');
         }),
-        action('open', 'Open', cloudAvailable() ? 'Open a part from your Puter cloud or this browser' : 'Open a part saved in this browser', () => { this.hide(); void this.files.open(); }),
+        action('open', 'Open', cloudAvailable() ? 'Open a part from your Wandesk cloud or this browser' : 'Open a part saved in this browser', () => { this.hide(); void this.files.open(); }),
         action('upload', 'Open from device', 'Open a part file, or a STEP, IGES or SolidWorks file', () => { this.hide(); void this.files.openFromDevice(); }),
       ),
       h('div', { class: 'row' }, h('label', { class: 'field-label', for: unitSel.id }, 'Units for new parts'), unitSel),
@@ -105,7 +105,7 @@ export class StartScreen {
   }
 }
 
-/** Signs in with Puter and updates the account button; resolves to whether it worked. */
+/** Signs in with Wandesk and updates the account button; resolves to whether it worked. */
 export async function doSignIn(app: App): Promise<boolean> {
   try {
     const ok = await signIn();
@@ -122,7 +122,7 @@ async function signedIn(app: App) {
   const local = app.location?.type === 'local';
   toast({
     kind: 'success',
-    message: local ? `Signed in. New parts will be saved to your Puter cloud. "${app.store.doc.name}" stays in this browser until you save it to the cloud with Save As.` : 'Signed in. Your parts will now be saved to your Puter cloud.',
+    message: local ? `Signed in. New parts will be saved to your Wandesk cloud. "${app.store.doc.name}" stays in this browser until you save it to the cloud with Save As.` : 'Signed in. Your parts will now be saved to your Wandesk cloud.',
     actions: local ? [{ label: 'Save As...', run: () => app.commands.run('saveAs') }] : undefined,
     timeout: local ? 9000 : undefined,
   });
@@ -163,7 +163,7 @@ export function bindAccountMenu(app: App) {
     const theme = getThemeChoice();
     const items: MenuItem[] = [];
     if (signedIn) items.push({ group: user?.username ? `Signed in as ${user.username}` : 'Signed in' });
-    else if (puter()) items.push({ label: 'Sign in with Puter', icon: 'signIn', run: () => void doSignIn(app) });
+    else if (puter()) items.push({ label: 'Sign in with Wandesk', icon: 'signIn', run: () => void doSignIn(app) });
     else items.push({ group: 'Cloud storage is unavailable offline' });
     items.push(
       { separator: true },

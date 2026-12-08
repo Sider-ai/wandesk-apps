@@ -1,6 +1,6 @@
 // puter.js's <puter-user-menu>: the account button (Sign in, or the player's
 // picture with Manage account, Usage, Open Puter, Send feedback and Sign out)
-// and, on a *.puter.com page, the Apps launcher. It goes at the far end of
+// and, on a *.wandesk.ai page, the Apps launcher. It goes at the far end of
 // the header, after New.
 //
 // Solitaire has no account control of its own: it syncs silently for a

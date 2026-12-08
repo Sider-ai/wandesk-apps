@@ -146,7 +146,7 @@ const recovered = claimRecovery(!factoryStartup, untouched)
   })
   .catch(() => {});
 (window as unknown as { appReady: Promise<void> }).appReady = recovered;
-// files the Puter desktop launched the app with open once the recovered session (if any) is in
+// files the Wandesk desktop launched the app with open once the recovered session (if any) is in
 installPuterFiles(recovered);
 
 addEventListener('visibilitychange', () => {

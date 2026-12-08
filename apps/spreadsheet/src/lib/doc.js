@@ -2,7 +2,7 @@ import { workbookPathUri } from '../core/workbook-location.js';
 import { sheetKey } from '../core/refs.js';
 import { sheetFilters } from '../core/sheet-filters.js';
 /**
- * The open document: a Workbook plus where it lives on Puter and whether
+ * The open document: a Workbook plus where it lives on Wandesk and whether
  * what is on screen matches what is on disk.
  *
  * Saving writes a complete .xlsx to `path`. Edits autosave after a short
@@ -200,7 +200,7 @@ const draftMs = () => {
 export const untitledName = () => t('doc.untitled');
 /** That name in English, the source language. */
 export const UNTITLED = tSource('doc.untitled');
-/** What Save a copy answers when Puter's Save dialog was cancelled: nothing was written, and nothing is wrong. */
+/** What Save a copy answers when Wandesk's Save dialog was cancelled: nothing was written, and nothing is wrong. */
 export const CANCELLED = Symbol('cancelled');
 /** How long a shared workbook waits after its last change before its owner's browser writes the .xlsx file. */
 const SHARED_FILE_MS = 15_000;
@@ -399,7 +399,7 @@ export class Doc extends EventTarget {
   }
 
   /**
-   * Does the next save make a new file where the user picks it, in Puter's Save dialog (see P.asksWhereToSave)?
+   * Does the next save make a new file where the user picks it, in Wandesk's Save dialog (see P.asksWhereToSave)?
    * A book with no file yet, or one opened from a file that is not an .xlsx, does inside the desktop.
    */
   get asksWhereToSave() {
@@ -797,7 +797,7 @@ export class Doc extends EventTarget {
       // Kept until a write is answered, for the retry to recognize (see _landed).
       const attempt = (at) => { this._lostWrite = blob.size <= COMPARE_MAX_BYTES ? { target: at, dir, blob } : null; };
       if (asked) {
-        // Puter's Save dialog writes the file where the user picks it, asking before it replaces one. Cancelled,
+        // Wandesk's Save dialog writes the file where the user picks it, asking before it replaces one. Cancelled,
         // nothing is written and the edits stay where they were, in the book and its draft.
         written = await P.saveFileAs(blob, target);
         if (!written) { this._setStatus(this.wb.dirty ? 'unsaved' : 'saved'); return false; }
@@ -1074,7 +1074,7 @@ export class Doc extends EventTarget {
   }
 
   /**
-   * Save a copy and switch to it: where the user picks, in Puter's Save dialog, with `newName` offered (see
+   * Save a copy and switch to it: where the user picks, in Wandesk's Save dialog, with `newName` offered (see
    * P.asksWhereToSave); elsewhere under that name in the app folder. Resolves an error to show, null once
    * saved, or CANCELLED.
    */

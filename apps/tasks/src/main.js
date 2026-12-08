@@ -141,7 +141,7 @@ async function boot() {
     if (!navigator.onLine) {
       showError('You are offline', 'This device has no local copy of your tasks yet. Connect once and they will be available offline from then on.', () => location.reload());
     } else {
-      showError('Could not load your tasks', 'Something went wrong talking to your Puter cloud.', () => location.reload());
+      showError('Could not load your tasks', 'Something went wrong talking to your Wandesk cloud.', () => location.reload());
     }
     return;
   }

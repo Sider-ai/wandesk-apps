@@ -437,10 +437,10 @@ export function aboutDialog(app) {
   openDialog({
     title: 'About Circuits',
     body: [
-      h('p', h('strong', 'Circuits'), ' is a free, open-source app for schematic capture and printed circuit board layout. It is part of the Everything project and runs on Puter.'),
+      h('p', h('strong', 'Circuits'), ' is a free, open-source app for schematic capture and printed circuit board layout. It is part of the Everything project and runs on Wandesk.'),
       h('p', 'Rendering uses WebGL2. Copper pours, design rule checks and autorouting run in a WebAssembly engine written in Rust, in a background worker so the editor stays responsive.'),
       h('p.muted', 'This is an early alpha. Check fabrication files carefully before ordering boards.'),
-      h('p', h('a', { href: 'https://github.com/heyputer/everything', target: '_blank', rel: 'noopener noreferrer' }, 'Source code on GitHub'), ' . ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Built on Puter')),
+      h('p', h('a', { href: 'https://github.com/heyputer/everything', target: '_blank', rel: 'noopener noreferrer' }, 'Source code on GitHub'), ' . ', h('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener noreferrer' }, 'Built on Wandesk')),
     ],
   });
 }
@@ -464,7 +464,7 @@ export async function openProjectDialog(app) {
       listHost.append(h('h3', { style: { fontSize: 'var(--fs-md)', margin: '0 0 6px' } }, 'Shared with me'), ul, h('h3', { style: { fontSize: 'var(--fs-md)', margin: '0 0 6px' } }, 'My projects'));
     }
     if (!items.length) {
-      listHost.append(h('p.muted', cloudAvailable() ? 'You have no saved projects yet.' : 'No projects are stored in this browser yet. Sign in to see projects saved in your Puter cloud.'));
+      listHost.append(h('p.muted', cloudAvailable() ? 'You have no saved projects yet.' : 'No projects are stored in this browser yet. Sign in to see projects saved in your Wandesk cloud.'));
       return;
     }
     const ul = h('ul.recent-list');

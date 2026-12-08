@@ -7,8 +7,8 @@ const sdk = () => {
     );
   return globalThis.wandesk;
 };
-// Puter's SDK loads beside the app (index.html), which waits for it before
-// its first screen: inside the Puter desktop that screen can be a file the
+// Wandesk's SDK loads beside the app (index.html), which waits for it before
+// its first screen: inside the Wandesk desktop that screen can be a file the
 // app was launched with. A request that never answers would leave the page
 // blank, so the wait ends after `timeoutMs` and the app starts without the
 // cloud. True when the SDK is there.
@@ -74,7 +74,7 @@ export async function signOut() {
   if (!canSignOut()) return;
   await sdk().auth.signOut();
 }
-// On the open web the SDK opens Puter's sign-in before any cloud call made
+// On the open web the SDK opens Wandesk's sign-in before any cloud call made
 // without a session, then reports the user here.
 export function onAuth(handler) {
   if (globalThis.wandesk) globalThis.wandesk.onAuth = handler;
@@ -89,7 +89,7 @@ export async function listFiles() {
     throw e;
   }
 }
-// What went wrong with a request to Puter, in words a person can act on:
+// What went wrong with a request to Wandesk, in words a person can act on:
 // the browser's own words for a dropped connection ("Failed to fetch") and
 // the SDK's plain `{ error: { message } }` objects included. Empty when the
 // error says nothing.
@@ -110,7 +110,7 @@ export function errorMessage(error) {
       message,
     )
   )
-    return "The connection to Puter was lost.";
+    return "The connection to Wandesk was lost.";
   return message;
 }
 // The SDK reports a missing file through a code, or only through its words.
@@ -238,18 +238,18 @@ export const canPickFiles = () =>
   typeof globalThis.wandesk?.ui?.showOpenFilePicker === "function";
 export const canSaveFiles = () =>
   typeof globalThis.wandesk?.ui?.showSaveFilePicker === "function";
-// Puter's pickers never settle when they are cancelled; the SDK hangs a
+// Wandesk's pickers never settle when they are cancelled; the SDK hangs a
 // promise on them that does, with undefined, and older SDKs leave the
 // original to wait.
 const settleOnCancel = (pending) => pending?.undefinedOnCancel ?? pending;
-// Puter's Open dialog: the chosen file, or null when it was cancelled.
+// Wandesk's Open dialog: the chosen file, or null when it was cancelled.
 export async function pickFile({ accept = [".pptx", ...OPENS_AS_COPY] } = {}) {
   const item = await settleOnCancel(
     sdk().ui.showOpenFilePicker({ multiple: false, accept }),
   );
   return (Array.isArray(item) ? item[0] : item) || null;
 }
-// Puter's Save dialog, which writes `blob` where the person chooses: the file
+// Wandesk's Save dialog, which writes `blob` where the person chooses: the file
 // it wrote, or null when it was cancelled.
 export async function saveFileAs(blob, suggestedName) {
   const item = await settleOnCancel(
@@ -257,11 +257,11 @@ export async function saveFileAs(blob, suggestedName) {
   );
   return item || null;
 }
-// Inside the Puter desktop a presentation's first file, and a copy, go where
-// the person chooses in Puter's Save dialog. Elsewhere they go to the app's
+// Inside the Wandesk desktop a presentation's first file, and a copy, go where
+// the person chooses in Wandesk's Save dialog. Elsewhere they go to the app's
 // Presentations folder, a relative path the SDK keeps under the app's data.
 export const asksWhereToSave = () => isApp() && canSaveFiles();
-// Puter's Save dialog never answers when the desktop fails to write the file.
+// Wandesk's Save dialog never answers when the desktop fails to write the file.
 // A save made while one is open waits for that one, under the same `key`,
 // rather than opening another; once the app has the focus back (the desktop
 // holds it while its dialog is up) the dialog is gone, answered or not, and
@@ -290,7 +290,7 @@ export function onLaunch(handler) {
     });
   } catch {}
 }
-// The Puter desktop window's title follows the open presentation.
+// The Wandesk desktop window's title follows the open presentation.
 export function setWindowTitle(title) {
   if (!isApp()) return;
   try {
@@ -327,7 +327,7 @@ export async function download(bytes, name) {
 }
 // A file the app exports is downloaded to this device, inside the Puter
 // desktop too (its app frames allow downloads): exporting is the reverse of
-// importing from this device, and Save is what puts a file in Puter.
+// importing from this device, and Save is what puts a file in Wandesk.
 export async function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -353,7 +353,7 @@ export class SaveQueue {
 // sign-in itself on the first request made without one.
 export const AI_MODEL = "claude-opus-5-5";
 export const canAI = () => !!globalThis.wandesk?.ai?.chat;
-// One reply from Puter's AI to a conversation, as it arrives: yields
+// One reply from Wandesk AI to a conversation, as it arrives: yields
 // { type: "text", text } and { type: "tool", id, name, input } for each
 // function the model calls. `messages` take the OpenAI shape Puter accepts
 // (system, user, assistant with tool_calls, tool). A reply the SDK hands back
@@ -412,7 +412,7 @@ export async function* aiChatStream(
           if (part.metadata?.usage_limited)
             throw Object.assign(
               new Error(
-                "Your Puter account ran out of AI credits, so the reply stopped.",
+                "Your Wandesk account ran out of AI credits, so the reply stopped.",
               ),
               { code: "insufficient_funds" },
             );

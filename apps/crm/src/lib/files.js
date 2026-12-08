@@ -2,7 +2,7 @@
  * Thin wrapper around wandesk.fs, the way store.js wraps wandesk.kv.
  *
  * Attachments are the app's first use of the file system: the bytes live
- * under an attachments/ directory in the user's own Puter cloud (relative
+ * under an attachments/ directory in the user's own Wandesk cloud (relative
  * paths resolve inside the app's directory), while KV keeps only the
  * metadata. No server, no third-party bucket - the file's fate stays in
  * the user's account.

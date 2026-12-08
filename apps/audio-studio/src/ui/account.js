@@ -1,6 +1,6 @@
 // Account control in the app bar: a sign-in button when signed out, the
 // user's profile picture with a menu when signed in. Sign-out is hidden when
-// running inside the Puter desktop (puter.env === 'app'). Where the loaded
+// running inside the Wandesk desktop (puter.env === 'app'). Where the loaded
 // puter.js has <puter-user-menu> (user-menu.js), that element is the control.
 
 import { h } from '../lib/dom.js';

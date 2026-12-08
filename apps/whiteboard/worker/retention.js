@@ -170,7 +170,7 @@ export async function destroyBoard(org, room, budget = Infinity) {
       // Each membership has an entry in its person's board index.
       if (key.startsWith(member))
         await org.kv.del(`org:ub:${key.slice(member.length)}:${room}`);
-      // Live event handles are revoked with Puter, not only forgotten, so
+      // Live event handles are revoked with Wandesk, not only forgotten, so
       // they stop working and stop counting toward the account's quota.
       if (key.startsWith(handles)) {
         const handle = await org.kv.get(key);

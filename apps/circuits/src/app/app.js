@@ -130,7 +130,7 @@ export class App extends Emitter {
     if (!sdk) P.onPuterArrived((late) => this._sdkArrived(late));
 
     let opened = false;
-    // Started from the Puter desktop with files: those open instead of the last project or the start page.
+    // Started from the Wandesk desktop with files: those open instead of the last project or the start page.
     const launched = !!sdk?.ui?.wasLaunchedWithItems?.();
     const last = (() => { try { return JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch { return null; } })();
     // The menus work while a slow puter.js is awaited above: a project opened
@@ -155,7 +155,7 @@ export class App extends Emitter {
     if (sdk && (this.env === 'app' || P.isSignedIn())) await this._loadUser();
     this.renderAccount();
     this.userLibrary.load();
-    // Double click or "Open with" on the Puter desktop, in a desktop window or a browser tab it opened.
+    // Double click or "Open with" on the Wandesk desktop, in a desktop window or a browser tab it opened.
     // (Drops from desktop folder windows arrive as drop events, see _bindDrop.)
     if (sdk?.ui?.onLaunchedWithItems) {
       try {
@@ -260,7 +260,7 @@ export class App extends Emitter {
   }
 
   /**
-   * Opens entries of the Puter drive: launch items (double click or Open with
+   * Opens entries of the Wandesk Drive: launch items (double click or Open with
    * on the desktop) and files dragged in from a desktop folder window. A
    * project opens where it lives, so saving writes back to the same file.
    * Folders and files Circuits does not open are not read. True when
@@ -652,14 +652,14 @@ export class App extends Emitter {
     if (!P.puter()) return;
     if (!this.user) {
       if (this.env === 'app') return;
-      el.append(h('button.btn.sm', { type: 'button', onClick: () => this.signIn(), 'data-tip': 'Sign in to save projects to your Puter cloud' }, icon('login', 14), h('span.phone-hide', 'Sign in')));
+      el.append(h('button.btn.sm', { type: 'button', onClick: () => this.signIn(), 'data-tip': 'Sign in to save projects to your Wandesk cloud' }, icon('login', 14), h('span.phone-hide', 'Sign in')));
       return;
     }
     const avatar = this.picture ? h('img.avatar', { src: this.picture, alt: '' }) : h('span.avatar.initial', (this.user.username || '?')[0].toUpperCase());
     const btn = h('button.account-btn', { type: 'button', 'aria-label': `Account: ${this.user.username}`, 'aria-haspopup': 'menu' }, avatar);
     btn.addEventListener('click', () => {
       const items = [{ heading: this.user.username }, { label: 'Preferences', icon: 'settings', run: () => this.preferences() }];
-      // Inside the Puter desktop the session belongs to Puter, so there is no sign out here.
+      // Inside the Wandesk desktop the session belongs to Wandesk, so there is no sign out here.
       if (this.env !== 'app') items.push({ separator: true }, { label: 'Sign out', icon: 'logout', run: () => this.signOut() });
       openMenu(items, { anchor: btn, label: 'Account' });
     });
@@ -680,7 +680,7 @@ export class App extends Emitter {
     await this._loadUser();
     this.renderAccount();
     this.userLibrary.load();
-    toast(`Signed in as ${this.user?.username || 'you'}. New projects are saved to your Puter cloud.`, { kind: 'success' });
+    toast(`Signed in as ${this.user?.username || 'you'}. New projects are saved to your Wandesk cloud.`, { kind: 'success' });
     if (this.project && this.location?.type === 'local') {
       toast('This project is stored in this browser only.', {
         title: 'Keep it in your cloud?', timeout: 0,
@@ -712,7 +712,7 @@ export class App extends Emitter {
     this.location = await storage.newLocation(this.project.name, this.project.id);
     await this.save();
     if (old?.type === 'local' && this.location.type === 'cloud') await storage.deleteProject(old).catch(() => {});
-    toast('Project moved to your Puter cloud.', { kind: 'success' });
+    toast('Project moved to your Wandesk cloud.', { kind: 'success' });
     this.panels.projects.refresh();
   }
 
@@ -1198,10 +1198,10 @@ export class App extends Emitter {
       h('div.start-actions',
         card('new', 'New project', 'A schematic sheet and a board, ready to go', () => this.newProject()),
         card('chip', 'Open the example', 'A 555 LED blinker with its board', () => this.openExample()),
-        card('open', 'Open a project', P.cloudAvailable() ? 'From your Puter cloud or this browser' : 'Stored in this browser', () => this.openProjectDialog()),
+        card('open', 'Open a project', P.cloudAvailable() ? 'From your Wandesk cloud or this browser' : 'Stored in this browser', () => this.openProjectDialog()),
         card('upload', 'Open a file', 'A .circuits project, or KiCad schematic and board files', () => this.importFromDevice())),
       recent.length ? h('section.start-section', h('h2', 'Recent'), list) : null,
-      signedOut ? h('p.muted', { style: { marginTop: '24px' } }, h('button.btn', { type: 'button', onClick: () => this.signIn() }, icon('login', 14), 'Sign in to Puter'), ' to keep projects in your own cloud storage and open them anywhere.') : null));
+      signedOut ? h('p.muted', { style: { marginTop: '24px' } }, h('button.btn', { type: 'button', onClick: () => this.signIn() }, icon('login', 14), 'Sign in to Wandesk'), ' to keep projects in your own cloud storage and open them anywhere.') : null));
     this.editorHost.append(this.start);
     this.updateTitle();
   }
@@ -1304,7 +1304,7 @@ export class App extends Emitter {
       const e = msgs.filter((m) => m.severity === 'error').length, w = msgs.length - e;
       s.append(cell([h('span.sev-error', icon('error', 13), e), h('span.sev-warning', icon('warning', 13), w)], { onClick: () => this.setBottomDock(!this.bottomOpen), class: 'msg-count', 'aria-label': `${e} errors, ${w} warnings. Show messages` }));
     }
-    s.append(h('span.cell.powered.tablet-hide', 'Built on ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener noreferrer' }, 'Puter')));
+    s.append(h('span.cell.powered.tablet-hide', 'Built on ', h('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener noreferrer' }, 'Wandesk')));
     s.append(cell([icon('panel-right', 14), 'Panels'], { onClick: (e) => openMenu([{ command: 'panel.projects' }, { command: 'panel.navigator' }, { command: 'panel.properties' }, { command: 'panel.components' }, { command: 'panel.layers' }, { command: 'panel.messages' }, { separator: true }, { command: 'window.resetLayout' }], { anchor: e.currentTarget, label: 'Panels' }) }));
   }
 

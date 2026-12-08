@@ -2,7 +2,7 @@
  * Version history. Every document in the app folder gets a folder of
  * snapshots at `Documents/.versions/<name>/`, one .docx per version, named
  * by the moment it was taken. A document elsewhere on the drive (inside the
- * Puter desktop, Save puts a new one where the user chooses) keeps its
+ * Wandesk desktop, Save puts a new one where the user chooses) keeps its
  * snapshots at `Documents/.versions-by-id/<tag>/`, named after the file's id
  * on the drive, which stays the same through a rename or a move. A snapshot is written after a save when the
  * last one is older than VERSION_INTERVAL_MS (or there is none), and whenever

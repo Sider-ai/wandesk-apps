@@ -81,7 +81,7 @@ export async function exportAsDialog(e: Editor, initial: Partial<ExportSettings>
   </div>
   <div class="dialog-actions export-actions">
     <button type="button" data-act="cancel">Cancel</button>
-    <button type="button" data-act="puter">Save to Puter…</button>
+    <button type="button" data-act="puter">Save to Wandesk…</button>
     <button type="submit" class="primary" data-act="export">Export</button>
   </div>
 </form>`;
@@ -286,7 +286,7 @@ export async function exportAsDialog(e: Editor, initial: Partial<ExportSettings>
           // The picker never settles when dismissed, so it is not awaited.
           void cloudSaveAs(blob, name)
             .then((item) => {
-              e.message(`Saved ${item.name} to Puter`);
+              e.message(`Saved ${item.name} to Wandesk`);
               void emitAppEvent('export', e.session);
             })
             .catch((error) => e.message(String(error instanceof Error ? error.message : error)));

@@ -1,5 +1,5 @@
 // The Apps launcher: a 3×3 grid button just left of the account button that
-// opens a panel showing the person's Puter apps (puter.com/embed/apps) in an
+// opens a panel showing the person's Puter apps (wandesk.ai/embed/apps) in an
 // iframe, under a caret pointing at the button. Offered on the web only:
 // inside a Puter app window the desktop has its own launcher.
 //
@@ -11,8 +11,8 @@ import { el, icon, closeMenu } from "./ui.js";
 import { isApp } from "./cloud.js";
 import { hasUserMenu } from "./user-menu.js";
 
-export const APPS_EMBED_URL = "https://puter.com/embed/apps";
-export const APPS_NEWTAB_URL = "https://puter.com/#apps";
+export const APPS_EMBED_URL = "https://next.wandesk.ai";
+export const APPS_NEWTAB_URL = "https://next.wandesk.ai";
 
 let panel = null;
 let frame = null;

@@ -988,21 +988,21 @@ function renderAccount() {
     el.accountName.textContent = 'Sign in';
     el.accountBtn.disabled = false;
     el.accountBtn.title = 'Sign in to carry your puzzles and times between devices';
-    el.accountBtn.setAttribute('aria-label', 'Sign in with Puter');
+    el.accountBtn.setAttribute('aria-label', 'Sign in with Wandesk');
     return;
   }
 
   el.accountName.textContent = state.accountName ?? 'Signed in';
   // Inside a Puter app the session belongs to the shell around us, so there is
   // no sign-out to offer: the button becomes a label saying who is signed in.
-  // https://docs.puter.com/Utils/env/
+  // https://next.wandesk.ai
   el.accountBtn.disabled = hosted;
   el.accountBtn.title = hosted
-    ? `Signed in as ${state.accountName ?? 'your Puter account'}`
+    ? `Signed in as ${state.accountName ?? 'your Wandesk account'}`
     : 'Sign out';
   el.accountBtn.setAttribute(
     'aria-label',
-    hosted ? `Signed in as ${state.accountName ?? 'your Puter account'}` : 'Sign out',
+    hosted ? `Signed in as ${state.accountName ?? 'your Wandesk account'}` : 'Sign out',
   );
 }
 

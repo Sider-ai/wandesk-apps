@@ -86,7 +86,7 @@ export function installAutosave(app, { store = opfsAvailable() ? new AutosaveSto
             if (!warned) {
               warned = true;
               console.warn('[autosave]', err);
-              app.notify('Autosave could not write to this browser\'s storage. Save your work to Puter or download it.', { error: true });
+              app.notify('Autosave could not write to this browser\'s storage. Save your work to Wandesk or download it.', { error: true });
             }
           }
         }

@@ -107,8 +107,8 @@ export function openShareDialog({ path, name, uid = null, onChange = null, doc =
       const meta = rowMeta(row);
       const person = row.who === 'user' || row.who === 'invite';
       // Only access given on this file, to a person or an invite, is the app's to change here: a link is
-      // the owner's to open and close on Puter, and access from a folder above is changed on that folder.
-      // An invite's level is fixed until it is taken up, and one who may share onward was made so on Puter.
+      // the owner's to open and close on Wandesk, and access from a folder above is changed on that folder.
+      // An invite's level is fixed until it is taken up, and one who may share onward was made so on Wandesk.
       const own = !!row.recipient;
       const level = own && !row.pending && row.mode !== 'manage'
         ? el('select.select.share-mode', {
@@ -201,7 +201,7 @@ export function openShareDialog({ path, name, uid = null, onChange = null, doc =
   }
 
   /**
-   * Inside the Puter desktop the link is Puter's own, which opens the file in this app; on the web it
+   * Inside the Wandesk desktop the link is Wandesk's own, which opens the file in this app; on the web it
    * is this page's, naming the file by its id, since each person the file is shared with reaches it
    * at an address of their own. Either way it opens only for the people the file is shared with.
    */

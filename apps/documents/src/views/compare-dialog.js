@@ -1,6 +1,6 @@
 /**
  * Compare Documents and Combine Documents. The reader picks an original and a revised document
- * (this one, a file from the device, or one from Puter); the result is a new document whose
+ * (this one, a file from the device, or one from Wandesk); the result is a new document whose
  * differences are tracked changes, shown first beside both sources and then opened or downloaded.
  */
 import { el } from '../ui/dom.js';

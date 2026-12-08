@@ -44,7 +44,7 @@ async function boot() {
     await store.init();
   } catch (err) {
     console.error(err);
-    showError('Could not load your data', 'Something went wrong talking to your Puter cloud. Check your connection and try again.', () => location.reload());
+    showError('Could not load your data', 'Something went wrong talking to your Wandesk cloud. Check your connection and try again.', () => location.reload());
     return;
   }
 

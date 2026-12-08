@@ -1,5 +1,5 @@
 // Identity of a request to the room worker: a restricted Puter access token
-// that only reads the caller's identity file, validated with Puter itself,
+// that only reads the caller's identity file, validated with Wandesk itself,
 // and a signature over this worker's origin, that file and the request body
 // made with the private key matching the public key in the file.
 // Adapted from the Whiteboard app's worker authentication in this repository.
@@ -13,7 +13,7 @@ type Requestor = {
 };
 type Proof = { expires: number; checked: number; username: string; pending: Promise<Jwk> };
 const proofs = new Map<string, Proof>();
-// How long Puter's validation of a restricted token is reused.
+// How long Wandesk's validation of a restricted token is reused.
 const VALIDATED = 30_000;
 const denied = () => Object.assign(new Error('Could not verify this collaboration request.'), { status: 401 });
 
@@ -38,7 +38,7 @@ export async function authenticate(request: Request, puter: Requestor, input: un
     const key = `${token}|${proof.path}|${claims.user_uid}`;
     let cached = proofs.get(key);
     if (!cached || cached.expires <= now() || cached.checked + VALIDATED <= now()) {
-      // A strong stat validates the token with Puter, including revocation;
+      // A strong stat validates the token with Wandesk, including revocation;
       // only an unshared file the caller owns can supply their key.
       const file = await puter.fs.stat(proof.path, { consistency: 'strong' });
       if (file.is_shared !== false || typeof file.owner?.username !== 'string' || !file.owner.username || file.is_dir || !Number.isFinite(file.size) || file.size! < 0 || file.size! > 4096) throw denied();

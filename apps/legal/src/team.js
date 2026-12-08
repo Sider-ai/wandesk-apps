@@ -28,7 +28,7 @@ export class TeamError extends Error {
   }
 }
 
-/** Only worker URLs on Puter's worker domain are trusted. */
+/** Only worker URLs on Wandesk's worker domain are trusted. */
 export function isTrustedWorkerUrl(url) {
   try {
     const u = new URL(url);
@@ -239,8 +239,8 @@ export async function enableTeam({ store, onProgress = () => {} }) {
       lastErr = err;
     }
   }
-  if (!dep) throw new Error(`Could not create the firm server in your Puter account. ${lastErr?.message || ''}`.trim());
-  const url = normalizeWorkerUrl(dep.url || `https://${name}.puter.work`);
+  if (!dep) throw new Error(`Could not create the firm server in your Wandesk account. ${lastErr?.message || ''}`.trim());
+  const url = normalizeWorkerUrl(dep.url || `https://next.wandesk.ai`);
   onProgress('Waiting for the server to come online');
   await waitForHealth(url, build);
 
@@ -318,7 +318,7 @@ export function parseJoin(query) {
   const w = String(query?.w || '');
   const t = String(query?.t || '');
   if (!/^[a-z0-9-]{3,63}$/i.test(w) || !/^[A-Za-z0-9]{12,64}$/.test(t)) return null;
-  const url = `https://${w.toLowerCase()}.puter.work`;
+  const url = `https://next.wandesk.ai`;
   return isTrustedWorkerUrl(url) ? { url, token: t } : null;
 }
 

@@ -516,7 +516,7 @@ function setAppearance(value) {
 }
 setAppearance(appearance);
 function fail(error) {
-  // Puter's SDK sometimes rejects with `{ msg }` objects instead of Errors.
+  // Wandesk's SDK sometimes rejects with `{ msg }` objects instead of Errors.
   toast(cloud.errorMessage(error) || "Something went wrong. Please try again.");
 }
 function run(fn) {
@@ -586,7 +586,7 @@ function accountItems({ ownAccount = true } = {}) {
       ? [
           { separator: true },
           {
-            label: "Sign in with Puter",
+            label: "Sign in with Wandesk",
             icon: "User",
             hint: "Save presentations to your own cloud",
             onSelect: () => login(),
@@ -710,7 +710,7 @@ function saveButton() {
     "secondary save-button",
     account
       ? {}
-      : { title: "Sign in to Puter to keep this presentation in your cloud" },
+      : { title: "Sign in to Wandesk to keep this presentation in your cloud" },
   );
 }
 // The header's account and save buttons follow the account; a focused button
@@ -777,9 +777,9 @@ async function shortcutsDialog() {
       "div",
       { class: "dialog-body shortcuts" },
       ...[
-        ["Ctrl / ⌘ + S", "Save to Puter"],
-        ["Ctrl / ⌘ + Shift + S", "Save a copy to Puter"],
-        ["Ctrl / ⌘ + O", "Open from Puter"],
+        ["Ctrl / ⌘ + S", "Save to Wandesk"],
+        ["Ctrl / ⌘ + Shift + S", "Save a copy to Wandesk"],
+        ["Ctrl / ⌘ + O", "Open from Wandesk"],
         ["Ctrl / ⌘ + P", "Print"],
         ["Ctrl / ⌘ + F or H", "Find, or find and replace"],
         ["Ctrl / ⌘ + G or Shift + G", "Find next or previous"],
@@ -911,8 +911,8 @@ async function applyAccount(connected, request) {
     if (request !== accountRequest) return false;
     toast(
       recovered
-        ? `Signed in as ${account.username}. Save to keep this presentation in Puter.`
-        : `Signed in as ${account.username}. Local recovery is unavailable. Save to Puter to keep your work.`,
+        ? `Signed in as ${account.username}. Save to keep this presentation in Wandesk.`
+        : `Signed in as ${account.username}. Local recovery is unavailable. Save to Wandesk to keep your work.`,
     );
   }
   return request === accountRequest;
@@ -1032,7 +1032,7 @@ function renderHome() {
         el(
           "div",
           { class: "header-right" },
-          button("Open from Puter", "FolderOpen", run(openPicker), "secondary"),
+          button("Open from Wandesk", "FolderOpen", run(openPicker), "secondary"),
           appsButton(),
           accountButton(),
           sdkUserMenu(),
@@ -1135,7 +1135,7 @@ function renderHome() {
               el(
                 "p",
                 {},
-                "Sign in to save real PowerPoint files in your Puter cloud.",
+                "Sign in to save real PowerPoint files in your Wandesk cloud.",
               ),
             ),
             button("Connect Puter", "ArrowRight", () => login(), "secondary"),
@@ -1215,7 +1215,7 @@ function renderHome() {
         "footer",
         { class: "home-footer" },
         el("span", {}, "Made for the way you think."),
-        el("span", {}, "PPTX files · Powered by Puter"),
+        el("span", {}, "PPTX files · Powered by Wandesk"),
       ),
     ),
   );
@@ -1732,13 +1732,13 @@ function libraryFileMenu(e, f) {
         const confirmed = await dialog({
           title: `Delete “${fileTitle(f)}”?`,
           // A draft lives on this device only; the cloud file it may be
-          // linked to stays in Puter.
+          // linked to stays in Wandesk.
           body: el(
             "p",
             { class: "dialog-body" },
             f.kind === "draft"
-              ? "This removes the recovery draft from this device. Work that was not saved to Puter or downloaded is lost."
-              : "This removes the file from your Puter cloud permanently. This action cannot be undone.",
+              ? "This removes the recovery draft from this device. Work that was not saved to Wandesk or downloaded is lost."
+              : "This removes the file from your Wandesk cloud permanently. This action cannot be undone.",
           ),
           confirm: "Delete",
           danger: true,
@@ -1826,7 +1826,7 @@ async function leaveEditor() {
     }
     if (doc !== target) return false;
     if (pending !== mutationTail || activeEditorInput()) continue;
-    // A presentation kept in Puter takes its latest edits there on the way
+    // A presentation kept in Wandesk takes its latest edits there on the way
     // out, rather than leaving them waiting in a recovery draft. A save that
     // fails, or that finds the file changed elsewhere, is put to the person:
     // the draft keeps the edits if they leave anyway.
@@ -1866,14 +1866,14 @@ async function leaveEditor() {
         body: el(
           "p",
           { class: "dialog-body" },
-          "Your latest changes could not be saved on this device. Download a copy or save to Puter before leaving to keep them.",
+          "Your latest changes could not be saved on this device. Download a copy or save to Wandesk before leaving to keep them.",
         ),
         confirm: "Leave anyway",
         danger: true,
       });
       return leave && doc === target;
     }
-    // A draft that holds only what is in Puter is not kept on the device.
+    // A draft that holds only what is in Wandesk is not kept on the device.
     drafts.pruneSavedDrafts(target.owner).catch(() => {});
     return true;
   }
@@ -1889,7 +1889,7 @@ function saveFailedPrompt(target) {
       ? ` (${String(error.message).replace(/\.$/, "")})`
       : "";
   return {
-    title: "Your latest changes aren't saved to Puter",
+    title: "Your latest changes aren't saved to Wandesk",
     body: el(
       "p",
       { class: "dialog-body" },
@@ -2131,7 +2131,7 @@ async function openCloud(file, { offerDraft = true } = {}) {
         body: el(
           "p",
           { class: "dialog-body" },
-          `“${name}” has changes on this device that were not saved to Puter.`,
+          `“${name}” has changes on this device that were not saved to Wandesk.`,
         ),
         actions: [
           { label: "Cancel", value: null },
@@ -2184,7 +2184,7 @@ async function openCloud(file, { offerDraft = true } = {}) {
     pendingCloudOpens.delete(pending);
   }
 }
-// A slide show or template in Puter opens as a new presentation, as one
+// A slide show or template in Wandesk opens as a new presentation, as one
 // imported from this device does: its first save puts a presentation (.pptx)
 // where a new one goes, and the file itself stays as it was.
 async function openCloudCopy(file) {
@@ -2207,7 +2207,7 @@ async function openCloudCopy(file) {
   });
 }
 // The newest recovery draft, other than the open presentation's, with
-// changes to `file` not saved to Puter.
+// changes to `file` not saved to Wandesk.
 async function unsavedDraftOf(file) {
   const list = await drafts.listDrafts(owner()).catch(() => []);
   return list.find(
@@ -2318,7 +2318,7 @@ async function openPicker() {
   if (request !== documentRequest) return;
   if (!cloud.canPickFiles())
     throw new Error(
-      "Puter's file picker is unavailable. Reload and try again.",
+      "Wandesk's file picker is unavailable. Reload and try again.",
     );
   const accountVersion = accountRequest;
   const file = await cloud.pickFile();
@@ -2476,7 +2476,7 @@ async function importFile(file) {
 // keeps failing, whatever the browser's own words for it; the save status
 // goes on showing that the work is unsaved.
 const STORAGE_WARNING =
-  "Device storage is unavailable. Save to Puter or download a copy to keep your work.";
+  "Device storage is unavailable. Save to Wandesk or download a copy to keep your work.";
 function warnStorage() {
   if (doc?.storageWarned) return;
   if (doc) doc.storageWarned = true;
@@ -2731,7 +2731,7 @@ async function settled() {
   commitText();
   await mutationTail;
 }
-// A presentation's bytes as a file written out, to Puter or downloaded: its
+// A presentation's bytes as a file written out, to Wandesk or downloaded: its
 // properties say when it was last saved, as File > Properties shows.
 function fileBytes(pres) {
   try {
@@ -2741,10 +2741,10 @@ function fileBytes(pres) {
   } catch {}
   return P.savePresentation(pres);
 }
-// Resolves to whether the open presentation's latest revision is in Puter.
+// Resolves to whether the open presentation's latest revision is in Wandesk.
 // `force` writes over a file that changed elsewhere (the person chose to);
 // `quiet` leaves a conflict for the caller to put to the person. `chosen` is
-// the file Puter's Save dialog wrote for `chosen.target`: the save adopts it.
+// the file Wandesk's Save dialog wrote for `chosen.target`: the save adopts it.
 async function saveCloud(
   explicit = true,
   { force = false, quiet = false, chosen = null } = {},
@@ -2756,8 +2756,8 @@ async function saveCloud(
     if (!explicit) return false;
     if (!(await login())) return false;
   }
-  // Inside the Puter desktop the first file goes where the person chooses in
-  // Puter's Save dialog, which writes it; closing the dialog saves nothing.
+  // Inside the Wandesk desktop the first file goes where the person chooses in
+  // Wandesk's Save dialog, which writes it; closing the dialog saves nothing.
   // Autosave and its retries never open it: a presentation without a file
   // waits, in its draft, for a Save. The dialog is not kept in the queue,
   // since it may never answer.
@@ -2835,7 +2835,7 @@ async function saveCloud(
         // The dialog's folder is named, so the file can be found there.
         const where = chosen
           ? `Saved to ${cloud.folderName(target.path) || "Home"} in your Puter.`
-          : "Saved to your Puter cloud.";
+          : "Saved to your Wandesk cloud.";
         if (explicit)
           toast(recovered ? where : `${where} Local recovery is unavailable.`);
       } else if (firstSave) {
@@ -3050,9 +3050,9 @@ async function saveAsNewFile(target) {
   recent.forgetRecent(target.owner, from);
   await saveCloud(true);
 }
-// A copy of the presentation under a new name in Puter, which then becomes
+// A copy of the presentation under a new name in Wandesk, which then becomes
 // the open presentation; the original stays as it was last saved. Inside the
-// Puter desktop, Puter's own Save dialog chooses the folder as well as the
+// Wandesk desktop, Wandesk's own Save dialog chooses the folder as well as the
 // name, and a second Save a copy while it is open opens no other; elsewhere
 // the copy goes to the Presentations folder under the name asked for.
 async function saveCopy() {
@@ -3077,7 +3077,7 @@ async function copyOf(target, useDialog) {
   const file = await saveQueue.run(async () => {
     if (doc !== target) return null;
     const bytes = await fileBytes(target.pres);
-    // Puter's dialog writes the file itself and never settles when it is
+    // Wandesk's dialog writes the file itself and never settles when it is
     // closed, so it is not kept in the queue that later saves wait on.
     if (useDialog) return { forDialog: bytes };
     // A typed ".pptx" is not part of the name; saveFile adds the extension.
@@ -3115,7 +3115,7 @@ async function copyOf(target, useDialog) {
     toast(`Saved a copy as ${copyName}.`);
   if (view === "home") await loadLibrary();
 }
-// The tab and, inside the Puter desktop, the window are titled after the
+// The tab and, inside the Wandesk desktop, the window are titled after the
 // open presentation, and after the app in the library.
 let windowTitle = "Presentation";
 function setTitle(name) {
@@ -3142,7 +3142,7 @@ function updateSaveStatus() {
   const busy = savingDocument === doc;
   const cloudSaved = savedRevision === revision;
   const onDevice = draftRevision === revision;
-  // What keeps the edits of a presentation in Puter from reaching it.
+  // What keeps the edits of a presentation in Wandesk from reaching it.
   const problem =
     !busy && !cloudSaved && doc.path
       ? doc.conflict ||
@@ -3151,7 +3151,7 @@ function updateSaveStatus() {
   const [state, glyph, label] = busy
     ? ["saving", "Cloud", "Saving…"]
     : cloudSaved
-      ? ["cloud", "Check", "Saved to Puter"]
+      ? ["cloud", "Check", "Saved to Wandesk"]
       : problem === "changed"
         ? ["conflict", "CircleAlert", "Changed elsewhere"]
         : problem === "missing"
@@ -3167,7 +3167,7 @@ function updateSaveStatus() {
                   "error",
                   "CircleAlert",
                   onDevice
-                    ? "Not saved to Puter · on this device"
+                    ? "Not saved to Wandesk · on this device"
                     : "Not saved",
                 ]
               : onDevice
@@ -3181,11 +3181,11 @@ function updateSaveStatus() {
       : problem === "missing"
         ? "This presentation is no longer where it was in your Puter. Save to choose where it goes."
         : problem === "offline"
-          ? "You are offline. Changes save to Puter when you reconnect."
+          ? "You are offline. Changes save to Wandesk when you reconnect."
           : problem === "error"
             ? `Puter could not save: ${sentence(doc.saveError.message)} Trying again shortly.`
             : doc.path ||
-              "Save to Puter to access this presentation on other devices.";
+              "Save to Wandesk to access this presentation on other devices.";
   if (
     status.dataset.state === state &&
     status.title === hint &&
@@ -3831,7 +3831,7 @@ function editorTopbar() {
           "aria-label": "Quick Access Toolbar",
         },
         quick(
-          "Save to Puter",
+          "Save to Wandesk",
           "save",
           run(() => saveCloud()),
           {
@@ -7970,7 +7970,7 @@ function fileMenu(anchor, collect = null) {
         onSelect: run(() => newDeck("blank")),
       },
       {
-        label: "Open from Puter",
+        label: "Open from Wandesk",
         icon: "FolderOpen",
         shortcut: `${M}+O`,
         onSelect: run(openPicker),
@@ -7983,13 +7983,13 @@ function fileMenu(anchor, collect = null) {
       { label: "Import PPTX", icon: "Upload", onSelect: pickLocal },
       { separator: true },
       {
-        label: "Save to Puter",
+        label: "Save to Wandesk",
         icon: "Save",
         shortcut: `${M}+S`,
         onSelect: run(() => saveCloud()),
       },
       {
-        label: "Save a copy to Puter",
+        label: "Save a copy to Wandesk",
         icon: "CopyPlus",
         shortcut: `${M}+Shift+S`,
         onSelect: run(saveCopy),
@@ -8547,8 +8547,8 @@ async function aboutDialog() {
         "p",
         { class: "muted" },
         cloud.asksWhereToSave()
-          ? "Saved presentations live in your own Puter cloud, in the folder you choose when you first save them. Recovery drafts stay on this device."
-          : "Saved presentations live in your own Puter cloud under Presentations/. Recovery drafts stay on this device.",
+          ? "Saved presentations live in your own Wandesk cloud, in the folder you choose when you first save them. Recovery drafts stay on this device."
+          : "Saved presentations live in your own Wandesk cloud under Presentations/. Recovery drafts stay on this device.",
       ),
     ),
     cancel: null,
@@ -18800,7 +18800,7 @@ document.addEventListener("dragover", (e) => {
 });
 document.addEventListener("drop", (e) => {
   hideDropPromise();
-  // Files dragged in from the Puter desktop or one of its folder windows do
+  // Files dragged in from the Wandesk desktop or one of its folder windows do
   // not come the browser's way: the SDK dispatches a drop of its own, with
   // the drive's entries in its detail and no dataTransfer.
   if (!e.dataTransfer) {
@@ -18880,7 +18880,7 @@ window.addEventListener("offline", () => {
   doc.saveError = { message: "You are offline.", offline: true };
   updateSaveStatus();
 });
-// Files on the drive handed to the app by the Puter desktop: the one it was
+// Files on the drive handed to the app by the Wandesk desktop: the one it was
 // launched with (a double-click, "Open with"), or those dragged onto the
 // window. A presentation opens where it lives, so its edits go back to it;
 // a picture goes on the current slide, as one dropped from the device does,
@@ -18962,8 +18962,8 @@ async function openLaunched(items) {
     renderHome();
   }
 }
-// The Puter desktop window's close button waits for this. A presentation
-// kept in Puter saves what autosave has not sent yet, and asks, as leaving it
+// The Wandesk desktop window's close button waits for this. A presentation
+// kept in Wandesk saves what autosave has not sent yet, and asks, as leaving it
 // for the library does, when that save cannot go through; one never saved to
 // Puter asks whether to save it, as a desktop app does. Without this the
 // window went at once, leaving the edits to a recovery draft nobody was told
@@ -18995,7 +18995,7 @@ async function readyToClose() {
     if (doc !== target) return false;
     const kept = revision === draftRevision;
     const choice = await dialog({
-      title: `Save “${target.name}” to Puter before closing?`,
+      title: `Save “${target.name}” to Wandesk before closing?`,
       body: el(
         "p",
         { class: "dialog-body" },
@@ -19024,7 +19024,7 @@ async function readyToClose() {
 // registered: before the first screen, so that screen can be the file.
 let launchItems = null;
 let booting = true;
-// The first screen waits for Puter's SDK, but not for ever (cloud.sdkReady);
+// The first screen waits for Wandesk's SDK, but not for ever (cloud.sdkReady);
 // one that arrives later is taken up then.
 const sdkOnTime = await cloud.sdkReady();
 function connectCloud({ late = false } = {}) {

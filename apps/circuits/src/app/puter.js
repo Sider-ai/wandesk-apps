@@ -37,7 +37,7 @@ export function onPuterArrived(fn) {
 export const puter = () => sdk;
 export function setPuterForTests(p) { sdk = p; }
 
-/** 'app' inside the Puter desktop, 'web' on a normal website, or 'none'. */
+/** 'app' inside the Wandesk desktop, 'web' on a normal website, or 'none'. */
 export function env() {
   return sdk?.env || 'none';
 }

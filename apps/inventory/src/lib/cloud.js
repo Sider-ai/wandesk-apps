@@ -1,5 +1,5 @@
 /**
- * The store's gate to Puter KV, made offline-tolerant:
+ * The store's gate to Wandesk KV, made offline-tolerant:
  *
  *   reads   — served from the cloud and mirrored locally; when the
  *             cloud is unreachable, the mirror answers instead, so the

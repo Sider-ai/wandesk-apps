@@ -1,4 +1,4 @@
-// Entry point: gate on Puter auth, then mount the app and load contacts.
+// Entry point: gate on Wandesk auth, then mount the app and load contacts.
 // One exception: when another Puter app launches us as its contacts API (see
 // src/api/), there is no UI to mount — see bootService() at the bottom.
 import './styles.css'
@@ -15,13 +15,13 @@ window.contacts = { populateSampleData: createSampleDataPopulator(() =>
 ) }
 
 // The browser HTTP cache can otherwise hand back stale KV responses right after
-// a write (add a contact, reload, it's missing). Force no-store on Puter API
+// a write (add a contact, reload, it's missing). Force no-store on Wandesk API
 // calls while leaving the static SDK on the CDN cacheable.
 const nativeFetch = window.fetch.bind(window)
 window.fetch = function (input, init) {
   try {
     const url = typeof input === 'string' ? input : (input && input.url) || ''
-    if (/\/\/([^/]*\.)?puter\.(com|local)/i.test(url) && !url.includes('js.puter.com')) {
+    if (/\/\/([^/]*\.)?puter\.(com|local)/i.test(url) && !url.includes('js.wandesk.ai')) {
       init = Object.assign({}, init, { cache: 'no-store' })
     }
   } catch (_e) {
@@ -51,7 +51,7 @@ function showSignIn() {
       <div class="gate__card">
         <img class="gate__mark" src="/icon.svg" width="76" height="76" alt="" />
         <h1 class="gate__title">Contacts</h1>
-        <p class="gate__lead">Your private address book, synced to your Puter cloud. Free, no ads — your data stays in your account.</p>
+        <p class="gate__lead">Your private address book, synced to your Wandesk cloud. Free, no ads — your data stays in your account.</p>
         <button class="btn btn--primary btn--lg" data-signin>Sign in</button>
         <p class="gate__error" data-signin-error hidden></p>
       </div>
@@ -116,7 +116,7 @@ function setWindowTitle(title) {
       window.wandesk.ui.setWindowTitle(title)
     }
   } catch (_e) {
-    /* ignore — only meaningful inside the Puter desktop */
+    /* ignore — only meaningful inside the Wandesk desktop */
   }
 }
 
@@ -196,7 +196,7 @@ function renderServicePanel(callerApp, allowed) {
   // as markup.
   const app = callerApp ? callerApp[0].toUpperCase() + callerApp.slice(1) : 'Another app'
   root.querySelector('[data-service-lead]').textContent = allowed
-    ? `${app} is using your contacts. Nothing leaves your Puter account, and you can close this window at any time.`
+    ? `${app} is using your contacts. Nothing leaves your Wandesk account, and you can close this window at any time.`
     : `${app} asked to use your contacts and was not allowed to. You can close this window.`
 }
 
@@ -246,7 +246,7 @@ function init() {
 
 // Register the offline app-shell service worker on the open web. It only caches
 // same-origin static assets (never Puter API/SDK traffic), so it cannot affect
-// cloud data or auth. Skipped in dev, inside the Puter desktop shell, and where
+// cloud data or auth. Skipped in dev, inside the Wandesk desktop shell, and where
 // service workers are unavailable; failures are non-fatal (progressive
 // enhancement only).
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isPuterApp()) {

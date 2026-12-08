@@ -123,7 +123,7 @@ export function buildMat({
   result,
   date,
   control = null,
-  site = 'backgammon.puter.com',
+  site = 'backgammon.wandesk.ai',
 }) {
   const lines = [
     `; [Site "${clean(site)}"]`,

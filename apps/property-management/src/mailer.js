@@ -7,7 +7,7 @@
  */
 
 /** The one shared, app-owned worker (deploy with npm run deploy:email-worker). */
-export const EMAIL_WORKER_URL = 'https://property-management-email.puter.work';
+export const EMAIL_WORKER_URL = 'https://next.wandesk.ai';
 
 /**
  * Recipients per request. The worker refuses more than this in one call, so
@@ -73,7 +73,7 @@ export function parseRecipients(input, { max = MAX_TOTAL_RECIPIENTS } = {}) {
 /** Why a send did not happen, in words the user can act on. */
 export function failureMessage(status, data) {
   const code = (data && data.error) || '';
-  if (status === 401 || code === 'sign_in_required') return 'Sign in to Puter again to send email.';
+  if (status === 401 || code === 'sign_in_required') return 'Sign in to Wandesk again to send email.';
   if (status === 429 || code === 'daily_limit') return "You've reached today's email limit. Try again tomorrow.";
   if (status === 503 || code === 'temporarily_unavailable') return 'The email service is busy. Try again in a moment, or open the message in your email app.';
   if (status === 404) return 'The email service is not available. Open the message in your email app instead.';

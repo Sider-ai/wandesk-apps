@@ -112,7 +112,7 @@ export async function openLocalProjects(app) {
     list,
     empty,
     canSignIn
-      ? h('div.lp-cloud', icon('cloud', 16), h('span', 'Sign in to Puter to save projects to your cloud and open them on any device.'), h('button.btn.sm', { type: 'button', onclick: () => (closeDialog?.(null), app.signIn?.()) }, 'Sign in'))
+      ? h('div.lp-cloud', icon('cloud', 16), h('span', 'Sign in to Wandesk to save projects to your cloud and open them on any device.'), h('button.btn.sm', { type: 'button', onclick: () => (closeDialog?.(null), app.signIn?.()) }, 'Sign in'))
       : null,
   );
   const footerStart = h('button.btn', { type: 'button', onclick: () => (closeDialog?.(null), app.commands.run('file.openLocal')) }, icon('upload', 14), h('span', 'Open from this device...'));

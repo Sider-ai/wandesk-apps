@@ -15,7 +15,7 @@ import { KEYS } from './blocks.js';
  * do not have the workspace document at hand, and a count read from a stale
  * client alongside a fresher worker would disagree about who owns which
  * shard. Four shards land 200 concurrent watchers per workspace at full
- * fidelity before Puter's per-event fan-out cap starts handing out gap
+ * fidelity before Wandesk's per-event fan-out cap starts handing out gap
  * markers instead of silence.
  */
 export const EV_SHARDS = 4;

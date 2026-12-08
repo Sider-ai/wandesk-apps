@@ -242,7 +242,7 @@ export function mountShell(appRoot) {
    * actually signed in — so it follows the store instead.
    *
    * The business name leads, because that is what the paper is printed for,
-   * with the Puter account it is stored in beneath. Until Settings has a
+   * with the Wandesk account it is stored in beneath. Until Settings has a
    * business name the account carries both lines' worth on its own.
    */
   let drawnUser = null;
@@ -255,7 +255,7 @@ export function mountShell(appRoot) {
     avatar.textContent = (business || user).charAt(0).toUpperCase();
     acctName.textContent = business || user;
     acctName.title = business || user;
-    acctSub.textContent = business ? user : 'Puter account';
+    acctSub.textContent = business ? user : 'Wandesk account';
     acctSub.title = acctSub.textContent;
   }
   renderUser();
@@ -376,7 +376,7 @@ export function mountShell(appRoot) {
 
     // Below the rule: the shell's own settings, and the way out of it.
     for (const r of ROUTES.filter((x) => x.foot)) sidebarFoot.append(navItem(r));
-    // Inside the Puter desktop, sessions belong to the OS shell, not the app.
+    // Inside the Wandesk desktop, sessions belong to the OS shell, not the app.
     if (!isPuterApp) {
       sidebarFoot.append(el('button.nav-item', {
         type: 'button',

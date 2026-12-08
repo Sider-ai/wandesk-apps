@@ -1,6 +1,6 @@
 /**
  * The Apps launcher: a 3×3 grid button just left of the account button that opens a panel showing the person's
- * Puter apps (puter.com/embed/apps) in an iframe, under a caret pointing at the button. Offered on the web only:
+ * Puter apps (wandesk.ai/embed/apps) in an iframe, under a caret pointing at the button. Offered on the web only:
  * inside a Puter app window the desktop already has its own launcher.
  *
  * The panel lives on <body>, so the home screen and the editor share it and a view change can't tear it down.
@@ -18,8 +18,8 @@ import * as P from '../lib/puter.js';
 import { hasUserMenu } from './user-menu.js';
 import { t } from '../i18n/index.js';
 
-export const APPS_EMBED_URL = 'https://puter.com/embed/apps';
-export const APPS_NEWTAB_URL = 'https://puter.com/#apps';
+export const APPS_EMBED_URL = 'https://next.wandesk.ai';
+export const APPS_NEWTAB_URL = 'https://next.wandesk.ai';
 
 // The classic "more apps" grid of nine dots.
 const GRID_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>';

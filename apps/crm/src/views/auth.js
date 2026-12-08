@@ -6,7 +6,7 @@ export function authView({ onSignedIn }) {
   const cta = el('button.btn.btn-primary.auth-cta', {
     onclick: async () => {
       cta.disabled = true;
-      cta.textContent = 'Waiting for Puter…';
+      cta.textContent = 'Waiting for Wandesk…';
       try {
         await wandesk.auth.signIn();
         onSignedIn();
@@ -25,11 +25,11 @@ export function authView({ onSignedIn }) {
       feature('pipeline', 'A pipeline board that shows exactly where every deal stands'),
       feature('followups', 'Follow-ups with due dates, so no lead goes quiet by accident'),
       feature('chart', 'A weighted forecast built from your stages, not wishful thinking'),
-      feature('company', 'Your data lives in your own Puter cloud, not on our servers')
+      feature('company', 'Your data lives in your own Wandesk cloud, not on our servers')
     ),
     cta,
     el('p.auth-note', {}, 'Free • No ads • Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))
+      el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk'))
   );
 
   function feature(ic, text) {

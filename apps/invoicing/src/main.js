@@ -147,7 +147,7 @@ async function boot() {
   } catch (err) {
     console.error(err);
     if (bootOffline()) return;
-    showError('Could not load your data', 'Something went wrong talking to your Puter cloud.', () => location.reload());
+    showError('Could not load your data', 'Something went wrong talking to your Wandesk cloud.', () => location.reload());
     return;
   }
 

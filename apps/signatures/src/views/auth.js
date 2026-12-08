@@ -6,7 +6,7 @@ export function authView({ onSignedIn }) {
     type: 'button',
     onclick: async () => {
       cta.disabled = true;
-      cta.textContent = 'Waiting for Puter…';
+      cta.textContent = 'Waiting for Wandesk…';
       try {
         await wandesk.auth.signIn();
         onSignedIn();
@@ -23,12 +23,12 @@ export function authView({ onSignedIn }) {
     el('p.auth-sub', {}, 'Send documents for signature, track who signed, and download the completed copy.'),
     el('div.auth-features', {},
       feature('send', 'Signers get a private link by email. No account needed to sign'),
-      feature('shield', 'Your documents live in your own Puter cloud, not on our servers'),
+      feature('shield', 'Your documents live in your own Wandesk cloud, not on our servers'),
       feature('fileCheck', 'Completed copies come with a full signature certificate')
     ),
     cta,
     el('p.auth-note', {}, 'Free • No ads • Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))
+      el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk'))
   );
 
   function feature(ic, text) {

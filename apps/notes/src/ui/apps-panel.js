@@ -5,7 +5,7 @@ import { resolvedTheme, onThemeChange } from './prefs.js';
 
 /*
  * The Apps launcher: a 3×3 grid button at the right of the title bar that
- * opens a panel showing the person's Puter apps (puter.com/embed/apps) in an
+ * opens a panel showing the person's Puter apps (wandesk.ai/embed/apps) in an
  * iframe, under a caret pointing at the button. Web only: inside a Puter app
  * window the desktop has its own launcher.
  *
@@ -14,8 +14,8 @@ import { resolvedTheme, onThemeChange } from './prefs.js';
  * the page, which loads the embed afresh for the new account.
  */
 
-export const APPS_EMBED_URL = 'https://puter.com/embed/apps';
-export const APPS_NEWTAB_URL = 'https://puter.com/#apps';
+export const APPS_EMBED_URL = 'https://next.wandesk.ai';
+export const APPS_NEWTAB_URL = 'https://next.wandesk.ai';
 
 // Nine dots, filled, like the usual "more apps" grid.
 const GRID_SVG = '<svg class="icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>';

@@ -750,7 +750,7 @@ puter-user-menu::part(apps-panel) {
   }
 }
 /* The Apps launcher (apps-panel.js): a card under the grid button showing
-   puter.com/embed/apps, with a caret on the button. It lives on <body>,
+   wandesk.ai/embed/apps, with a caret on the button. It lives on <body>,
    fixed under the button; --apps-panel-top comes from the button, so the
    height fits the space below. On phones it is an edge-to-edge sheet. */
 .apps-button[aria-expanded="true"] {
@@ -1510,7 +1510,7 @@ puter-user-menu::part(apps-panel) {
 .board-tag[data-storage="shared"] svg {
   color: var(--accent);
 }
-/* The cloud button shows a board already in Puter as saved. */
+/* The cloud button shows a board already in Wandesk as saved. */
 .editor-actions [data-action="cloud-save"][data-storage="cloud"] {
   color: var(--accent);
 }

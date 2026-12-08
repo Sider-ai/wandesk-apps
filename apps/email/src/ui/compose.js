@@ -1122,7 +1122,7 @@ export function openCompose({
   // Inside a cloud OS the other obvious source is the user's own files.
   const puterBtn = window.wandesk?.ui?.showOpenFilePicker && el('button.icon-btn', {
     type: 'button', html: icon('folder', 18),
-    'aria-label': 'Attach files from your Puter files', title: 'Attach from Puter',
+    'aria-label': 'Attach files from your Puter files', title: 'Attach from Wandesk',
     onclick: async () => {
       let picked;
       try {

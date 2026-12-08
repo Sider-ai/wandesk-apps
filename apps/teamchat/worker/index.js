@@ -164,7 +164,7 @@ async function ensureProfile(id, seed = null, { known = undefined } = {}) {
     await kv().update(key, changed);
   }
   // The handle sits on every card of theirs as well, and a mention is
-  // resolved by the card's: an account renamed on Puter was shown, and
+  // resolved by the card's: an account renamed on Wandesk was shown, and
   // reached by @-mention, under its old name in every workspace here. So
   // does what the seed changed: the profile travels with a join (of a
   // workspace, or of a channel shared with one), and a name, title, colour
@@ -4376,7 +4376,7 @@ router.delete('/api/ws/:ws/presence', route(async ({ params, user }) => {
 
 router.get('/api/ws/:ws/sync', route(async ({ params, request, user, defer }) => {
   // The route every open tab runs every few seconds, so its shape matters
-  // more than any other's. Who is asking is an HTTP call to Puter and the
+  // more than any other's. Who is asking is an HTTP call to Wandesk and the
   // workspace and activity documents are one batched read: none of the three
   // waits on another, and only the caller's own document has to (its key is
   // their uuid), which goes below beside nothing else.
@@ -9986,7 +9986,7 @@ router.post('/api/ws/:ws/transfer/complete', route(async ({ params, request, use
   // moved to itself, the copy sent everyone who opened it back to itself and
   // refused every write as moved, and only deleting it put that right. This
   // worker is named as the links in pushes name it, by the host the request
-  // came to, its puter.work name or its host, in lower case, which is how the
+  // came to, its wandesk.ai name or its host, in lower case, which is how the
   // app writes a reference's server (see refs.js serverKeyOf). The app never
   // asks for this; a request made another way is refused with the reason.
   const serverKey = (host) => String(host || '').toLowerCase().replace(/\.puter\.work$/, '');

@@ -94,7 +94,7 @@ function showSignIn() {
         el('h1', { class: 'auth-card__title', text: 'Calendar' }),
         el('p', {
           class: 'auth-card__sub',
-          text: 'Sign in with your free Puter account to keep your events synced across every device. Your data stays in your own storage.',
+          text: 'Sign in with your free Wandesk account to keep your events synced across every device. Your data stays in your own storage.',
         }),
         btn,
       ]),
@@ -245,7 +245,7 @@ async function bootInner() {
     // offline is refused exactly like one of the user's own.
     if (launch.callerApp) serveApi(launch.callerApp, { store });
     // Self-serve RSVP links for guests, served by a worker in the user's own
-    // Puter account (deployed on first use). Uses the gated store, so its
+    // Wandesk account (deployed on first use). Uses the gated store, so its
     // response merges are offline-guarded like every other write.
     const rsvp = createRsvpLinks({ kv, store, user });
     // Emailing those links out, through the calendar's shared email worker.
@@ -254,7 +254,7 @@ async function bootInner() {
     // where (loaded by start(), below).
     const invites = createInvites({ kv, store, rsvp, user });
     // Guest suggestions from the user's own address book, read from the Contacts
-    // app over an AppConnection. Inert outside the Puter desktop, where there is
+    // app over an AppConnection. Inert outside the Wandesk desktop, where there is
     // no other app to talk to. `userKey` scopes its cached snapshot to this
     // account, exactly as the offline calendar snapshot is scoped.
     const contacts = createContacts({
@@ -408,7 +408,7 @@ async function bootService() {
     // When the desktop can't close us, the window that gets shown must explain
     // itself: without a render it would still hold the boot spinner, stuck
     // "loading" (aria-busy and all) forever.
-    console.warn('[calendar] the calendar API needs a signed-in Puter session');
+    console.warn('[calendar] the calendar API needs a signed-in Wandesk session');
     renderServicePanel(launch.callerApp, 'signed-out');
     if (!exit()) showWindow();
     return;
@@ -455,10 +455,10 @@ async function bootService() {
 
 const SERVICE_PANEL_COPY = {
   serving: (app) =>
-    `${app} is using your calendar. Nothing leaves your Puter account, and you can close this window at any time.`,
+    `${app} is using your calendar. Nothing leaves your Wandesk account, and you can close this window at any time.`,
   denied: (app) => `${app} asked to use your calendar and was not allowed to. You can close this window.`,
   'signed-out': (app) =>
-    `${app} asked to use your calendar, but nobody is signed in to Puter. You can close this window.`,
+    `${app} asked to use your calendar, but nobody is signed in to Wandesk. You can close this window.`,
   idle: (app) => `${app} finished using your calendar. You can close this window.`,
 };
 

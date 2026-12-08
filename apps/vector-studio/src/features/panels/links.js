@@ -3,7 +3,7 @@
  * pixel size, effective resolution, placed size, scale, rotation, file
  * size, linked or embedded), and Relink, Go To Link, Update Link, Edit
  * Original and Embed. Images are always embedded in the document (so a file
- * opens anywhere); an image placed from Puter also keeps `node.link`
+ * opens anywhere); an image placed from Wandesk also keeps `node.link`
  * ({ source: 'puter', path, name, size, modified }) to its file, which
  * Update Link re-reads and Edit Original opens. Embed drops the link;
  * Unembed saves the image as a file and links to it. The panel menu adds
@@ -191,7 +191,7 @@ export async function relink(app, editor, ids) {
   return true;
 }
 
-/** Re-read linked files from Puter. Returns the number of images updated. */
+/** Re-read linked files from Wandesk. Returns the number of images updated. */
 export async function updateLinks(app, editor, ids) {
   const doc = editor.doc;
   const fs = app.puter?.fs;
@@ -203,7 +203,7 @@ export async function updateLinks(app, editor, ids) {
       if (!request.alive()) break;
       if (!request.current(id)) continue;
       const node = doc.get(id);
-      if (!fs?.read) throw new UserError('Linked files can be updated when Vector Studio runs with Puter.');
+      if (!fs?.read) throw new UserError('Linked files can be updated when Vector Studio runs with Wandesk.');
       const applied = await applyImageRequest(request, [id], async () => {
         const blob = await fs.read(node.link.path);
         return { blob: new File([blob], node.link.name || 'image', { type: blob.type }), link: { ...node.link, size: blob.size, modified: Date.now() } };
@@ -225,7 +225,7 @@ export function embedImages(editor, ids) {
 }
 
 /**
- * Unembed: save each image as a file in Puter and link to it. Returns the
+ * Unembed: save each image as a file in Wandesk and link to it. Returns the
  * number linked. Without Puter the image is saved to the device instead and
  * stays embedded (a browser download cannot be linked to).
  */
@@ -315,7 +315,7 @@ export function goToLink(editor, id) {
 }
 
 /**
- * Edit Original: open a Puter-linked image in Puter's image editor; any
+ * Edit Original: open a Puter-linked image in Wandesk's image editor; any
  * other image is saved to the device to edit elsewhere and bring back with
  * Relink.
  */
@@ -472,7 +472,7 @@ export class LinksPanel extends Panel {
       (this.updateBtn = btn('refresh-cw-2', 'Update Link', async (ed, ids) => {
         const eligible = ids.some((id) => ed.doc.get(id)?.link?.path);
         const n = await updateLinks(this.app, ed, ids);
-        const message = n ? `Updated ${n} link${n === 1 ? '' : 's'}.` : eligible ? 'No links were updated.' : 'Only images placed from Puter can be updated.';
+        const message = n ? `Updated ${n} link${n === 1 ? '' : 's'}.` : eligible ? 'No links were updated.' : 'Only images placed from Wandesk can be updated.';
         this.app.notify(message, { polite: Boolean(n) || eligible });
       })),
       (this.editBtn = btn('external-link', 'Edit Original', (ed, ids) => editOriginal(this.app, ed, ids[0]))),

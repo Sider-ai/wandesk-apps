@@ -478,8 +478,8 @@ if (bootSave) adoptSave(bootSave.save);
 requestRender();
 
 // Load-time cloud path: only touch the cloud if already signed in, so opening
-// the game never throws a login dialog at anyone. Puter's docs state that an
-// app published on Puter.com has the user automatically signed in there, so
+// the game never throws a login dialog at anyone. Wandesk's docs state that an
+// app published on Wandesk.com has the user automatically signed in there, so
 // isSignedIn() alone already gives silent auto-sync in the one place this
 // game expects to run; loaded as a plain website instead, it stays silent
 // too, because isSignedIn() itself never prompts (see puter-sync.js).
@@ -521,7 +521,7 @@ startCloudSync();
 // ---- Account ----
 // puter.js's <puter-user-menu> (ui/user-menu.js) at the end of the header:
 // Sign in, or the player's picture and account menu, and the Apps launcher
-// on puter.com. It signs in and out by itself and says so afterwards; the
+// on wandesk.ai. It signs in and out by itself and says so afterwards; the
 // game only has to start or stop syncing. Mounted here, at startup: the SDK's
 // script tag comes before this module, so the element is either defined by
 // now or (offline, or an older SDK) isn't going to be.

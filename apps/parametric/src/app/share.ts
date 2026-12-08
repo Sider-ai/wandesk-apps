@@ -59,7 +59,7 @@ export async function shareDialog(app: App, files: FileOps) {
   if (!cloudAvailable()) {
     toast({
       title: 'Share',
-      message: 'Sign in to Puter to save this part to your cloud and share it with others.',
+      message: 'Sign in to Wandesk to save this part to your cloud and share it with others.',
       actions: [{ label: 'Sign in', primary: true, run: () => void signIn().then(() => { if (!signal.aborted) return shareDialog(app, files); }).catch((e) => toast({ kind: 'error', message: (e as Error).message })) }],
       timeout: 9000,
     });
@@ -76,7 +76,7 @@ export async function shareDialog(app: App, files: FileOps) {
       const local = ok && app.location?.type === 'local';
       toast({
         title: 'Share',
-        message: local ? 'This part is saved in this browser. Save a copy to your Puter cloud, then share it.' : 'Save the part to your Puter cloud first, then share it.',
+        message: local ? 'This part is saved in this browser. Save a copy to your Wandesk cloud, then share it.' : 'Save the part to your Wandesk cloud first, then share it.',
         actions: local ? [{ label: 'Save As...', primary: true, run: () => void Promise.resolve(files.saveAs()).then(() => { if (app.location?.type === 'cloud') return shareDialog(app, files); }) }] : undefined,
         timeout: local ? 12000 : undefined,
       });
@@ -121,7 +121,7 @@ export async function shareDialog(app: App, files: FileOps) {
     const rows = direct.map((s) => {
       const name = holderName(s);
       // Shares with a team or with anyone who has the link are made and
-      // changed in Puter: they are listed, without controls that need a person.
+      // changed in Wandesk: they are listed, without controls that need a person.
       if (!name) {
         const who = s.anyone ? 'Anyone with the link' : s.holderTeam ? `Team ${s.holderTeam.name || s.holderTeam.handle || ''}`.trim() : 'Someone';
         return h('tr', {}, h('td', {}, who), h('td', {}, MODES.find(([v]) => v === s.mode)?.[1] ?? (s.mode === 'manage' ? 'Can edit and share' : s.mode)), h('td', {}));

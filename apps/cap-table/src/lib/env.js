@@ -1,7 +1,7 @@
 /**
  * Where the app is running. Inside Puter (env 'app') the platform owns the
  * session, so the app must not offer sign-out.
- * https://docs.puter.com/Utils/env/
+ * https://next.wandesk.ai
  */
 export function isPuterApp() {
   return typeof wandesk !== 'undefined' && wandesk.env === 'app';

@@ -1,7 +1,7 @@
 // Generative layout edits in the Edit menu: AI Recompose (move, scale,
 // rotate, flip or remove an object and fill its place), Remove Reflections
 // and Rotate Object (turn a flat object in depth). The dialogs load on first
-// use; nothing is sent to Puter until Generate is pressed in one of them.
+// use; nothing is sent to Wandesk until Generate is pressed in one of them.
 import type { Editor } from '../../editor';
 import { contributeMenu, registerCommand, type Command } from '../../app/registry';
 
@@ -23,7 +23,7 @@ export function installGenAI(e: Editor) {
         (m) => m.recomposeDialog,
       ),
       description:
-        'Move, scale, rotate, flip or remove an object; its old place is filled at once and an optional Puter AI pass blends seams and shadows.',
+        'Move, scale, rotate, flip or remove an object; its old place is filled at once and an optional Wandesk AI pass blends seams and shadows.',
     },
     {
       id: 'edit.remove-reflections',
@@ -35,7 +35,7 @@ export function installGenAI(e: Editor) {
         (m) => m.reflectionDialog,
       ),
       description:
-        'Take window and glass reflections out of the selection or layer with Puter AI (needs a Puter account).',
+        'Take window and glass reflections out of the selection or layer with Wandesk AI (needs a Wandesk account).',
     },
     {
       id: 'edit.rotate-object',
@@ -47,7 +47,7 @@ export function installGenAI(e: Editor) {
         (m) => m.rotateObjectDialog,
       ),
       description:
-        'Turn an object in depth (around its vertical axis, or tilted) with Puter AI and place it where it stands.',
+        'Turn an object in depth (around its vertical axis, or tilted) with Wandesk AI and place it where it stands.',
     },
   );
   contributeMenu('edit', ['edit.ai-recompose', 'edit.remove-reflections'], 'edit.edit-with-prompt');

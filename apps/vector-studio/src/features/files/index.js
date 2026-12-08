@@ -1,6 +1,6 @@
 /**
  * Files feature: documents as PDF-compatible .ai files, opening and saving in the
- * Puter cloud or on this computer, recent files, autosave and recovery,
+ * Wandesk cloud or on this computer, recent files, autosave and recovery,
  * New Document / New from Template, Document Setup, Document Info and
  * Preferences, Puter launch items and window close handling.
  */
@@ -136,14 +136,14 @@ function installDrop(app, service) {
 }
 
 /**
- * Puter desktop integration: files handed over by the desktop (a double-click,
+ * Wandesk desktop integration: files handed over by the desktop (a double-click,
  * "Open with", a drag from the desktop or a folder window), and, in a desktop
  * window, the window title and the close prompt.
  *
  * The desktop opens an app in a window of its own (app.env is 'app') or in a
  * browser tab, where the SDK reports 'web' and hands the session and the file
  * over a moment after load. Files are taken in both.
- * https://docs.puter.com/UI/onLaunchedWithItems/
+ * https://next.wandesk.ai
  */
 export function installPuterHooks(app, service) {
   const puter = app.puter;
@@ -172,7 +172,7 @@ export function installPuterHooks(app, service) {
   } catch {
     // An SDK without launch items.
   }
-  // Files dragged in from the Puter desktop do not arrive as a browser drop: the SDK
+  // Files dragged in from the Wandesk desktop do not arrive as a browser drop: the SDK
   // dispatches a drop of its own with the drive's entries in its detail.
   window.addEventListener('drop', (e) => {
     const items = e.detail?.items;

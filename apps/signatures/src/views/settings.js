@@ -13,7 +13,7 @@ import { EXPIRY_CHOICES, REMINDER_CHOICES } from '../lib/model.js';
 export async function confirmSignOut() {
   const ok = await confirmDialog({
     title: 'Sign out?',
-    message: 'Your documents stay safe in your Puter account. Sign back in anytime.',
+    message: 'Your documents stay safe in your Wandesk account. Sign back in anytime.',
     confirmLabel: 'Sign out',
     danger: false,
   });
@@ -30,7 +30,7 @@ export async function confirmSignOut() {
 export function settingsView({ navigate } = {}) {
   const root = el('div.main-inner');
   const user = store.user;
-  // Inside the Puter desktop the platform owns the session; the app never
+  // Inside the Wandesk desktop the platform owns the session; the app never
   // offers its own sign-out there.
   const inPuterApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
 
@@ -118,7 +118,7 @@ export function settingsView({ navigate } = {}) {
     notifyWrap.append(el('p.small.faint', { style: { marginTop: '12px' } },
       user?.email
         ? `Sent to ${user.email} by your own signing service, so they arrive even when this app is closed.`
-        : 'Sent to your Puter account address.'));
+        : 'Sent to your Wandesk account address.'));
   }
   renderNotify();
   const notifyCard = el('div.card', {},
@@ -270,11 +270,11 @@ export function settingsView({ navigate } = {}) {
         el('div.grow', {},
           el('div.title', {}, 'Signatures on GitHub'),
           el('div.sub', {}, 'Send documents for signature, powered by Puter'))),
-      el('a.settings-row', { href: 'https://puter.com', target: '_blank', rel: 'noopener' },
+      el('a.settings-row', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' },
         el('span', { html: icon('cloud', 19), style: { color: 'var(--ink-3)' } }),
         el('div.grow', {},
-          el('div.title', {}, 'Puter'),
-          el('div.sub', {}, 'Your documents live in your own Puter cloud')))),
+          el('div.title', {}, 'Wandesk'),
+          el('div.sub', {}, 'Your documents live in your own Wandesk cloud')))),
     // Hidden on the desktop layout while puter.js's account menu is at the
     // head of the view (shell.css): Sign out is there.
     !inPuterApp && el('button.btn.btn-danger.btn-block.settings-signout', {

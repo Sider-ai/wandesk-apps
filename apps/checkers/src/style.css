@@ -214,7 +214,7 @@ svg.lucide {
 }
 
 /* <puter-user-menu> (the Puter SDK's; see ui/userMenu.js): the account button
-   and, on puter.com, the Apps launcher, after the theme toggle once the SDK
+   and, on wandesk.ai, the Apps launcher, after the theme toggle once the SDK
    has loaded. Its parts take this top bar's looks — a quiet icon button, the
    primary button — and its panels the cards' surface, in both themes. Nothing
    in it is taller than the theme toggle, so the bar keeps its height. */

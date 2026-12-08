@@ -1,7 +1,7 @@
 /**
  * The Apps launcher: a 3×3 grid button just left of Settings that opens a panel showing the
- * person's Puter apps (puter.com/embed/apps) in an iframe, under a caret pointing at the button.
- * Left out in a Puter desktop window, which has its own launcher, and where puter.js has
+ * person's Puter apps (wandesk.ai/embed/apps) in an iframe, under a caret pointing at the button.
+ * Left out in a Wandesk desktop window, which has its own launcher, and where puter.js has
  * <puter-user-menu>, which has its own Apps button (user-menu.js). A tab Puter opened from the
  * dashboard is a plain browser tab with no launcher, so it keeps the button.
  *
@@ -16,8 +16,8 @@ import { closeMenu } from './lib/menu.js';
 import * as P from './lib/puter.js';
 import { hasUserMenu } from './user-menu.js';
 
-export const APPS_EMBED_URL = 'https://puter.com/embed/apps';
-export const APPS_NEWTAB_URL = 'https://puter.com/#apps';
+export const APPS_EMBED_URL = 'https://next.wandesk.ai';
+export const APPS_NEWTAB_URL = 'https://next.wandesk.ai';
 
 let panel = null;
 let frame = null;
@@ -53,7 +53,7 @@ function gridIcon(size = 18) {
 
 /**
  * Whether the desktop owns the launcher. The SDK loads after the first render; until then a
- * framed window with Puter's launch address is taken for a desktop window, so the button does
+ * framed window with Wandesk's launch address is taken for a desktop window, so the button does
  * not flash there.
  */
 function onDesktop() {
@@ -68,7 +68,7 @@ function onDesktop() {
   }
 }
 
-/** Whether the button stands down: on the Puter desktop, and for <puter-user-menu>'s own. */
+/** Whether the button stands down: on the Wandesk desktop, and for <puter-user-menu>'s own. */
 const standsDown = () => onDesktop() || hasUserMenu();
 
 /** The title bar button. Hidden where it stands down; refreshAppsButtons() follows the SDK. */

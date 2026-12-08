@@ -419,7 +419,7 @@ export class RoomService {
   // ----- Requests -----
 
   async call(user: Identity, input: Record<string, unknown>) {
-    if (!user?.uuid) fail(401, 'Sign in with Puter to continue.');
+    if (!user?.uuid) fail(401, 'Sign in with Wandesk to continue.');
     if (!input || typeof input !== 'object') fail(400, 'Invalid request.');
     const room = id(input.room),
       prefix = `ps:${room}:`;

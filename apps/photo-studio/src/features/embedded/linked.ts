@@ -69,7 +69,7 @@ async function pickLinked(e: Editor, from: 'local' | 'puter', then: (p: Picked) 
   });
 }
 
-/** File → Place Linked… (local file) or Place Linked from Puter…. */
+/** File → Place Linked… (local file) or Place Linked from Wandesk…. */
 export function placeLinked(e: Editor, from: 'local' | 'puter') {
   return pickLinked(e, from, async (picked) => {
     const c = { ...(await contentsFromFile(e, e.doc, e.assets, picked.blob, picked.name)), link: picked.link };
@@ -169,7 +169,7 @@ const saveTypes: Record<string, { description: string; accept: Record<string, st
 };
 
 /** Layer → Embedded Objects → Convert to Linked…: write the contents of an
- * embedded object to a file on this device or on Puter and link to it, so
+ * embedded object to a file on this device or on Wandesk and link to it, so
  * the file can be edited elsewhere and updated here. */
 export async function convertToLinked(e: Editor) {
   const l = selectedObject(e);

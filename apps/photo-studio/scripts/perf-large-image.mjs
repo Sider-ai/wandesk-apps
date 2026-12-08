@@ -36,7 +36,7 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 const page = await context.newPage();
 page.setDefaultTimeout(60000);
 page.on('pageerror', (err) => console.error('pageerror', err.message));
-await page.route('https://js.puter.com/**', (r) =>
+await page.route('https://next.wandesk.ai', (r) =>
   r.fulfill({
     contentType: 'application/javascript',
     body: 'window.wandesk={env:"app",auth:{isSignedIn:()=>true}};',

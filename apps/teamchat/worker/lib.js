@@ -154,7 +154,7 @@ function timed(res, ctx, startedAt) {
   return res;
 }
 
-/** The host this worker is reached at (teamchat-xxx.puter.work), learned from requests, for links in pushes. */
+/** The host this worker is reached at (teamchat-xxx.wandesk.ai), learned from requests, for links in pushes. */
 export let workerHost = null;
 
 /**
@@ -204,7 +204,7 @@ export function route(fn) {
 /**
  * How long an answered identity is reused for the token that earned it.
  *
- * Identifying a caller is an HTTP call to Puter (`getUser()` is a GET of
+ * Identifying a caller is an HTTP call to Wandesk (`getUser()` is a GET of
  * /whoami), made on every request this worker serves — a poll every few
  * seconds from every open tab, and once more for every message, read,
  * reaction and keystroke burst. It is also the one thing that cannot be
@@ -276,7 +276,7 @@ export async function peekIdentity(user) {
 }
 
 export async function identify(user) {
-  if (!user || !user.puter) fail(401, 'unauthorized', 'Sign in with Puter to continue');
+  if (!user || !user.puter) fail(401, 'unauthorized', 'Sign in with Wandesk to continue');
   const key = await identityKey(user);
   if (key) {
     const hit = identityCache.get(key);

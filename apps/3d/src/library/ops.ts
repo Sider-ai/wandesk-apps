@@ -570,7 +570,7 @@ if (typeof window !== 'undefined') {
     e.preventDefault();
     dropFiles(files, e.clientX, e.clientY);
   });
-  // Files dragged in from a Puter desktop folder window: the SDK dispatches a drop event of its own
+  // Files dragged in from a Wandesk desktop folder window: the SDK dispatches a drop event of its own
   // on the element under the pointer, with the drive entries in its detail and no dataTransfer.
   addEventListener('drop', (e) => {
     const detail = (e as unknown as CustomEvent<{ clientX?: number; clientY?: number; items?: unknown }>).detail;

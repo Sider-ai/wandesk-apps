@@ -477,7 +477,7 @@ export async function openFile(e: Editor, blob: Blob, name: string, place = fals
     return true;
   }
   if (isProject || isPsd) {
-    // A project or PSD on Puter that is already open saves back to the same
+    // A project or PSD on Wandesk that is already open saves back to the same
     // file: a second tab of it would overwrite one tab's work with the other's.
     const open = source.kind === 'puter' ? e.sessions.find((x) => x.hasDocument && x.storage.path === source.path) : undefined;
     if (open) {
@@ -495,7 +495,7 @@ export async function openFile(e: Editor, blob: Blob, name: string, place = fals
     s.history.reset(loaded.document);
     s.hasDocument = true;
     s.storage.reset();
-    // A project or a PSD on Puter saves back to its own file.
+    // A project or a PSD on Wandesk saves back to its own file.
     if (source.kind === 'puter' && ((isProject && lower.endsWith('.photo')) || (isPsd && /\.ps[db]$/.test(lower)))) s.storage.path = source.path;
     s.saved = s.doc;
     s.fileName = name;
@@ -511,7 +511,7 @@ export async function openFile(e: Editor, blob: Blob, name: string, place = fals
     void emitAppEvent('open-document', s);
     return true;
   }
-  // An image file on Puter that Save writes back to (PNG, JPEG, ...): like a
+  // An image file on Wandesk that Save writes back to (PNG, JPEG, ...): like a
   // project, a second tab of it would overwrite one tab's work with the other's.
   const savesBack = source.kind === 'puter' && !!flatSaveFormat(lower);
   if (savesBack && source.kind === 'puter') {

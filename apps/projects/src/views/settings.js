@@ -20,7 +20,7 @@ import { notificationState, requestNotificationPermission } from '../ui/reminder
 export async function confirmSignOut() {
   const ok = await confirmDialog({
     title: 'Sign out?',
-    message: 'Your data stays safe in your Puter account and is here when you sign back in.',
+    message: 'Your data stays safe in your Wandesk account and is here when you sign back in.',
     confirmLabel: 'Sign out',
     danger: false,
   });
@@ -88,7 +88,7 @@ export function settingsView() {
       },
       canSaveFiles() && 'sep',
       canSaveFiles() && {
-        label: 'Save .zip to Puter…',
+        label: 'Save .zip to Wandesk…',
         icon: 'cloud',
         onClick: () => exportBackup(exportBtn, { withAttachments: true, toPuter: true }),
       },
@@ -257,19 +257,19 @@ export function settingsView() {
     ),
 
     section('Account',
-      row({ ic: 'users', title: username, sub: 'Signed in with Puter' }),
-      // Inside the Puter desktop, the session belongs to the OS — no sign-out.
+      row({ ic: 'users', title: username, sub: 'Signed in with Wandesk' }),
+      // Inside the Wandesk desktop, the session belongs to the OS — no sign-out.
       wandesk.env !== 'app' && row({
-        ic: 'logout', title: 'Sign out', sub: 'Your data stays in your Puter account',
+        ic: 'logout', title: 'Sign out', sub: 'Your data stays in your Wandesk account',
         control: el('button.btn.btn-ghost.btn-sm', { onclick: confirmSignOut }, 'Sign out'),
       })
     ),
 
     section('About',
-      row({ ic: 'board', title: 'Project Management', sub: 'Boards, timelines, and milestones. Your data lives in your own Puter cloud.' }),
+      row({ ic: 'board', title: 'Project Management', sub: 'Boards, timelines, and milestones. Your data lives in your own Wandesk cloud.' }),
       row({
-        ic: 'cloud', title: 'Powered by Puter',
-        control: el('a.btn.btn-ghost.btn-sm', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Learn more'),
+        ic: 'cloud', title: 'Powered by Wandesk',
+        control: el('a.btn.btn-ghost.btn-sm', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Learn more'),
       })
     )
   );

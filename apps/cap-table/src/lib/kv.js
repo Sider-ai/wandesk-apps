@@ -1,5 +1,5 @@
 /**
- * Conditional writes over Puter's atomic list append. KV has no native CAS.
+ * Conditional writes over Wandesk's atomic list append. KV has no native CAS.
  *
  * Each revision has an immutable value and a list of proposed successors.
  * The FIRST appended successor wins. Its value is uploaded before the append,
@@ -10,7 +10,7 @@
  *
  * Legacy values use the fixed "initial" revision until their first write.
  * Successor links stay permanently; superseded payloads can be removed.
- * Sources: https://docs.puter.com/KV/add/ and Puter's SystemKVStore.add,
+ * Sources: https://next.wandesk.ai and Wandesk's SystemKVStore.add,
  * which uses a single DynamoDB list_append update and returns the new list.
  *
  * A read costs one round trip per hop: the shortcut, then each revision's

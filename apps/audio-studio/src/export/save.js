@@ -138,7 +138,7 @@ async function withUploadOrder(app, path, work) {
 }
 
 /**
- * Uploads to Puter behind a progress dialog. An upload cannot be stopped, so
+ * Uploads to Wandesk behind a progress dialog. An upload cannot be stopped, so
  * Cancel only hides the dialog: a failure is still thrown (withProgress would
  * report it as a cancel), and the caller never marks an unsaved file saved.
  */
@@ -155,7 +155,7 @@ async function upload(label, path, blob, before) {
         failure = err;
         throw err;
       }),
-    { delay: 600, detail: 'Uploading to Puter' },
+    { delay: 600, detail: 'Uploading to Wandesk' },
   );
   if (failure) throw failure;
   return item;
@@ -276,7 +276,7 @@ export async function saveFlow(app, doc, { mode = 'export', range = null } = {})
     let dir = null;
     if (r.location.type === 'puter') {
       if (!puter.isSignedIn() && !(await puter.signIn().catch(() => false))) {
-        app.notify('Sign in to Puter to save there, or choose This device.', { error: true });
+        app.notify('Sign in to Wandesk to save there, or choose This device.', { error: true });
         initial = r;
         continue;
       }

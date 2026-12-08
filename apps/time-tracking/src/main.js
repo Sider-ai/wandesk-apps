@@ -77,7 +77,7 @@ async function boot() {
     if (!navigator.onLine) {
       showError('You are offline', 'This device has no local copy of your data yet. Connect once and it will be available offline from then on.', () => location.reload());
     } else {
-      showError('Could not load your data', 'Something went wrong talking to your Puter cloud.', () => location.reload());
+      showError('Could not load your data', 'Something went wrong talking to your Wandesk cloud.', () => location.reload());
     }
     return;
   }
@@ -142,7 +142,7 @@ async function syncPending() {
 }
 
 /**
- * Pull in what another device did. One Puter account holds the data, so
+ * Pull in what another device did. One Wandesk account holds the data, so
  * the intended user tracks on a phone and reviews on a laptop; a tab left
  * open used to show a stale month forever. Quiet by design: nothing is
  * said unless something actually changed, and a hidden tab does not bother

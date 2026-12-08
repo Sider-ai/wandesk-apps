@@ -8,16 +8,16 @@ addTranslations({
   "Loading apps": "Chargement des applications",
 });
 
-export const APPS_EMBED_URL = "https://puter.com/embed/apps";
-export const APPS_NEWTAB_URL = "https://puter.com/#apps";
+export const APPS_EMBED_URL = "https://next.wandesk.ai";
+export const APPS_NEWTAB_URL = "https://next.wandesk.ai";
 
 // The "more apps" grid of nine dots.
 const GRID_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>';
 
 // The Apps launcher: a grid button just left of the account control that
-// opens a panel showing the person's Puter apps (puter.com/embed/apps).
-// Left out inside Puter's desktop, which has its own launcher.
+// opens a panel showing the person's Puter apps (wandesk.ai/embed/apps).
+// Left out inside Wandesk's desktop, which has its own launcher.
 //
 // The panel lives on <body>, built on first open and then only hidden, so
 // reopening keeps the embed's state. Signing in or out discards it, so the

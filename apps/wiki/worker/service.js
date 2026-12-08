@@ -91,7 +91,7 @@ const id = (value, pattern = ID) => {
 };
 
 /**
- * The worker's app id, from its own token. Puter's tokens may carry it
+ * The worker's app id, from its own token. Wandesk's tokens may carry it
  * packed (16 bytes in base64); event subjects need the app-<uuid> form.
  * Same approach as the Whiteboard worker.
  */

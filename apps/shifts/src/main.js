@@ -24,7 +24,7 @@ function authScreen({ puterAvailable }) {
       onClick: async (e) => {
         const button = e.currentTarget;
         button.disabled = true;
-        button.textContent = 'Waiting for Puter…';
+        button.textContent = 'Waiting for Wandesk…';
         try {
           await wandesk.auth.signIn();
         } catch {
@@ -62,7 +62,7 @@ function authScreen({ puterAvailable }) {
         el(
           'div',
           { class: 'feature-list' },
-          feature('cloud', 'Your data lives in your own Puter cloud, not on our servers'),
+          feature('cloud', 'Your data lives in your own Wandesk cloud, not on our servers'),
           feature('calendar-check', 'Availability-aware scheduling that catches conflicts as you assign'),
           feature('arrow-left-right', 'Shift swaps and attendance reviewed and resolved in one place')
         ),
@@ -80,7 +80,7 @@ function authScreen({ puterAvailable }) {
         'p',
         { class: 'auth-footer' },
         'Free • No ads • Powered by ',
-        el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noreferrer' }, 'Puter')
+        el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noreferrer' }, 'Wandesk')
       )
     )
   );
@@ -227,7 +227,7 @@ function splashScreen(message) {
 
 /**
  * Dev-only preview harness (stripped from production builds): boots against
- * an in-memory store so screens can be exercised without a Puter account.
+ * an in-memory store so screens can be exercised without a Wandesk account.
  * `?dev-preview` starts empty (onboarding), `?dev-preview=sample` seeds data.
  */
 async function devPreview(mode) {

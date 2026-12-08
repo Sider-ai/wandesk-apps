@@ -96,7 +96,7 @@ export async function openExportDialog(app, { stems = false } = {}) {
     range,
     h('div.form-grid', h('label', { for: rateId }, 'Sample rate'), rate, h('label', { for: bitsId }, 'Format'), bits),
     h('label.check', { for: tailId }, tail, h('span', 'Include effect tails (reverb and delay ring out)')),
-    signedIn ? h('label.check', { for: cloudId }, cloud, h('span', 'Also save a copy to Exports in your Puter cloud')) : null,
+    signedIn ? h('label.check', { for: cloudId }, cloud, h('span', 'Also save a copy to Exports in your Wandesk cloud')) : null,
     progress,
     status,
   );
@@ -236,12 +236,12 @@ async function runExport(app, { mode, rate, bits, tail, stems, signal, cloudCopy
   setProgress(1);
   downloadBlob(blob, filename);
   if (cloudCopy && puter.isSignedIn()) {
-    setStatus('Saving a copy to Puter...');
+    setStatus('Saving a copy to Wandesk...');
     try {
       const directory = await puter.appSubdir('Exports');
       if (signal.aborted) return true;
       const item = await puter.writeNew(puter.joinPath(directory, filename), blob);
-      app.notify(`Exported ${filename} (a copy is in Exports in your Puter cloud as ${item?.name || filename})`);
+      app.notify(`Exported ${filename} (a copy is in Exports in your Wandesk cloud as ${item?.name || filename})`);
     } catch (err) {
       if (signal.aborted) return true;
       app.notify(`Downloaded ${filename}, but the Puter copy failed: ${puter.errorMessage(err)}`, { error: true });

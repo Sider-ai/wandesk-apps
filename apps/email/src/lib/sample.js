@@ -30,7 +30,7 @@ const MESSAGES = [
     daysAgo: 0, hour: 9, minute: 24,
     subject: 'Welcome to your Puter mailbox',
     raw: (date, to) => join([
-      `From: Puter Team <hello@puter.com>`,
+      `From: Wandesk Team <hello@wandesk.ai>`,
       `To: ${to}`,
       `Subject: Welcome to your Puter mailbox`,
       `Date: ${date.toUTCString()}`,
@@ -38,7 +38,7 @@ const MESSAGES = [
       ``,
       `Hi there,`,
       ``,
-      `This inbox lives entirely in your Puter account. Messages sent to your`,
+      `This inbox lives entirely in your Wandesk account. Messages sent to your`,
       `address are stored as files under /you/.mail, and this app simply reads`,
       `them. Nothing is copied anywhere else.`,
       ``,
@@ -50,7 +50,7 @@ const MESSAGES = [
       `- Your read/unread state stays on this device.`,
       ``,
       `Enjoy,`,
-      `The Puter Team`,
+      `The Wandesk Team`,
     ]),
   },
   {
@@ -349,9 +349,9 @@ const MESSAGES = [
     daysAgo: 4, hour: 14, minute: 18,
     subject: 'Notes from the roadmap session',
     raw: (date, to) => join([
-      `From: Leo Tanaka <leo@puter.com>`,
+      `From: Leo Tanaka <leo@wandesk.ai>`,
       `To: ${to}`,
-      `Cc: team@puter.com`,
+      `Cc: team@wandesk.ai`,
       `Subject: Notes from the roadmap session`,
       `Date: ${date.toUTCString()}`,
       `Content-Type: text/plain; charset=utf-8`,
@@ -422,7 +422,7 @@ const MESSAGES = [
   },
 ];
 
-export const SAMPLE_ADDRESS = 'sample@puter.com';
+export const SAMPLE_ADDRESS = 'sample@wandesk.ai';
 
 /** Build the in-memory mailbox. `now` is injectable for tests. */
 export function createSampleMailbox(now = new Date()) {

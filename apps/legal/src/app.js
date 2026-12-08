@@ -7,7 +7,7 @@ import { contactName } from './core/format.js';
 
 export const app = {
   store: null,
-  user: null, // { username, uuid } of the Puter account, or null in the demo
+  user: null, // { username, uuid } of the Wandesk account, or null in the demo
   demo: false,
   env: 'web',
   avatarUrl: null,

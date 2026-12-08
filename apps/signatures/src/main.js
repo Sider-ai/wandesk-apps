@@ -60,7 +60,7 @@ async function boot() {
     await store.init();
   } catch (err) {
     console.error(err);
-    showError('Could not load your documents', 'Something went wrong talking to your Puter cloud.', () => location.reload());
+    showError('Could not load your documents', 'Something went wrong talking to your Wandesk cloud.', () => location.reload());
     return;
   }
 

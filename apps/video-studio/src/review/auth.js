@@ -37,7 +37,7 @@ async function loadCredential(puter, parent, refused) {
     throw new Error('Could not create a review credential.');
   }
   const credential = { keys, path: file.path, token, expires: Math.min(issued + LIFETIME, claims.exp * 1000) };
-  if (puter.authToken !== parent) throw new Error('Your Puter account changed. Reload the page.');
+  if (puter.authToken !== parent) throw new Error('Your Wandesk account changed. Reload the page.');
   await puter.kv.set(key, credential);
   return credential;
 }
@@ -60,7 +60,7 @@ export function refuseCredential(puter, headers) {
 /** Headers that authenticate one request body to one worker. */
 export async function authorize(puter, server, body) {
   const parent = puter.authToken;
-  if (!parent) throw new Error('Sign in with Puter to continue.');
+  if (!parent) throw new Error('Sign in with Wandesk to continue.');
   let entry = credentials.get(puter);
   if (entry?.parent !== parent || entry.stale || (entry.value && entry.value.expires <= Date.now() + 60_000)) {
     const refused = entry?.stale && entry.parent === parent && entry.refused;
@@ -76,7 +76,7 @@ export async function authorize(puter, server, body) {
   }
   const credential = await entry.pending;
   const signature = await sign(credential.keys.privateKey, [server, credential.path, await hash(body)]);
-  if (puter.authToken !== parent) throw new Error('Your Puter account changed. Reload the page.');
+  if (puter.authToken !== parent) throw new Error('Your Wandesk account changed. Reload the page.');
   return {
     'puter-auth': credential.token,
     [PROOF_HEADER]: JSON.stringify({ version: 1, path: credential.path, signature }),

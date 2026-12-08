@@ -18,7 +18,7 @@ export function authView({ onSignedIn, signal }) {
     const button = event.target.closest('[data-sign-in]');
     if (!button || pending) return;
     if (!globalThis.wandesk?.auth?.signIn) {
-      status.textContent = 'Couldn’t connect to Puter. Check your connection, then reload this page to sign in.';
+      status.textContent = 'Couldn’t connect to Wandesk. Check your connection, then reload this page to sign in.';
       status.focus();
       return;
     }

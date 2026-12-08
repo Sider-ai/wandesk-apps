@@ -1,7 +1,7 @@
 /**
  * The documents the app made elsewhere on the drive, kept on this device for
- * the account. Inside the Puter desktop, Save and Save a Copy write a new file
- * where the user puts it in Puter's Save dialog, outside the app folder that
+ * the account. Inside the Wandesk desktop, Save and Save a Copy write a new file
+ * where the user puts it in Wandesk's Save dialog, outside the app folder that
  * the home screen and Open recent list. Remembered here, they are listed with
  * the folder's own, wherever they are now.
  */

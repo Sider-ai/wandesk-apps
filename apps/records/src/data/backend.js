@@ -1,6 +1,6 @@
 /**
  * Storage backends. The app reads and writes files through this small
- * interface, so the same code runs on Puter, in memory (tests) and in
+ * interface, so the same code runs on Wandesk, in memory (tests) and in
  * IndexedDB (the ?local development mode).
  *
  *   read(path)      -> { text, modified, size } | null
@@ -33,7 +33,7 @@ const ms = (item) => {
 
 const WRITE_OPTS = { overwrite: true, dedupeName: false, createMissingParents: true };
 
-/** Files under ~/AppData/<app>/<root>/ in the person's Puter cloud. */
+/** Files under ~/AppData/<app>/<root>/ in the person's Wandesk cloud. */
 export function puterBackend(puter, root = 'records') {
   const p = (path) => `${root}/${path}`;
   return {

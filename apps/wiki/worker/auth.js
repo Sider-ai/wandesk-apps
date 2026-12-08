@@ -3,7 +3,7 @@ import { hash, verify } from "../src/collab/protocol.js";
 import { tokenClaims } from "../src/collab/auth.js";
 
 const proofs = new Map();
-// How long Puter's validation of a restricted token is reused. Revoking the
+// How long Wandesk's validation of a restricted token is reused. Revoking the
 // token takes effect within it, sooner than a peer ticket's 90 seconds; board
 // access is still checked on every request.
 const VALIDATED = 30_000;
@@ -48,7 +48,7 @@ export async function authenticate(request, puter, input, now = Date.now) {
       cached.checked + VALIDATED <= now()
     ) {
       // /whoami rejects scoped access tokens. A strong stat validates the
-      // exact token with Puter, including expiry and revocation.
+      // exact token with Wandesk, including expiry and revocation.
       // Puter reports is_shared:null for a file the authenticated caller does
       // not own. Requiring an unshared owned file also prevents substituting
       // an attacker's public key through a publicly readable file.

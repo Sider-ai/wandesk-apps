@@ -16,7 +16,7 @@ import { toast } from './toast.js';
 const SHARE_DIR = 'schedule-share';
 
 function shareUrl(subdomain) {
-  return `https://${subdomain}.puter.site`;
+  return `https://${subdomain}.wandesk.ai`;
 }
 
 async function writeSnapshot(store, weekStart, filter) {
@@ -80,7 +80,7 @@ export function openShareDialog(ctx, weekStart) {
 
     if (!puterAvailable) {
       body.replaceChildren(
-        el('div', { class: 'form-error' }, icon('circle-alert', 15), 'Sharing needs a signed-in Puter session.')
+        el('div', { class: 'form-error' }, icon('circle-alert', 15), 'Sharing needs a signed-in Wandesk session.')
       );
       return;
     }

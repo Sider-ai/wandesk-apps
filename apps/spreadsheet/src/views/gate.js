@@ -18,7 +18,7 @@ export function errorView(title, message, onRetry) {
 }
 
 /**
- * A file on Puter was asked for without a session. `onSignIn` opens Puter's
+ * A file on Wandesk was asked for without a session. `onSignIn` opens Wandesk's
  * dialog (and resolves when it closes); `onSkip` starts a new spreadsheet.
  */
 export function signInView({ title, message, onSignIn, onSkip }) {
@@ -26,7 +26,7 @@ export function signInView({ title, message, onSignIn, onSkip }) {
    * The wait is said under the button rather than inside its label: a label drawn at the disabled
    * 45% measures 2.0:1, and it is the only sign anything is happening. The button is turned off with
    * aria-disabled, not disabled, so the browser does not blur it and a keyboard user comes back from
-   * Puter's dialog where they left off; the click is refused here instead.
+   * Wandesk's dialog where they left off; the click is refused here instead.
    */
   let waiting = false;
   const status = el('p.auth-status', { role: 'status' });

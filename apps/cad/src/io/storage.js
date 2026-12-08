@@ -1,6 +1,6 @@
 /**
  * Where drawings live:
- *   cloud   the user's Puter drive (needs sign-in)
+ *   cloud   the user's Wandesk Drive (needs sign-in)
  *   device  files on this computer (File System Access API where available,
  *           otherwise download and file input)
  *   local   IndexedDB recovery copies of open drawings, so work survives a
@@ -78,7 +78,7 @@ export async function cloudDelete(path) {
   await wandesk.fs.delete(path);
 }
 
-/** Inside the Puter desktop, use its native file pickers. */
+/** Inside the Wandesk desktop, use its native file pickers. */
 export function usePuterPickers() {
   return puterEnv() === 'app' && typeof wandesk?.ui?.showOpenFilePicker === 'function';
 }

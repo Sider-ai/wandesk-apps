@@ -34,7 +34,7 @@ async function calendarMailHandler({ event, ctx, user, fetch, ack }) {
   const SEEN_TTL = 45 * 86400;
   const MAX_RECORD_CHARS = 20000;
   const SEQ_TTL = 180 * 86400;
-  const OWN_UID_SUFFIX = '@calendar.puter.com';
+  const OWN_UID_SUFFIX = '@calendar.wandesk.ai';
 
   // A mail object is named `<uuidv7 id>--<base64url subject>`.
   const ID_RE = /^([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12})--/i;

@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-    <!-- Booking links read `calendar.puter.com/#/<host>/<page>` (see linkFor in
+    <!-- Booking links read `calendar.wandesk.ai/#/<host>/<page>` (see linkFor in
          src/js/booking.js). They land on the app shell but belong to the guest
          booking page, public/book.html — no sign-in, no SDK, none of the app —
          so hand them over here, before anything else loads; `replace`, so Back
          never returns to a page that only ever forwarded. The grammar is
-         exact: the label of a `cal-<host>.puter.work` worker and a page slug —
+         exact: the label of a `cal-<host>.wandesk.ai` worker and a page slug —
          lowercase letters, digits, hyphens, nothing else — so this can only
          ever forward to the sibling booking page, never anywhere a crafted
          link might point. Lowercased first: these links get read out and
@@ -117,7 +117,7 @@
     <script src="/apps/wandesk-sdk.js"></script>
 
     <!-- When another Puter app launches the calendar as its headless API (see
-         src/js/api/protocol.js) there is nothing to show. The Puter desktop
+         src/js/api/protocol.js) there is nothing to show. The Wandesk desktop
          creates and shows an app's window before the app itself loads, so hide
          it here — the earliest moment the SDK exists — rather than waiting for
          the app bundle, which would flash an empty window on screen. main.js

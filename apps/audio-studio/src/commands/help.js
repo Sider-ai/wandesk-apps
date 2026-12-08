@@ -18,7 +18,7 @@ export const GUIDE = [
       ['Open audio with File > Open, or drop files anywhere in the window.', 'file.open'],
       ['Drag across the waveform to select time; drag near the top or bottom of a channel to select just that channel.', null],
       ['Cut, copy, paste and delete work on the selection; every step can be undone in the History panel.', 'edit.undo'],
-      ['Save back to Puter with File > Save, or export another format with File > Export.', 'file.save'],
+      ['Save back to Wandesk with File > Save, or export another format with File > Export.', 'file.save'],
     ],
   },
   {

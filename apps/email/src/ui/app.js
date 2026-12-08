@@ -3528,7 +3528,7 @@ export function renderApp(root, ctx) {
         el('span.spacer'),
         ctx.saveToPuter && el('button.btn', {
           type: 'button', onclick: () => saveAttachment(attachment),
-        }, el('span.btn-icon', { html: icon('cloudUpload', 15) }), 'Save to Puter'),
+        }, el('span.btn-icon', { html: icon('cloudUpload', 15) }), 'Save to Wandesk'),
         el('button.btn.btn-primary', {
           type: 'button', onclick: () => downloadAttachment(attachment),
         }, el('span.btn-icon', { html: icon('download', 15) }), 'Download'),
@@ -5049,11 +5049,11 @@ export function renderApp(root, ctx) {
       case 'events_handler_suspended':
         return 'The notification handler needs to be published again.';
       case 'insufficient_funds':
-        return 'Background notifications are paused until your Puter account has credit.';
+        return 'Background notifications are paused until your Wandesk account has credit.';
       case 'events_background_consent_required':
         return 'Notifications need permission to run while Puter Mail is closed.';
       case 'events_durable_requires_account':
-        return 'Notifications need a full Puter account.';
+        return 'Notifications need a full Wandesk account.';
       case 'events_disabled':
         return 'This Puter server cannot run tasks in the background.';
       case 'events_subscription_limit':
@@ -5201,7 +5201,7 @@ export function renderApp(root, ctx) {
 
   const notifyNewMail = async (added) => {
     // A notification while the user is looking at the app would tell them
-    // something they can already see. With pushes on, Puter's notification
+    // something they can already see. With pushes on, Wandesk's notification
     // is the one: a page in the background shows it itself.
     if ((pushOn() && subscriptionReady) || !tabNotifyOn() || document.hasFocus()) return;
     let body = `${added.length} new messages`;
@@ -5775,7 +5775,7 @@ export function renderApp(root, ctx) {
     document.addEventListener('pointerdown', ask, true);
     document.addEventListener('keydown', ask, true);
   };
-  // Not from a control of its own: Puter's "Notifications are on" push is the
+  // Not from a control of its own: Wandesk's "Notifications are on" push is the
   // confirmation, and failures are only logged.
   const quietPush = () => startPush().then(async (result) => {
     if (result === 'declined') subscriptionProblem = 'permission_revoked';

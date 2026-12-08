@@ -705,7 +705,7 @@ export async function testSlack(org, url) {
   );
 }
 // Sends through whichever method this runtime's SDK has: sendTransactional
-// now, send before it. Answers Puter's result ({ failed, suppressed }), or
+// now, send before it. Answers Wandesk's result ({ failed, suppressed }), or
 // null when the runtime cannot send mail at all.
 export async function mail(org, to, subject, body) {
   const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);

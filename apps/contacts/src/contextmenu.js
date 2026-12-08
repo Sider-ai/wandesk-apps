@@ -1,4 +1,4 @@
-// Context menu helper. Uses Puter's native wandesk.ui.contextMenu() whenever the
+// Context menu helper. Uses Wandesk's native wandesk.ui.contextMenu() whenever the
 // SDK provides it, and only falls back to a styled DOM menu if that API is
 // entirely unavailable (so menus never become dead).
 import { escapeHtml } from './format.js'

@@ -2,7 +2,7 @@
  * Wire protocol and access control for the Contacts app-to-app API.
  *
  * Contacts exposes a small RPC surface to *other Puter apps* over an
- * AppConnection (https://docs.puter.com/Objects/AppConnection/). A caller
+ * AppConnection (https://next.wandesk.ai). A caller
  * launches us with `puter.ui.launchApp('contacts', { service: 'contacts-api' })`
  * and then talks to the returned connection with `postMessage`; we answer on the
  * connection we get back from `puter.ui.parentApp()`.
@@ -12,13 +12,13 @@
  * apps in ALLOWED_CALLERS may use it, and each one only gets the methods its
  * entry grants. The caller's identity is NOT taken from the message — a caller
  * could claim anything — but from the `puter.source_app.name` query parameter,
- * which the Puter desktop stamps onto our iframe URL from the *calling
+ * which the Wandesk desktop stamps onto our iframe URL from the *calling
  * process*. An app cannot set it for a window it did not launch, and cannot
  * change ours after the fact.
  *
  * Residual limitation, stated plainly: the iframe/postMessage model gives a
  * child no way to cryptographically verify its parent, so these checks hold
- * inside a genuine Puter desktop session (the environment they're written for)
+ * inside a genuine Wandesk desktop session (the environment they're written for)
  * and are not a defence against a page that embeds this app itself and forges
  * launch parameters. The env guard in `readLaunchContext` is what keeps the API
  * from being served on the open web at all.
@@ -69,7 +69,7 @@ export const READ_METHODS = ['ping', 'list', 'search', 'suggest', 'get']
 /**
  * Which apps may call us, and what each may do. `'*'` grants every method in
  * METHODS; an array grants exactly those methods. Keys are Puter app *names*
- * (as published, e.g. `calendar` for calendar.puter.com).
+ * (as published, e.g. `calendar` for calendar.wandesk.ai).
  *
  * This is the only gate, and it governs both protocols: a grant is a set of
  * methods, and an MCP tool is offered only when the method behind it is granted
@@ -125,7 +125,7 @@ export function grantedMethods(appName, allowed = ALLOWED_CALLERS) {
 }
 
 /**
- * Read who launched us and how, from the launch parameters the Puter desktop
+ * Read who launched us and how, from the launch parameters the Wandesk desktop
  * put on our URL (see the access-control note above).
  *
  * @returns {{ callerApp: string, serviceMode: boolean, inPuterApp: boolean }}
@@ -134,7 +134,7 @@ export function readLaunchContext(win = typeof window !== 'undefined' ? window :
   const empty = { callerApp: '', serviceMode: false, inPuterApp: false }
   if (!win) return empty
   const puter = win.puter
-  // `env === 'app'` means we're an app window inside the Puter desktop, which
+  // `env === 'app'` means we're an app window inside the Wandesk desktop, which
   // is the only place an AppConnection exists. On the open web (or in the
   // desktop's own GUI context) there is no parent app and no API to serve.
   const inPuterApp = Boolean(puter && puter.env === 'app')

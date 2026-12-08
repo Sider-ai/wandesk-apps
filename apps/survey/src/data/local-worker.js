@@ -2,11 +2,11 @@
  * Runs the collector worker inside the page, for the local demo mode. The
  * builder and the respondent page (another tab, same origin) each run their
  * own copy over the same localStorage-backed KV, so a survey published in the
- * builder can be answered in a second tab with no Puter account at all.
+ * builder can be answered in a second tab with no Wandesk account at all.
  */
 import { createLocalKv } from './local-kv.js';
 
-export const LOCAL_WORKER_URL = 'https://sv-local.puter.work';
+export const LOCAL_WORKER_URL = 'https://next.wandesk.ai';
 
 function matchRoute(routes, method, pathname) {
   const uSegs = pathname.split('/').filter(Boolean);

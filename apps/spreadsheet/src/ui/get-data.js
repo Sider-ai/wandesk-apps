@@ -56,7 +56,7 @@ export function cellNode(v, type) {
   return td;
 }
 
-/** Pick a file: the drive's Open dialog inside Puter (the path lets Refresh read it again), else the browser's. */
+/** Pick a file: the drive's Open dialog inside Wandesk (the path lets Refresh read it again), else the browser's. */
 async function pickFile(accept) {
   if (P.canPickFiles?.()) {
     const picked = await P.pickFile({ accept });

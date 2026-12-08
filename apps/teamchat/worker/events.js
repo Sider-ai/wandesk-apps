@@ -78,7 +78,7 @@ export function callerAppUid(user) {
  * failure, a timeout, an answer with no handle) gets the same short,
  * member-scoped backoff a transient failure deserves.
  *
- * Puter's KV shares added three more. account_is_not_verified is the
+ * Wandesk's KV shares added three more. account_is_not_verified is the
  * owner's unconfirmed email, worker-wide until they confirm it.
  * recipient_not_accepting_shares is one member who blocked the owner or
  * takes no shares at all, and invalid_kv_share_prefix one workspace whose

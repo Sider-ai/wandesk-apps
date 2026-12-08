@@ -167,9 +167,9 @@ const DEFAULT_SETTINGS = {
   // Offer to schedule the next step after completing a follow-up, logging
   // an activity, or moving a deal, when the record has nothing else booked.
   nextStepNudges: true,
-  // Days between automatic backups to Puter FS (0 = off). See lib/backups.js.
+  // Days between automatic backups to Wandesk FS (0 = off). See lib/backups.js.
   autoBackupDays: 7,
-  // AI assist (paste to create, draft an email, catch me up) on Puter's
+  // AI assist (paste to create, draft an email, catch me up) on Wandesk's
   // built-in models. See lib/ai.js: false turns every control off, and so
   // does a platform without wandesk.ai.
   aiAssist: true,
@@ -2266,7 +2266,7 @@ class Store extends EventTarget {
       activities: this.activities,
       tasks: this.tasks,
       templates: this.templates,
-      // The manifest only: the files themselves stay in Puter FS, and the
+      // The manifest only: the files themselves stay in Wandesk FS, and the
       // paths here say exactly where.
       attachments: this.attachments,
     };

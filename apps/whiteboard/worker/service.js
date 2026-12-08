@@ -232,7 +232,7 @@ const MEMBER_LISTS = new Map();
 const MEMBERS_FRESH = 5000;
 // This instance's listings in flight, by when each began, and those waiting
 // their turn. Puter allows a worker five at once on paid plans and three on
-// free ones, across all its instances, so each instance runs two. Puter's
+// free ones, across all its instances, so each instance runs two. Wandesk's
 // SDK retries a refused request for about twelve seconds before failing,
 // so a listing in flight over two seconds, or one refused in the last ten,
 // means the worker is out of listings for now: copies are then answered
@@ -667,7 +667,7 @@ export class BoardService {
   // whatever its age within the second and a half; otherwise, or when the
   // save is unnamed, the copy is checked again by a check begun after the
   // caller asked. The copy's own time is never compared with another
-  // clock's: a save's time as another instance or Puter's event service
+  // clock's: a save's time as another instance or Wandesk's event service
   // stamps it says nothing sure about this instance's clock, and a listing
   // begun before a record became visible must not pass for one made after.
   // Only older clients, which give no ids, are judged by the save's time.
@@ -1738,7 +1738,7 @@ export class BoardService {
     return { ok: true };
   }
   async call(user, input) {
-    if (!user?.uuid) fail(401, "Sign in with Puter to continue.");
+    if (!user?.uuid) fail(401, "Sign in with Wandesk to continue.");
     if (!input || bytes(input) > 17_000_000)
       fail(413, "Collaboration request is too large.");
     this.access = new Map();
@@ -2380,7 +2380,7 @@ export class BoardService {
       }));
       // A page with `more` also gives `next`, which the app hands back with
       // the next page's `before` so that page is read from where this one
-      // ended rather than from the newest edit. Puter's listing position
+      // ended rather than from the newest edit. Wandesk's listing position
       // says nothing sure once records are added or removed, so it is used
       // only if the first key it gives is no older than `before`: nothing
       // older can then have been passed over. Otherwise, or if Puter

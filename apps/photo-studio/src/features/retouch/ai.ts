@@ -1,4 +1,4 @@
-// Edit > AI Fill… and AI Expand…: generative edits through Puter's AI service.
+// Edit > AI Fill… and AI Expand…: generative edits through Wandesk AI service.
 // Pixels leave the device only after the user reads the notice and presses
 // Generate in these dialogs; results arrive as new, masked layers.
 import type { Editor } from '../../editor';
@@ -35,13 +35,13 @@ export async function ensureSignedIn() {
     try {
       await p.auth.signIn?.();
     } catch {
-      throw new AIError('unavailable', 'Sign in to your Puter account to use AI features.');
+      throw new AIError('unavailable', 'Sign in to your Wandesk account to use AI features.');
     }
-    if (!p.auth.isSignedIn()) throw new AIError('unavailable', 'Sign in to your Puter account to use AI features.');
+    if (!p.auth.isSignedIn()) throw new AIError('unavailable', 'Sign in to your Wandesk account to use AI features.');
   }
 }
 const notice = (what: string) =>
-  `<div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(what)} is sent to Puter's AI service to create the new pixels. This requires a Puter account (you may be asked to sign in) and can use credits from your Puter balance. Nothing is sent until you press Generate.</p></div>`;
+  `<div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(what)} is sent to Wandesk AI service to create the new pixels. This requires a Wandesk account (you may be asked to sign in) and can use credits from your Puter balance. Nothing is sent until you press Generate.</p></div>`;
 
 /** Shared dialog flow: collect inputs, run the generation with cancel, return the result. */
 async function aiDialog<T>(title: string, body: string, generate: (ws: ReturnType<typeof openWorkspace>, signal: AbortSignal) => Promise<T>): Promise<T | undefined> {
@@ -65,7 +65,7 @@ async function aiDialog<T>(title: string, body: string, generate: (ws: ReturnTyp
     ctrl = new AbortController();
     go.disabled = true;
     status.className = 'ai-status busy';
-    status.textContent = 'Connecting to Puter…';
+    status.textContent = 'Connecting to Wandesk…';
     try {
       await ensureSignedIn();
       status.textContent = 'Generating… this can take a little while.';

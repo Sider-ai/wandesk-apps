@@ -17,19 +17,19 @@ export function errorView(title, message, onRetry) {
 }
 
 /**
- * A document on Puter was asked for without a session. `onSignIn` opens
- * Puter's dialog (and resolves when it closes); `onSkip` starts a new document.
+ * A document on Wandesk was asked for without a session. `onSignIn` opens
+ * Wandesk's dialog (and resolves when it closes); `onSkip` starts a new document.
  */
 export function signInView({ title, message, onSignIn, onSkip }) {
   const cta = el('button.btn.btn-primary', {
     type: 'button',
     onclick: async () => {
       cta.disabled = true;
-      cta.textContent = 'Waiting for Puter';
+      cta.textContent = 'Waiting for Wandesk';
       try { await onSignIn(); }
-      finally { cta.disabled = false; cta.textContent = 'Sign in to Puter'; }
+      finally { cta.disabled = false; cta.textContent = 'Sign in to Wandesk'; }
     },
-  }, 'Sign in to Puter');
+  }, 'Sign in to Wandesk');
   return el('div.auth-view.view', {},
     el('div.auth-card', {},
       el('div.empty-icon', { html: icon('lock', 28) }),

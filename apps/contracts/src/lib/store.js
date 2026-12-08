@@ -784,7 +784,7 @@ export class Store extends EventTarget {
 
   /**
    * Deleting a contract moves it to the trash: it leaves every list, count
-   * and query at once, but its documents stay in Puter FS so a restore brings
+   * and query at once, but its documents stay in Wandesk FS so a restore brings
    * the signed agreement back with it.
    */
   deleteContract(id) {

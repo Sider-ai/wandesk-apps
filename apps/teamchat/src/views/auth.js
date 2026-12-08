@@ -14,7 +14,7 @@ export function authView({ onSignedIn, pendingInvite = null }) {
     onclick: async () => {
       if (busy()) return;
       cta.setAttribute('aria-busy', 'true');
-      cta.textContent = 'Waiting for Puter';
+      cta.textContent = 'Waiting for Wandesk';
       try {
         await wandesk.auth.signIn();
       } catch {
@@ -35,10 +35,10 @@ export function authView({ onSignedIn, pendingInvite = null }) {
     el('div.auth-features', {},
       feature('hash', 'Organize work in public and private channels'),
       feature('messages', 'Keep side conversations in threads, not in the way'),
-      feature('cloud', 'Runs on Puter: no servers to run, sign in with one account')),
+      feature('cloud', 'Runs on Wandesk: no servers to run, sign in with one account')),
     cta,
     el('p.auth-note', {}, 'Free. No ads. Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter')));
+      el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk')));
 
   function feature(ic, text) {
     return el('div.auth-feature', { html: icon(ic, 20, 1.8) }, el('span', {}, text));

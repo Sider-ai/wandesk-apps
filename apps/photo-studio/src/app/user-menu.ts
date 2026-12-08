@@ -30,7 +30,7 @@ export function installUserMenu(e: Editor) {
   const menu = document.createElement(USER_MENU_TAG);
   syncTheme(menu);
   // It has already signed in or out by the time it says so.
-  menu.addEventListener('signin', () => e.message('Connected to Puter'));
+  menu.addEventListener('signin', () => e.message('Connected to Wandesk'));
   menu.addEventListener('signout', () => {
     // Every open document forgets its cloud file: it belonged to that account.
     for (const session of e.sessions) session.storage.reset();

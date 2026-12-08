@@ -1,5 +1,5 @@
 // File → Automate → Image Processor (and Batch once steps exist): convert many
-// files at once, resize to fit, run registered steps, zip or save to Puter.
+// files at once, resize to fit, run registered steps, zip or save to Wandesk.
 import type { Editor } from '../../editor';
 import type { DocumentSession } from '../../app/session';
 import { download } from '../../persistence/puter';
@@ -34,7 +34,7 @@ export async function imageProcessor(e: Editor, batch: boolean) {
   dialog.innerHTML = `<form method="dialog">
     <h2>${batch ? 'Batch' : 'Image Processor'}</h2>
     <section class="processor-step"><h3><span>1</span>Select images</h3>
-      <div class="processor-buttons"><button type="button" data-act="local">Add from this device…</button><button type="button" data-act="cloud">Add from Puter…</button>${e.sessions.some((s) => s.hasDocument) ? '<button type="button" data-act="open">Add open documents</button>' : ''}<button type="button" data-act="clear">Clear</button></div>
+      <div class="processor-buttons"><button type="button" data-act="local">Add from this device…</button><button type="button" data-act="cloud">Add from Wandesk…</button>${e.sessions.some((s) => s.hasDocument) ? '<button type="button" data-act="open">Add open documents</button>' : ''}<button type="button" data-act="clear">Clear</button></div>
       <ul class="processor-list" aria-label="Images to process"></ul>
     </section>
     <section class="processor-step"><h3><span>2</span>Resize</h3>

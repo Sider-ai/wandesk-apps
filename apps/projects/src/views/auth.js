@@ -7,7 +7,7 @@ export function authView({ onSignedIn }) {
   const cta = el('button.btn.btn-primary.auth-cta', {
     onclick: async () => {
       cta.disabled = true;
-      cta.textContent = 'Waiting for Puter…';
+      cta.textContent = 'Waiting for Wandesk…';
       try {
         await wandesk.auth.signIn();
         onSignedIn();
@@ -25,11 +25,11 @@ export function authView({ onSignedIn }) {
     el('div.auth-features', {},
       feature('board', 'Kanban boards with drag and drop, labels, priorities, and assignees'),
       feature('timeline', 'A timeline that shows every dated task and milestone at a glance'),
-      feature('cloud', 'Comments and files on every task, stored in your own Puter cloud')
+      feature('cloud', 'Comments and files on every task, stored in your own Wandesk cloud')
     ),
     cta,
     el('p.auth-note', {}, 'Free. No ads. Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))
+      el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk'))
   );
 
   function feature(ic, text) {

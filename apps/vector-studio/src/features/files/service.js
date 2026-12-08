@@ -2,12 +2,12 @@
  * FileService: opening and saving documents.
  *
  * Where files live:
- *   Cloud (signed in, or inside the Puter desktop): real files in the
+ *   Cloud (signed in, or inside the Wandesk desktop): real files in the
  *     user's Puter storage. Save writes in place with puter.fs.write; Save As
  *     on a new document offers the "Your files" folder (Documents/Vector
  *     Studio when the user grants Documents access, otherwise the app's own
- *     Puter folder) or Puter's own Save dialog for any other location; Open
- *     uses Puter's own Open dialog.
+ *     Puter folder) or Wandesk's own Save dialog for any other location; Open
+ *     uses Wandesk's own Open dialog.
  *   This computer (signed out on the open web): Open uses the File System
  *     Access API in Chromium (true save-in-place) or an <input type=file>;
  *     Save writes through the handle or downloads, and offers sign-in.
@@ -98,7 +98,7 @@ export class FileService {
     return this.app.puter;
   }
 
-  /** Files go to the Puter cloud when signed in or running inside the Puter desktop. */
+  /** Files go to the Wandesk cloud when signed in or running inside the Wandesk desktop. */
   get cloud() {
     return Boolean(this.puter?.fs && (this.app.env === 'app' || this.app.user));
   }
@@ -421,7 +421,7 @@ export class FileService {
       title: copy ? 'Save a Copy' : 'Save',
       body: h(
         'div.files-signin',
-        h('p.dialog-message', 'Sign in to save to your Puter cloud. Your files stay in your own storage and open from any device.'),
+        h('p.dialog-message', 'Sign in to save to your Wandesk cloud. Your files stay in your own storage and open from any device.'),
         h('p.dialog-message.muted', 'Or save the file to this computer instead.'),
         h('div.form-row.check', skip, h('label', { for: 'files-skip-signin' }, "Don't ask again")),
       ),
@@ -481,13 +481,13 @@ export class FileService {
 
   /**
    * Vector Studio's Save dialog: a name and the "Your files" folder, with
-   * "Choose Location..." for Puter's own Save dialog. Resolves
+   * "Choose Location..." for Wandesk's own Save dialog. Resolves
    * { path } | { picker: true, name } | null.
    */
   async #saveDialog(editor, suggested, { copy }) {
     const dir = await this.defaultDir({ prompt: false });
     const nameInput = h('input', { type: 'text', id: 'files-save-name', value: stripExtension(suggested), spellcheck: false, autocomplete: 'off' });
-    const where = h('p.form-help', { id: 'files-save-where' }, `Saves to Your files (${dir === APPDATA_DIR ? 'Vector Studio app folder' : dir.replace(/^\/[^/]+\//, '')}) in your Puter cloud.`);
+    const where = h('p.form-help', { id: 'files-save-where' }, `Saves to Your files (${dir === APPDATA_DIR ? 'Vector Studio app folder' : dir.replace(/^\/[^/]+\//, '')}) in your Wandesk cloud.`);
     const error = h('p.form-error', { role: 'alert' });
     // A message about the name goes away once the name changes.
     nameInput.addEventListener('input', () => (error.textContent = ''));
@@ -581,7 +581,7 @@ export class FileService {
 
   // ---- opening ----
 
-  /** File > Open: Puter's Open dialog in the cloud, this computer otherwise. */
+  /** File > Open: Wandesk's Open dialog in the cloud, this computer otherwise. */
   async open() {
     if (this.cloud && this.puter.ui?.showOpenFilePicker) {
       let picked;
@@ -696,7 +696,7 @@ export class FileService {
     return request.job;
   }
 
-  /** Open a file from the Puter cloud by path. */
+  /** Open a file from the Wandesk cloud by path. */
   openPath(path, opts = {}) {
     return this.#openOnce(`puter:${path}`, () => this.#openPath(path, opts));
   }

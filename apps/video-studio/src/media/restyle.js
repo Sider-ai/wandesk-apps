@@ -1,6 +1,6 @@
 /**
  * AI restyle: a picture (an image clip, or one frame of a video clip) is
- * sent with a style instruction to Puter AI image generation
+ * sent with a style instruction to Wandesk AI image generation
  * (wandesk.ai.txt2img with input_image), which draws it again in that style.
  * Only runs when the user presses Restyle; the call is injectable for tests.
  */

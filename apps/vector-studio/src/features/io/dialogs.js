@@ -544,7 +544,7 @@ async function pickPuterFiles(app) {
     const ext = name.split('.').pop().toLowerCase();
     const type = blob.type || (ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : ext === 'pdf' || ext === 'ai' ? 'application/pdf' : ext === 'eps' || ext === 'ps' ? 'application/postscript' : ext === 'dxf' ? 'application/dxf' : `image/${ext === 'tif' ? 'tiff' : ext}`);
     const file = new File([blob], name, { type });
-    // Images placed from Puter stay linked to their file (Links panel: Update Link, Edit Original).
+    // Images placed from Wandesk stay linked to their file (Links panel: Update Link, Edit Original).
     if (it.path) file.puterPath = it.path;
     files.push(file);
   }

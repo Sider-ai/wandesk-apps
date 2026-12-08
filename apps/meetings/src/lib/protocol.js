@@ -13,13 +13,13 @@
  * host itself.
  *
  * The host role is not fixed. When the host leaves, the survivors elect a
- * successor (lowest participant id, among those with a Puter account while
+ * successor (lowest participant id, among those with a Wandesk account while
  * any is left) which serves a fresh room and floods HOST_CLAIM across the
  * mesh; everyone else re-points their host link at it. `term` counts
  * migrations so a late or duplicate claim can't unseat a newer host —
  * highest term wins, lowest id breaks a tie.
  *
- * Guests need no Puter account. The host's GUEST GRANT — its word that lets
+ * Guests need no Wandesk account. The host's GUEST GRANT — its word that lets
  * someone without a session use the relays on its account — reaches them
  * in WELCOME, and again in GRANT whenever the host renews it, so a redial
  * or a guest<->guest link hours in still gets a relay. An identity's `acct`
@@ -62,7 +62,7 @@ const RELAYABLE = Object.freeze([...BROADCASTABLE, MSG.LINK_INVITE]);
 
 /**
  * Shape of the participant identity carried by hello / welcome / peer-joined.
- * `acct` — a Puter account stands behind this participant — is read as true
+ * `acct` — a Wandesk account stands behind this participant — is read as true
  * when absent: a peer on a build that never said had to have one.
  */
 export function makeIdentity({ id, name, mic, cam, hand, presenting, acct }) {

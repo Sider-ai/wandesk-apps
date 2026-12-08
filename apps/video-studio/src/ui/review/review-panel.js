@@ -142,9 +142,9 @@ export function createReviewPanel(ctx, { deps = {} } = {}) {
 
   async function open() {
     if (!reviewAvailable(ctx)) {
-      const signIn = ctx.account?.onSignIn ? h('button.btn.small', { type: 'button' }, 'Sign in to Puter') : null;
+      const signIn = ctx.account?.onSignIn ? h('button.btn.small', { type: 'button' }, 'Sign in to Wandesk') : null;
       signIn?.addEventListener('click', () => ctx.account.onSignIn());
-      message('Review comments need a Puter account.', signIn);
+      message('Review comments need a Wandesk account.', signIn);
       return;
     }
     message('Loading review comments...');

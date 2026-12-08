@@ -247,7 +247,7 @@ export function mountPrejoin(root, params, ctx) {
    * Fill an empty name field with the name used last time. It is stored
    * locally, so the common case is already in the input above; on a device
    * that has never joined from here it may still be on its way down from
-   * wandesk.kv, which is what the wait is for. The Puter account username is
+   * wandesk.kv, which is what the wait is for. The Wandesk account username is
    * only a fallback, and typing beats both.
    */
   async function prefillName() {
@@ -391,14 +391,14 @@ export function mountPrejoin(root, params, ctx) {
       if (!hasPuter()) {
         throw new Error('Puter.js failed to load. Check your connection and reload.');
       }
-      // Starting a meeting takes a Puter account: the host serves the room,
+      // Starting a meeting takes a Wandesk account: the host serves the room,
       // publishes its link and pays for its relays. Joining a room takes
       // none — the guest goes in anonymously, on the grant the host published
       // next to the invite. Only a one-time link from an older deploy still
       // needs a session, having no room to carry a grant; Puter makes that
       // guest an account on the spot (see src/lib/account.js).
       if (params.mode === 'create') {
-        if (isAnonymous()) toast('Sign in with Puter to continue', { icon: 'info' });
+        if (isAnonymous()) toast('Sign in with Wandesk to continue', { icon: 'info' });
         await ensureSession();
       } else if (!roomCode) {
         await ensureSession({ autoCreate: true });
@@ -451,7 +451,7 @@ export function mountPrejoin(root, params, ctx) {
 
   /**
    * Persistent room: ask the directory what is running, then join the
-   * meeting that is, or start one — anyone with a Puter account does, the
+   * meeting that is, or start one — anyone with a Wandesk account does, the
    * first to arrive hosting. A visitor with no account, or a room the
    * directory cannot be asked about, sits in the waiting room polling until
    * a meeting appears. Resolves null when the wait is cancelled or the view
@@ -484,7 +484,7 @@ export function mountPrejoin(root, params, ctx) {
     let unreachableSince = null;
     // Why: 'invite' — the invite itself failed us (the host is replacing
     // it, or it is dead); 'signaller' — we never got as far as the signaller,
-    // which is our side, or Puter's, and no verdict on the invite; 'network'
+    // which is our side, or Wandesk's, and no verdict on the invite; 'network'
     // — the dial went through, but no path could be built from here.
     let unreachableReason = null;
     // Consecutive dials that never reached the signaller — sets the backoff.
@@ -601,7 +601,7 @@ export function mountPrejoin(root, params, ctx) {
 
       // Nothing is running — or the meeting that is cannot be reached from
       // here, or is still being set up. Whoever holds the link and has a
-      // Puter account starts the meeting as a matter of course when nothing
+      // Wandesk account starts the meeting as a matter of course when nothing
       // runs: the first to arrive is the host, the way it works on a call
       // with friends, rather than being told to wait for a host who may be
       // them. Only a visitor with no account has to ask: hosting takes an
@@ -734,7 +734,7 @@ export function mountPrejoin(root, params, ctx) {
     // A meeting that is running but out of reach is not "waiting for the
     // host" — the host is there. Say so, and once it has gone on for a
     // while, say what to do about it: the person inside can re-share the
-    // link, and knows to when told. When it is Puter's connection service
+    // link, and knows to when told. When it is Wandesk's connection service
     // we cannot reach, say that instead of blaming the host's link. And a
     // meeting someone is starting this very moment is neither: connecting.
     const running = unreachableSince !== null;
@@ -752,7 +752,7 @@ export function mountPrejoin(root, params, ctx) {
         : !sawRoom && attempt >= ROOM_MISSING_HINT_AFTER
           ? 'We can’t reach the meeting service right now. Check your connection — you’ll join automatically once it’s back.'
           : isAnonymous()
-            ? 'The meeting hasn’t started yet. You’ll join automatically when it starts — or sign in with Puter to start it yourself.'
+            ? 'The meeting hasn’t started yet. You’ll join automatically when it starts — or sign in with Wandesk to start it yourself.'
             : 'The meeting hasn’t started yet. You’ll join automatically when it starts, or you can start it now.';
     if (sideTitle.textContent !== title) sideTitle.textContent = title;
     // Rewriting the live region with identical text would re-announce it to
@@ -800,14 +800,14 @@ export function mountPrejoin(root, params, ctx) {
     startRoomBtn.disabled = true;
     startRoomBtn.textContent = 'Starting…';
     errorLine.textContent = '';
-    // Starting a meeting takes a Puter account, here as on the home page:
+    // Starting a meeting takes a Wandesk account, here as on the home page:
     // the host serves the room, publishes its link and pays for its relays.
     // A guest waiting here may well have none — joining never asked. The
     // sign-in is a popup, which browsers allow only during the click, so it
     // is asked for now rather than from the waiting loop; declined, the
     // button is theirs to try again.
     if (isAnonymous()) {
-      toast('Sign in with Puter to continue', { icon: 'info' });
+      toast('Sign in with Wandesk to continue', { icon: 'info' });
       try {
         await ensureSession();
       } catch (err) {
@@ -930,7 +930,7 @@ function fillSelect(select, devices, currentId, fallbackLabel) {
  * home screen's direct start (src/main.js).
  */
 export function friendlyError(err) {
-  // Puter's sign-in rejects with a plain `{error, msg}` object rather than an
+  // Wandesk's sign-in rejects with a plain `{error, msg}` object rather than an
   // Error, so reaching only for `.message` used to print "[object Object]" at
   // the one moment the user most needs to be told what happened. The codes
   // are checked before the text below, or "window was closed" would be read

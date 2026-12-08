@@ -4,7 +4,7 @@
  * Instead it sends a restricted Puter access token that can only read a
  * small identity file holding a public key, and signs each request (the
  * server address, that file and the body digest) with the private key.
- * The server checks the token with Puter, reads the key and verifies the
+ * The server checks the token with Wandesk, reads the key and verifies the
  * signature, which proves who is asking without granting it anything.
  *
  * Credentials last a day and are kept in this account's app storage so
@@ -16,7 +16,7 @@ const credentials = new WeakMap();
 const LIFETIME = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Claims of a Puter token (metadata only: the server validates the token with Puter). */
+/** Claims of a Puter token (metadata only: the server validates the token with Wandesk). */
 export function tokenClaims(token) {
   try {
     const claims = JSON.parse(atob(String(token).split('.')[1].replaceAll('-', '+').replaceAll('_', '/')));
@@ -58,7 +58,7 @@ async function loadCredential(puter, parent, refused) {
     throw new Error('Could not create a restricted collaboration credential.');
   }
   const credential = { keys, path: file.path, token, expires: Math.min(issued + LIFETIME, claims.exp * 1000) };
-  if (puter.authToken !== parent) throw new Error('Your Puter account changed. Open the shared document again.');
+  if (puter.authToken !== parent) throw new Error('Your Wandesk account changed. Open the shared document again.');
   await puter.kv.set(key, credential, { disableSharing: true });
   return credential;
 }
@@ -83,7 +83,7 @@ export function refuseCredential(puter, headers) {
 /** Headers for one request to `server` with `body` (JSON text). */
 export async function authorize(puter, server, body) {
   const parent = puter.authToken;
-  if (!parent) throw new Error('Sign in with Puter to continue.');
+  if (!parent) throw new Error('Sign in with Wandesk to continue.');
   let entry = credentials.get(puter);
   if (entry?.parent !== parent || entry.stale || (entry.value && entry.value.expires <= Date.now() + 60_000)) {
     const refused = entry?.stale && entry.parent === parent && entry.refused;
@@ -99,7 +99,7 @@ export async function authorize(puter, server, body) {
   }
   const credential = await entry.pending;
   const signature = await sign(credential.keys.privateKey, [server, credential.path, await hash(body)]);
-  if (puter.authToken !== parent) throw new Error('Your Puter account changed. Open the shared document again.');
+  if (puter.authToken !== parent) throw new Error('Your Wandesk account changed. Open the shared document again.');
   return {
     'puter-auth': credential.token,
     'x-vector-studio-proof': JSON.stringify({ version: 1, path: credential.path, signature }),

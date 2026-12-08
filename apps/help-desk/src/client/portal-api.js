@@ -1,7 +1,7 @@
 /**
  * The help center's connection to a desk's server. Visitors need no Puter
  * account: reads and requests go out as plain fetch() calls. A visitor who
- * is signed in to Puter sends request calls through wandesk.workers.exec(),
+ * is signed in to Wandesk sends request calls through wandesk.workers.exec(),
  * which attaches their session so "My requests" can list everything they
  * filed from any device.
  *
@@ -27,7 +27,7 @@ export class PortalError extends Error {
 }
 
 export function serverOrigin(server) {
-  return `https://${server}.puter.work`;
+  return `https://next.wandesk.ai`;
 }
 
 export class PortalApi {

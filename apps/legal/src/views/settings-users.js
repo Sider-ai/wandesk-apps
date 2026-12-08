@@ -62,7 +62,7 @@ export function openUserDialog(user = null) {
         field('Hourly rate', moneyInput({ name: 'rate', cents: user?.rateCents || 0 }), { hint: 'Used for new time entries unless a matter sets its own rate.' }),
         field('Monthly billable target (hours)', textInput({ name: 'targetHours', type: 'number', min: '0', step: '1', value: String(user?.targetHours ?? ''), cls: 'num' })),
         field('Puter username', textInput({ name: 'puterUsername', value: user?.puterUsername || '', placeholder: 'Optional', autocapitalize: 'off', spellcheck: 'false' }), {
-          hint: 'Links this person to their Puter account.',
+          hint: 'Links this person to their Wandesk account.',
         }),
       ),
       h('fieldset.field', h('legend', 'Color'), color),
@@ -146,7 +146,7 @@ export function usersSection(ctx) {
                   h('th', { scope: 'col' }, 'Role'),
                   h('th.r', { scope: 'col' }, 'Rate'),
                   h('th.r', { scope: 'col' }, 'Target'),
-                  h('th', { scope: 'col' }, 'Puter account'),
+                  h('th', { scope: 'col' }, 'Wandesk account'),
                   h('th', { scope: 'col' }, 'Status'),
                   h('th', { scope: 'col' }, h('span.sr-only', 'Actions')),
                 ),

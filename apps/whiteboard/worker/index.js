@@ -49,7 +49,7 @@ router.post("/api", async ({ request, user }) => {
   try {
     if (!user?.puter)
       return new Response(
-        JSON.stringify({ message: "Sign in with Puter to continue." }),
+        JSON.stringify({ message: "Sign in with Wandesk to continue." }),
         { status: 401 },
       );
     const text = await readBody(request);

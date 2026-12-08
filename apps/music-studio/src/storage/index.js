@@ -4,8 +4,8 @@
 //   app.importAudio / app.importAudioFromPath / app.recentMenuItems / app.signIn.
 //   Session autosave to this device and the startup restore: the first ever
 //   launch opens the demo song, later launches restore the last session.
-//   Optional cloud autosave for projects saved in Puter (Preferences).
-//   Unsaved-changes warning on unload, Puter desktop window title and
+//   Optional cloud autosave for projects saved in Wandesk (Preferences).
+//   Unsaved-changes warning on unload, Wandesk desktop window title and
 //   "open with" launches, and drops of project, MIDI and audio files.
 //
 // Also installs the app dialogs (src/dialogs).
@@ -28,7 +28,7 @@ import '../styles/dialogs.css';
 /** Longest the startup waits for the last session before showing the app. */
 export const RESTORE_WAIT_MS = 1500;
 
-/** Preference: autosave projects that live in the Puter cloud (default on). */
+/** Preference: autosave projects that live in the Wandesk cloud (default on). */
 export const cloudAutosaveOn = (prefs) => prefs.get('cloudAutosave') !== false;
 
 export function install(app, { db = openDB(), tab = claimTab() } = {}) {
@@ -128,7 +128,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
       const draft = picked.draft;
       let restoredDraft = false;
       if (picked.busy && !firstLaunch) app.notify('Your last session is open in another tab, so this tab started a new project.');
-      // A file opened by the Puter desktop, a project opened meanwhile, or
+      // A file opened by the Wandesk desktop, a project opened meanwhile, or
       // edits made meanwhile win over the draft.
       if (!launched && draft?.json && !changedDuringRestore && !store.undoStack.length && files.loads === startLoads) {
         let project = parseProject(draft.json);
@@ -192,7 +192,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
     });
   }
 
-  // Inside the Puter desktop: open the file the app was launched with.
+  // Inside the Wandesk desktop: open the file the app was launched with.
   launched = puter.onLaunchedWithItems(async (items) => {
     await app.restored;
     for (const item of items || []) {
@@ -215,7 +215,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   }, () => {
     persistent = false;
   });
-  // Inside the Puter desktop the close button asks about unsaved changes
+  // Inside the Wandesk desktop the close button asks about unsaved changes
   // (beforeunload never fires there), then writes what is pending and exits.
   puter.onWindowClose(async () => {
     if (closing || exiting) return;

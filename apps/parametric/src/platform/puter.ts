@@ -16,7 +16,7 @@ export interface PuterFSItem {
 export interface PuterSDK {
   env?: string;
   appID?: string;
-  /** Closes the app's window (inside the Puter desktop). */
+  /** Closes the app's window (inside the Wandesk desktop). */
   exit?(): void;
   auth: {
     isSignedIn(): boolean;
@@ -84,14 +84,14 @@ export function setPuterForTests(p: PuterSDK | null) {
   sdk = p;
 }
 
-/** 'app' inside the Puter desktop, 'web' on a normal website, 'none' without the SDK. */
+/** 'app' inside the Wandesk desktop, 'web' on a normal website, 'none' without the SDK. */
 export function env(): string {
   return sdk?.env || 'none';
 }
 
 let windowTitle = '';
 /**
- * Inside the Puter desktop the window and its taskbar entry show the app's
+ * Inside the Wandesk desktop the window and its taskbar entry show the app's
  * own title, not the page's: they name the part (and its unsaved changes) too.
  */
 export function setWindowTitle(title: string) {
@@ -104,7 +104,7 @@ export function setWindowTitle(title: string) {
   }
 }
 
-/** Inside the Puter desktop the session belongs to the desktop: no sign-out. */
+/** Inside the Wandesk desktop the session belongs to the desktop: no sign-out. */
 export const canSignOut = () => env() !== 'app' && isSignedIn();
 
 export function isSignedIn(): boolean {
@@ -208,8 +208,8 @@ export function storageError(err: unknown): string {
   if (e?.code === 'request_timeout') return 'Puter took too long to answer. Check your connection and try again.';
   if (isNetworkError(err)) return 'Puter could not be reached. Check your connection and try again.';
   if (e?.status === 401) return 'Your Puter session has ended. Sign in again, then try again.';
-  if (e?.name === 'QuotaExceededError') return 'This browser has run out of storage space for parts. Delete parts you no longer need, download this one, or sign in to save it to your Puter cloud.';
-  return e?.message || 'Something went wrong while talking to Puter.';
+  if (e?.name === 'QuotaExceededError') return 'This browser has run out of storage space for parts. Delete parts you no longer need, download this one, or sign in to save it to your Wandesk cloud.';
+  return e?.message || 'Something went wrong while talking to Wandesk.';
 }
 
 /** Puter timestamps are Unix seconds; normalise to milliseconds. */

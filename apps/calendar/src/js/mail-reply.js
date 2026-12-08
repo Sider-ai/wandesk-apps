@@ -12,7 +12,7 @@
  *     a PARTSTAT, the worker composes the message).
  *
  * `send()` resolves the server's JSON body regardless of HTTP status — it
- * never throws on a refusal, and it raises Puter's own upgrade dialog on a
+ * never throws on a refusal, and it raises Wandesk's own upgrade dialog on a
  * 402 itself. So every outcome here is read off that body, never a status
  * code: `delivered` naming the organizer is a send; `forbidden` gets one
  * permission request and one retry; `too_many_requests` is the user's own
@@ -91,12 +91,12 @@ function guestNameFor(event, email) {
  *  for the worker's /replies route. */
 function replyFailureMessage(status, data) {
   const code = (data && data.error) || '';
-  if (status === 401 || code === 'sign_in_required') return 'Sign in to Puter again to send your reply.';
+  if (status === 401 || code === 'sign_in_required') return 'Sign in to Wandesk again to send your reply.';
   if (status === 429 || code === 'daily_limit') return "You've reached today's email limit. Try again tomorrow.";
   if (code === 'account_not_verified') return ACCOUNT_NOT_VERIFIED;
   if (data && data.detail === 'email_unconfirmed') return EMAIL_UNCONFIRMED;
   if (status === 403 || code === 'attendee_mismatch') {
-    return 'Sign in to Puter again — this reply would not be sent from your account.';
+    return 'Sign in to Wandesk again — this reply would not be sent from your account.';
   }
   if (status === 404 || code === 'invalid_ics') return 'The email service needs an update before it can send your reply.';
   return 'Could not send the reply. Please try again.';
@@ -210,7 +210,7 @@ export function createMailReply({
   /** The UID the organizer filed this invitation under. A reply is matched to
    *  a meeting by UID, so a foreign organizer's own UID has to travel back
    *  verbatim — toICS takes it as an override (it otherwise synthesizes
-   *  `<id>@calendar.puter.com`, which no external calendar has ever seen). */
+   *  `<id>@calendar.wandesk.ai`, which no external calendar has ever seen). */
   function replyUid(event) {
     return (event.invite && typeof event.invite.uid === 'string' && event.invite.uid) || '';
   }

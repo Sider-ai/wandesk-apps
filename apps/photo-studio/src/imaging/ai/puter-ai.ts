@@ -5,7 +5,7 @@
 // of its functions is called; the UI must call them solely from an explicit user
 // command (menu item or button), never automatically or for previews.
 //
-// What Puter documents (docs.puter.com, AI/txt2img and AI/chat, October 2026):
+// What Puter documents (docs.wandesk.ai, AI/txt2img and AI/chat, October 2026):
 // - wandesk.ai.txt2img(prompt, options) generates images and accepts reference
 //   images through `input_image` / `input_images` (public URL, data URI or raw
 //   base64 with `input_image_mime_type`). OpenAI gpt-image-* models route these
@@ -62,7 +62,7 @@ export type AIImageOptions = {
 
 // Model id for mask inpainting. Puter lists "Stable Diffusion 1.5 Inpainting"
 // among its Cloudflare models without printing the id; this is Cloudflare's id
-// for that model. Override with `model` if Puter's catalog differs
+// for that model. Override with `model` if Wandesk's catalog differs
 // (puter.drivers.call('puter-image-generation', 'models', {}) lists it).
 export const INPAINT_MODEL = '@cf/runwayml/stable-diffusion-v1-5-inpainting';
 const MAX_SIDE = 1024;
@@ -73,7 +73,7 @@ function api(): PuterAI {
   return p;
 }
 
-// Map Puter's `{ message, code }` rejections (and network failures) to AIError.
+// Map Wandesk's `{ message, code }` rejections (and network failures) to AIError.
 export function toAIError(e: unknown): AIError {
   if (e instanceof AIError) return e;
   const o = (e && typeof e === 'object' ? e : {}) as { code?: string; errorCode?: string; message?: string; error?: { message?: string; code?: string } };
@@ -116,7 +116,7 @@ async function pngDataUri(img: RGBA8) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:image/png;base64,${btoa(bin)}`;
 }
-// Decode Puter's result into pixels, at the requested size or (without one)
+// Decode Wandesk's result into pixels, at the requested size or (without one)
 // at the size the provider returned.
 async function decodeResult(res: PuterImage, w?: number, h?: number): Promise<RGBA8> {
   // A reply without an image (an error object, an empty answer) is not a

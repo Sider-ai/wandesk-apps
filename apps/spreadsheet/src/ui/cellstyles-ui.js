@@ -303,7 +303,7 @@ export function mergeCellStyles(wb, other, { replace = false } = {}) {
 }
 
 /**
- * Merge Styles…: pick a spreadsheet (from the app's folder, Puter's file picker, or this device), then its
+ * Merge Styles…: pick a spreadsheet (from the app's folder, Wandesk's file picker, or this device), then its
  * styles are merged in, asking first whether same-named styles should be replaced.
  * `io` carries the host's file access: { listFiles, pickFile, readFile, displayName, open(bytes, name), currentPath }.
  */

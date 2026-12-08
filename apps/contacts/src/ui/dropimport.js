@@ -8,7 +8,7 @@
  *   - A file dragged from the *host OS* (Finder, a download, a mail
  *     attachment) lands as an ordinary HTML5 drop, with a File in
  *     `dataTransfer.files`. This is the only kind on the open web.
- *   - A file dragged from the *Puter desktop* fires no DOM drag event at all —
+ *   - A file dragged from the *Wandesk desktop* fires no DOM drag event at all —
  *     the desktop is dragging its own element, in its own document, and our
  *     window is an iframe underneath it. Puter delivers those to us through
  *     `wandesk.ui.onItemsOpened` instead, as cloud items to read.

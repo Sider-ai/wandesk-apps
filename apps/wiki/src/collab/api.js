@@ -99,7 +99,7 @@ async function bundle() {
 export async function deploy(puter, progress = () => {}, expectedServer) {
   const account = puter.authToken;
   const checkAccount = () => {
-    if (puter.authToken !== account) throw new Error('Your Puter account changed. Reopen the shared space.');
+    if (puter.authToken !== account) throw new Error('Your Wandesk account changed. Reopen the shared space.');
   };
   let config = await puter.kv.get(WORKER_KEY);
   checkAccount();
@@ -113,7 +113,7 @@ export async function deploy(puter, progress = () => {}, expectedServer) {
     checkAccount();
     const deployed = await puter.workers.create(name, file.path);
     checkAccount();
-    config = { name, server: workerURL(deployed.url || `https://${name}.puter.work`), path: file.path, build, builtAt };
+    config = { name, server: workerURL(deployed.url || `https://next.wandesk.ai`), path: file.path, build, builtAt };
     await puter.kv.set(WORKER_KEY, config);
   } else if (config.build !== build && !(config.builtAt > builtAt)) {
     await puter.fs.write(config.path, source, { overwrite: true, dedupeName: false });

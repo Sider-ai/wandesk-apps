@@ -10,9 +10,9 @@ export type AssetState = {
   status: 'idle' | 'working' | 'ready' | 'error';
   files: AssetFile[];
   issues: AssetIssue[];
-  // Problems writing to Puter or encoding (not tied to a layer name).
+  // Problems writing to Wandesk or encoding (not tied to a layer name).
   error?: string;
-  // Where the files were last written on Puter.
+  // Where the files were last written on Wandesk.
   folder?: string;
   // The document state the files were made from.
   doc?: PhotoDocument;

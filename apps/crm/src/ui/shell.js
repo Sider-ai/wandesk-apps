@@ -179,7 +179,7 @@ export function mountShell(appRoot) {
     el('div.sidebar-user', {},
       el('span.avatar', {}, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
-      // Inside Puter's desktop the platform owns the session - no sign-out.
+      // Inside Wandesk's desktop the platform owns the session - no sign-out.
       wandesk.env !== 'app' && el('button.icon-btn', {
         html: icon('logout', 18, 2),
         'aria-label': 'Sign out',

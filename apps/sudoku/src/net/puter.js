@@ -1,5 +1,5 @@
 /**
- * The Puter account, and the cloud storage that comes with it.
+ * The Wandesk account, and the cloud storage that comes with it.
  *
  * Puter is optional here by design: the whole game runs from localStorage, and
  * signing in adds carrying your times and your unfinished puzzle between
@@ -15,7 +15,7 @@
  *   * Nothing calls `signIn` on its own. The dialog appears when the player
  *     asks for it, never because the app wanted to check something.
  *
- * @see https://docs.puter.com/
+ * @see https://next.wandesk.ai
  */
 
 const KEY_STATS = 'sudoku:stats';
@@ -32,8 +32,8 @@ export function isAvailable() {
 
 /**
  * Where this copy of the app is running: 'app' inside a Puter app window,
- * 'gui' on the Puter desktop, 'web' on an ordinary web page.
- * @see https://docs.puter.com/Utils/env/
+ * 'gui' on the Wandesk desktop, 'web' on an ordinary web page.
+ * @see https://next.wandesk.ai
  */
 export const environment = () => getPuter()?.env ?? 'web';
 
@@ -57,7 +57,7 @@ export async function isSignedIn() {
 }
 
 /**
- * Open Puter's sign-in dialog. Only ever called from a player's click.
+ * Open Wandesk's sign-in dialog. Only ever called from a player's click.
  * @returns {Promise<boolean>} Whether a session now exists.
  */
 export async function signIn() {

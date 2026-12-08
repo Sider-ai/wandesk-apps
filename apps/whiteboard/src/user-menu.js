@@ -38,7 +38,7 @@ const LABELS = {
 // its Sign out over: the element would sign out at once and only then say
 // so, and the app first leaves a shared board and uploads a waiting edit.
 //
-// Without the element (an SDK that predates it, or none) and inside Puter's
+// Without the element (an SDK that predates it, or none) and inside Wandesk's
 // desktop, where it renders nothing and the desktop has its own launcher,
 // the app's own controls stay.
 export function createUserMenu({

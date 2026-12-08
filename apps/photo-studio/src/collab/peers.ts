@@ -1,4 +1,4 @@
-// Live peer links between the people in a shared document, over Puter's
+// Live peer links between the people in a shared document, over Wandesk's
 // WebRTC peer service (puter.peer.serve / connect). Every link proves its
 // identity with a ticket the room's worker signed and a challenge signed with
 // the session's own key, bound to the connection's transport certificates;
@@ -19,7 +19,7 @@ export type Ticket = {
 };
 export type PeerPacket = { ticket: Ticket; signature: string; body: { v: number; seq: number; kind: string; data: unknown }; proof: string };
 
-/** The parts of a peer connection this module uses (Puter's or a test fake). */
+/** The parts of a peer connection this module uses (Wandesk's or a test fake). */
 export interface PeerConnection extends EventTarget {
   connected?: boolean;
   send(data: string): void;

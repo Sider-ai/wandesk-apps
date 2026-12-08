@@ -1,6 +1,6 @@
 /**
  * Publishing service: renders job pages into a public directory in the
- * user's Puter cloud and serves it on a per-account subdomain via
+ * user's Wandesk cloud and serves it on a per-account subdomain via
  * wandesk.hosting. One site per account; one page per published job, plus
  * an index of open roles at the root.
  */
@@ -19,7 +19,7 @@ const SITE_DIR = 'hiring-public';
 /** The site's own address, or '' before the account has reserved one. */
 export function siteUrl(settings) {
   const subdomain = settings.publishSite?.subdomain;
-  return subdomain ? `https://${subdomain}.puter.site` : '';
+  return subdomain ? `https://${subdomain}.wandesk.ai` : '';
 }
 
 /** The live public URL for a published job, or null. */
@@ -125,7 +125,7 @@ export async function publishJob(ctx, jobId, applyEmail) {
     }
   }
   await writeIndex(store);
-  return `https://${site.subdomain}.puter.site/${job.id}.html`;
+  return `https://${site.subdomain}.wandesk.ai/${job.id}.html`;
 }
 
 /** Take a job's page down; tolerant of a page that never made it up. */
@@ -201,7 +201,7 @@ export async function reconcilePublishedPages(ctx) {
 /**
  * Open a local preview of the page in a new tab (works before
  * publishing). Returns false when the browser refused the tab — the app
- * runs embedded in Puter, and a blocked popup makes the button look
+ * runs embedded in Wandesk, and a blocked popup makes the button look
  * broken unless the caller says what happened.
  */
 export function previewJobPage(store, job) {

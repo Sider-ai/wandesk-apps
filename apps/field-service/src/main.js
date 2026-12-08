@@ -66,7 +66,7 @@ async function startSignedIn() {
     user = await platform.getUser();
   } catch (err) {
     console.error(err);
-    showWelcome('We could not reach your Puter account. Check your connection and try again.');
+    showWelcome('We could not reach your Wandesk account. Check your connection and try again.');
     return;
   }
   app.user = { username: user.username, uuid: user.uuid };
@@ -80,7 +80,7 @@ async function startSignedIn() {
   } catch (err) {
     // Guessing "your own business" here could open the wrong one.
     console.error('[field-service] could not read workspaces', err);
-    showWelcome('We could not load your businesses from Puter. Check your connection and try again.');
+    showWelcome('We could not load your businesses from Wandesk. Check your connection and try again.');
     return;
   }
   const join = location.hash.startsWith('#/join') ? team.parseJoin(Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''))) : null;
@@ -254,7 +254,7 @@ function showWelcome(error) {
           'Win work with clear quotes, schedule your crew, track every visit, and get paid faster. Free and open source.',
         ),
         error ? h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span', error)) : null,
-        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', 'You have been invited to join a business. Sign in with Puter to accept the invitation.')) : null,
+        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', 'You have been invited to join a business. Sign in with Wandesk to accept the invitation.')) : null,
         !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', 'Puter could not be loaded, so signing in is unavailable right now. You can still explore the demo.')) : null,
         h('div.cta', signInBtn, demoBtn),
         h(
@@ -269,7 +269,7 @@ function showWelcome(error) {
         h(
           'div.welcome-foot',
           h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source on GitHub'),
-          h('span', 'Your data is stored in your own Puter account.'),
+          h('span', 'Your data is stored in your own Wandesk account.'),
         ),
       ),
       h('div.welcome-art', { 'aria-hidden': 'true', html: WELCOME_ART }),

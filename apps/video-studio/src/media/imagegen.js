@@ -1,5 +1,5 @@
 /**
- * Pictures from a description through Puter AI (wandesk.ai.txt2img). The SDK
+ * Pictures from a description through Wandesk AI (wandesk.ai.txt2img). The SDK
  * answers with an <img>; its source (a data URL or a web address) is read
  * into a Blob, cropped to the chosen frame shape and imported as media.
  */
@@ -46,7 +46,7 @@ export function aspectForSize(width, height) {
  * no model and lets Puter choose (GPT Image 2). options go with each request.
  */
 export const IMAGE_MODELS = [
-  { id: 'default', label: 'GPT Image 2', hint: "Puter's default", model: null },
+  { id: 'default', label: 'GPT Image 2', hint: "Wandesk's default", model: null },
   { id: 'gpt-image-2.5', label: 'GPT Image 2.5', hint: 'Newest from OpenAI', model: 'gpt-image-2.5-sunburst', options: { quality: 'medium' } },
   { id: 'gemini-3-pro', label: 'Gemini 3 Pro Image', hint: 'Detailed, good with text', model: 'gemini-3-pro-image' },
   { id: 'nano-banana-2.1', label: 'Nano Banana 2.1', hint: 'Fast, strong at edits', model: 'gemini-nano-banana-2.1' },

@@ -370,7 +370,7 @@ export class App {
     const doc = arg instanceof Doc ? arg : this.doc;
     if (!doc || doc._closing) return;
     if (doc.drawing.modified) {
-      // Guard only the prompt: Puter's save picker never settles when cancelled.
+      // Guard only the prompt: Wandesk's save picker never settles when cancelled.
       doc._closing = true;
       let r;
       try {
@@ -782,7 +782,7 @@ export class App {
       const blob = await this.encode(doc, kind);
       let downloaded = false;
       if (doc.file.source === 'cloud') {
-        if (!(await this.ensureSignedIn('save to your Puter drive'))) return false;
+        if (!(await this.ensureSignedIn('save to your Wandesk Drive'))) return false;
         await this.cloudWrite(doc.file.path, blob, true, doc.file.name || doc.name);
       } else {
         const r = await storage.deviceSave(blob, doc.file.name || `${doc.name}${kindExt(kind)}`, doc.file.handle);
@@ -842,7 +842,7 @@ export class App {
       const fileName = `${target.name}${kindExt(target.kind)}`;
       let downloaded = false;
       if (target.source === 'cloud') {
-        if (!(await this.ensureSignedIn('save to your Puter drive'))) return false;
+        if (!(await this.ensureSignedIn('save to your Wandesk Drive'))) return false;
         const path = `${storage.CLOUD_DIR}/${fileName}`;
         const same = !!doc.file?.path && (doc.file.path === path || doc.file.path.endsWith(`/${path}`));
         let item;
@@ -881,7 +881,7 @@ export class App {
   }
 
   /**
-   * Write to the Puter drive. When the session has expired, offer to sign in
+   * Write to the Wandesk Drive. When the session has expired, offer to sign in
    * again and retry once; declining rejects with an AbortError.
    */
   async cloudWrite(path, blob, overwrite, name) {
@@ -891,7 +891,7 @@ export class App {
       if (!storage.isAuthError(err)) throw err;
       this.signedIn = false;
       this.renderAccount();
-      const ok = await confirmDialog('Sign in again', `Your Puter session has expired. Sign in again to save "${name}" to your Puter drive.`, { confirm: 'Sign in' });
+      const ok = await confirmDialog('Sign in again', `Your Puter session has expired. Sign in again to save "${name}" to your Wandesk Drive.`, { confirm: 'Sign in' });
       if (!ok || !(await this.signIn())) throw new DOMException('Sign-in declined', 'AbortError');
       return storage.cloudWrite(path, blob, overwrite);
     }
@@ -946,7 +946,7 @@ export class App {
       e.dataTransfer.dropEffect = document.querySelector('dialog[open]') ? 'none' : 'copy';
     });
     window.addEventListener('drop', (e) => {
-      // Files dragged in from a Puter desktop folder: the SDK dispatches a drop
+      // Files dragged in from a Wandesk desktop folder: the SDK dispatches a drop
       // event of its own, with the drive entries in its detail and no dataTransfer.
       const items = e.detail?.items;
       if (!e.dataTransfer && Array.isArray(items)) {
@@ -962,7 +962,7 @@ export class App {
   }
 
   /**
-   * Open entries of the Puter drive (launch items or a drop from a desktop
+   * Open entries of the Wandesk Drive (launch items or a drop from a desktop
    * folder) where they live, so Save writes back to the same file. Folders
    * and files that are not drawings are left out.
    */
@@ -1012,7 +1012,7 @@ export class App {
     }
   }
 
-  /** Files opened from the Puter desktop (double click on a .dwg or .dxf, or a .cad from an earlier version). */
+  /** Files opened from the Wandesk desktop (double click on a .dwg or .dxf, or a .cad from an earlier version). */
   async handleLaunchItems() {
     // Files opened with the installed app (manifest file_handlers).
     window.launchQueue?.setConsumer(async (params) => {
@@ -1028,7 +1028,7 @@ export class App {
     });
     if (!(await platform.whenPuter())) return;
     try {
-      // Double click or "Open with" on the Puter desktop, in a desktop window or a browser tab it opened.
+      // Double click or "Open with" on the Wandesk desktop, in a desktop window or a browser tab it opened.
       // (Drops from desktop folders arrive as drop events, see bindDrop.)
       wandesk.ui?.onLaunchedWithItems?.((items) => this.openDriveItems(items));
     } catch {
@@ -1103,9 +1103,9 @@ export class App {
           'button.btn.sm.signin',
           {
             type: 'button',
-            'aria-label': 'Sign in with Puter',
-            'data-tip': 'Sign in with Puter',
-            'data-tip-desc': 'Save drawings to your Puter drive and sync settings. Drawing works without an account.',
+            'aria-label': 'Sign in with Wandesk',
+            'data-tip': 'Sign in with Wandesk',
+            'data-tip-desc': 'Save drawings to your Wandesk Drive and sync settings. Drawing works without an account.',
             onClick: () => this.signIn(),
           },
           icon('log-in', 15),
@@ -1158,7 +1158,7 @@ export class App {
     this.signedIn = await platform.isSignedIn();
     if (!this.signedIn) return;
     await this.onSignedIn();
-    toast('Signed in. You can now save drawings to your Puter drive.', { kind: 'success' });
+    toast('Signed in. You can now save drawings to your Wandesk Drive.', { kind: 'success' });
   }
 
   async signOut() {
@@ -1181,7 +1181,7 @@ export class App {
 
   async ensureSignedIn(reason) {
     if (this.signedIn) return true;
-    const ok = await confirmDialog('Sign in to continue', `Sign in with Puter to ${reason}. Your drawings stay private to your account.`, { confirm: 'Sign in' });
+    const ok = await confirmDialog('Sign in to continue', `Sign in with Wandesk to ${reason}. Your drawings stay private to your account.`, { confirm: 'Sign in' });
     if (!ok) return false;
     return this.signIn();
   }
@@ -1809,7 +1809,7 @@ export class App {
 
   async openRecent(r) {
     if (r.source === 'cloud') {
-      if (!(await this.ensureSignedIn('open files from your Puter drive'))) return;
+      if (!(await this.ensureSignedIn('open files from your Wandesk Drive'))) return;
       try {
         await this.openBuffer(await storage.cloudRead(r.path), r.name, { source: 'cloud', path: r.path });
       } catch (err) {

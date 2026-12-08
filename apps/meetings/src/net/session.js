@@ -66,7 +66,7 @@ export function isInvalidInviteError(error) {
  * A dial that never reached the signaller, so the invite was never even
  * looked at: the dialer's own socket to the signaller would not open (the
  * network on this side, or a signaller outage — which hits the host just
- * the same), or Puter's API could not say where the signaller is. No
+ * the same), or Wandesk's API could not say where the signaller is. No
  * verdict on the invite, then: the meeting may be running fine, and the
  * same code is worth dialing again once the way there is back.
  *
@@ -174,12 +174,12 @@ function trace(...args) {
 }
 
 /**
- * RoomSession — a meeting with Puter-peer signaling and mesh media.
+ * RoomSession — a meeting with Wandesk-peer signaling and mesh media.
  *
  * Topology:
  *  - The HOST creates the room with `puter.peer.serve()`. Its invite code
  *    is the meeting code, and every guest joins that room with
- *    `puter.peer.connect(code)`. Hosting is done on a Puter account; a
+ *    `puter.peer.connect(code)`. Hosting is done on a Wandesk account; a
  *    guest needs none — it joins on an anonymous token, and reaches the
  *    relays on the host's GUEST GRANT (see src/lib/account.js), which the
  *    host mints, hands out in WELCOME, renews, and re-announces in GRANT.
@@ -280,7 +280,7 @@ export class RoomSession extends Emitter {
   #hostDoubtSince = null;
   #left = false;
   /**
-   * Whether a Puter account stands behind us. Hosting is done on one; a
+   * Whether a Wandesk account stands behind us. Hosting is done on one; a
    * guest may have none, and then takes part on an anonymous token with
    * the host's grant for relays. Read once, as the meeting starts.
    */
@@ -942,7 +942,7 @@ export class RoomSession extends Emitter {
 
   /**
    * The survivor that should take over: the lowest participant id among
-   * those with a Puter account — only such a one can mint guest grants, so
+   * those with a Wandesk account — only such a one can mint guest grants, so
    * guests without an account keep their relays — and, once no account is
    * left, the lowest id outright: the room directory takes anyone's writes,
    * so an anonymous host keeps the link alive for newcomers too.

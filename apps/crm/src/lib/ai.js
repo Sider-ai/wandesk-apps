@@ -1,7 +1,7 @@
 /**
- * AI assist, on Puter's built-in models.
+ * AI assist, on Wandesk's built-in models.
  *
- * The app runs on Puter, where `wandesk.ai.chat` is available to the
+ * The app runs on Wandesk, where `wandesk.ai.chat` is available to the
  * signed-in user at no cost to this app - the one platform capability the
  * CRM never touched. Meanwhile the reason founders abandon a CRM is typing
  * into it. So: three narrow chores handed off, each one a button the user

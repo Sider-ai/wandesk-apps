@@ -712,7 +712,7 @@ export class App {
       { label: 'Settings', icon: 'settings', run: () => this.openSettings() },
       { label: 'Keyboard shortcuts', icon: 'keyboard', hint: `${modLabel}/`, run: () => openShortcuts() },
     ];
-    // Inside the Puter desktop the session belongs to Puter, so there is no sign-out here.
+    // Inside the Wandesk desktop the session belongs to Wandesk, so there is no sign-out here.
     if (this.env !== 'app' && this.onSignOut) items.push({ type: 'sep' }, { label: 'Sign out', icon: 'logOut', run: () => this.signOut() });
     openMenu(anchor, items, { label: 'Account' });
   }

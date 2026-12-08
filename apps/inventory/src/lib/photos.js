@@ -1,5 +1,5 @@
 /**
- * Product photos, stored in the user's own Puter drive.
+ * Product photos, stored in the user's own Wandesk Drive.
  *
  * The product record keeps only a path, so `inv:products:v2` stays a
  * small, fast KV value. Pictures are downscaled and re-encoded to WebP

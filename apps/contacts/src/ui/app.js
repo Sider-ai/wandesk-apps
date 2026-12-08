@@ -172,7 +172,7 @@ function whenLoaded() {
 
 /**
  * Import from anything that reads like a file — a File from the picker or an
- * OS drop, or a Puter cloud item wrapped by the drop importer. A source only
+ * OS drop, or a Wandesk cloud item wrapped by the drop importer. A source only
  * has to answer `name` and `text()`.
  *
  * `via` tags where the contacts came in, so the drop gesture's use is
@@ -1159,7 +1159,7 @@ export function mountApp(root, { email = '' } = {}) {
 
   // Let go of the Calendar when this window goes away. Reading someone's
   // calendar means holding a service window open in their session, and inside
-  // the Puter desktop — the only place that window exists — closing Contacts is
+  // the Wandesk desktop — the only place that window exists — closing Contacts is
   // how a user ends this app, not the Sign out item below, which the desktop
   // owns the session for and so isn't offered. Without this the service window
   // outlives the app that opened it, invisible, until its own idle timeout.

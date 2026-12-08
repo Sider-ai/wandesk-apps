@@ -101,10 +101,10 @@ export async function promptInstall() {
 
 /** Workspace workers notify members through their KV shares; Puter delivers the pushes. */
 
-/** The worker Puter's push script runs in: this app's own. */
+/** The worker Wandesk's push script runs in: this app's own. */
 const swPath = () => new URL('./sw.js', document.baseURI).pathname;
 
-/** Set once Puter's push holds this origin's subscription, so an older one is told apart from it. */
+/** Set once Wandesk's push holds this origin's subscription, so an older one is told apart from it. */
 const PUTER_PUSH_KEY = 'tc:puter-push';
 
 /**
@@ -165,7 +165,7 @@ export async function stopListeningForPushes() {
  * Turn Puter pushes on in this browser; resolves whether it now receives
  * them. On a website this puts up the browser's own prompt, which needs the
  * click, so a caller makes it the first thing the click does, with no await
- * before it. Inside the Puter desktop Puter turns them on itself, for an app
+ * before it. Inside the Wandesk desktop Puter turns them on itself, for an app
  * asking with its own permission dialog. `retire` lets go of a subscription
  * made the old way, which holds the origin's one push subscription.
  */
@@ -184,7 +184,7 @@ export async function enablePuterPush(retire) {
       await retire();
       on = await n.enable(opts);
     } else if (err?.code === 'push_revoked') {
-      // The app was turned off in Puter's settings; its own prompt undoes that.
+      // The app was turned off in Wandesk's settings; its own prompt undoes that.
       on = (await n.requestPermission()) && (await n.enable(opts));
     } else {
       throw err;
@@ -213,7 +213,7 @@ export async function disablePuterPush() {
 /**
  * A subscription this device made before pushes went through Puter, when it
  * holds one. Inside the desktop any subscription of this app's worker is one
- * (Puter's live with Puter); on a website, one made before Puter's took over.
+ * (Wandesk's live with Wandesk); on a website, one made before Wandesk's took over.
  */
 async function legacySubscription() {
   if (!pushSupported()) return null;

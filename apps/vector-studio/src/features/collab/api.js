@@ -32,7 +32,7 @@ export async function call(puter, server, input, { timeout = 30000 } = {}) {
     server = workerURL(server);
     const body = JSON.stringify(input);
     const unreachable = () => new CollabError('Could not reach the shared document. Check your connection.', { offline: true });
-    // Loading the credential talks to Puter too: a dropped connection there is being offline.
+    // Loading the credential talks to Wandesk too: a dropped connection there is being offline.
     const credential = () =>
       authorize(puter, server, body).catch((err) => {
         throw classifyError(err).kind === 'offline' ? unreachable() : err;
@@ -64,7 +64,7 @@ export async function deploy(puter, progress = () => {}) {
   if (!puter?.workers?.create || !puter.fs?.write || !puter.kv) throw new CollabError('Sharing needs the Puter workers service, which is not available here.');
   const account = puter.authToken;
   const sameAccount = () => {
-    if (puter.authToken !== account) throw new CollabError('Your Puter account changed. Try sharing again.');
+    if (puter.authToken !== account) throw new CollabError('Your Wandesk account changed. Try sharing again.');
   };
   let config = await puter.kv.get(WORKER_KEY);
   sameAccount();
@@ -81,7 +81,7 @@ export async function deploy(puter, progress = () => {}) {
     sameAccount();
     const deployed = await puter.workers.create(name, file.path);
     sameAccount();
-    config = { name, server: workerURL(deployed?.url || `https://${name}.puter.work`), path: file.path, build, builtAt };
+    config = { name, server: workerURL(deployed?.url || `https://next.wandesk.ai`), path: file.path, build, builtAt };
     await puter.kv.set(WORKER_KEY, config);
   } else if (config.build !== build && !(config.builtAt > builtAt)) {
     await puter.fs.write(config.path, source, { overwrite: true, dedupeName: false });

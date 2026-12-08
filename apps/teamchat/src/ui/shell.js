@@ -1219,8 +1219,8 @@ export function mountShell(appRoot) {
 
   // The owner's one sharing grant (EV_GRANT), which members' live updates and
   // pushes both depend on, asked for on its own the first time an owner opens
-  // a workspace with someone in it to share with: Puter's dialog straight
-  // away (on a website, after Puter's own Continue prompt), no toast first.
+  // a workspace with someone in it to share with: Wandesk's dialog straight
+  // away (on a website, after Wandesk's own Continue prompt), no toast first.
   // Only the worker account's own owner is asked (GET /api/server's `owner`):
   // on a shared worker a workspace's creator may be someone else, with no
   // namespace there to share. A refusal is remembered (prefs.evConsent);
@@ -1314,7 +1314,7 @@ export function mountShell(appRoot) {
 
   /**
    * The in-app chime: the global switches, pauses and quiet hours, then the
-   * conversation's own setting. Banners are Puter's, sent by the workspace
+   * conversation's own setting. Banners are Wandesk's, sent by the workspace
    * worker (see sendPushes). The chime also plays with the tab in view when
    * the news is from a conversation other than the open one — never for
    * what is already on screen, here or in another tab of this browser (see

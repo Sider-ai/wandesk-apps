@@ -1,5 +1,5 @@
 /**
- * Where bases live. Layout in the app's folder of the person's Puter cloud:
+ * Where bases live. Layout in the app's folder of the person's Wandesk cloud:
  *
  *   records/index.json                      list of bases (name, color, starred, trash)
  *   records/bases/<baseId>/base.json        schema: tables, fields, views

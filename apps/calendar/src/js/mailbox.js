@@ -60,7 +60,7 @@ function suspensionMessage(reason) {
   if (reason === 'handler_not_found' || reason === 'failures') {
     return 'This needs the developer to republish the mail handler.';
   }
-  if (reason === 'no_credit') return 'Add credit to your Puter account to resume.';
+  if (reason === 'no_credit') return 'Add credit to your Wandesk account to resume.';
   if (reason === 'permission_revoked') return 'Permission was revoked — reconnect to resume.';
   return reason || 'Paused.';
 }
@@ -240,7 +240,7 @@ export function createMailbox({
       // the batch was asked for: mailbox read, background, then revoked pushes.
       const granted = await requestMailAndBackgroundPerms({ push: pushError?.code === 'push_revoked' });
       const [mailRead, background, push] = Array.isArray(granted) ? granted : [granted, granted, granted];
-      // Re-allowed in that prompt after being turned off in Puter's settings.
+      // Re-allowed in that prompt after being turned off in Wandesk's settings.
       if (push && pushError && pushError.code === 'push_revoked') {
         notifications.enable(PUSH_OPTIONS).then((on) => {
           if (on && typeof store.saveSettings === 'function') return store.saveSettings({ storedReminders: true });
@@ -263,7 +263,7 @@ export function createMailbox({
         return status();
       }
       if (code === 'events_durable_requires_account') {
-        lastError = 'Needs a full Puter account (not a temporary one).';
+        lastError = 'Needs a full Wandesk account (not a temporary one).';
         state = 'off';
         await saveCfg({ mode: 'off' });
         return status();
@@ -348,7 +348,7 @@ export function createMailbox({
     }
     // The pending tray is left alone — the user may still want to add what
     // was found — and the permission itself is not revoked (the dialog links
-    // out to Puter's own settings for that).
+    // out to Wandesk's own settings for that).
     await saveCfg({ mode: 'off', subId: '' });
     state = 'off';
     suspendedReason = '';

@@ -21,7 +21,7 @@ import { normalizeEmail } from './util.js';
 import { isSignerTurn } from './model.js';
 
 /** The one shared, app-owned worker (see src/workers/email-worker.js). */
-export const EMAIL_WORKER_URL = 'https://signatures-email.puter.work';
+export const EMAIL_WORKER_URL = 'https://next.wandesk.ai';
 
 /**
  * A short, SYNCHRONOUS digest of what one signer is sent. Deliberately not
@@ -92,7 +92,7 @@ export function describeResult(out) {
 export function failureMessage(status, data) {
   const code = (data && data.error) || '';
   if (status === 401 || code === 'sign_in_required') {
-    return 'Sign in to Puter again to send emails.';
+    return 'Sign in to Wandesk again to send emails.';
   }
   if (status === 429 || code === 'daily_limit') {
     return 'You have reached the daily email limit. Try again tomorrow.';

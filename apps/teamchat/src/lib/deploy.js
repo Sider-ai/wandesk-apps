@@ -1,5 +1,5 @@
 /**
- * Each workspace owner runs the Teamchat worker in their own Puter account.
+ * Each workspace owner runs the Teamchat worker in their own Wandesk account.
  * This module puts it there: it fetches the bundle the app ships
  * (public/worker/teamchat-worker.js), writes it to the user's drive, and
  * creates a worker from it with wandesk.workers.create(). The worker's KV is
@@ -64,12 +64,12 @@ async function waitForBuild(url, build, { attempts = 20, delay = 1000 } = {}) {
 
 /**
  * Create the user's worker. Returns { name, url, path, build }. Tries a few
- * random names in case one is taken (names are global on puter.work).
+ * random names in case one is taken (names are global on wandesk.ai).
  */
 export async function deployOwnWorker({ onProgress } = {}) {
   onProgress?.('Preparing your workspace server');
   const { source, build } = await fetchBundle();
-  onProgress?.('Copying the server to your Puter drive');
+  onProgress?.('Copying the server to your Wandesk Drive');
   const path = await writeBundle(FILE_NAME, source);
   let lastError = null;
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -87,12 +87,12 @@ export async function deployOwnWorker({ onProgress } = {}) {
       dep = await ownWorkerNamed(name);
       if (!dep) continue;
     }
-    const url = String(dep?.url || `https://${name}.puter.work`).replace(/\/+$/, '');
+    const url = String(dep?.url || `https://next.wandesk.ai`).replace(/\/+$/, '');
     onProgress?.('Waiting for the server to come up');
     await waitForBuild(url, build);
     return { name, url, path: dep?.file_path || path, build, createdAt: Date.now() };
   }
-  throw new Error(`Could not create a worker in your Puter account: ${lastError?.message || lastError}`);
+  throw new Error(`Could not create a worker in your Wandesk account: ${lastError?.message || lastError}`);
 }
 
 /** The user's own worker of exactly this name, from the account's list, or null (never another account's: names are global, the list is ours). */
@@ -118,7 +118,7 @@ export async function findOwnWorker() {
       .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
     const w = mine[0];
     if (!w) return null;
-    return { name: w.name, url: String(w.url || `https://${w.name}.puter.work`).replace(/\/+$/, ''), path: w.file_path || null, build: null };
+    return { name: w.name, url: String(w.url || `https://next.wandesk.ai`).replace(/\/+$/, ''), path: w.file_path || null, build: null };
   } catch {
     return null;
   }

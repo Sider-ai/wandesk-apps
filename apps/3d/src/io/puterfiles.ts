@@ -1,12 +1,12 @@
-// Files on the Puter drive: double-click and "Open with" on the Puter desktop, Puter's Open and Save
-// dialogs, files dragged in from a Puter desktop folder window, and saving a Puter file back where
+// Files on the Wandesk Drive: double-click and "Open with" on the Wandesk desktop, Wandesk's Open and Save
+// dialogs, files dragged in from a Wandesk desktop folder window, and saving a Puter file back where
 // it came from. Without the Puter SDK (offline, online access off) nothing here does anything and
 // files come from and go to this device as before.
 import { app } from '../app/app';
 import { PUTER_LOADED } from './puter';
 import { fileEvents, formats, isReadableFile, openFile } from './files';
 
-/** An entry of the Puter drive: a launch item, a picked file or a record dropped from a desktop folder. */
+/** An entry of the Wandesk Drive: a launch item, a picked file or a record dropped from a desktop folder. */
 export interface DriveItem {
   name?: string;
   path?: string;
@@ -19,7 +19,7 @@ export interface DriveItem {
   read?: () => Promise<Blob>;
 }
 
-/** Puter's pickers never settle when cancelled; newer SDKs hang a promise on them that does, with undefined. */
+/** Wandesk's pickers never settle when cancelled; newer SDKs hang a promise on them that does, with undefined. */
 type Picking<T> = Promise<T> & { undefinedOnCancel?: Promise<T | undefined> };
 
 interface PuterFilesSDK {
@@ -42,11 +42,11 @@ const errorText = (e: unknown) => {
   return (typeof err === 'string' ? err : err?.message || err?.error?.message) || 'the file could not be read';
 };
 
-/** Puter's Open dialog can be shown (also outside the desktop, where it opens a Puter window). */
+/** Wandesk's Open dialog can be shown (also outside the desktop, where it opens a Puter window). */
 export const canOpenFromPuter = () => typeof sdk()?.ui?.showOpenFilePicker === 'function';
-/** Inside the Puter desktop, Open and Import use Puter's Open dialog first. */
+/** Inside the Wandesk desktop, Open and Import use Wandesk's Open dialog first. */
 export const opensFromPuter = () => sdk()?.env === 'app' && canOpenFromPuter();
-/** Inside the Puter desktop, a file's first save, Save As and Save Copy go where Puter's Save dialog says. */
+/** Inside the Wandesk desktop, a file's first save, Save As and Save Copy go where Wandesk's Save dialog says. */
 export const savesToPuter = () => sdk()?.env === 'app' && typeof sdk()?.ui?.showSaveFilePicker === 'function';
 
 /** File extensions File ▸ Open reads (as `isReadableFile` decides). */
@@ -75,14 +75,14 @@ export function puterSaveTarget(path: string, name: string): NonNullable<typeof 
 /** The drive path of the Puter file that is open (the one Save writes to), if any. */
 export const openPuterPath = (): string | null => (fileEvents.saveTarget && puterTargets.get(fileEvents.saveTarget)) || null;
 
-// Puter's Save dialog never answers when the desktop fails to write the file. A save made while one
+// Wandesk's Save dialog never answers when the desktop fails to write the file. A save made while one
 // is open waits for that one rather than opening another; once the app has the focus back (the
 // desktop holds it while its dialog is up) the dialog is gone, answered or not.
 let saving: Promise<void> | null = null;
 
 /**
- * Where saveFile sends the bytes when there is no file to update in place. Inside the Puter desktop
- * that is Puter's Save dialog (true: handled here); elsewhere false, and the file is downloaded.
+ * Where saveFile sends the bytes when there is no file to update in place. Inside the Wandesk desktop
+ * that is Wandesk's Save dialog (true: handled here); elsewhere false, and the file is downloaded.
  */
 export function saveToPuter(bytes: Uint8Array, name: string, copy: boolean): boolean {
   if (!savesToPuter()) return false;
@@ -160,7 +160,7 @@ async function openAsPuterFile(file: File, path: string) {
 }
 
 /**
- * Open a Puter drive file (File ▸ Open from Puter, a launch, a dropped project's Open). A file no
+ * Open a Wandesk Drive file (File ▸ Open from Wandesk, a launch, a dropped project's Open). A file no
  * format reads is not read; the file that is already open, or being opened, is not opened again.
  */
 export function openDriveFile(it: DriveItem, mode: 'open' | 'import' = 'open'): Promise<void> {
@@ -195,26 +195,26 @@ export async function openDriveItems(given: unknown, mode: 'open' | 'import' = '
   for (const it of driveFiles(given)) await openDriveFile(it, mode);
 }
 
-/** File ▸ Open / Import ▸ From Puter: Puter's Open dialog. Cancelling it does nothing. */
+/** File ▸ Open / Import ▸ From Puter: Wandesk's Open dialog. Cancelling it does nothing. */
 export async function pickFromPuter(mode: 'open' | 'import' = 'open', accept: string[] = openExtensions()) {
   if (!canOpenFromPuter()) return;
   let picked: DriveItem | DriveItem[] | null | undefined;
   try {
     picked = await settleOnCancel(sdk()!.ui!.showOpenFilePicker!({ multiple: false, accept }));
   } catch (e) {
-    app.report('ERROR', `Cannot open from Puter: ${errorText(e)}`);
+    app.report('ERROR', `Cannot open from Wandesk: ${errorText(e)}`);
     return;
   }
   if (picked) await openDriveItems(Array.isArray(picked) ? picked.slice(0, 1) : picked, mode);
 }
 
-/** Puter's Open dialog for a format's own import (File ▸ Import ▸ <format> inside the desktop): the picked files. */
+/** Wandesk's Open dialog for a format's own import (File ▸ Import ▸ <format> inside the desktop): the picked files. */
 export async function pickFilesFromPuter(accept: string, multiple: boolean): Promise<File[]> {
   let picked: DriveItem | DriveItem[] | null | undefined;
   try {
     picked = await settleOnCancel(sdk()!.ui!.showOpenFilePicker!({ multiple, accept: accept.split(',').filter(Boolean) }));
   } catch (e) {
-    app.report('ERROR', `Cannot open from Puter: ${errorText(e)}`);
+    app.report('ERROR', `Cannot open from Wandesk: ${errorText(e)}`);
     return [];
   }
   const files: File[] = [];
@@ -229,7 +229,7 @@ export async function pickFilesFromPuter(accept: string, multiple: boolean): Pro
 }
 
 /**
- * Files dragged in from a Puter desktop folder window, read as Files for the drop handler (which
+ * Files dragged in from a Wandesk desktop folder window, read as Files for the drop handler (which
  * treats them as files dropped from this device). Folders, files no format reads and the file that
  * is already open (or being opened) are left out. `drivePathOf` tells which drive file a File is.
  */
@@ -260,7 +260,7 @@ const dropped = new WeakMap<File, string>();
 /** The drive path of a File read from a Puter drop, if it is one. */
 export const drivePathOf = (f: File) => dropped.get(f) ?? null;
 
-/** Open a dropped File: one that came from the Puter drive stays tied to it, so Save writes back there. */
+/** Open a dropped File: one that came from the Wandesk Drive stays tied to it, so Save writes back there. */
 export function openDroppedFile(f: File): Promise<void> {
   const path = drivePathOf(f);
   if (!path) return openFile(f);
@@ -305,7 +305,7 @@ export async function openLaunchItems(given: unknown) {
 }
 
 /**
- * Open the files the Puter desktop launched the app with (double-click, "Open with"), in a desktop
+ * Open the files the Wandesk desktop launched the app with (double-click, "Open with"), in a desktop
  * window or a browser tab it opened, once `ready` (startup recovery) is done. The SDK may arrive
  * after the app started: the handler is registered when it is there. Only onLaunchedWithItems is
  * used: the SDK hands launch items to the deprecated onItemsOpened as well, which would open twice.

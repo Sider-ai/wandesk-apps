@@ -151,7 +151,7 @@ const LOGO_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'
 const logoPath = (stamp, ext) => `${DATA_DIR}/logo-${stamp}.${ext}`;
 
 /* ---------- reconciling two copies of the same list ----------
-   One Puter account, several devices: the phone tracks, the laptop
+   One Wandesk account, several devices: the phone tracks, the laptop
    reviews. Every document here is written whole, so a stale copy used to
    overwrite whatever the other device had done. Reconciliation is per
    record, by id, newest write winning, with one extra piece of knowledge
@@ -604,7 +604,7 @@ class Store extends EventTarget {
   /* ---------- picking up another device's work ---------- */
 
   /**
-   * Re-read from Puter and reconcile: the whole point of one account
+   * Re-read from Wandesk and reconcile: the whole point of one account
    * holding the data is tracking on a phone and reviewing on a laptop, and
    * until now nothing here ever looked at the server again after boot.
    *
@@ -740,7 +740,7 @@ class Store extends EventTarget {
   }
 
   /**
-   * Push queued offline writes to Puter. Every queued document's newest
+   * Push queued offline writes to Wandesk. Every queued document's newest
    * version lives in the mirror, so replaying just re-sends those values
    * in the order they were queued. Stops at the first failure (order
    * matters: the month index precedes month files). Returns how many

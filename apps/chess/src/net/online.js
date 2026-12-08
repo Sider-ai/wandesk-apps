@@ -1,6 +1,6 @@
 /**
  * Online play over the Puter Peer API (WebRTC data channels with built-in
- * signaling — https://docs.puter.com/Peer/).
+ * signaling — https://next.wandesk.ai).
  *
  * The Puter SDK is loaded lazily, only when the user enters online mode, so
  * offline play never pays for it. An OnlineSession wraps one private

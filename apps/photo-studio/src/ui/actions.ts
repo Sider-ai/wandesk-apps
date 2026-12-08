@@ -248,7 +248,7 @@ export async function performAction(e: Editor, action: string): Promise<void> {
         .then(() => {
           e.saved = doc;
           e.update();
-          e.message('Saved to Puter');
+          e.message('Saved to Wandesk');
         })
         .catch((error) => e.message(String(error)));
       break;
@@ -331,12 +331,12 @@ export async function performAction(e: Editor, action: string): Promise<void> {
       const p = puter();
       if (!p.auth.isSignedIn()) {
         await p.auth.signIn();
-        e.message('Connected to Puter');
+        e.message('Connected to Wandesk');
       } else {
         const user = await p.auth.getUser();
         if (canSignOut(p.env)) {
           const v = await formDialog(
-            'Puter account',
+            'Wandesk account',
             [],
             'Sign out',
             `Signed in as ${user.username}. Your local document will stay open.`,
@@ -347,7 +347,7 @@ export async function performAction(e: Editor, action: string): Promise<void> {
             signedOut();
             e.message('Signed out');
           }
-        } else information('Puter account', `<p>Signed in as ${escapeXML(user.username)}</p>`);
+        } else information('Wandesk account', `<p>Signed in as ${escapeXML(user.username)}</p>`);
       }
       break;
     }

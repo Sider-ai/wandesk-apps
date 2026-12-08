@@ -12,7 +12,7 @@ const MODES = [['read', 'Can view'], ['write', 'Can edit']];
 export async function shareDialog(app) {
   const loc = app.location;
   if (!cloudAvailable() || loc?.type !== 'cloud') {
-    app.toast('Save the project to your Puter cloud first, then share it.', { kind: 'info', title: 'Share' });
+    app.toast('Save the project to your Wandesk cloud first, then share it.', { kind: 'info', title: 'Share' });
     return;
   }
   if (app.project.dirty) await app.save({ quiet: true });

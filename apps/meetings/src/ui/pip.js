@@ -69,7 +69,7 @@ export class PipUnavailableError extends Error {
  *
  * Where Document PiP exists the window is a real document: a few tiles
  * laid out by the same {@link TileGrid} as the stage, plus mic, camera,
- * back-to-tab and leave. Inside the Puter desktop the app is a frame, which
+ * back-to-tab and leave. Inside the Wandesk desktop the app is a frame, which
  * browsers won't open a Document PiP window from — so the desktop opens it
  * for us and loads our `pip.html`, which finds this frame and hands over
  * its window; from there on it is the very same document. Everywhere else
@@ -250,7 +250,7 @@ export class PictureInPicture extends Emitter {
     this.#mountWindow(win);
   }
 
-  // ---- hosted document picture-in-picture (Puter desktop) ----
+  // ---- hosted document picture-in-picture (Wandesk desktop) ----
 
   async #openHosted(epoch) {
     const puter = window.wandesk;

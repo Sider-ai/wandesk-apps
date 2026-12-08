@@ -3,12 +3,12 @@
  * never touches the global directly and the dev harness can swap in a mock.
  *
  *  auth      sign-in state and the current user
- *  env       'app' inside the Puter desktop, 'web' on a standalone page
- *  files     documents as real files in the app's own folder on Puter FS
- *  pickers   Puter's Open / Save dialogs, feature-detected
+ *  env       'app' inside the Wandesk desktop, 'web' on a standalone page
+ *  files     documents as real files in the app's own folder on Wandesk FS
+ *  pickers   Wandesk's Open / Save dialogs, feature-detected
  *
  * Files are never stored in KV. Documents are .docx blobs written to
- * `Documents/<name>.docx`, or inside the Puter desktop wherever its Save
+ * `Documents/<name>.docx`, or inside the Wandesk desktop wherever its Save
  * dialog puts them, so they show up as ordinary files a user can move,
  * share, or open with any other app.
  */
@@ -20,7 +20,7 @@ export const FOLDER = DOCUMENT_FOLDER;
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const OPENABLE = /\.(docx|dotx|docm|hwp|hwpx)$/i;
 export const DOCUMENT_EXTENSIONS = ['.docx', '.dotx', '.docm', '.hwp', '.hwpx'];
-/** What Puter's Open dialog offers for opening: the documents, and the text formats that import as new documents. */
+/** What Wandesk's Open dialog offers for opening: the documents, and the text formats that import as new documents. */
 export const OPEN_EXTENSIONS = [...DOCUMENT_EXTENSIONS, '.md', '.markdown', '.txt', '.html', '.htm'];
 /** Device imports: DOCX, Hanword, and the text formats the engine reads. */
 export const IMPORTABLE = /\.(docx|dotx|docm|hwp|hwpx|md|markdown|txt|html?)$/i;
@@ -54,7 +54,7 @@ export function hasSDK() {
   return !!sdk();
 }
 
-/** 'app' when launched inside the Puter desktop, otherwise 'web'. */
+/** 'app' when launched inside the Wandesk desktop, otherwise 'web'. */
 export function env() {
   return sdk()?.env || 'web';
 }
@@ -102,7 +102,7 @@ export async function getProfilePicture() {
 
 /**
  * Learn about sign-ins the SDK performs on its own: on the open web it opens
- * Puter's dialog before any cloud call made without a session (an AI request,
+ * Wandesk's dialog before any cloud call made without a session (an AI request,
  * say) and then calls this with the user.
  */
 export function onAuth(handler) {
@@ -153,7 +153,7 @@ export function ensureDocx(name) {
 /* ---------- Files ---------- */
 
 /**
- * File sizes the drive has already told the app (the documents list, Puter's Open dialog, Open with), by path: a file
+ * File sizes the drive has already told the app (the documents list, Wandesk's Open dialog, Open with), by path: a file
  * too large to open is refused by its size before it is downloaded, with no request of its own.
  */
 const knownSizes = new Map();
@@ -311,7 +311,7 @@ export function canSaveFiles() {
   return typeof sdk()?.ui?.showSaveFilePicker === 'function';
 }
 
-/** Puter's Open dialog -> { path, name } or null when cancelled. Documents by default. */
+/** Wandesk's Open dialog -> { path, name } or null when cancelled. Documents by default. */
 export async function pickFile({ accept = DOCUMENT_EXTENSIONS } = {}) {
   if (!canPickFiles()) return null;
   let result;
@@ -327,7 +327,7 @@ export async function pickFile({ accept = DOCUMENT_EXTENSIONS } = {}) {
 }
 
 /**
- * Pick an image on Puter and read it: a File (named and typed like the
+ * Pick an image on Wandesk and read it: a File (named and typed like the
  * original) ready for the page, or null when cancelled.
  */
 export async function pickImage() {
@@ -338,8 +338,8 @@ export async function pickImage() {
 }
 
 /**
- * Inside the Puter desktop a new file goes where the user puts it, with
- * Puter's Save dialog; elsewhere it goes into the app folder.
+ * Inside the Wandesk desktop a new file goes where the user puts it, with
+ * Wandesk's Save dialog; elsewhere it goes into the app folder.
  */
 export function asksWhereToSave() {
   return isApp() && canSaveFiles();
@@ -351,7 +351,7 @@ export const DIALOG_COVER_MS = 1000;
 export const DIALOG_FOCUS_MS = 300;
 
 /**
- * Puter's Save dialog with content. The desktop writes the file itself (and
+ * Wandesk's Save dialog with content. The desktop writes the file itself (and
  * asks before replacing one), then answers with it: { path, name, uid,
  * modified }, the path relative to the home folder (~/Desktop/Report.docx).
  * null when the user cancels.
@@ -400,24 +400,24 @@ function backInWindow(signal) {
 
 /* ---------- Small per-user settings ---------- */
 
-/** Whether Puter's key-value store is reachable (wandesk.kv). */
+/** Whether Wandesk's key-value store is reachable (wandesk.kv). */
 export function canUseKv() {
   return typeof sdk()?.kv?.get === 'function' && typeof sdk()?.kv?.set === 'function';
 }
 
-/** A per-user setting from Puter's key-value store, or null. */
+/** A per-user setting from Wandesk's key-value store, or null. */
 export async function kvGet(key) {
   return canUseKv() ? sdk().kv.get(key) : null;
 }
 
-/** Save a per-user setting in Puter's key-value store. */
+/** Save a per-user setting in Wandesk's key-value store. */
 export async function kvSet(key, value) {
   if (canUseKv()) await sdk().kv.set(key, value);
 }
 
 /* ---------- AI ---------- */
 
-/** Whether Puter's AI is reachable (wandesk.ai.chat). */
+/** Whether Wandesk AI is reachable (wandesk.ai.chat). */
 export function canUseAi() {
   return typeof sdk()?.ai?.chat === 'function';
 }
@@ -437,7 +437,7 @@ export function makeImage(prompt, options = {}) {
   return sdk().ai.txt2img(prompt, options);
 }
 
-/** Whether Puter's text-to-speech is reachable (wandesk.ai.txt2speech). */
+/** Whether Wandesk's text-to-speech is reachable (wandesk.ai.txt2speech). */
 export function canSpeak() {
   return typeof sdk()?.ai?.txt2speech === 'function';
 }
@@ -451,7 +451,7 @@ export async function speak(text, options = {}) {
 
 /* ---------- Hosting ---------- */
 
-/** Whether Puter hosting (puter.site subdomains) is reachable. */
+/** Whether Puter hosting (wandesk.ai subdomains) is reachable. */
 export function canHost() {
   return typeof sdk()?.hosting?.create === 'function';
 }
@@ -475,7 +475,7 @@ export function setWindowTitle(title) {
 }
 
 /**
- * Take over the Puter desktop window's close button: the window stays open
+ * Take over the Wandesk desktop window's close button: the window stays open
  * until exitApp() is called. False, and nothing taken over, where the window
  * could then never close (no window, or an SDK without puter.exit).
  */
@@ -485,19 +485,19 @@ export function onWindowClose(handler) {
   try { owner.ui.onWindowClose(handler); return true; } catch { return false; }
 }
 
-/** Close the app's Puter desktop window. */
+/** Close the app's Wandesk desktop window. */
 export function exitApp() {
   try { sdk()?.exit?.(); } catch { /* not in a window */ }
 }
 
-/** Register for "Open with" launches from the Puter desktop. */
+/** Register for "Open with" launches from the Wandesk desktop. */
 export function onLaunchedWithItems(handler) {
   try {
     sdk()?.ui?.onLaunchedWithItems?.((items) => handler(Array.isArray(items) ? items : [items]));
   } catch { /* not supported */ }
 }
 
-/** Browser download of a Blob to this device, in the Puter desktop too: every export and download goes this way. */
+/** Browser download of a Blob to this device, in the Wandesk desktop too: every export and download goes this way. */
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

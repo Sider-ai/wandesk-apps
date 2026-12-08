@@ -3,7 +3,7 @@
 
 export const hasPuter = typeof window !== 'undefined' && !!window.wandesk
 
-/** True when running inside the Puter desktop shell (auth is implicit there). */
+/** True when running inside the Wandesk desktop shell (auth is implicit there). */
 export function isPuterApp() {
   return hasPuter && window.wandesk.env === 'app'
 }

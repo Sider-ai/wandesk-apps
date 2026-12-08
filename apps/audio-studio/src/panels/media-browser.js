@@ -227,7 +227,7 @@ export function mediaBrowserPanel(app) {
     if (ok) return;
     gate.replaceChildren(
       icon('cloud', 28),
-      h('p', puter.sdk() ? 'Sign in to Puter to browse your audio files.' : 'Puter is not available. Check your connection to browse your files.'),
+      h('p', puter.sdk() ? 'Sign in to Wandesk to browse your audio files.' : 'Puter is not available. Check your connection to browse your files.'),
       // Outlined: the app bar's Sign In is the one filled button for this, so a first launch has a single call to action.
       puter.sdk() ? h('button.btn', { type: 'button', onclick: signIn }, icon('log-in', 14), 'Sign In') : null,
       local.supported() ? h('p.faint', 'Or browse a folder on this device.') : null,
@@ -429,8 +429,8 @@ export function mediaBrowserPanel(app) {
         groups.push(h('li', { role: 'treeitem', 'aria-level': '1', 'aria-selected': String(f.path === dir), tabindex: '-1', dataset: { path: f.path, favorite: 'true' } }, h('div.media-tree-row', h('span.media-tree-twisty'), icon('star', 14), h('span.media-tree-name', { title: f.path }, f.name))));
       }
     }
-    if (home) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Puter'), build(home, 1, 'Home', 'cloud'));
-    else if (puter.sdk()) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Puter'), h('li', { role: 'treeitem', 'aria-level': '1', tabindex: '-1', dataset: { action: 'signin' } }, h('div.media-tree-row', h('span.media-tree-twisty'), icon('log-in', 14), h('span.media-tree-name', 'Sign in to browse'))));
+    if (home) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Wandesk'), build(home, 1, 'Home', 'cloud'));
+    else if (puter.sdk()) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Wandesk'), h('li', { role: 'treeitem', 'aria-level': '1', tabindex: '-1', dataset: { action: 'signin' } }, h('div.media-tree-row', h('span.media-tree-twisty'), icon('log-in', 14), h('span.media-tree-name', 'Sign in to browse'))));
     if (deviceRoots.length || local.supported()) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'This Device'));
     for (const r of deviceRoots) groups.push(build(local.rootPath(r.id), 1, r.name, 'hard-drive'));
     if (local.supported()) groups.push(h('li', { role: 'treeitem', 'aria-level': '1', tabindex: '-1', dataset: { action: 'add' } }, h('div.media-tree-row.faint', h('span.media-tree-twisty'), icon('folder-plus', 14), h('span.media-tree-name', 'Add Folder...'))));

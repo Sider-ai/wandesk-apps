@@ -183,7 +183,7 @@ export class PuterLibraryCloud implements CloudLibraryStore {
   ) {}
   private async readPath(path: string): Promise<Blob | undefined> {
     try {
-      return await withTimeout(this.fs.read(path), this.timeout, 'Reading from Puter');
+      return await withTimeout(this.fs.read(path), this.timeout, 'Reading from Wandesk');
     } catch (error) {
       if (notFound(error)) return undefined;
       throw error;
@@ -196,21 +196,21 @@ export class PuterLibraryCloud implements CloudLibraryStore {
     try {
       v = JSON.parse(await blob.text());
     } catch {
-      throw new Error('The library index on Puter is damaged.');
+      throw new Error('The library index on Wandesk is damaged.');
     }
     const index = validIndex(v);
-    if (!index) throw new Error('The library index on Puter was written by a newer version.');
+    if (!index) throw new Error('The library index on Wandesk was written by a newer version.');
     return index;
   }
   async writeIndex(index: LibraryIndex) {
     const blob = new Blob([JSON.stringify(storedIndex(index))], { type: 'application/json' });
-    await withTimeout(this.fs.write(`${this.root}/index.json`, blob, { overwrite: true, createMissingParents: true }), this.timeout, 'Writing to Puter');
+    await withTimeout(this.fs.write(`${this.root}/index.json`, blob, { overwrite: true, createMissingParents: true }), this.timeout, 'Writing to Wandesk');
   }
   readAsset(hash: string) {
     return this.readPath(`${this.root}/assets/${hash}`);
   }
   async writeAsset(hash: string, blob: Blob) {
-    await withTimeout(this.fs.write(`${this.root}/assets/${hash}`, blob, { overwrite: true, createMissingParents: true }), this.timeout * 3, 'Uploading to Puter');
+    await withTimeout(this.fs.write(`${this.root}/assets/${hash}`, blob, { overwrite: true, createMissingParents: true }), this.timeout * 3, 'Uploading to Wandesk');
   }
 }
 
@@ -343,7 +343,7 @@ export class LibraryRepository {
       this.setStatus('local', 'Saved in this browser');
       return state.index;
     }
-    this.setStatus('syncing', 'Syncing with Puter…');
+    this.setStatus('syncing', 'Syncing with Wandesk…');
     try {
       for (let attempt = 0; ; attempt++) {
         const remote = (await cloud.readIndex()) ?? emptyIndex();
@@ -391,7 +391,7 @@ export class LibraryRepository {
           const keep = referencedAssets(next);
           s.uploaded = [...uploaded].filter((h) => keep.has(h));
         });
-        this.setStatus('synced', 'Synced with Puter');
+        this.setStatus('synced', 'Synced with Wandesk');
         return state.index;
       }
     } catch (error) {

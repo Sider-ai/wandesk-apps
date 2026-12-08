@@ -314,7 +314,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   wb.addEventListener('change', syncChartTheme);
   // The app's options (File ▸ Options): applied before anything reads them, AI features among them.
   installAppOptions();
-  // AI() formulas ask Puter's AI; without the SDK, or with AI features turned off in the options, they show #N/A.
+  // AI() formulas ask Wandesk AI; without the SDK, or with AI features turned off in the options, they show #N/A.
   // TRANSLATE and DETECTLANGUAGE: the same AI, with the reply tidied to just the answer. Review ▸ Translate asks the same way.
   const aiTranslate = async (prompt) => String(await P.aiChat(prompt, { feature: 'translate' })).trim().replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g, '');
   const setAiProviders = () => {
@@ -336,7 +336,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     if (!/^https?:\/\/\S+$/i.test(text)) return t('editor.url.enterAddress');
     return (P.isPublicHttpUrl?.(text) ?? true) ? null : NOT_PUBLIC;
   };
-  // IMPORTDATA: a CSV or TSV from the web, through Puter's fetch.
+  // IMPORTDATA: a CSV or TSV from the web, through Wandesk's fetch.
   wb.setAsyncProvider('IMPORTDATA', async (text) => {
     const [url, delimiter] = JSON.parse(text);
     let body;
@@ -3340,7 +3340,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
         return;
       }
       case 'copySheetTo': {
-        // Copying reads and writes other files on Puter; the document itself stays open, so this is not a leave.
+        // Copying reads and writes other files on Wandesk; the document itself stays open, so this is not a leave.
         if (session.signedOut && (!await session.signIn() || destroyed)) return;
         if (!committed()) return;
         openCopySheetDialog(ctx, arg || grid.sheetId);
@@ -5975,7 +5975,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       if (!await session.signIn() || destroyed) return false;
       if (grid.editing && !grid.commitEdit()) return false;
     }
-    // A new file is saved where the user puts it, in Puter's Save dialog (see doc.asksWhereToSave). On the way
+    // A new file is saved where the user puts it, in Wandesk's Save dialog (see doc.asksWhereToSave). On the way
     // out leaving is offered beside it, the draft keeping the edits: the dialog alone would be no way out but saving.
     const asked = wb.dirty && doc.asksWhereToSave;
     if (asked && leaving) {
@@ -6101,8 +6101,8 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   }
 
   /**
-   * A new spreadsheet, never saved, is left: save it (Puter's Save dialog asks where), keep editing, or leave (the local
-   * draft keeps the edits). A file of another kind opened from the drive (a .csv) is on Puter already, and its draft is
+   * A new spreadsheet, never saved, is left: save it (Wandesk's Save dialog asks where), keep editing, or leave (the local
+   * draft keeps the edits). A file of another kind opened from the drive (a .csv) is on Wandesk already, and its draft is
    * kept under its address, offered again when it is opened, not listed under Unsaved spreadsheets.
    */
   function unsavedLeaveDialog(kept) {
@@ -6173,7 +6173,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   async function saveNow() {
     if (grid.editing && !grid.commitEdit()) return;
     automate?.flush();
-    // Saving needs a session; Puter's own dialog asks for it, then the save goes ahead.
+    // Saving needs a session; Wandesk's own dialog asks for it, then the save goes ahead.
     if (session.signedOut && (!await session.signIn() || destroyed)) return;
     try {
       const saved = await doc.save();
@@ -6211,7 +6211,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       try { await doc.save(); } catch (e) { toast(e?.message || t('editor.save.couldNotSave'), { icon: 'alert', duration: 4000 }); return false; }
       if (destroyed) return false;
     }
-    // Puter's Save dialog cancelled (see doc.asksWhereToSave), there is no file, or only the .csv the edits never reach.
+    // Wandesk's Save dialog cancelled (see doc.asksWhereToSave), there is no file, or only the .csv the edits never reach.
     if (!doc.path || !doc.isXlsxPath) { toast(t('editor.share.saveFirst'), { icon: 'info' }); return false; }
     return true;
   }
@@ -6246,7 +6246,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       const perSheet = kind === 'csv' || kind === 'tsv' || kind === 'html';
       const blob = kind === 'csv' ? doc.toCsvBlob(grid.sheetId) : kind === 'tsv' ? doc.toTsvBlob(grid.sheetId) : kind === 'html' ? doc.toHtmlBlob(grid.sheetId) : kind === 'ods' ? await doc.toOdsBlob() : await doc.toXlsxBlob();
       const name = perSheet ? `${P.sanitizeName(doc.name)}${wb.sheets.length > 1 ? ` - ${sheet.name}` : ''}.${kind}` : `${P.sanitizeName(doc.name)}.${kind === 'ods' ? 'ods' : 'xlsx'}`;
-      // An export goes to this device, as an import comes from it; saving to Puter is Save and Save a copy.
+      // An export goes to this device, as an import comes from it; saving to Wandesk is Save and Save a copy.
       P.downloadBlob(blob, name);
     } catch (e) {
       toast(t('editor.export.failedWith', { error: e?.message || t('editor.unknownError') }), { icon: 'alert' });
@@ -6608,7 +6608,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   const statusBar = createStatusBar(ctx);
   const watchWindow = createWatchWindow({ ...ctx, run, docName: () => doc.name, goTo: (sid, r, c) => selectLocation(sid, { r1: r, c1: c, r2: r, c2: c }) });
   // Review ▸ Check Accessibility: a finding goes to its cells, or selects its object.
-  // Review ▸ Thesaurus and Translate, answered by Puter's AI.
+  // Review ▸ Thesaurus and Translate, answered by Wandesk AI.
   languagePane = createLanguagePane({ ...ctx, run,
     ai: P.canAI() ? (prompt) => P.aiChat(prompt, { feature: 'thesaurus' }) : null,
     translate: P.canAI() ? (text, from, to) => aiTranslate(translatePrompt(text, from || '', to || 'English')) : null });
@@ -6995,7 +6995,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     automate?.flush();
     if (doc.status === 'saved' && !doc.hasPendingWrites && !grid.editing) return;
     doc.writeDraft();
-    // A new file waits for Puter's Save dialog, which is not to be opened by a page on its way out: the draft keeps it.
+    // A new file waits for Wandesk's Save dialog, which is not to be opened by a page on its way out: the draft keeps it.
     if (!doc.asksWhereToSave) doc.save().catch(() => {});
     e.preventDefault();
     e.returnValue = '';

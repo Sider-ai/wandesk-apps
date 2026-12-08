@@ -1,6 +1,6 @@
 /**
  * Per-session state that is not part of any document: whether anyone is
- * signed in to Puter, who, and the small settings record (theme, regional
+ * signed in to Wandesk, who, and the small settings record (theme, regional
  * format). Views subscribe to 'change' to re-render the pieces that show these.
  *
  * Nobody has to sign in to work: the grid runs in the browser and Puter is
@@ -142,7 +142,7 @@ class Session extends EventTarget {
   }
 
   /**
-   * Open Puter's sign-in dialog. Resolves true once signed in, false when the
+   * Open Wandesk's sign-in dialog. Resolves true once signed in, false when the
    * dialog was dismissed. Concurrent callers share one dialog.
    */
   signIn() {

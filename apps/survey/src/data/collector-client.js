@@ -6,7 +6,7 @@
  * Deployment follows the calendar app's RSVP worker, which has run this
  * pattern in production:
  *   - one worker per user, named after them (sv-<username>), so share links
- *     read well: survey.puter.com/r/#<username>/<collector id>;
+ *     read well: survey.wandesk.ai/r/#<username>/<collector id>;
  *   - the admin secret lives only in the user's own KV (sv:worker); the
  *     deployed source carries just its SHA-256;
  *   - a deploy is finished only once the live worker answers /admin/ping
@@ -65,7 +65,7 @@ export function workerNameCandidates(username) {
 
 /** The share-link label for a worker name, and back. */
 export const labelOf = (name) => String(name).replace(/^sv-/, '');
-export const workerUrlFor = (label) => `https://sv-${label}.puter.work`;
+export const workerUrlFor = (label) => `https://sv-${label}.wandesk.ai`;
 
 function deadline(ms) {
   if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
@@ -157,7 +157,7 @@ export function createCollectorClient({
     if (Date.now() < verifyBlockedUntil) {
       throw new WorkerError('The response collector is still starting. Try again shortly.', { code: 'cooldown' });
     }
-    if (!workers || !fs) throw new WorkerError('Publishing needs a Puter account.', { code: 'unavailable' });
+    if (!workers || !fs) throw new WorkerError('Publishing needs a Wandesk account.', { code: 'unavailable' });
 
     if (cfg && cfg.name) {
       // Upgrade in place: same name and URL, so shared links keep working.
@@ -204,7 +204,7 @@ export function createCollectorClient({
           lastErr = err;
           if (/verif/i.test(String(err && (err.message || err.code || err)))) {
             await discard();
-            throw new WorkerError('Verify the email address on your Puter account to start collecting responses.', {
+            throw new WorkerError('Verify the email address on your Wandesk account to start collecting responses.', {
               code: 'email_unverified',
             });
           }
@@ -212,7 +212,7 @@ export function createCollectorClient({
         }
       }
       if (!dep) continue;
-      const url = String((dep && dep.url) || `https://${name}.puter.work`).replace(/\/+$/, '');
+      const url = String((dep && dep.url) || `https://next.wandesk.ai`).replace(/\/+$/, '');
       cfg = { name, label: labelOf(name), url, secret, path: sourcePath, version: null, createdAt: Date.now() };
       cfgSaved = false;
       await saveCfg().catch(() => {});

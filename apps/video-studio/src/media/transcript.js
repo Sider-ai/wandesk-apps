@@ -293,7 +293,7 @@ export function parseJsonArray(reply, expected) {
 }
 
 /**
- * Translate lines with Puter AI chat, in batches, keeping order and count.
+ * Translate lines with Wandesk AI chat, in batches, keeping order and count.
  * chat is injectable for tests.
  */
 export async function translateLines(lines, language, { chat = (p) => wandesk.ai.chat(p), batch = 40, signal, onProgress } = {}) {
@@ -316,7 +316,7 @@ export async function translateLines(lines, language, { chat = (p) => wandesk.ai
 
 /**
  * Key words per caption line (word indexes, see model/text-marks.js), via
- * Puter AI chat: the words a viewer should notice, at most a few per line.
+ * Wandesk AI chat: the words a viewer should notice, at most a few per line.
  */
 export async function keywordsForLines(lines, { chat = (p) => wandesk.ai.chat(p), batch = 60 } = {}) {
   const out = [];
@@ -343,7 +343,7 @@ export async function keywordsForLines(lines, { chat = (p) => wandesk.ai.chat(p)
   return out;
 }
 
-/** One emoji (or '') per caption line that fits its mood, via Puter AI chat. */
+/** One emoji (or '') per caption line that fits its mood, via Wandesk AI chat. */
 export async function emojiForLines(lines, { chat = (p) => wandesk.ai.chat(p), batch = 60 } = {}) {
   const out = [];
   for (let i = 0; i < lines.length; i += batch) {

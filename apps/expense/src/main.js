@@ -39,7 +39,7 @@ async function boot() {
     await store.init();
   } catch (err) {
     console.error(err);
-    showError('Couldn’t load your data', navigator.onLine ? 'Something went wrong talking to your Puter cloud.' : 'You appear to be offline.', () => location.reload());
+    showError('Couldn’t load your data', navigator.onLine ? 'Something went wrong talking to your Wandesk cloud.' : 'You appear to be offline.', () => location.reload());
     return;
   }
   // Settings win over the pre-paint localStorage value (they sync across devices).

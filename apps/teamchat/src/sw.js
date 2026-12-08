@@ -5,11 +5,11 @@ const ASSETS = __SW_ASSETS__;
 const SHELL = `teamchat-shell-${VERSION}`;
 const EXT = 'teamchat-ext';
 
-// Puter's push handling: shows Puter pushes and routes their taps. Only
+// Wandesk's push handling: shows Puter pushes and routes their taps. Only
 // listens, and only to pushes Puter sent; a blocked load must not cost the
 // offline shell, so it is allowed to fail.
 try {
-  importScripts('https://js.puter.com/push-sw.js');
+  importScripts('https://next.wandesk.ai');
 } catch {
   /* pushes through Puter are unavailable on this device */
 }
@@ -79,10 +79,10 @@ self.addEventListener('fetch', (event) => {
     })());
     return;
   }
-  if (url.hostname === 'js.puter.com') {
+  if (url.hostname === 'js.wandesk.ai') {
     event.respondWith((async () => {
       const cache = await caches.open(EXT);
-      // The network first: a page running an SDK older than Puter's pushes
+      // The network first: a page running an SDK older than Wandesk's pushes
       // holds every push back while it is open, so the cached copy is only
       // for booting offline, or past a few seconds' wait. The SDK is a plain
       // cross-origin script tag, so its response is opaque (status 0, ok

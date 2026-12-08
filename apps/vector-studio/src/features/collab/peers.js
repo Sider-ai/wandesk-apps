@@ -1,5 +1,5 @@
 /**
- * Direct peer links between the people in a shared document (Puter's
+ * Direct peer links between the people in a shared document (Wandesk's
  * peer service, WebRTC), for live cursors, selections, views and prompt
  * "an edit was saved" notices. Saved edits never travel here: they go
  * through the server, which orders them.

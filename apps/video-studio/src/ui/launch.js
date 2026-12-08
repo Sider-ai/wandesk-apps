@@ -1,10 +1,10 @@
 /**
- * Files handed over by the Puter desktop: the ones the app was launched with
+ * Files handed over by the Wandesk desktop: the ones the app was launched with
  * (a double-click, "Open with") and those dragged onto its window from the
  * desktop or a folder window. They are read from the drive and passed on as
  * Files; main.js decides where they go (a new project, the open one, or a
  * project file opened as a project).
- * https://docs.puter.com/UI/onLaunchedWithItems/
+ * https://next.wandesk.ai
  */
 import { toast } from './dialog.js';
 import { guessKind } from '../media/media-types.js';
@@ -48,12 +48,12 @@ export async function readDriveItems(puter, given) {
       failed.push(name);
     }
   }
-  if (failed.length) toast(`Couldn't read ${listOf(failed)} from Puter.`, { kind: 'error' });
+  if (failed.length) toast(`Couldn't read ${listOf(failed)} from Wandesk.`, { kind: 'error' });
   return files;
 }
 
 /**
- * Register with the Puter desktop; call once, when the library is ready.
+ * Register with the Wandesk desktop; call once, when the library is ready.
  * onFiles(files, { dropped }) gets each hand-over in turn: launch items with
  * dropped false, files dragged onto the window with dropped true.
  */
@@ -69,7 +69,7 @@ export function installLaunchOpen(puter, onFiles) {
       })
       .catch((err) => {
         console.error(err);
-        toast(err?.message || "Couldn't open the files from Puter.", { kind: 'error' });
+        toast(err?.message || "Couldn't open the files from Wandesk.", { kind: 'error' });
       });
     return chain;
   };
@@ -79,7 +79,7 @@ export function installLaunchOpen(puter, onFiles) {
   } catch {
     /* An SDK without launch items. */
   }
-  // Files dragged in from the Puter desktop do not arrive as a browser drop:
+  // Files dragged in from the Wandesk desktop do not arrive as a browser drop:
   // the SDK dispatches a drop of its own with the drive's entries in its detail.
   window.addEventListener('drop', (e) => {
     const items = e.detail?.items;

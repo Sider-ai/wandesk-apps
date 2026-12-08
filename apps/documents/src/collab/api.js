@@ -75,7 +75,7 @@ export async function prepareCall(puter, server, input) {
 export async function deploy(puter, progress = () => {}, fetchBundle = defaultBundle) {
   if (puter.collabDevServer) return puter.collabDevServer;
   const account = puter.authToken;
-  const check = () => { if (puter.authToken !== account) throw new Error('Your Puter account changed. Try again.'); };
+  const check = () => { if (puter.authToken !== account) throw new Error('Your Wandesk account changed. Try again.'); };
   let config = await puter.kv.get(WORKER_KEY);
   check();
   progress('Preparing the collaboration server…');
@@ -89,7 +89,7 @@ export async function deploy(puter, progress = () => {}, fetchBundle = defaultBu
     check();
     const deployed = await puter.workers.create(name, file.path);
     check();
-    config = { name, server: workerURL(deployed.url || `https://${name}.puter.work`), path: file.path, build };
+    config = { name, server: workerURL(deployed.url || `https://next.wandesk.ai`), path: file.path, build };
     await puter.kv.set(WORKER_KEY, config);
   } else if (config.build !== build) {
     await puter.fs.write(config.path, source, { overwrite: true, dedupeName: false });

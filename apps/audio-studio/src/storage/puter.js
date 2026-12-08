@@ -11,7 +11,7 @@ export function env() {
   return sdk()?.env || 'web';
 }
 
-/** Inside the Puter desktop the app window owns the session: no sign-out. */
+/** Inside the Wandesk desktop the app window owns the session: no sign-out. */
 export function canSignOut() {
   return env() !== 'app';
 }
@@ -90,7 +90,7 @@ export async function writeFile(path, data, options = {}) {
   } catch (err) {
     const why = String(err?.message || err?.error?.message || 'Puter did not answer');
     const name = String(path).split('/').pop();
-    const error = new Error(`"${name}" could not be saved to Puter (${why.replace(/\.$/, '')}).`);
+    const error = new Error(`"${name}" could not be saved to Wandesk (${why.replace(/\.$/, '')}).`);
     error.cause = err;
     error.code = err?.code ?? err?.error?.code;
     throw error;
@@ -137,7 +137,7 @@ export async function exists(path) {
   } catch (err) {
     if (isNotFound(err)) return false;
     const why = err?.message || err?.error?.message || 'Puter did not answer';
-    throw new Error(`Could not check whether "${String(path).split('/').pop()}" already exists in Puter (${why}). Nothing was written.`);
+    throw new Error(`Could not check whether "${String(path).split('/').pop()}" already exists in Wandesk (${why}). Nothing was written.`);
   }
 }
 

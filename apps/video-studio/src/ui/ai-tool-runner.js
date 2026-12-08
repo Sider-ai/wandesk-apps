@@ -1,7 +1,7 @@
 /**
  * Performs Wandesk OS AI tool calls (media/ai-tools.js) in the editor.
  * Edit calls go through the AI edit runner (one undo step each);
- * calls that make media wait on Puter AI, then import what came back and put
+ * calls that make media wait on Wandesk AI, then import what came back and put
  * it on the timeline in one synchronous undo step, so an edit the user makes
  * while a clip is being generated never folds into the AI action's step.
  *

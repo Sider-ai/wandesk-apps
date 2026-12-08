@@ -135,7 +135,7 @@
 @media (min-width: 720px) { .search-view .search-header { display: none; } .side-head-row .rail-dup { display: none; } }
 @media (max-width: 719px) { .topbar { display: none; } }
 /* The bar's far end: <puter-user-menu> (puter.js; src/ui/usermenu.js), where
-   the loaded puter.js has it, with the Apps launcher and the Puter account.
+   the loaded puter.js has it, with the Apps launcher and the Wandesk account.
    Its parts take the bar's button looks (Back and Forward's, the primary
    button's); its menu and Apps panel take the app's menu card, in both themes. */
 .top-end { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }

@@ -16,7 +16,7 @@ export function puterEnv() {
   }
 }
 
-/** Inside the Puter desktop the user is always signed in and can't sign out. */
+/** Inside the Wandesk desktop the user is always signed in and can't sign out. */
 export function canSignOut() {
   return puterEnv() !== 'app';
 }

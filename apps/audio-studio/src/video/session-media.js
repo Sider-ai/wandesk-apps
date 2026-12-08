@@ -10,13 +10,13 @@ import * as puter from '../storage/puter.js';
 
 const dirOf = (path) => path.slice(0, path.lastIndexOf('/'));
 
-/** Writes the video returned by serializeSession (when it is not on Puter yet) next to the session. */
+/** Writes the video returned by serializeSession (when it is not on Wandesk yet) next to the session. */
 export async function saveSessionVideo(app, session, video, dir, { copy = false } = {}) {
   if (!video?.blob) return;
   const target = `${dir}/${video.file}`;
   app.setStatus('Saving video...');
   await puter.writeFile(target, video.blob);
-  // From now on the session refers to the copy on Puter instead of writing it again.
+  // From now on the session refers to the copy on Wandesk instead of writing it again.
   if (!copy) {
     const src = videoPool(session).get(video.id);
     if (src) src.path = target;

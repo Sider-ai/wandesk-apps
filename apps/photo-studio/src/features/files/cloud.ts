@@ -1,6 +1,6 @@
 // Puter.js calls the file features need beyond src/persistence/puter.ts
 // (multiple selection, directory picker, folder writes).
-// https://docs.puter.com/UI/showOpenFilePicker/ · /UI/showDirectoryPicker/ · /FS/write/
+// https://next.wandesk.ai · /UI/showDirectoryPicker/ · /FS/write/
 import type { Editor } from '../../editor';
 import { preferredFileName, puter } from '../../persistence/puter';
 

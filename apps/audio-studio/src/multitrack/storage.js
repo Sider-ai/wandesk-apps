@@ -331,7 +331,7 @@ export function wavBytes(rate, channels) {
   return out;
 }
 
-/** Saves a copy of the session (and its media) to Puter, or downloads it. */
+/** Saves a copy of the session (and its media) to Wandesk, or downloads it. */
 export async function exportSession(app, doc) {
   const media = await exportSessionDialog(app, doc);
   if (!media) return false;

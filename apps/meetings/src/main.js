@@ -38,12 +38,12 @@ const root = document.getElementById('app');
 let activeCall = null;
 /** @type {(() => void)|null} cleanup for the mounted view */
 let unmount = null;
-/** In-memory name (the Puter account username, when we have nothing else). */
+/** In-memory name (the Wandesk account username, when we have nothing else). */
 let userName = null;
 
 const ctx = {
   // The Calendar app, for the home screen's list of the day's meetings.
-  // Inert outside the Puter desktop (see lib/calendar.js).
+  // Inert outside the Wandesk desktop (see lib/calendar.js).
   calendar: createCalendar(),
 
   // A name the user actually entered outranks the account username: it is
@@ -369,7 +369,7 @@ function onGrantFailed(call, inForce) {
   if (call !== activeCall || !call.session.isHost || inForce) return;
   notifyOnce('grant-failed', LINK_TROUBLE_TOAST_EVERY_MS, () => {
     call.grantAlerted = true;
-    toast('Guests without a Puter account may not be able to connect until Puter can be reached again.', {
+    toast('Guests without a Wandesk account may not be able to connect until Puter can be reached again.', {
       icon: 'info',
     });
   });

@@ -3,10 +3,10 @@
  * never touches the global directly and the dev harness can swap in a mock.
  *
  *  auth      sign-in state and the current user
- *  env       'app' inside the Puter desktop, 'web' on a standalone page
+ *  env       'app' inside the Wandesk desktop, 'web' on a standalone page
  *  settings  a small JSON document in wandesk.kv (theme, regional format); this browser's storage without a session, and a copy there for boots that cannot reach the store
- *  files     spreadsheets as real files in the app's own folder on Puter FS
- *  pickers   Puter's Open / Save dialogs, feature-detected
+ *  files     spreadsheets as real files in the app's own folder on Wandesk FS
+ *  pickers   Wandesk's Open / Save dialogs, feature-detected
  *  sharing   who else may open a file, and the files others shared with this user
  *
  * Files are never stored in KV. Spreadsheets are .xlsx blobs written to
@@ -28,7 +28,7 @@ export function hasSDK() {
   return !!sdk();
 }
 
-/** 'app' when launched inside the Puter desktop, otherwise 'web'. */
+/** 'app' when launched inside the Wandesk desktop, otherwise 'web'. */
 export function env() {
   return sdk()?.env || 'web';
 }
@@ -90,7 +90,7 @@ export function getProfilePicture(user) {
 
 /**
  * Learn about sign-ins the SDK performs on its own: on the open web it opens
- * Puter's dialog before any cloud call made without a session (an AI request,
+ * Wandesk's dialog before any cloud call made without a session (an AI request,
  * say) and then calls this with the user.
  */
 export function onAuth(handler) {
@@ -420,7 +420,7 @@ export function canSaveFiles() {
   return typeof sdk()?.ui?.showSaveFilePicker === 'function';
 }
 
-/** Puter's Open dialog → { path, name } or null when cancelled. By default it offers every kind of file the app opens. */
+/** Wandesk's Open dialog → { path, name } or null when cancelled. By default it offers every kind of file the app opens. */
 export async function pickFile({ accept = IMPORT_EXTENSIONS } = {}) {
   if (!canPickFiles()) return null;
   let result;
@@ -435,7 +435,7 @@ export async function pickFile({ accept = IMPORT_EXTENSIONS } = {}) {
 }
 
 /**
- * Is a new file saved where the user picks it, in Puter's Save dialog? Inside the desktop, yes: a relative
+ * Is a new file saved where the user picks it, in Wandesk's Save dialog? Inside the desktop, yes: a relative
  * path lands in the app's own data folder, which the user never sees. On the open web the app folder stands.
  */
 export function asksWhereToSave() {
@@ -443,7 +443,7 @@ export function asksWhereToSave() {
 }
 
 /**
- * Puter's Save dialog with content: the desktop writes the file where the user picks it (asking before it
+ * Wandesk's Save dialog with content: the desktop writes the file where the user picks it (asking before it
  * replaces one) and grants this app access to it. Resolves the file, or null when the dialog is cancelled:
  * the SDK's promise itself never settles then, and `undefinedOnCancel` does (an SDK without it never settles).
  */
@@ -458,7 +458,7 @@ export async function saveFileAs(blob, suggestedName) {
 /* ---------- Sharing ---------- */
 
 // A file is shared with other Puter users by name or email address, to read or to edit. Opening one
-// to anyone with a link is the owner's own call on Puter, never an app's, so it is not offered here;
+// to anyone with a link is the owner's own call on Wandesk, never an app's, so it is not offered here;
 // a link share the owner made there is listed, as whoever else can reach the file is.
 
 /** Can this SDK share files? */
@@ -466,7 +466,7 @@ export function canShare() {
   return typeof sdk()?.fs?.share === 'function' && typeof sdk()?.fs?.getShares === 'function';
 }
 
-/** Puter's levels of access, from the least to the most. */
+/** Wandesk's levels of access, from the least to the most. */
 const MODE_RANK = { see: 0, list: 1, read: 2, write: 3, manage: 4 };
 
 /** Is a spreadsheet's name one the app opens? (The folder listing keeps the same kinds.) */
@@ -564,7 +564,7 @@ export async function leaveShare(path) {
 
 /**
  * The Puter link that opens the file in this app for the people it is shared with, or null where
- * there is none to build: outside the Puter desktop the app has no name to put in one.
+ * there is none to build: outside the Wandesk desktop the app has no name to put in one.
  */
 export async function puterShareLink(path) {
   if (!isApp() || typeof sdk()?.fs?.getShareLink !== 'function') return null;
@@ -600,12 +600,12 @@ function shareError(e) {
 
 /* ---------- Desktop integration ---------- */
 
-/** Is Puter's AI available here (an AI() formula can be answered), and wanted (the options' Privacy page)? */
+/** Is Wandesk AI available here (an AI() formula can be answered), and wanted (the options' Privacy page)? */
 export function canAI() {
   return optionState.aiFeatures !== false && hasAI();
 }
 
-/** Whether Puter's AI is there at all, whether or not the AI features are turned on in Options. */
+/** Whether Wandesk AI is there at all, whether or not the AI features are turned on in Options. */
 export function hasAI() {
   return !!window.wandesk?.ai?.chat;
 }
@@ -618,7 +618,7 @@ const notPublic = (url) => Object.assign(new Error(t('puter.fetch.notPublic', { 
 /**
  * Is `url` a web address on the public internet: http(s), to a host that is not this machine, a
  * private or link-local network (where cloud metadata services answer), or a name that resolves
- * only there? Puter's fetch reaches out on the app's behalf, so a formula or a dialog must not be
+ * only there? Wandesk's fetch reaches out on the app's behalf, so a formula or a dialog must not be
  * able to point it at what the browser itself could not reach. The URL parser writes an IP host
  * in one form whatever the spelling given (127.1, 0x7f000001 and 2130706433 all come out as
  * 127.0.0.1; IPv6 compressed, in lowercase hex), so each range is checked in that form.
@@ -652,7 +652,7 @@ function isPublicIPv6(ip) {
   return isPublicIPv4([hi >> 8, hi & 255, lo >> 8, lo & 255]);
 }
 
-/** The response to a web address, through Puter's CORS-free fetch when the SDK offers it, else the browser's. */
+/** The response to a web address, through Wandesk's CORS-free fetch when the SDK offers it, else the browser's. */
 async function fetchResponse(url) {
   if (!isPublicHttpUrl(url)) throw notPublic(url);
   const p = window.wandesk;
@@ -698,7 +698,7 @@ export async function fetchBytes(url) {
 }
 
 /**
- * Ask Puter's AI a question; the answer as plain text. A failure throws an Error with the service's own message,
+ * Ask Wandesk AI a question; the answer as plain text. A failure throws an Error with the service's own message,
  * whether the SDK throws it as a plain object or hands it back as the reply: read as text, that was "[object Object]".
  */
 export async function aiChat(prompt, { feature = 'formula' } = {}) {
@@ -718,7 +718,7 @@ export async function aiChat(prompt, { feature = 'formula' } = {}) {
 }
 
 /**
- * One reply from Puter's AI to a conversation, as it arrives: yields { type: 'text', text },
+ * One reply from Wandesk AI to a conversation, as it arrives: yields { type: 'text', text },
  * { type: 'tool', id, name, input } (a function the model calls), { type: 'reasoning' }, and last
  * { type: 'cut' } when the reply was cut off at `maxTokens`.
  * `messages` are in the OpenAI shape Puter takes (system, user, assistant with tool_calls, tool).
@@ -775,7 +775,7 @@ export function setWindowTitle(title) {
   try { sdk()?.ui?.setWindowTitle?.(title); } catch { /* not in a window */ }
 }
 
-/** Register for "Open with" launches from the Puter desktop. */
+/** Register for "Open with" launches from the Wandesk desktop. */
 export function onLaunchedWithItems(handler) {
   try {
     sdk()?.ui?.onLaunchedWithItems?.((items) => handler(Array.isArray(items) ? items : [items]));
@@ -783,7 +783,7 @@ export function onLaunchedWithItems(handler) {
 }
 
 /**
- * Take over the Puter desktop window's close button: the window stays open
+ * Take over the Wandesk desktop window's close button: the window stays open
  * until exitApp() is called. False, and nothing taken over, where the window
  * could then never close (no window, or an SDK without puter.exit).
  */
@@ -793,7 +793,7 @@ export function onWindowClose(handler) {
   try { s.ui.onWindowClose(handler); return true; } catch { return false; }
 }
 
-/** Close the app's Puter desktop window. */
+/** Close the app's Wandesk desktop window. */
 export function exitApp() {
   try { sdk()?.exit?.(); } catch { /* not in a window */ }
 }
@@ -803,7 +803,7 @@ export function isDirItem(item) {
   return !!(item?.is_dir || item?.isDirectory || item?.isDir || item?.fsentry_is_dir);
 }
 
-/** Browser download of a Blob: to this device, inside Puter too. */
+/** Browser download of a Blob: to this device, inside Wandesk too. */
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

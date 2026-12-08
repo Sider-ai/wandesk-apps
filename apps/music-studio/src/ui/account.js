@@ -1,6 +1,6 @@
 // Account control in the app bar: a sign-in button when signed out, the
 // user's profile picture with a menu when signed in. Sign-out is hidden when
-// running inside the Puter desktop (puter.env === 'app'). Where the loaded
+// running inside the Wandesk desktop (puter.env === 'app'). Where the loaded
 // puter.js has <puter-user-menu> (user-menu.js), that element is the control.
 
 import { h } from '../lib/dom.js';
@@ -36,7 +36,7 @@ export function createAccount(app) {
           'button.btn.account-signin',
           {
             type: 'button',
-            title: 'Sign in to Puter to save projects to your cloud',
+            title: 'Sign in to Wandesk to save projects to your cloud',
             onclick: async () => {
               try {
                 if (await puter.signIn()) await refresh();

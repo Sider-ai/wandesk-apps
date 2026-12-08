@@ -1,8 +1,8 @@
 /**
- * Puter's own file pickers, wrapped so the app can ask for them without
+ * Wandesk's own file pickers, wrapped so the app can ask for them without
  * knowing whether they exist.
  *
- * They behave differently inside the Puter desktop (a native window) and on
+ * They behave differently inside the Wandesk desktop (a native window) and on
  * a standalone web page (a popup), and older SDK builds do not have them at
  * all — so every entry point is feature-detected, and a UI that cannot be
  * offered simply is not rendered.

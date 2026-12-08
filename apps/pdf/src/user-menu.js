@@ -10,7 +10,7 @@
  *
  * The SDK script is async, so a title bar built before it arrived holds an empty slot, filled by
  * refreshUserMenus() once it has. Without the element (an SDK that predates it, or none) and in
- * a Puter desktop window, where it renders nothing and the desktop has its own launcher, the
+ * a Wandesk desktop window, where it renders nothing and the desktop has its own launcher, the
  * app's own controls stay.
  */
 export const USER_MENU_TAG = 'puter-user-menu';

@@ -116,7 +116,7 @@ export class App {
     // account, and the app's own Apps button and the rail's account button stand down. Its Sign out is the app's,
     // which saves first; a sign-in or sign-out it did by itself reaches the app as a session change.
     this.userMenu = userMenu({ env: this.env, onSignOut: this.onSignOut ? () => this.signOut() : null, onSessionChange: () => this.onSessionChange?.() });
-    // Otherwise Puter's apps, just left of the right-most control (Share; More on phones).
+    // Otherwise Wandesk's apps, just left of the right-most control (Share; More on phones).
     this.appsBtn = this.userMenu ? null : appsButton({ env: this.env });
     this.mobileMore.addEventListener('click', () => {
       if (this.mobileMore._menuJustClosed) return;
@@ -1472,7 +1472,7 @@ export class App {
     return features.pickFiles(this, opts);
   }
 
-  /** Puter's own file picker, when the SDK provides one. */
+  /** Wandesk's own file picker, when the SDK provides one. */
   cloudPicker() {
     return typeof wandesk !== 'undefined' && typeof wandesk.ui?.showOpenFilePicker === 'function' ? wandesk.ui.showOpenFilePicker.bind(wandesk.ui) : null;
   }
@@ -1542,13 +1542,13 @@ export class App {
     return features.importFromCloud(this);
   }
 
-  /** Double-click or Open with on the Puter desktop, in a desktop window or a browser tab it opened. */
+  /** Double-click or Open with on the Wandesk desktop, in a desktop window or a browser tab it opened. */
   openLaunchItems(items) {
     return features.openLaunchItems(this, items);
   }
 
   /**
-   * Files dragged in from a Puter desktop folder don't come the browser's
+   * Files dragged in from a Wandesk desktop folder don't come the browser's
    * way: the SDK dispatches a drop of its own on the element under the
    * pointer, with the drive entries and the point in its detail and no
    * dataTransfer. On the page they go in as a drop from this device does;

@@ -33,7 +33,7 @@ function swSource(version, shell) {
   return `/* Generated at build time by vite.config.js. Do not edit. */
 const CACHE = 'bookkeeping-${version}';
 const SHELL = ${JSON.stringify(shell)};
-const SDK = 'https://js.puter.com/';
+const SDK = 'https://next.wandesk.ai';
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -87,7 +87,7 @@ self.addEventListener('fetch', (event) => {
       return response;
     })());
   }
-  /* Calls to the user's Puter cloud always go to the network. */
+  /* Calls to the user's Wandesk cloud always go to the network. */
 });
 `;
 }

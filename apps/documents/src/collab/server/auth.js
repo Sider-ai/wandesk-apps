@@ -1,6 +1,6 @@
 /**
  * Identity of a request to the room worker: a restricted Puter access token
- * that only reads the caller's identity file, validated with Puter itself,
+ * that only reads the caller's identity file, validated with Wandesk itself,
  * and a signature over this worker's origin, that file and the request body
  * made with the private key matching the public key in the file. Follows the
  * Whiteboard and Photo Studio room workers in this repository.
@@ -33,7 +33,7 @@ export async function authenticate(request, puter, input, now = Date.now) {
     const key = `${token}|${proof.path}|${claims.user_uid}`;
     let cached = proofs.get(key);
     if (!cached || cached.expires <= now() || cached.checked + VALIDATED <= now()) {
-      // A strong stat validates the token with Puter, including revocation; only an unshared file the caller owns can supply their key.
+      // A strong stat validates the token with Wandesk, including revocation; only an unshared file the caller owns can supply their key.
       const file = await puter.fs.stat(proof.path, { consistency: 'strong' });
       if (file.is_shared !== false || typeof file.owner?.username !== 'string' || !file.owner.username || file.is_dir || !Number.isFinite(file.size) || file.size < 0 || file.size > 4096) throw denied();
       if (cached && cached.expires > now()) { cached.checked = now(); cached.username = file.owner.username; }

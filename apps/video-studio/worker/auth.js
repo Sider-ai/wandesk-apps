@@ -13,7 +13,7 @@
 import { hash, verify, tokenClaims } from '../src/review/protocol.js';
 
 export const PROOF_HEADER = 'x-video-review-proof';
-/** How long Puter's answer about a credential is reused; revoking it takes effect within this. */
+/** How long Wandesk's answer about a credential is reused; revoking it takes effect within this. */
 export const VALIDATED_MS = 30_000;
 
 const proofs = new Map();

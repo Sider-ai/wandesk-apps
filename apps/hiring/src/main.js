@@ -18,7 +18,7 @@ function authScreen({ puterAvailable }) {
       onClick: async (e) => {
         const button = e.currentTarget;
         button.disabled = true;
-        button.textContent = 'Waiting for Puter…';
+        button.textContent = 'Waiting for Wandesk…';
         try {
           await wandesk.auth.signIn();
         } catch {
@@ -66,7 +66,7 @@ function authScreen({ puterAvailable }) {
           feature('kanban', 'A pipeline that shows every candidate, stage by stage, per job'),
           feature('calendar-check', 'Interviews export as calendar invites and carry video-call links'),
           feature('signature', 'Offer letters generated for you, with recorded e-signatures'),
-          feature('cloud', 'Your data lives in your own Puter cloud, not on our servers')
+          feature('cloud', 'Your data lives in your own Wandesk cloud, not on our servers')
         ),
         signInButton,
         !puterAvailable
@@ -82,7 +82,7 @@ function authScreen({ puterAvailable }) {
         'p',
         { class: 'auth-footer' },
         'Free · No ads · Powered by ',
-        el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noreferrer' }, 'Puter')
+        el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noreferrer' }, 'Wandesk')
       )
     )
   );
@@ -111,7 +111,7 @@ async function bootSignedIn() {
     clearTimeout(splashTimer);
   }
   // Inside Puter itself the platform owns the session, so the app must not
-  // offer its own sign-out (https://docs.puter.com/Utils/env/).
+  // offer its own sign-out (https://next.wandesk.ai).
   const canSignOut = wandesk.env !== 'app';
   const ctx = startApp({
     store,

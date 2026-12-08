@@ -335,14 +335,14 @@ async function start() {
     return;
   }
   setupFileDrop();
-  // Double-click or "Open with" on the Puter desktop: the SDK answers from the launch address as soon as this is registered.
+  // Double-click or "Open with" on the Wandesk desktop: the SDK answers from the launch address as soon as this is registered.
   P.onLaunchedWithItems(openDriveItems);
   P.onWindowClose(closeWindow);
   await boot();
 }
 
 /**
- * The Puter desktop window's close button, which waits for this: the sheet
+ * The Wandesk desktop window's close button, which waits for this: the sheet
  * saves what the autosave has not sent yet (a cell still being typed in
  * included), and asks, as leaving it for another screen would, when that save
  * cannot go through. Without this the window went at once, taking those edits.
@@ -369,7 +369,7 @@ function closeWindow() {
 }
 
 /**
- * Files on the drive handed to the app by the Puter desktop: the one it was
+ * Files on the drive handed to the app by the Wandesk desktop: the one it was
  * launched with (double-click, "Open with"), or those dragged onto the window.
  * A spreadsheet opens where it lives, so that its edits go back to it; an
  * image goes on the open sheet, as one dropped from the device does.
@@ -493,7 +493,7 @@ function setupFileDrop() {
   window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) unhighlight(); });
   window.addEventListener('dragend', unhighlight);
   window.addEventListener('drop', (e) => {
-    // Files dragged in from the Puter desktop or one of its folder windows do not come the browser's way:
+    // Files dragged in from the Wandesk desktop or one of its folder windows do not come the browser's way:
     // the SDK dispatches a drop of its own, with the drive's entries in its detail and no dataTransfer.
     if (!e.dataTransfer && Array.isArray(e.detail?.items)) {
       e.preventDefault();

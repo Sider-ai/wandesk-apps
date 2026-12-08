@@ -1,6 +1,6 @@
 /**
  * Email from the spreadsheet: the app's one shared, app-owned Puter worker (deployed to
- * https://spreadsheet-email.puter.work; src/lib/mail.js is the calling side). Adapted from the Calendar
+ * https://next.wandesk.ai; src/lib/mail.js is the calling side). Adapted from the Calendar
  * app's invitation worker (src/calendar/src/workers/email-worker.js), whose sending arrangement it keeps.
  *
  * Outbound mail has to be authorized by a worker's own token, so the sending capability lives here, in a
@@ -258,7 +258,7 @@ const FRAME_OPEN =
   `<div style="background:#f6f7f9;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">` +
   `<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:24px">`;
 const FRAME_CLOSE =
-  `<p style="margin:24px 0 0;font-size:12px;color:#9ca3af">Sent from Spreadsheet on Puter at the request of the person named above.</p></div></div>`;
+  `<p style="margin:24px 0 0;font-size:12px;color:#9ca3af">Sent from Spreadsheet on Wandesk at the request of the person named above.</p></div></div>`;
 
 function button(href, label) {
   return (

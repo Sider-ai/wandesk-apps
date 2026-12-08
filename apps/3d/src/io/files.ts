@@ -180,7 +180,7 @@ export function encodeProjectFile(): Uint8Array {
 }
 
 /**
- * Save the project as a .blend file (download, or Puter's Save dialog inside the Puter desktop). A
+ * Save the project as a .blend file (download, or Wandesk's Save dialog inside the Wandesk desktop). A
  * copy leaves the current file name and modified state alone. `ask` (Save As) never updates the file
  * in place, and neither does Save of a .blend file another program wrote (see keepOriginal).
  */
@@ -254,7 +254,7 @@ registerOperators([
     undo: false,
     props: [
       { id: 'filepath', label: 'File Path', type: 'string', default: '', hidden: true },
-      // '' : Puter's Open dialog inside the Puter desktop, else this device
+      // '' : Wandesk's Open dialog inside the Wandesk desktop, else this device
       { id: 'source', label: 'Source', type: 'string', default: '', hidden: true },
     ],
     invoke: (_ctx, p) => {
@@ -297,7 +297,7 @@ registerOperators([
     invoke: (_ctx, p) => {
       const copy = !!p.copy;
       const suggest = copy ? `${stripFileExtension(app.filename)}_copy.blend` : projectFileName(app.filename);
-      // inside the Puter desktop Puter's Save dialog asks for the name and the folder
+      // inside the Wandesk desktop Wandesk's Save dialog asks for the name and the folder
       if (savesToPuter()) {
         saveFile(suggest, copy, true);
         return 'CANCELLED';
@@ -317,7 +317,7 @@ registerOperators([
     props: [
       { id: 'format', label: 'Format', type: 'string', default: '' },
       { id: 'filepath', label: 'File Path', type: 'string', default: '', hidden: true },
-      // '' : Puter's Open dialog inside the Puter desktop, else this device
+      // '' : Wandesk's Open dialog inside the Wandesk desktop, else this device
       { id: 'source', label: 'Source', type: 'string', default: '', hidden: true },
     ],
     undo: false,
@@ -380,11 +380,11 @@ const ordered = () => {
 };
 
 export function importMenu(): MenuItem[] {
-  // the other place files come from: this device inside the Puter desktop, else Puter (when it is there)
+  // the other place files come from: this device inside the Wandesk desktop, else Puter (when it is there)
   const other: MenuItem[] = opensFromPuter()
     ? [{ label: 'From This Device…', icon: 'file_folder', description: 'Import a file from this device with the format that reads it', op: 'wm.import', props: { source: 'DEVICE' } }, { separator: true }]
     : canOpenFromPuter()
-      ? [{ label: 'From Puter…', icon: 'file_folder', description: 'Import a file from your Puter drive with the format that reads it', op: 'wm.import', props: { source: 'PUTER' } }, { separator: true }]
+      ? [{ label: 'From Puter…', icon: 'file_folder', description: 'Import a file from your Wandesk Drive with the format that reads it', op: 'wm.import', props: { source: 'PUTER' } }, { separator: true }]
       : [];
   return [...other, ...ordered().filter((f) => f.import || f.importOp).map((f) => (f.importOp ? { label: f.label, description: f.description, op: f.importOp } : { label: f.label, description: f.description, op: 'wm.import', props: { format: f.id } }))];
 }

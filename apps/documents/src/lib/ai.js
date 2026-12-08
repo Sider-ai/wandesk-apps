@@ -1,6 +1,6 @@
 /**
  * The writing assistant: rewrite, shorten, expand, correct, summarize,
- * translate, or continue the selected text through Puter's AI (wandesk.ai.chat).
+ * translate, or continue the selected text through Wandesk AI (wandesk.ai.chat).
  * The app sends only the text the user picked (plus an instruction) and
  * shows the answer for review before anything lands in the document.
  */
@@ -133,7 +133,7 @@ export function listItems(paragraphs) {
 }
 
 /**
- * Ask the model. `chat(prompt)` is Puter's chat (injectable for tests);
+ * Ask the model. `chat(prompt)` is Wandesk's chat (injectable for tests);
  * resolves the cleaned answer or throws a readable error.
  */
 export async function askAi(action, text, { chat, extra = '' } = {}) {

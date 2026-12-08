@@ -150,7 +150,7 @@ export class App {
     if (Date.now() - (this.storageErrorAt || 0) < 10000) return;
     this.storageErrorAt = Date.now();
     console.error(err);
-    const where = this.sync ? 'It is still saved to your Puter cloud.' : 'It will be lost when you close the app.';
+    const where = this.sync ? 'It is still saved to your Wandesk cloud.' : 'It will be lost when you close the app.';
     const cause = err?.name === 'QuotaExceededError' ? 'This browser is out of storage space.' : 'This browser refused to store it.';
     toast({ kind: 'error', title: 'Could not save on this device', text: `${cause} ${where}` });
   }
@@ -402,7 +402,7 @@ export class App {
     }
   }
 
-  /** Signs in to Puter, then sends the tab's request through the Puter relay. */
+  /** Signs in to Wandesk, then sends the tab's request through the Puter relay. */
   signInAndSend(tab, transport = null) {
     if (!tab) return this.signIn();
     return this.signIn({ thenSend: { tabId: tab.id, transport } });
@@ -425,7 +425,7 @@ export class App {
   async signOut() {
     const ok = await confirmDialog({
       title: 'Sign out?',
-      message: 'Your collections stay in your Puter account. This browser will show the signed-out workspace.',
+      message: 'Your collections stay in your Wandesk account. This browser will show the signed-out workspace.',
       confirmLabel: 'Sign out',
     });
     if (ok) await this.onSignOut();
@@ -433,15 +433,15 @@ export class App {
 
   #renderSync() {
     if (!this.session.signedIn) {
-      fill(this.syncEl, h('span.sync-local', { title: 'Saved in this browser only. Sign in to sync with your Puter account.' }, icon('cloudOff', 15), h('span.sr-only', 'Saved in this browser only')));
+      fill(this.syncEl, h('span.sync-local', { title: 'Saved in this browser only. Sign in to sync with your Wandesk account.' }, icon('cloudOff', 15), h('span.sr-only', 'Saved in this browser only')));
       return;
     }
     const status = this.sync?.status || 'idle';
     const map = {
-      idle: ['cloud', 'Synced with Puter'],
-      synced: ['cloudCheck', 'All changes saved to Puter'],
+      idle: ['cloud', 'Synced with Wandesk'],
+      synced: ['cloudCheck', 'All changes saved to Wandesk'],
       pending: ['cloud', 'Saving changes...'],
-      syncing: ['refresh', 'Syncing with Puter...'],
+      syncing: ['refresh', 'Syncing with Wandesk...'],
       error: ['cloudOff', 'Could not reach Puter. Changes are kept on this device and will sync later.'],
     };
     const [ic, text] = map[status] || map.idle;
@@ -1045,7 +1045,7 @@ export class App {
 
   async shareCollection(id) {
     if (!this.session.signedIn || !this.shared) {
-      toast({ kind: 'info', title: 'Sign in to share', text: 'Sharing uses your Puter account.', actions: this.session.puter ? [{ label: 'Sign in', run: () => this.signIn() }] : [] });
+      toast({ kind: 'info', title: 'Sign in to share', text: 'Sharing uses your Wandesk account.', actions: this.session.puter ? [{ label: 'Sign in', run: () => this.signIn() }] : [] });
       return;
     }
     const { openShareDialog } = await import('./share-dialog.js');

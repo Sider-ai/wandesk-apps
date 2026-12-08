@@ -1,6 +1,6 @@
 /**
  * Email invitations — the calendar's one shared, app-owned Puter worker
- * (deployed to https://calendar-email.puter.work; see src/js/invites.js for
+ * (deployed to https://next.wandesk.ai; see src/js/invites.js for
  * the calling side).
  *
  * Unlike the RSVP worker — one per calendar user, deployed into their own
@@ -33,7 +33,7 @@
  *     composed here, so every message this worker can be made to send is an
  *     invitation to something, addressed to that event's guests.
  *   - the links the worker itself writes are fixed shapes it controls: the
- *     guest's own RSVP capability URL (https://<worker>.puter.work/rsvp/<40
+ *     guest's own RSVP capability URL (https://<worker>.wandesk.ai/rsvp/<40
  *     hex>, minted by that host's RSVP worker) and the event's validated
  *     meeting link. Host-supplied text (title, description, note) is
  *     HTML-escaped, so it can never inject markup or an <a> of its own. That
@@ -324,7 +324,7 @@ function base64Utf8(value) {
 /**
  * A guest's RSVP link, or '' — the ONLY link this worker will put in a mail.
  * It must be an RSVP capability URL on the Puter workers domain: https, a
- * *.puter.work host, and the exact /rsvp/<40 hex> path the RSVP worker mints.
+ * *.wandesk.ai host, and the exact /rsvp/<40 hex> path the RSVP worker mints.
  * Query and fragment are dropped rather than trusted.
  */
 function rsvpUrl(value) {
@@ -344,7 +344,7 @@ function rsvpUrl(value) {
 /**
  * The event's meeting link, or '' — the only other link this worker will put
  * in a mail. Held to the exact shape of a Puter Meetings room link
- * (https://meetings.puter.com/#/m/<room code>), because meeting URLs reach
+ * (https://next.wandesk.ai<room code>), because meeting URLs reach
  * the calendar from outside too (ICS import), and this worker must not
  * become a way to mail guests an arbitrary URL under the calendar's name.
  */
@@ -853,7 +853,7 @@ async function deliver(ctx, forcedKind = '') {
 
   // The organizer a mail speaks for — its .ics ORGANIZER, the "Organizer"
   // line, where a mail client's own RSVP buttons answer — must be one of the
-  // caller's own addresses. This worker answers any signed-in Puter user;
+  // caller's own addresses. This worker answers any signed-in Wandesk user;
   // without the check anyone could put the calendar's sender behind a mail
   // that names someone else as its host. An address the session cannot vouch
   // for is refused, not waved through: "the platform did not say" is exactly
@@ -907,7 +907,7 @@ async function deliver(ctx, forcedKind = '') {
 
   const subject = subjectFor(req);
   const attachments = attachmentsFor(req);
-  // Never from the request: a guest's reply goes to the Puter account that
+  // Never from the request: a guest's reply goes to the Wandesk account that
   // sent the mail, whatever the event claims about its host.
   const replyTo = self.mailbox;
   let sent = 0;

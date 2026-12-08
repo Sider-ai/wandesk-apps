@@ -74,9 +74,9 @@ export function openShareDialog(ctx, { deps = {} } = {}) {
   const callOwner = (op, fields = {}) => d.call(P, server, { op, review: review?.id, ...fields });
 
   if (!reviewAvailable(ctx)) {
-    const signIn = ctx.account?.onSignIn ? h('button.btn.primary', { type: 'button' }, 'Sign in to Puter') : null;
+    const signIn = ctx.account?.onSignIn ? h('button.btn.primary', { type: 'button' }, 'Sign in to Wandesk') : null;
     signIn?.addEventListener('click', () => ctx.account.onSignIn());
-    body.replaceChildren(h('div.rv-share-message', icon('cloudOff', 28), h('p', 'Sharing for review needs a Puter account: the review copy is saved in your Puter files and reviewers sign in with theirs.')));
+    body.replaceChildren(h('div.rv-share-message', icon('cloudOff', 28), h('p', 'Sharing for review needs a Wandesk account: the review copy is saved in your Puter files and reviewers sign in with theirs.')));
     footerButtons.replaceChildren(...[closeBtn, signIn].filter(Boolean));
     return dlg;
   }
@@ -198,7 +198,7 @@ export function openShareDialog(ctx, { deps = {} } = {}) {
   const peopleList = h('ul.rv-rows', { 'aria-label': 'People' });
   accessSection.append(
     h('h3.rv-share-h', 'Invite people'),
-    h('p.rv-hint', 'Anyone with a link can join after signing in to Puter; their Puter username is shown with their comments. A link is shown only when it is made, so make a new one whenever you need it.'),
+    h('p.rv-hint', 'Anyone with a link can join after signing in to Wandesk; their Puter username is shown with their comments. A link is shown only when it is made, so make a new one whenever you need it.'),
     h('div.rv-invite-row',
       h('label.rv-field', h('span', 'Role'), roleSelect),
       h('label.rv-field', h('span', 'Expires after'), daysSelect),

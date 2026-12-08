@@ -132,7 +132,7 @@ async function boot() {
   window.apiClient = app;
   root.removeAttribute('aria-busy');
   await app.start();
-  if (moved.count) toast({ kind: 'success', title: 'Your work moved to your account', text: `${moved.count} item${moved.count > 1 ? 's' : ''} from this browser now sync with Puter.` });
+  if (moved.count) toast({ kind: 'success', title: 'Your work moved to your account', text: `${moved.count} item${moved.count > 1 ? 's' : ''} from this browser now sync with Wandesk.` });
   if (moveFailed) toast({ kind: 'error', title: 'Some work could not be moved to your account', text: 'Work done while signed out is still in this browser. Sign out to see it.' });
   if (s.offline) toast({ kind: 'warning', title: 'Working offline', text: 'Changes are saved on this device and will sync when you are back online.' });
   sync

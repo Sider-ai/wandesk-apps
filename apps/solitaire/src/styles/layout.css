@@ -63,7 +63,7 @@ button.btn.primary:hover { background: #1d4fd1; }
 button.btn .icon { width: 18px; height: 18px; flex: none; }
 
 /* <puter-user-menu> (the Puter SDK's; see ui/user-menu.js): the account
-   button and, on puter.com, the Apps launcher, after New. Its parts take the
+   button and, on wandesk.ai, the Apps launcher, after New. Its parts take the
    header's plain button look -- New stays the one primary action -- and its
    panels the game menu's. Nothing in it is taller than a header button, and
    the header's height is fixed, so the table never moves. */

@@ -3,14 +3,14 @@ import { escape } from "./model.js";
 
 addTranslations({
   "Sign in": "Se connecter",
-  "Sign in to Puter": "Se connecter à Puter",
+  "Sign in to Wandesk": "Se connecter à Puter",
   Account: "Compte",
   "Account menu": "Menu du compte",
-  "Signed in with Puter": "Connecté avec Puter",
+  "Signed in with Wandesk": "Connecté avec Puter",
   "Loading your account…": "Chargement de votre compte…",
   "Sign out": "Se déconnecter",
   "Signed in as {name}.": "Connecté en tant que {name}.",
-  "Signed in with Puter.": "Connecté avec Puter.",
+  "Signed in with Wandesk.": "Connecté avec Puter.",
   "Signed out. Your local boards are still available.":
     "Déconnexion effectuée. Vos tableaux locaux restent disponibles.",
   "Could not sign in. Try again.": "Connexion impossible. Réessayez.",
@@ -19,7 +19,7 @@ addTranslations({
 // Whether this person is signed in is answered at a glance, in the same
 // place on every screen: a Sign in button while signed out and, once signed
 // in, an avatar that opens the account menu with their name, their cloud
-// boards, and a way to sign out. Puter's desktop signs its apps in itself,
+// boards, and a way to sign out. Wandesk's desktop signs its apps in itself,
 // so there the menu offers no sign-out.
 export function createAccountUI({
   puter = () => window.wandesk,
@@ -71,18 +71,18 @@ export function createAccountUI({
     const detail = user?.email && user.email !== label ? user.email : "";
     const heading = label
       ? `<strong data-user-content>${escape(label)}</strong>`
-      : `<strong>${loading ? "Loading your account…" : "Signed in with Puter"}</strong>`;
+      : `<strong>${loading ? "Loading your account…" : "Signed in with Wandesk"}</strong>`;
     const line = detail
       ? `<small data-user-content>${escape(detail)}</small>`
       : label
-        ? `<small>Signed in with Puter</small>`
+        ? `<small>Signed in with Wandesk</small>`
         : "";
     // Only menu items are read inside a menu, so the account's name and
     // email describe the menu instead.
     const items = canSignOut()
       ? `<button type="button" role="menuitem" tabindex="-1" data-account-action="sign-out">${icon("log-out")}Sign out</button>`
       : "";
-    // In Puter's own app there is nothing to choose, so the popover is the
+    // In Wandesk's own app there is nothing to choose, so the popover is the
     // account's card rather than an empty menu.
     return `<div class="account-menu" role="${items ? "menu" : "group"}" aria-label="Account" aria-describedby="account-identity"><div class="account-identity" id="account-identity" role="none">${avatar(" avatar-large")}<div role="none">${heading}${line}</div></div>${items ? `<div class="account-menu-items" role="none">${items}</div>` : ""}</div>`;
   }

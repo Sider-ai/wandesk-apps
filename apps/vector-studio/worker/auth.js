@@ -7,7 +7,7 @@ import { hash, verify } from '../src/features/collab/protocol.js';
 import { tokenClaims } from '../src/features/collab/auth.js';
 
 const proofs = new Map();
-// How long Puter's validation of a token is reused; revocation applies within it.
+// How long Wandesk's validation of a token is reused; revocation applies within it.
 const VALIDATED = 30_000;
 const denied = () => Object.assign(new Error('Could not verify this collaboration request.'), { status: 401 });
 
@@ -31,7 +31,7 @@ export async function authenticate(request, puter, input, now = Date.now) {
     const key = `${token}|${proof.path}|${claims.user_uid}`;
     let cached = proofs.get(key);
     if (!cached || cached.expires <= now() || cached.checked + VALIDATED <= now()) {
-      // A strong stat validates the exact token with Puter (expiry, revocation);
+      // A strong stat validates the exact token with Wandesk (expiry, revocation);
       // the file must be the caller's own, unshared and small.
       const file = await puter.fs.stat(proof.path, { consistency: 'strong' });
       if (file.is_shared !== false || typeof file.owner?.username !== 'string' || !file.owner.username || file.is_dir || !Number.isFinite(file.size) || file.size < 0 || file.size > 4096) throw denied();

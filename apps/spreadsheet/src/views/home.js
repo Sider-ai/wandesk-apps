@@ -2,7 +2,7 @@
  * Home: the list of spreadsheets in the app folder, with new / import / open
  * actions. Rows open the editor; a per-row menu renames, shares, duplicates,
  * downloads, or deletes. Spreadsheets other people shared with the user are
- * listed on their own. The list lives in the Puter cloud, so without a
+ * listed on their own. The list lives in the Wandesk cloud, so without a
  * session the screen offers the sign-in instead of the list.
  */
 
@@ -413,7 +413,7 @@ export function homeView({ openPath, openFile, newDoc, sampleDoc, templateDoc, i
     loadShared(requestId);
     refreshRecent().then(() => { if (!destroyed && requestId === loadId) renderRecent(); }, () => {}); // files moved or renamed since are listed where they are now
     try {
-      // With the app folder's files, those the app made elsewhere on the drive (Puter's Save dialog put them where the
+      // With the app folder's files, those the app made elsewhere on the drive (Wandesk's Save dialog put them where the
       // user chose): listed among the user's spreadsheets, not left to fall out of the eight opened elsewhere.
       const [folder, made] = await Promise.all([P.listFiles(), madeFiles().catch(() => [])]);
       if (destroyed || requestId !== loadId) return;

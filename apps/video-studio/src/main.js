@@ -27,7 +27,7 @@ let account = null;
 let view = null;
 // Set once the user chose to leave the page (signing out, closing the window): no more questions.
 let leaving = false;
-// The project being opened, if any: files handed over by the Puter desktop wait for it.
+// The project being opened, if any: files handed over by the Wandesk desktop wait for it.
 let navigating = Promise.resolve();
 // Only the latest navigation may replace the screen; late reads still release their claims.
 let navigation = 0;
@@ -190,7 +190,7 @@ async function settled() {
 }
 
 /**
- * Files handed over by the Puter desktop (see ui/launch.js). Project files
+ * Files handed over by the Wandesk desktop (see ui/launch.js). Project files
  * open as projects; media dragged onto an open project goes into its media,
  * otherwise it starts a new project, as files dropped on Home do.
  */
@@ -284,7 +284,7 @@ function sessionChanged(kind) {
   location.reload();
 }
 
-/** Inside the Puter desktop: save (or ask) before the window closes, from any screen. */
+/** Inside the Wandesk desktop: save (or ask) before the window closes, from any screen. */
 function watchWindowClose() {
   if (typeof wandesk === 'undefined' || wandesk.env !== 'app' || !wandesk.ui?.onWindowClose) return;
   wandesk.ui.onWindowClose(async () => {

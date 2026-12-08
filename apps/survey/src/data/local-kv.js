@@ -1,6 +1,6 @@
 /**
  * A wandesk.kv look-alike over a plain Map, persisted to localStorage when one
- * is given. Backs the local demo mode (no Puter account) and the tests. It
+ * is given. Backs the local demo mode (no Wandesk account) and the tests. It
  * implements the subset of wandesk.kv this app uses, with the same semantics:
  * prefix patterns, cursor paging, reverse order, incr/decr, dotted update
  * paths.

@@ -99,7 +99,7 @@ export class DocService {
   }
 
   async call(user, input) {
-    if (!user?.uuid) fail(401, 'Sign in with Puter to continue.');
+    if (!user?.uuid) fail(401, 'Sign in with Wandesk to continue.');
     if (!input || typeof input !== 'object') fail(400, 'Invalid request.');
     const op = input.op;
     if (op === 'create') return this.create(user, input);

@@ -7,7 +7,7 @@ export function authView({ onSignedIn }) {
   const cta = el('button.btn.btn-primary.auth-cta', {
     onclick: async () => {
       cta.disabled = true;
-      cta.textContent = 'Waiting for Puter…';
+      cta.textContent = 'Waiting for Wandesk…';
       try {
         await wandesk.auth.signIn();
         onSignedIn();
@@ -26,11 +26,11 @@ export function authView({ onSignedIn }) {
       feature('repeat', 'Recurring tasks and reminders that re-arm themselves'),
       feature('users', 'Share any list as a live, read-only link'),
       feature('calendar', 'A built-in calendar, plus feeds your calendar app can subscribe to'),
-      feature('cloud', 'Your data lives in your own Puter account, not on our servers')
+      feature('cloud', 'Your data lives in your own Wandesk account, not on our servers')
     ),
     cta,
     el('p.auth-note', {}, 'Free · No ads · Powered by ',
-      el('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))
+      el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk'))
   );
 
   function feature(ic, text) {

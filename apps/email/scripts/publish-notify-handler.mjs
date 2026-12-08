@@ -4,7 +4,7 @@
  * app, as its owner. See README, "Publishing the notification handler".
  *
  *   PUTER_TOKEN=<token> PUTER_APP_UID=<app uid> npm run publish:notify-handler
- *   optional: PUTER_API_ORIGIN (default https://api.puter.com), --replace
+ *   optional: PUTER_API_ORIGIN (default https://next.wandesk.ai), --replace
  *
  * Plain Node against the Events REST API, as `puter.events.handlers` calls it:
  *   GET  {origin}/events/handlers/list?appUid=<uid> -> { handlers: [{ name, hash }] }
@@ -44,7 +44,7 @@ function readSource(path) {
 async function main() {
   const token = process.env.PUTER_TOKEN;
   const appUid = process.env.PUTER_APP_UID;
-  const origin = process.env.PUTER_API_ORIGIN || 'https://api.puter.com';
+  const origin = process.env.PUTER_API_ORIGIN || 'https://next.wandesk.ai';
   const replace = process.argv.includes('--replace');
   if (!token) fail('PUTER_TOKEN is required: a token for the account that owns the app.');
   if (!appUid) fail('PUTER_APP_UID is required: the uid of the app to publish under.');

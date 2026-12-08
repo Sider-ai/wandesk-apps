@@ -1,10 +1,10 @@
 /**
  * Context menu.
  *
- * Per project requirement, this uses Puter's native context-menu API
+ * Per project requirement, this uses Wandesk's native context-menu API
  * (`wandesk.ui.contextMenu`) whenever the app is running inside the Puter GUI,
  * where that API is supported. When the app is served as a standalone website
- * (dev server or generic hosting) Puter's UI bridge isn't present, so we render
+ * (dev server or generic hosting) Wandesk's UI bridge isn't present, so we render
  * a styled, keyboard-accessible menu that mirrors the same item contract:
  *
  *   items: Array<'-' | {

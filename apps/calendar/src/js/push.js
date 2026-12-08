@@ -220,7 +220,7 @@ export function pushStatus(p = sdk()) {
   return p?.notifications ? p.notifications.status(PUSH_OPTIONS) : Promise.resolve('unavailable');
 }
 
-/** Includes Puter's subscription state, on the web and inside the desktop. */
+/** Includes Wandesk's subscription state, on the web and inside the desktop. */
 export async function pushEnabled(p = sdk()) {
   return (await pushStatus(p)) === 'on';
 }
@@ -274,7 +274,7 @@ export async function turnPushOff(p = sdk(), store = null) {
 /**
  * Whether pushes reach this browser, and why not: 'on', 'off-by-user',
  * 'unsupported', 'home-screen', 'blocked', 'not-set-up', 'revoked' (turned
- * off in Puter's settings), or the code enable() last failed with here.
+ * off in Wandesk's settings), or the code enable() last failed with here.
  */
 export async function pushHealth(p = sdk()) {
   if (!p || !p.notifications) return 'unsupported';
@@ -306,7 +306,7 @@ export function pushReason(health) {
     case 'not-set-up':
       return 'Notifications are off on this device.';
     case 'revoked':
-      return 'Calendar is turned off in Puter’s notification settings.';
+      return 'Calendar is turned off in Wandesk’s notification settings.';
     default:
       return `Notifications could not be turned on here (${health}).`;
   }

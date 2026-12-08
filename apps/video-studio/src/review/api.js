@@ -1,5 +1,5 @@
 /**
- * The owner's review worker: deploying it to their own Puter account,
+ * The owner's review worker: deploying it to their own Wandesk account,
  * keeping it up to date, and calling it (from any account).
  *
  * The worker's address and build are kept in the owner's private app KV.
@@ -79,7 +79,7 @@ async function bundle(fetcher) {
 export async function deploy(puter, { progress = () => {}, fetcher = (...a) => fetch(...a), wait = (ms) => new Promise((r) => setTimeout(r, ms)), attempts = 20 } = {}) {
   const account = puter.authToken;
   const sameAccount = () => {
-    if (puter.authToken !== account) throw new Error('Your Puter account changed. Reload the page.');
+    if (puter.authToken !== account) throw new Error('Your Wandesk account changed. Reload the page.');
   };
   let config = await puter.kv.get(WORKER_KEY);
   progress('Preparing the review server...');
@@ -91,7 +91,7 @@ export async function deploy(puter, { progress = () => {}, fetcher = (...a) => f
     sameAccount();
     const created = await puter.workers.create(name, file.path);
     sameAccount();
-    config = { name, server: workerURL(created?.url || `https://${name}.puter.work`), path: file.path, build, builtAt };
+    config = { name, server: workerURL(created?.url || `https://next.wandesk.ai`), path: file.path, build, builtAt };
     await puter.kv.set(WORKER_KEY, config);
   } else if (config.build !== build && !(config.builtAt > builtAt)) {
     // Updates only move forward, so an old cached copy of the app never rolls a worker back.

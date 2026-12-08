@@ -168,7 +168,7 @@ export class App extends Emitter {
     const syncCloud = () => {
       const signedIn = Boolean(window.wandesk?.auth?.isSignedIn?.());
       cloud.replaceChildren(icon(signedIn ? 'cloud' : 'hard-drive', 12), h('span', signedIn ? 'Cloud storage on' : 'Working on this device'));
-      cloud.title = signedIn ? 'Projects save to your Puter cloud' : 'Sign in to save projects to your Puter cloud';
+      cloud.title = signedIn ? 'Projects save to your Wandesk cloud' : 'Sign in to save projects to your Wandesk cloud';
     };
     this.on('account', syncCloud);
     syncCloud();

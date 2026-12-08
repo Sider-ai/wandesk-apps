@@ -1143,7 +1143,7 @@ export async function importBackup(app, backup) {
   return nb;
 }
 
-/** The files Import takes, from this device or from Puter: Markdown, HTML, text and notebook backups. */
+/** The files Import takes, from this device or from Wandesk: Markdown, HTML, text and notebook backups. */
 const IMPORT_EXTENSIONS = '.md,.markdown,.txt,.html,.htm,.json';
 export const isImportable = (name) => /\.(md|markdown|txt|html?|json)$/i.test(String(name || ''));
 
@@ -1216,7 +1216,7 @@ const driveName = (it) => it.name || it.path.replace(/\/+$/, '').split('/').pop(
 const PICTURE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' };
 
 /**
- * The files among entries of the Puter drive (launch items, picked files or
+ * The files among entries of the Wandesk Drive (launch items, picked files or
  * a drop from a desktop folder). Folders are left out, with a word when there
  * is nothing else.
  */
@@ -1282,7 +1282,7 @@ export async function openLaunchItems(app, given) {
   return items.length ? openDriveItems(app, items) : 0;
 }
 
-/** Import > From Puter: Puter's Open dialog. */
+/** Import > From Puter: Wandesk's Open dialog. */
 export async function importFromCloud(app) {
   const picker = app.cloudPicker();
   if (!picker) return 0;
@@ -1440,7 +1440,7 @@ export function helpDialog(app) {
       tip('todo', 'Tags', `Mark paragraphs with tags such as To Do (${shortcutLabel('Mod+1')}) and Important (${shortcutLabel('Mod+2')}). Find Tags lists them all.`),
       tip('pen', 'Draw', 'On the Draw tab, pick a pen or highlighter to write by hand. Use Lasso Select to move ink and Insert Space to make room.'),
       tip('search', 'Search', `Press ${shortcutLabel('Mod+E')} to search every notebook, or ${shortcutLabel('Mod+F')} to find on the current page.`),
-      tip('cloud', 'Saved to your cloud', 'Everything saves automatically to your Puter account. Deleted items stay in Deleted Notes for 60 days.'),
+      tip('cloud', 'Saved to your cloud', 'Everything saves automatically to your Wandesk account. Deleted items stay in Deleted Notes for 60 days.'),
     ),
     actions: [{ label: 'Keyboard Shortcuts', run: () => setTimeout(() => app.shortcutsDialog()) }, { label: 'Close', primary: true }],
   });
@@ -1452,8 +1452,8 @@ export function aboutDialog() {
     width: 440,
     body: h('div.about',
       h('img', { src: './favicon.svg', alt: '', width: 56, height: 56 }),
-      h('p', h('strong', 'Notes'), ' is a free-form digital notebook. Your notebooks are stored as files in your own Puter cloud storage.'),
-      h('p.field-hint', 'Built with Puter.js. Icons from Lucide (ISC license). Ink smoothing by perfect-freehand (MIT license). Equations by Temml (MIT license). PDF printouts by pdf.js (Apache-2.0 license).'),
+      h('p', h('strong', 'Notes'), ' is a free-form digital notebook. Your notebooks are stored as files in your own Wandesk cloud storage.'),
+      h('p.field-hint', 'Built with Wandesk.js. Icons from Lucide (ISC license). Ink smoothing by perfect-freehand (MIT license). Equations by Temml (MIT license). PDF printouts by pdf.js (Apache-2.0 license).'),
     ),
     actions: [{ label: 'Close', primary: true }],
   });

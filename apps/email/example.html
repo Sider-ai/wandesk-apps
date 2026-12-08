@@ -590,7 +590,7 @@ const canRead = async (path) => {
 
 const start = async () => {
     if (!wandesk.auth.isSignedIn()) {
-        const button = el('button', { className: 'primary', textContent: 'Sign in to Puter' });
+        const button = el('button', { className: 'primary', textContent: 'Sign in to Wandesk' });
         button.onclick = async () => {
             await wandesk.auth.signIn();
             start();

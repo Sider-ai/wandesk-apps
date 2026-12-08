@@ -1,9 +1,9 @@
 /**
  * The user's address book, borrowed from the Contacts app.
  *
- * Inside the Puter desktop the calendar can talk to other apps: we launch
+ * Inside the Wandesk desktop the calendar can talk to other apps: we launch
  * Contacts as a headless API server and talk to it over the AppConnection that
- * `wandesk.ui.launchApp` hands back (https://docs.puter.com/Objects/AppConnection/).
+ * `wandesk.ui.launchApp` hands back (https://next.wandesk.ai).
  * Contacts only answers apps on its own allowlist, so this works because the
  * desktop tells it — from the calling process, not from anything we could
  * claim — that the caller is `calendar`.
@@ -252,7 +252,7 @@ export function createContacts({
 
   const storeKey = () => (userKey ? `${STORE_PREFIX}${userKey}` : '');
 
-  /** Can we talk to other apps at all? Only true inside the Puter desktop. */
+  /** Can we talk to other apps at all? Only true inside the Wandesk desktop. */
   function supported() {
     const p = getPuter();
     return Boolean(p && p.env === 'app' && p.ui && typeof p.ui.launchApp === 'function');

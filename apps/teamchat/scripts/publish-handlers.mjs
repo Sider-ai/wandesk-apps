@@ -7,7 +7,7 @@
  * the platform's own publish-time constraints, and calls the raw Events API.
  *
  *   PUTER_TOKEN=<token> PUTER_APP_UID=<app uid> npm run publish:handlers
- *   optional: PUTER_API_ORIGIN (default https://api.puter.com), --replace
+ *   optional: PUTER_API_ORIGIN (default https://next.wandesk.ai), --replace
  *
  * REST contract (backend/controllers/events/EventsController.ts):
  *   - GET  {origin}/events/handlers/list?appUid=<uid>
@@ -74,7 +74,7 @@ async function findExistingHash(origin, headers, appUid) {
 async function main() {
   const token = process.env.PUTER_TOKEN;
   const appUid = process.env.PUTER_APP_UID;
-  const origin = process.env.PUTER_API_ORIGIN || 'https://api.puter.com';
+  const origin = process.env.PUTER_API_ORIGIN || 'https://next.wandesk.ai';
   const replace = process.argv.includes('--replace');
 
   if (!token) throw new PublishError('PUTER_TOKEN is required (a Puter auth token for the account that owns this app).');

@@ -1,15 +1,15 @@
 /**
- * The user's meetings, borrowed from the Calendar app (calendar.puter.com).
+ * The user's meetings, borrowed from the Calendar app (calendar.wandesk.ai).
  *
  * The Calendar attaches Puter Meetings links to events; this is where those
  * links come back to us, so the home screen can show the day's meetings with
  * a Join button instead of sending people to dig the link out of an email.
  *
- * Inside the Puter desktop, apps can talk to each other: we launch the
+ * Inside the Wandesk desktop, apps can talk to each other: we launch the
  * Calendar as a headless API server — no UI, `background: true` so the
  * desktop never puts a window on screen — and talk to it over the
  * AppConnection `wandesk.ui.launchApp` hands back
- * (https://docs.puter.com/Objects/AppConnection/). The Calendar only answers
+ * (https://next.wandesk.ai). The Calendar only answers
  * apps on its own allowlist, and it identifies the caller from what the
  * desktop stamps on the window it launched, not from anything we send: this
  * works because we really are `meetings`.
@@ -29,7 +29,7 @@
  */
 
 /* ---- The contract with the Calendar app ---------------------------------- */
-// Mirrored from calendar.puter.com/src/js/api/protocol.js — a published
+// Mirrored from calendar.wandesk.ai/src/js/api/protocol.js — a published
 // contract between the two apps. Change them together and bump VERSION when
 // the shape changes.
 const CHANNEL = 'calendar-api';
@@ -88,7 +88,7 @@ export function createCalendar({
   let failures = 0; // consecutive failures, for how long that block lasts
   const listeners = new Set();
 
-  /** Can we talk to other apps at all? Only true inside the Puter desktop. */
+  /** Can we talk to other apps at all? Only true inside the Wandesk desktop. */
   function supported() {
     const p = getPuter();
     return Boolean(p && p.env === 'app' && p.ui && typeof p.ui.launchApp === 'function');

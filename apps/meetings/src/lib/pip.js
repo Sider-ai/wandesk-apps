@@ -5,7 +5,7 @@
  *  - **Document PiP** (Chromium) hands back a real `Window` we can render a
  *    miniature meeting into — several tiles plus working controls. Only a
  *    top-level page may open one.
- *  - **Hosted Document PiP**, inside the Puter desktop, where the app is an
+ *  - **Hosted Document PiP**, inside the Wandesk desktop, where the app is an
  *    iframe: the desktop opens the window for us and loads our `pip.html`
  *    in it, which hands its window back — the same miniature meeting.
  *  - **Element PiP** (older, wider support) can only float a single
@@ -36,7 +36,7 @@ export function documentPipSupported() {
 }
 
 /**
- * Document PiP the Puter desktop opens for us — we are a frame there, so
+ * Document PiP the Wandesk desktop opens for us — we are a frame there, so
  * we can't. Off the desktop puter.js reports another environment, and in
  * a frame on some other site nobody can open one for us.
  */

@@ -35,7 +35,7 @@ function signInScreen(onSignedIn) {
   const error = h('p.field-error', { role: 'alert' });
   btn.addEventListener('click', async () => {
     btn.disabled = true;
-    btn.textContent = 'Waiting for Puter...';
+    btn.textContent = 'Waiting for Wandesk...';
     error.textContent = '';
     try {
       await wandesk.auth.signIn();
@@ -57,7 +57,7 @@ function signInScreen(onSignedIn) {
       feature('vGrid', 'A fast spreadsheet-style grid with rich field types'),
       feature('fLink', 'Link records across tables, with lookups and rollups'),
       feature('fFormula', 'Formulas, filters, sorts, groups and summaries'),
-      feature('cloud', 'Stored as files in your own Puter cloud'),
+      feature('cloud', 'Stored as files in your own Wandesk cloud'),
     ),
     btn,
     error,
@@ -87,7 +87,7 @@ async function start({ backend, kv, journal, user, env, onSignOut, picture }) {
   window.recordsApp = app;
   app.start();
   Promise.resolve(picture).then((p) => p && app.setPicture(p));
-  // Opened from the Puter desktop with CSV files ("Open with Records").
+  // Opened from the Wandesk desktop with CSV files ("Open with Records").
   if (env === 'app' && typeof wandesk !== 'undefined' && wandesk.ui?.onLaunchedWithItems) {
     wandesk.ui.onLaunchedWithItems(async (items) => {
       for (const item of items || []) {
@@ -106,13 +106,13 @@ async function start({ backend, kv, journal, user, env, onSignOut, picture }) {
 async function boot() {
   const params = new URLSearchParams(location.search);
   if (import.meta.env.DEV && params.has('local')) {
-    // Development sandbox: everything stays in this browser, no Puter account.
+    // Development sandbox: everything stays in this browser, no Wandesk account.
     const backend = await indexedDbBackend('records-local');
     start({ backend, kv: localKv('records-local:'), journal: await indexedDbJournal('records-local-journal'), user: { username: 'you' }, env: 'web', onSignOut: null, picture: null });
     return;
   }
   if (typeof wandesk === 'undefined') {
-    errorScreen('Could not reach Puter', 'Records keeps your bases in your Puter cloud. Check your connection and try again.', () => location.reload());
+    errorScreen('Could not reach Puter', 'Records keeps your bases in your Wandesk cloud. Check your connection and try again.', () => location.reload());
     return;
   }
   const env = wandesk.env;
@@ -130,7 +130,7 @@ async function boot() {
       journal: await indexedDbJournal(journalName(user)),
       user,
       env,
-      // Inside the Puter desktop the session belongs to Puter, so there is no sign-out.
+      // Inside the Wandesk desktop the session belongs to Wandesk, so there is no sign-out.
       onSignOut: env === 'app' ? null : async () => {
         await wandesk.auth.signOut();
         location.hash = '';

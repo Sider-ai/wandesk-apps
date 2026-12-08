@@ -177,7 +177,7 @@ export function installLibraries(e: Editor) {
   cmd({
     id: 'libraries.sync',
     label: 'Sync Libraries Now',
-    description: 'Send library changes to Puter and take in changes made elsewhere',
+    description: 'Send library changes to Wandesk and take in changes made elsewhere',
     run: async (e) => {
       const l = await loaded();
       // Puter may take a while (or never answer); the editor stays usable.

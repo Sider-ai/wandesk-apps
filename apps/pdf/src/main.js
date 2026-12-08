@@ -66,7 +66,7 @@ const run =
     } catch (e) {
       // Closing the sign-in dialog is a choice, not a failure worth a red toast.
       if (P.isSignInCancelled(e)) return;
-      // Puter's SDK rejects with plain objects too, at times with the reason nested inside.
+      // Wandesk's SDK rejects with plain objects too, at times with the reason nested inside.
       toast(e?.message || e?.error?.message || 'Something went wrong. Please try again.', {
         error: true,
       });
@@ -289,7 +289,7 @@ function settings() {
     const focused = accountActions.contains(document.activeElement);
     accountSummary.textContent = user
       ? `Signed in as ${user.username}`
-      : 'Work locally, or sign in to save PDFs in your Puter cloud.';
+      : 'Work locally, or sign in to save PDFs in your Wandesk cloud.';
     const nextAction = !user ? 'sign-in' : P.isApp() ? null : 'sign-out';
     if (nextAction === accountAction) return;
     accountAction = nextAction;
@@ -310,7 +310,7 @@ function settings() {
     if (!user)
       accountActions.append(
         button(
-          'Sign in with Puter',
+          'Sign in with Wandesk',
           'Cloud',
           run(async () => {
             await ensureSignedIn();
@@ -339,8 +339,8 @@ function shortcuts() {
       'div',
       { class: 'shortcut-list' },
       ...[
-        [P.launchedByPuter() ? 'Open from Puter' : 'Open a PDF', keys('Mod+O')],
-        ['Save to Puter', keys('Mod+S')],
+        [P.launchedByPuter() ? 'Open from Wandesk' : 'Open a PDF', keys('Mod+O')],
+        ['Save to Wandesk', keys('Mod+S')],
         [P.launchedByPuter() ? 'Save to another Puter folder' : 'Download', keys('Mod+Shift+S')],
         ['Undo', keys('Mod+Z')],
         // Ctrl Y is the Windows and Linux redo; a Mac has ⇧⌘Z alone.
@@ -429,7 +429,7 @@ async function canLeave(signal) {
         el(
           'p',
           {},
-          `${leavingEditor.name} has unsaved changes. Save them to Puter before leaving, or leave and discard them.`,
+          `${leavingEditor.name} has unsaved changes. Save them to Wandesk before leaving, or leave and discard them.`,
         ),
         [
           button('Cancel', null, () => dialog.close()),
@@ -475,7 +475,7 @@ async function canLeave(signal) {
       el(
         'p',
         {},
-        'This PDF is not saved anywhere yet. Sign in to Puter to save it to your own cloud, or leave and discard the changes. To download it instead, keep editing and choose Download.',
+        'This PDF is not saved anywhere yet. Sign in to Wandesk to save it to your own cloud, or leave and discard the changes. To download it instead, keep editing and choose Download.',
       ),
       [
         button('Keep editing', null, () => dialog.close()),
@@ -948,10 +948,10 @@ function showHome({ accountRefresh = false } = {}) {
             filter
               ? 'Try another file name.'
               : user
-                ? 'Open a PDF and save it to Puter to find it here.'
-                : 'Sign in with Puter to save and access your files across devices.',
+                ? 'Open a PDF and save it to Wandesk to find it here.'
+                : 'Sign in with Wandesk to save and access your files across devices.',
           ),
-          !user && !filter && button('Sign in with Puter', 'Cloud', run(ensureSignedIn)),
+          !user && !filter && button('Sign in with Wandesk', 'Cloud', run(ensureSignedIn)),
         ),
       );
       return;
@@ -1024,7 +1024,7 @@ function showHome({ accountRefresh = false } = {}) {
   function gone(file, error) {
     if (!P.isNotFound(error)) return error;
     refreshAfterAction();
-    return new Error(`${file.name} is no longer in your Puter cloud.`);
+    return new Error(`${file.name} is no longer in your Wandesk cloud.`);
   }
   function refreshAfterAction() {
     load();
@@ -1152,7 +1152,7 @@ function showHome({ accountRefresh = false } = {}) {
             if (
               await confirmAction(
                 'Delete PDF?',
-                `Delete ${file.name} from your Puter cloud? This cannot be undone.`,
+                `Delete ${file.name} from your Wandesk cloud? This cannot be undone.`,
                 'Delete PDF',
                 { signal },
               )
@@ -1249,7 +1249,7 @@ function showHome({ accountRefresh = false } = {}) {
               'quick-action',
             ),
             button('Pictures to PDF', 'Images', pickPictures, 'quick-action'),
-            button('Open from Puter', 'Cloud', pickCloud, 'quick-action'),
+            button('Open from Wandesk', 'Cloud', pickCloud, 'quick-action'),
             button(
               'Try a sample PDF',
               'BookOpen',
@@ -1282,7 +1282,7 @@ function showHome({ accountRefresh = false } = {}) {
           el(
             'span',
             {},
-            'PDFs are processed on your device. Cloud files are saved in your Puter account.',
+            'PDFs are processed on your device. Cloud files are saved in your Wandesk account.',
           ),
         ),
       ),

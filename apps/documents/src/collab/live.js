@@ -218,13 +218,13 @@ export class LiveSession extends EventTarget {
     return call(sdk(), this.link.server, { op: 'members', room: this.link.room });
   }
   async inviteUser(username, role) {
-    if (this.local) throw new Error('Inviting people needs a document saved to Puter. Local sharing works between tabs of this browser only.');
+    if (this.local) throw new Error('Inviting people needs a document saved to Wandesk. Local sharing works between tabs of this browser only.');
     return call(sdk(), this.link.server, { op: 'invite-user', room: this.link.room, username, role });
   }
   /** A link that admits whoever opens it with `role` (invitations expire after seven days). */
   async inviteLink(role) {
     if (!INVITE_ROLES.includes(role)) throw new Error('Choose what people with the link can do.');
-    // The app's address alone: the sharer's own query parameters (a test user name, Puter's launch details) stay theirs.
+    // The app's address alone: the sharer's own query parameters (a test user name, Wandesk's launch details) stay theirs.
     const base = `${location.origin}${location.pathname}`;
     if (this.local) return shareLink(base, { local: true, room: this.link.room, role });
     if (!this.invites.has(role)) this.invites.set(role, call(sdk(), this.link.server, { op: 'invite', room: this.link.room, role }).then(r => r.token));

@@ -1,5 +1,5 @@
 /**
- * Generative features on Puter AI:
+ * Generative features on Wandesk AI:
  *   Object > Generative > Generate Vectors, Generative Shape Fill,
  *     Rewrite (Generate Text, Fit Text to Frame, Proofread, Translate,
  *     Rewrite), Recolor from Prompt, Generate Patterns, Generation History

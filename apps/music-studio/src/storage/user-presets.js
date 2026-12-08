@@ -2,7 +2,7 @@
 // 'effect:<type>' or 'instrument:<type>'. A preset is
 // { id, kind, name, params, updated } (updated: ms since epoch).
 //
-// They always live in localStorage. When the user is signed in to Puter they
+// They always live in localStorage. When the user is signed in to Wandesk they
 // are also kept in one small JSON file in the app's own folder
 // (Presets/presets.json): merged on startup and on sign-in, and written a
 // moment after each change (one write for a burst of edits). Merging keeps
@@ -273,7 +273,7 @@ export function userPresets(app) {
   const store = new UserPresets({ storage: app.prefs?.storage });
   app.userPresets = store;
   const pull = () => {
-    if (puter.isSignedIn()) store.sync().catch((err) => console.warn('Music Studio: presets could not sync with Puter.', err));
+    if (puter.isSignedIn()) store.sync().catch((err) => console.warn('Music Studio: presets could not sync with Wandesk.', err));
   };
   app.on?.('account', pull);
   if (typeof document !== 'undefined') {

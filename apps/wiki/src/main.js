@@ -40,7 +40,7 @@ function signInScreen(onSignedIn, inviting) {
   const error = h('p.field-error', { role: 'alert' });
   btn.addEventListener('click', async () => {
     btn.disabled = true;
-    btn.textContent = 'Waiting for Puter...';
+    btn.textContent = 'Waiting for Wandesk...';
     error.textContent = '';
     try {
       await wandesk.auth.signIn();
@@ -56,7 +56,7 @@ function signInScreen(onSignedIn, inviting) {
   screen(
     logo(),
     h('h1.splash-title', inviting ? 'You are invited to a shared space' : 'Wiki'),
-    h('p.splash-sub', inviting ? 'Sign in with Puter to open it.' : 'Docs, notes and databases for you and your team.'),
+    h('p.splash-sub', inviting ? 'Sign in with Wandesk to open it.' : 'Docs, notes and databases for you and your team.'),
     inviting
       ? null
       : h(
@@ -64,7 +64,7 @@ function signInScreen(onSignedIn, inviting) {
           feature('pencil', 'Write with blocks: headings, lists, to-dos, tables, code and images'),
           feature('database', 'Track anything with tables, boards, lists and calendars'),
           feature('users', 'Share pages and edit together in real time'),
-          feature('cloud', 'Stored as files in your own Puter cloud'),
+          feature('cloud', 'Stored as files in your own Wandesk cloud'),
         ),
     btn,
     error,
@@ -113,7 +113,7 @@ async function boot() {
   const link = inviteFromHash();
   const params = new URLSearchParams(location.search);
   if (import.meta.env.DEV && params.has('local')) {
-    // Development sandbox: everything stays in this browser, no Puter account.
+    // Development sandbox: everything stays in this browser, no Wandesk account.
     // Sharing runs on a local copy of the collaboration service; add &as=<name>
     // in another tab to be someone else.
     const { localCollab, devUser } = await import('./dev/local-collab.js');
@@ -124,7 +124,7 @@ async function boot() {
     return;
   }
   if (typeof wandesk === 'undefined') {
-    errorScreen('Could not reach Puter', 'Wiki keeps your pages in your Puter cloud. Check your connection and try again.', () => location.reload());
+    errorScreen('Could not reach Puter', 'Wiki keeps your pages in your Wandesk cloud. Check your connection and try again.', () => location.reload());
     return;
   }
   const env = wandesk.env;
@@ -150,7 +150,7 @@ async function boot() {
       user,
       env,
       collab,
-      // Inside the Puter desktop the session is Puter's, so no sign-out is offered.
+      // Inside the Wandesk desktop the session is Wandesk's, so no sign-out is offered.
       onSignOut:
         env === 'app'
           ? null

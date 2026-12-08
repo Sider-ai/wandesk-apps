@@ -1,4 +1,4 @@
-/** Thin access to the Puter SDK, which index.html loads from js.puter.com. */
+/** Thin access to the Puter SDK, which index.html loads from js.wandesk.ai. */
 
 export function sdk() {
   return typeof window !== 'undefined' ? window.wandesk : undefined;
@@ -14,7 +14,7 @@ export async function whenReady(timeout = 15000) {
   return sdk();
 }
 
-/** Inside the Puter desktop the app is always signed in and must not offer sign-out. */
+/** Inside the Wandesk desktop the app is always signed in and must not offer sign-out. */
 export function isPuterApp() {
   return sdk()?.env === 'app';
 }

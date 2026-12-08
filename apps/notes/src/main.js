@@ -33,7 +33,7 @@ function signInScreen(onSignedIn) {
   const error = h('p.field-error', { role: 'alert' });
   btn.addEventListener('click', async () => {
     btn.disabled = true;
-    btn.textContent = 'Waiting for Puter...';
+    btn.textContent = 'Waiting for Wandesk...';
     error.textContent = '';
     try {
       await wandesk.auth.signIn();
@@ -54,7 +54,7 @@ function signInScreen(onSignedIn) {
       feature('container', 'Write anywhere on the page, with notebooks, sections and pages'),
       feature('todo', 'Tag to-dos and ideas, then find them all in one place'),
       feature('pen', 'Draw and handwrite with pens and highlighters'),
-      feature('cloud', 'Saved as files in your own Puter cloud'),
+      feature('cloud', 'Saved as files in your own Wandesk cloud'),
     ),
     btn,
     error,
@@ -100,7 +100,7 @@ async function startApp(backend, user, env) {
   window.notesApp = app;
   await app.start();
   try {
-    // Double-click or Open with on the Puter desktop, in a desktop window or a browser tab it opened. Registered
+    // Double-click or Open with on the Wandesk desktop, in a desktop window or a browser tab it opened. Registered
     // once the notebooks are open, as the files are imported into the section that is shown. (Files dragged in
     // from desktop folders arrive as drop events, see App.bindDriveDrops.)
     if (typeof wandesk !== 'undefined') wandesk.ui?.onLaunchedWithItems?.((items) => app.openLaunchItems(items).catch((err) => app.reportError(err)));
@@ -184,7 +184,7 @@ async function boot() {
     return;
   }
   if (typeof wandesk === 'undefined') {
-    errorScreen("Couldn't reach Puter", 'Notes needs Puter to store your notebooks. Check your connection and try again.', () => location.reload());
+    errorScreen("Couldn't reach Wandesk", 'Notes needs Wandesk to store your notebooks. Check your connection and try again.', () => location.reload());
     return;
   }
   const env = wandesk.env;

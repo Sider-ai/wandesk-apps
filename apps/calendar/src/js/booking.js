@@ -71,7 +71,7 @@ const POLL_MS = 30_000;
 const USER_RETRY_MS = 5 * 60_000; // how often to re-ask getUser() for a still-missing email
 const ORPHAN_GRACE_MS = 10 * 60_000;
 // How often the host's profile picture is re-read for the pages that publish
-// it. It lives in their Puter drive and changes almost never, while a pass runs
+// it. It lives in their Wandesk Drive and changes almost never, while a pass runs
 // on every calendar change — so a settled answer is reused for half an hour,
 // and only an inconclusive one is retried soon.
 const PICTURE_TTL_MS = 30 * 60_000;
@@ -105,16 +105,16 @@ function randomId() {
  *  Kept in step with the same test in rsvp-worker.js and public/book.html. */
 const PAGE_ID_RE = /^[a-z0-9][a-z0-9-]{2,30}[a-z0-9]$/;
 
-/** The worker a share link names, by label: `https://cal-nj.puter.work`
+/** The worker a share link names, by label: `https://next.wandesk.ai`
  *  captures `nj`. Every worker this app has ever deployed is `cal-…` (see
  *  workerNameCandidates in rsvp-links.js), and the label is what travels in
- *  the link — index.html and public/book.html put `cal-` and `.puter.work`
+ *  the link — index.html and public/book.html put `cal-` and `.wandesk.ai`
  *  back with this same grammar, so a link can only ever name a calendar
  *  worker. The label length keeps the DNS label at 63 with its prefix.
  *  Kept in step with the route test in index.html and public/book.html. */
 const FRIENDLY_WORKER_RE = /^https:\/\/cal-([a-z0-9][a-z0-9-]{0,58})\.puter\.work$/;
 
-const PRODUCTION_ORIGIN = 'https://calendar.puter.com';
+const PRODUCTION_ORIGIN = 'https://next.wandesk.ai';
 
 /** Where the guest pages are served from: this app's own origin — book.html
  *  ships in public/ beside it — or production when there is no usable one
@@ -583,7 +583,7 @@ export function createBooking({
    * `<app origin>/#/<host>/<slug>` — the worker's label and the page's slug,
    * nothing else. index.html recognises the route and forwards the visitor
    * to the guest page (public/book.html) before the calendar itself loads,
-   * and that page rebuilds `https://cal-<host>.puter.work` from the same
+   * and that page rebuilds `https://cal-<host>.wandesk.ai` from the same
    * grammar. The link is DERIVED, never registered: no directory to keep,
    * nothing central to go down, and nothing in the path but the host's own
    * worker. Both halves are fixed for life — a worker can't be renamed (so a
@@ -594,7 +594,7 @@ export function createBooking({
    * A worker whose origin the grammar can't carry (none this app deploys,
    * but the platform owns the URL it hands back) keeps the worker's own
    * redirect link, which works for any worker. That older form —
-   * `…puter.work/book/<slug>`, what every link was before this — stays valid
+   * `…wandesk.ai/book/<slug>`, what every link was before this — stays valid
    * regardless: the worker still serves it.
    */
   function linkFor(id) {
@@ -1055,7 +1055,7 @@ export function createBooking({
     } catch {
       /* an unreadable map only delays the refresh until the next pass */
     }
-    // The organizer stamp needs my email; if Puter's grant landed since boot,
+    // The organizer stamp needs my email; if Wandesk's grant landed since boot,
     // getUser() now includes it (no prompt is triggered). It is a network
     // call, and passes run every half-minute: for a host who has simply not
     // granted their email that was two requests a minute for the whole
@@ -1185,7 +1185,7 @@ export function createBooking({
   /** Coming back to the calendar is the moment to have the latest bookings.
    *  Two events, because they fire in different worlds: `visibilitychange`
    *  covers a hidden/restored browser tab, and `focus` covers coming back to
-   *  the calendar's own window — inside the Puter desktop, moving between app
+   *  the calendar's own window — inside the Wandesk desktop, moving between app
    *  windows never hides the tab, so visibilitychange alone never fires. Both
    *  are cheap: the pull floor throttles what they can actually ask for. */
   function onVisible() {

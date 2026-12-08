@@ -66,7 +66,7 @@ function partFrom(text: string, name: string): PartDocument | null {
 /**
  * Asks which part to insert: parts in the cloud or this browser (as the Open
  * dialog lists them), a file from the device (a part, or a STEP or IGES model, which
- * becomes a part kept inside the assembly) or one picked in Puter.
+ * becomes a part kept inside the assembly) or one picked in Wandesk.
  */
 export async function pickPart(app: App): Promise<PickedPart | null> {
   const signal = app.documentSignal;

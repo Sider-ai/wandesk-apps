@@ -7,7 +7,7 @@
  *   remove(path)                         (missing files are not an error)
  *   list(dir) -> [{ name, isDir, modified }]
  *
- * Paths are relative, so with Puter they resolve inside the app's own
+ * Paths are relative, so with Wandesk they resolve inside the app's own
  * folder in the user's cloud. Every note lives in a file there; puter.kv
  * is never used for content.
  */

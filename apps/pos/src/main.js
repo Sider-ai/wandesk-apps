@@ -67,7 +67,7 @@ async function boot({ freshSignIn = false } = {}) {
       });
       return;
     }
-    showError('Couldn’t load your store', 'Something went wrong talking to your Puter cloud.', () => location.reload());
+    showError('Couldn’t load your store', 'Something went wrong talking to your Wandesk cloud.', () => location.reload());
     return;
   }
 

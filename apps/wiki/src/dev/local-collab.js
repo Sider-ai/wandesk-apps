@@ -2,13 +2,13 @@
  * Development only (?local): the real collaboration service (worker/service.js)
  * running in the browser on storage kept in localStorage, so sharing,
  * invitations, roles, presence and live editing can be tried without a
- * Puter account. Every tab of the dev server shares this one "server";
+ * Wandesk account. Every tab of the dev server shares this one "server";
  * open another tab with ?local&as=<name> to act as someone else.
  */
 import { WikiService } from '../../worker/service.js';
 
 const KEY = 'wiki-dev-server';
-const SERVER = 'https://wiki-dev.puter.work';
+const SERVER = 'https://next.wandesk.ai';
 const OWNER = { uuid: '00000000-0000-4000-8000-000000000001', username: 'you' };
 
 function load() {

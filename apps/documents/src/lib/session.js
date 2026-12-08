@@ -1,6 +1,6 @@
 /**
  * Per-session state that is not part of any document: whether anyone is
- * signed in to Puter, who, and the theme preference. Views subscribe to
+ * signed in to Wandesk, who, and the theme preference. Views subscribe to
  * 'change' to re-render the pieces that show these. The theme lives in
  * localStorage so the pre-paint script in index.html can apply it before the
  * first frame.
@@ -54,7 +54,7 @@ class Session extends EventTarget {
   }
 
   /**
-   * Open Puter's sign-in dialog. Resolves true once signed in, false when the
+   * Open Wandesk's sign-in dialog. Resolves true once signed in, false when the
    * dialog was dismissed. Concurrent callers share one dialog.
    */
   signIn() {

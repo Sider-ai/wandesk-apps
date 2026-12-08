@@ -1,6 +1,6 @@
 /**
  * Puter worker entry. Each help desk owner deploys this bundle into their own
- * Puter account (the app does it for them), so the desk's data lives in the
+ * Wandesk account (the app does it for them), so the desk's data lives in the
  * owner's key-value store and files, and every agent and help center visitor
  * reaches it through this worker.
  *
@@ -100,7 +100,7 @@ function register(method, pattern) {
     let raw = null;
     if (method === 'POST' && /\/files$/.test(url.pathname)) {
       // Uploads are for signed-in agents only; do not read the bytes otherwise.
-      if (!user || !user.puter) return json(401, { error: 'unauthorized', message: 'Sign in with Puter to continue' });
+      if (!user || !user.puter) return json(401, { error: 'unauthorized', message: 'Sign in with Wandesk to continue' });
       const bytes = await readBody(request, FILE_LIMIT);
       if (!bytes) return json(413, { error: 'too_large', message: 'Files can be up to 20 MB' });
       raw = new Blob([bytes], { type: request.headers.get('content-type') || 'application/octet-stream' });

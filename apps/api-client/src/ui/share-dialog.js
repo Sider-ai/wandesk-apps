@@ -18,8 +18,8 @@ function friendlyError(err) {
     email_not_allowed: 'Sharing by email is not available here. Use their Puter username.',
     share_daily_limit_reached: 'You reached the daily sharing limit. Try again tomorrow.',
     subscription_required: 'Your Puter plan does not allow sharing this way.',
-    phone_verification_required: 'Verify your Puter account to share.',
-    card_verification_required: 'Verify your Puter account to share.',
+    phone_verification_required: 'Verify your Wandesk account to share.',
+    card_verification_required: 'Verify your Wandesk account to share.',
   };
   return map[code] || err?.message || 'Could not share the collection.';
 }
@@ -132,7 +132,7 @@ export function openShareDialog(app, collectionId) {
       h(
         'p.field-hint.share-note',
         icon('info', 13),
-        h('span', 'They will find it under "Shared with you" when they open API Client signed in to Puter. People who can edit change the same collection you see. Environments and files attached to requests are not shared.'),
+        h('span', 'They will find it under "Shared with you" when they open API Client signed in to Wandesk. People who can edit change the same collection you see. Environments and files attached to requests are not shared.'),
       ),
     ],
     footer: [h('button.btn', { type: 'button', onclick: () => dlg.close() }, 'Done')],

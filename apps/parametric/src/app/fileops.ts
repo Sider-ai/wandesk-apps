@@ -35,7 +35,7 @@ export class FileOps {
   private openRequest: AbortController | null = null;
   /** The open part's file, when another tab saved it after this tab opened or saved it. */
   private savedElsewhere: Location | null = null;
-  /** The Puter drive file being opened (a launch and a drop of the same file open it once). */
+  /** The Wandesk Drive file being opened (a launch and a drop of the same file open it once). */
   private openingDrivePath: string | null = null;
   /**
    * The version of the open part's cloud file this tab last opened or saved.
@@ -145,7 +145,7 @@ export class FileOps {
   }
 
   /**
-   * Opens entries of the Puter drive: launch items (double click or Open with
+   * Opens entries of the Wandesk Drive: launch items (double click or Open with
    * on the desktop) and files dragged in from a desktop folder window. A part
    * opens where it lives, so Save writes back to the same file. Folders and
    * files Parametric does not open are not read.
@@ -348,7 +348,7 @@ export class FileOps {
         if (documentVersion !== this.documentVersion) return;
         this.setLocation(location, null);
         this.markSaved(revision);
-        toast({ kind: 'success', message: `Saved in this browser. Once you are online again, Save As puts "${doc.name}" back in your Puter cloud.`, timeout: 9000 });
+        toast({ kind: 'success', message: `Saved in this browser. Once you are online again, Save As puts "${doc.name}" back in your Wandesk cloud.`, timeout: 9000 });
       } catch (e) {
         toast({ kind: 'error', title: 'Could not save', message: storageError(e), actions: [{ label: 'Download a copy', run: () => void this.exportAs('part') }], timeout: 15000 });
       }
@@ -385,7 +385,7 @@ export class FileOps {
   async saveAs() {
     const app = this.app;
     const documentVersion = this.documentVersion;
-    // Puter's save dialog asks for the name itself, starting from the part's.
+    // Wandesk's save dialog asks for the name itself, starting from the part's.
     const picker = cloudAvailable() && !!puter()?.ui?.showSaveFilePicker;
     const name = picker ? app.store.doc.name : await promptDialog('Save As', 'Part name', app.store.doc.name, (v) => (v.trim() ? null : 'Enter a name'), app.documentSignal);
     if (name == null || documentVersion !== this.documentVersion) return;
@@ -477,7 +477,7 @@ export class FileOps {
   }
 
   private openDoc(doc: PartDocument, loc: Location | null, name?: string, version: FileVersion | null = null) {
-    // A cloud file renamed outside Parametric (on the Puter desktop, say) opens
+    // A cloud file renamed outside Parametric (on the Wandesk desktop, say) opens
     // under its file's name, as the Open dialog lists it and Rename renames it.
     const fileName = loc ? partFileName(loc) : '';
     if (fileName) doc.name = fileName;
@@ -511,7 +511,7 @@ export class FileOps {
     const list = h('div', { class: 'file-list', role: 'list' });
     const showEmpty = () => {
       list.removeAttribute('role');
-      list.replaceChildren(h('p', {}, cloudError ? 'No parts saved in this browser.' : cloudAvailable() ? 'No saved parts yet.' : 'No parts saved in this browser yet. Sign in to Puter to keep parts in your cloud storage.'));
+      list.replaceChildren(h('p', {}, cloudError ? 'No parts saved in this browser.' : cloudAvailable() ? 'No saved parts yet.' : 'No parts saved in this browser yet. Sign in to Wandesk to keep parts in your cloud storage.'));
     };
     let chosen: FileEntry | null = null;
     let close: ((v: string | null) => void) | null = null;
@@ -790,7 +790,7 @@ export class FileOps {
           result = await renameCloudPart(loc, clean);
         } catch (e) {
           if (documentVersion === this.documentVersion) {
-            // Puter's rename answers 'conflict' (its writes and moves, 'item_with_same_name_exists').
+            // Wandesk's rename answers 'conflict' (its writes and moves, 'item_with_same_name_exists').
             const code = (e as { code?: string } | null)?.code;
             const taken = code === 'conflict' || code === 'item_with_same_name_exists';
             toast({ kind: 'error', title: 'Could not rename the part', message: taken ? `A file named "${clean}${EXT}" already exists in this folder. Choose another name.` : storageError(e) });
@@ -949,7 +949,7 @@ export class FileOps {
   }
 
   /**
-   * Inside the Puter desktop the window's close button removes the app without
+   * Inside the Wandesk desktop the window's close button removes the app without
    * a beforeunload prompt; with a close handler the app closes itself, after
    * asking about unsaved changes.
    */
@@ -968,7 +968,7 @@ export class FileOps {
     });
   }
 
-  /** Files opened from the Puter desktop (double click or Open with), in a desktop window or a browser tab it opened. */
+  /** Files opened from the Wandesk desktop (double click or Open with), in a desktop window or a browser tab it opened. */
   handleLaunchItems() {
     const ui = puter()?.ui;
     if (!ui?.onLaunchedWithItems) return;
@@ -1065,7 +1065,7 @@ function maybeNudgeSignIn() {
   if (nudged || !puter()) return;
   nudged = true;
   toast({
-    message: 'Saved in this browser only. Sign in to Puter to keep your parts in the cloud and open them anywhere.',
+    message: 'Saved in this browser only. Sign in to Wandesk to keep your parts in the cloud and open them anywhere.',
     actions: [{ label: 'Sign in', primary: true, run: () => void signIn().catch((e) => toast({ kind: 'error', message: (e as Error).message })) }],
     timeout: 9000,
   });

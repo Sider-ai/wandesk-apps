@@ -19,7 +19,7 @@ addTranslations({
     "Cette modification ajoute un fichier qui n’a pas été téléversé.",
   "Too much feedback at once. Try again in an hour.":
     "Trop de commentaires d’un coup. Réessayez dans une heure.",
-  "Sign in with Puter to continue.":
+  "Sign in with Wandesk to continue.":
     "Connectez-vous avec Puter pour continuer.",
   "Board not found.": "Tableau introuvable.",
   "You no longer have access to this board.":

@@ -8,7 +8,7 @@ const sdk = () => {
     throw new Error('Puter is still loading. Try again in a moment.');
   throw new Error('Puter is unavailable. You can still open and download PDFs on this device.');
 };
-/** In a Puter desktop window, which always has a session and owns the window chrome. */
+/** In a Wandesk desktop window, which always has a session and owns the window chrome. */
 export const isApp = () => globalThis.wandesk?.env === 'app';
 /**
  * Started by Puter: in a desktop window, or in a browser tab Puter opened (a file opened from
@@ -64,7 +64,7 @@ export async function isSignedIn() {
 }
 /**
  * The browser's own words for a request that never reached Puter (Chrome, Firefox, Safari),
- * which say nothing to the reader; Puter's own reasons are left as they are.
+ * which say nothing to the reader; Wandesk's own reasons are left as they are.
  */
 const LOST_CONNECTION =
   /^(?:failed to fetch|networkerror when attempting to fetch resource\.?|load failed)$/i;
@@ -83,7 +83,7 @@ const overConnection =
   (error) => {
     if (!isConnectionFailure(error)) throw error;
     const failure = new Error(
-      `${subject} could not be ${done} because the connection to Puter failed. ${
+      `${subject} could not be ${done} because the connection to Wandesk failed. ${
         done === 'saved' ? 'Your changes are still here. ' : ''
       }Check your connection and try again.`,
     );
@@ -93,7 +93,7 @@ const overConnection =
 /** Run an SDK call, reporting a lost connection by what could not be done. */
 const overNetwork = (call, done, subject) =>
   Promise.resolve().then(call).catch(overConnection(done, subject));
-/** Whether an error means the person closed Puter's sign-in dialog rather than a failure. */
+/** Whether an error means the person closed Wandesk's sign-in dialog rather than a failure. */
 export const isSignInCancelled = (error) => error?.code === 'sign-in-cancelled';
 export async function signIn() {
   try {
@@ -113,7 +113,7 @@ export async function signIn() {
   return sdk().auth.getUser();
 }
 /**
- * Learn about sign-ins the SDK performs on its own: on the open web it opens Puter's dialog
+ * Learn about sign-ins the SDK performs on its own: on the open web it opens Wandesk's dialog
  * before a cloud call made without a session and then calls this with the user.
  */
 export function onAuth(handler) {

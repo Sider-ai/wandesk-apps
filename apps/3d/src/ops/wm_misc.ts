@@ -56,7 +56,7 @@ function openUrlPreset(type: string): boolean {
     void import('../io/puter').then(async (m) => {
       await m.loadPuter();
       const f = feedbackDialog();
-      if (!f) return app.report('WARNING', 'Feedback can be sent when the app runs in Puter');
+      if (!f) return app.report('WARNING', 'Feedback can be sent when the app runs in Wandesk');
       if (await f()) app.report('INFO', 'Thank you for your feedback');
     });
     return true;

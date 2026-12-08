@@ -19,7 +19,7 @@ export const isPartFile = (name: string) => name.toLowerCase().endsWith(EXT);
 const LOCAL_DIR = 'parametric-parts';
 const LOCAL_INDEX = 'parametric:local-parts';
 const RECENT_KEY = 'parametric:recent';
-const NO_LOCAL_STORAGE = 'This browser cannot store parts locally. Download the part or sign in to save it to your Puter cloud.';
+const NO_LOCAL_STORAGE = 'This browser cannot store parts locally. Download the part or sign in to save it to your Wandesk cloud.';
 
 export type Location = { type: 'cloud'; path: string } | { type: 'local'; id: string };
 
@@ -202,8 +202,8 @@ async function localDelete(id: string) {
 async function cloudWrite(path: string, text: string, isNew: boolean) {
   const fs = puter()?.fs;
   if (!fs) throw new Error('Puter storage is not available.');
-  // Signed out (in another tab, say): writing would open Puter's sign-in instead.
-  if (!cloudAvailable()) throw new Error('Sign in to Puter to save this part to your cloud, or use Save As to keep it in this browser.');
+  // Signed out (in another tab, say): writing would open Wandesk's sign-in instead.
+  if (!cloudAvailable()) throw new Error('Sign in to Wandesk to save this part to your cloud, or use Save As to keep it in this browser.');
   const data = new Blob([text], { type: 'application/json' });
   // A new part never replaces a file another tab created under the same name meanwhile.
   return fs.write(path, data, isNew ? { overwrite: false, dedupeName: true, createMissingParents: true } : { overwrite: true, createMissingParents: true });
@@ -246,7 +246,7 @@ export async function cloudEntry(path: string): Promise<{ path: string; version:
 async function cloudRead(path: string): Promise<string> {
   const p = puter();
   if (!p?.fs) throw new Error('Puter is not available right now. Check your connection and try again.');
-  if (!cloudAvailable()) throw new Error('Sign in to Puter to open parts saved in your cloud.');
+  if (!cloudAvailable()) throw new Error('Sign in to Wandesk to open parts saved in your cloud.');
   const blob = await p.fs.read(path);
   return blob.text();
 }
@@ -429,7 +429,7 @@ export async function renameCloud(location: Location & { type: 'cloud' }, newNam
 
 /** Renames a cloud part's file; returns its new location and version. */
 export async function renameCloudPart(location: Location & { type: 'cloud' }, newName: string): Promise<{ location: Location; version: FileVersion | null }> {
-  if (!cloudAvailable()) throw new Error('Sign in to Puter to rename parts saved in your cloud.');
+  if (!cloudAvailable()) throw new Error('Sign in to Wandesk to rename parts saved in your cloud.');
   const item = await puter()!.fs.rename(location.path, `${safeName(newName)}${EXT}`);
   const renamed: Location = { type: 'cloud', path: item?.path || location.path.replace(/[^/]+$/, `${safeName(newName)}${EXT}`) };
   partsChanged();
@@ -545,7 +545,7 @@ export function forgetRecent(location: Location) {
 export const locationLabel = (loc?: Location | null) =>
   !loc ? 'Not saved' : loc.type === 'cloud' ? loc.path.replace(/^.*\/AppData\/[^/]+\//, '') : 'This browser';
 
-/** Opens a file chosen from Puter storage: a part, or a STEP, IGES or SolidWorks file to import. */
+/** Opens a file chosen from Wandesk storage: a part, or a STEP, IGES or SolidWorks file to import. */
 export async function pickCloudFile(): Promise<{ blob: Blob; fileName: string; location: Location; name: string; version: FileVersion | null } | null> {
   const p = puter();
   if (!p?.ui?.showOpenFilePicker) return null;

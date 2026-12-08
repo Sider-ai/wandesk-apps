@@ -234,8 +234,8 @@ export function shareErrorMessage(err, username = 'that user') {
     case 'subject_does_not_exist': return `No Puter user is named "${username}"`;
     case 'invalid_recipient': return 'Enter a Puter username, not an email address';
     case 'recipient_not_accepting_shares': return `${username} is not accepting shared lists`;
-    case 'account_is_not_verified': return 'Confirm your email address on Puter to share lists';
-    case 'events_kv_handle_requires_account': return 'Save your Puter account to share lists';
+    case 'account_is_not_verified': return 'Confirm your email address on Wandesk to share lists';
+    case 'events_kv_handle_requires_account': return 'Save your Wandesk account to share lists';
     case 'events_kv_handle_limit_reached': return 'You have reached the limit of people you can share with';
     case 'events_kv_handle_not_delegated': return 'Tasks needs your permission to share lists';
     case 'too_many_requests': return 'Too many invites at once. Try again in a moment';

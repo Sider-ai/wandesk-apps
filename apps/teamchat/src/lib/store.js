@@ -119,7 +119,7 @@ const REFRESH_SPAN = 3 * BLOCK_SIZE;
 /** Messages loaded on each side of a permalinked one. */
 const AROUND = 25;
 
-/** The user's own photo, in their Puter drive, the copy every worker is seeded from. */
+/** The user's own photo, in their Wandesk Drive, the copy every worker is seeded from. */
 const AVATAR_FILE = 'teamchat/avatar.jpg';
 /** A sidebar section's name, in UTF-16 units as the dialog's maxlength counts them (the sections live in the user's own document; no worker holds them). */
 const SECTION_NAME_MAX = 40;
@@ -317,13 +317,13 @@ function isHostGone(e) {
  * answering at all? A refusal is the host's word and stands until something
  * changes on one side; an address that does not answer is simply tried again.
  * A 401 is not the host's word either: the worker answers it whenever
- * Puter's word on who is asking cannot be had (see worker/lib.js identify),
+ * Wandesk's word on who is asking cannot be had (see worker/lib.js identify),
  * which is Puter not answering the worker for a moment as often as a
  * sign-in that has lapsed, and the polls and sends refused in that moment
  * go through again on their next try (see files.js refused). Read as a
  * refusal, a shared channel said the member was not in it on the host, and
  * a join made in that moment was taken back, over a failure that was
- * Puter's and passing.
+ * Wandesk's and passing.
  */
 function isRefusal(e) {
   // Not a 408 or a 425 either: only ever a gateway's word (the request timed
@@ -422,7 +422,7 @@ const LATER_REUSE_MS = 30_000;
 class Store extends EventTarget {
   constructor() {
     super();
-    this.identity = null; // { uuid, username } from Puter
+    this.identity = null; // { uuid, username } from Wandesk
     this.user = null; // the user's own document (lib/user.js)
     this._flags = {}; // per-ref UI flags from the last reconciliation (unreachable)
     this._forgotten = new Map(); // workspace ref -> when the user's list dropped it here (see refreshWorkspaces)
@@ -444,7 +444,7 @@ class Store extends EventTarget {
     this._readTimers = new Map(); // `${wsId}:${conv}` -> the debounce of a read about to be sent (see markRead)
     this._readPending = new Map(); // the same keys -> what the debounce will do, for the page going away to do it now (see _flushReads)
     this.pushStatus = 'off';
-    this.pushKnown = false; // pushStatus read from Puter at least once
+    this.pushKnown = false; // pushStatus read from Wandesk at least once
     this.pushReach = null; // the open workspace's word on reaching this member ({ reach, team }, see worker/events.js pushStatus)
     this._localSeen = new Map(); // conv -> highest seq the user has actually seen on screen
     this._wsFetch = 0; // refreshWorkspace() calls made, and the newest one applied: answers apply in order asked
@@ -646,7 +646,7 @@ class Store extends EventTarget {
 
   /**
    * The device may have served another account before this one (a sign-out
-   * and a sign-in, or a switch of Puter accounts): what that account left on
+   * and a sign-in, or a switch of Wandesk accounts): what that account left on
    * it unsent is not this one's to see. Drafts are dropped, and so is the
    * offline cache (the last bootstrap and pages the other account read,
    * their direct messages among them); queued messages stay in the outbox
@@ -810,7 +810,7 @@ class Store extends EventTarget {
 
   /**
    * The user's own worker is reached by the URL Puter reported when it was
-   * created, which may sit outside puter.work; references to it must keep
+   * created, which may sit outside wandesk.ai; references to it must keep
    * resolving (see refs.js: hosts named only by a link never do).
    */
   _trustOwnWorker() {
@@ -3701,12 +3701,12 @@ class Store extends EventTarget {
       // Refused for good (full, archived, not a member any more): the huddle
       // cannot be had. Out of reach: the next heartbeat tries again while the
       // links already up carry on. So does one Puter could not confirm for
-      // a moment (401, the worker's word whenever Puter's word on who is
+      // a moment (401, the worker's word whenever Wandesk's word on who is
       // asking cannot be had; see files.js refused) or one the worker held
       // back (429): the seat stands on the worker for HUDDLE_TTL_MS, five
       // more beats, any of which keeps it. Read as a refusal, either put
       // the member out of the call, with a word about the huddle, over a
-      // failure that was Puter's and passing. The first post's refusal is
+      // failure that was Wandesk's and passing. The first post's refusal is
       // thrown to the join that awaits it, which says so once; a heartbeat's
       // has nobody waiting, so it is announced here.
       const passing = e instanceof ApiError && (e.status === 401 || e.status === 429 || isPlatformPage(e));
@@ -5036,7 +5036,7 @@ class Store extends EventTarget {
             // forgotten like a network failure, so a later render retries.
             // So is the address not answering for the moment (a bare 404
             // while the worker is redeployed, `no_backend`; see isRefusal),
-            // and a 401, which the worker answers whenever Puter's word on
+            // and a 401, which the worker answers whenever Wandesk's word on
             // who is asking cannot be had (Puter not answering it for a
             // moment as often as a sign-in that has lapsed; see files.js
             // refused): held as the worker's word on the message, either
@@ -5368,7 +5368,7 @@ class Store extends EventTarget {
       }, (e) => {
         const renewable = this._readRenewable(read, e);
         // Nor is a read given up on a 401, the worker's word whenever
-        // Puter's word on who is asking cannot be had (Puter not answering
+        // Wandesk's word on who is asking cannot be had (Puter not answering
         // the worker for a moment as often as a sign-in that has lapsed;
         // see files.js refused): kept, and sent again with the next request
         // that gets through, which a lapsed sign-in never makes. Given up

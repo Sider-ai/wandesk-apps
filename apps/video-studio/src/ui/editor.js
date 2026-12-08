@@ -184,7 +184,7 @@ export class Editor {
     ctx.review = createReviewPanel(ctx);
     this.el.append(ctx.review.el);
     ctx.mobile = createMobileChrome(ctx, this.el);
-    // Development builds make free sample clips with ?aitest (Puter's test mode).
+    // Development builds make free sample clips with ?aitest (Wandesk's test mode).
     ctx.aiTestMode = Boolean(import.meta.env?.DEV && new URLSearchParams(location.search).has('aitest'));
     const runner = createAiToolRunner(ctx, { testMode: () => Boolean(ctx.aiTestMode) });
     this._aiToolRunner = runner;
@@ -413,8 +413,8 @@ export class Editor {
       body: h('div.about',
         h('div.about-logo', appIcon(64)),
         h('p', 'A multi-track video editor that runs in your browser. Decoding and encoding use your device\'s hardware through WebCodecs, the preview is drawn with WebGL2, and audio math runs in WebAssembly.'),
-        h('p', 'Projects and media are saved as files in your Puter cloud.'),
-        h('p', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Powered by Puter')),
+        h('p', 'Projects and media are saved as files in your Wandesk cloud.'),
+        h('p', h('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Powered by Wandesk')),
       ),
     });
   }

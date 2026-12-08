@@ -41,7 +41,7 @@ async function fetchSource(app, src) {
     return res.blob();
   }
   if (app.puter?.fs?.read) return app.puter.fs.read(src);
-  throw new Error(`Linked files from paths like ${src} can be loaded when Vector Studio runs with Puter.`);
+  throw new Error(`Linked files from paths like ${src} can be loaded when Vector Studio runs with Wandesk.`);
 }
 
 const setText = (doc, node, text) => replaceIn(doc, node, 0, node.text.length, text, 'Apply Data Set');

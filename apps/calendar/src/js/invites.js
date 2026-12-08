@@ -27,7 +27,7 @@
  * withholds the account's email until the user grants it, so an event saved
  * while that was unknown carries no organizer (modal.js saves rather than lose
  * the edit); a send resolves the address then — silently when the grant has
- * landed since boot, with Puter's prompt on an explicit press — and an
+ * landed since boot, with Wandesk's prompt on an explicit press — and an
  * invitation that still cannot name its host is not sent.
  *
  * What each guest was last sent is remembered in the app's own KV
@@ -62,7 +62,7 @@ import {
 } from './date-utils.js';
 
 /** The one shared, app-owned worker (see src/workers/email-worker.js). */
-export const EMAIL_WORKER_URL = 'https://calendar-email.puter.work';
+export const EMAIL_WORKER_URL = 'https://next.wandesk.ai';
 
 const SENT_PREFIX = 'cal:invite:';
 
@@ -72,11 +72,11 @@ export const NO_HOST_EMAIL =
 
 /** The worker's answer to a temporary account, or one with an unconfirmed email. */
 export const ACCOUNT_NOT_VERIFIED =
-  'Sending email needs a Puter account with a confirmed email address. Create one or confirm yours, then send again.';
+  'Sending email needs a Wandesk account with a confirmed email address. Create one or confirm yours, then send again.';
 
 /** The worker's answer when the host's address is their own, still-unconfirmed account email. */
 export const EMAIL_UNCONFIRMED =
-  'Your Puter account email is not confirmed, so mail cannot be sent from it. Confirm it at puter.com, then send again.';
+  'Your Wandesk account email is not confirmed, so mail cannot be sent from it. Confirm it at wandesk.ai, then send again.';
 
 /** A stored or reported address, or '' for anything that isn't one. */
 function normalizeEmail(value) {
@@ -257,7 +257,7 @@ export function createInvites({
   blocked = isBlocked,
   toast = defaultToast,
   // Who "I" am when boot's `user` did not say (see hostEmail): a fresh
-  // getUser() that costs no prompt, and the ask — Puter's permission prompt.
+  // getUser() that costs no prompt, and the ask — Wandesk's permission prompt.
   requestUser = getUser,
   requestEmail = requestUserEmail,
   // How long to wait for the RSVP worker to mint the links a fresh event's
@@ -818,7 +818,7 @@ export function createInvites({
   function cancelFailureMessage(status, data) {
     const code = (data && data.error) || '';
     if (status === 401 || code === 'sign_in_required') {
-      return 'Sign in to Puter again to send the cancellation.';
+      return 'Sign in to Wandesk again to send the cancellation.';
     }
     if (code === 'account_not_verified') return ACCOUNT_NOT_VERIFIED;
     if (data && data.detail === 'email_unconfirmed') return EMAIL_UNCONFIRMED;
@@ -903,7 +903,7 @@ export function createInvites({
   function failureMessage(status, data) {
     const code = (data && data.error) || '';
     if (status === 401 || code === 'sign_in_required') {
-      return 'Sign in to Puter again to send invitations.';
+      return 'Sign in to Wandesk again to send invitations.';
     }
     if (status === 429 || code === 'daily_limit') {
       return "You've reached today's invitation limit. Try again tomorrow.";
@@ -914,7 +914,7 @@ export function createInvites({
     // The worker binds the mail's organizer to the signed-in account; a
     // mismatch means the session and this window disagree about who that is.
     if (status === 403 || code === 'organizer_mismatch') {
-      return 'Sign in to Puter again — this invitation would not be sent from your account.';
+      return 'Sign in to Wandesk again — this invitation would not be sent from your account.';
     }
     // The worker read our own .ics and refused it: the deployed worker is
     // behind the app's ics.js (a new property it doesn't know yet). Retrying

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Drive a real MCP session against the real server, with no Puter account and no
+ * Drive a real MCP session against the real server, with no Wandesk account and no
  * desktop:
  *
  *   node scripts/mcp-demo.js
  *
  * Only two things are stand-ins — an in-memory Map for `wandesk.kv`, and a fake
- * AppConnection for the one the Puter desktop hands over. Everything between
+ * AppConnection for the one the Wandesk desktop hands over. Everything between
  * them is the code that ships: server.js routing the dialect, mcp.js answering
  * it, tools.js rendering the result, methods.js and store.js doing the work
  * (including the real freshness re-read, which is why the first call reads the

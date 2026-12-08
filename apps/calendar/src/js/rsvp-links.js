@@ -3,7 +3,7 @@
  *
  * The calendar's only backend is wandesk.kv, which guests (who may have no Puter
  * account at all) can't touch. So each calendar user gets their own serverless
- * worker (`https://cal-<username>.puter.work`, deployed here on first use from
+ * worker (`https://cal-<username>.wandesk.ai`, deployed here on first use from
  * the template in src/workers/rsvp-worker.js) that runs under THEIR account and
  * serves per-guest capability URLs: unguessable tokenized links a guest opens
  * to answer Yes / No / Maybe — the industry-standard link-RSVP pattern.
@@ -165,7 +165,7 @@ function randomHex(bytes) {
  * Subdomain labels to try for this host's worker, best first.
  *
  * The name fronts every booking link the host hands out, so it leads with
- * theirs: `calendar.puter.com/#/nj/intro-call` (the label minus its `cal-`
+ * theirs: `calendar.wandesk.ai/#/nj/intro-call` (the label minus its `cal-`
  * prefix — see linkFor in booking.js) rather than ten random digits. Worker
  * names are global across Puter and immutable once taken, hence the fallbacks
  * — a name someone else holds must cost a nicer URL, never the deploy. A
@@ -258,7 +258,7 @@ export function createRsvpLinks({
   // the worker at deploy; a version bump redeploys with the current origin.
   pageUrl = (typeof location !== 'undefined' && location.origin && location.origin !== 'null'
     ? location.origin
-    : 'https://calendar.puter.com') + '/rsvp.html',
+    : 'https://next.wandesk.ai') + '/rsvp.html',
 }) {
   let cfg = null;
   let selfEmail = user && typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
@@ -540,7 +540,7 @@ export function createRsvpLinks({
           continue;
         }
       }
-      const url = String((dep && dep.url) || `https://${name}.puter.work`).replace(/\/+$/, '');
+      const url = String((dep && dep.url) || `https://next.wandesk.ai`).replace(/\/+$/, '');
       // Persist BEFORE verifying, with a null version: the worker must never
       // be orphaned (a re-run would deploy a duplicate), and a null version
       // routes the next ensureWorker() into the self-healing upgrade branch.
@@ -822,7 +822,7 @@ export function createRsvpLinks({
   async function pass() {
     if (offline()) return 0;
     let failed = 0;
-    // The organizer stamp on my own events needs my email; if Puter's grant
+    // The organizer stamp on my own events needs my email; if Wandesk's grant
     // landed since boot, getUser() now includes it (no prompt is triggered).
     // A network call, and passes now run every minute — re-ask every few
     // minutes rather than on every pass for the whole session.
@@ -959,7 +959,7 @@ export function createRsvpLinks({
     unsubStore = store.subscribe(schedule);
     // Answers arrive from outside: poll while the tab is visible, and pull on
     // coming back to the calendar (visibilitychange for a hidden tab, focus
-    // for the app's own window inside the Puter desktop, where switching
+    // for the app's own window inside the Wandesk desktop, where switching
     // windows never hides the tab). The pull floor bounds what these can ask.
     pollTimer = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -1052,7 +1052,7 @@ export function createRsvpLinks({
      *  authenticated request to the per-user worker, deploying/upgrading it
      *  first when needed. POST when `body` is given, GET otherwise. */
     adminRequest: admin,
-    /** The deployed worker's origin (`https://cal-rsvp-….puter.work`), or null
+    /** The deployed worker's origin (`https://cal-rsvp-….wandesk.ai`), or null
      *  until one exists ON A VERSION that serves the booking routes — booking
      *  share links are built on it, and handing one out while an older
      *  deployment is still being upgraded in place would 404 every guest. */

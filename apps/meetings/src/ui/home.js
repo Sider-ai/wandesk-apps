@@ -112,11 +112,11 @@ export function mountHome(root, ctx) {
               'p',
               { class: 'home-art-hint' },
               icon('calendar'),
-              'Open Meetings from your Puter desktop to see the day’s meetings from Calendar here.'
+              'Open Meetings from your Wandesk desktop to see the day’s meetings from Calendar here.'
             )
           : null
       ),
-      // Inside the Puter desktop the day's meetings from the Calendar app
+      // Inside the Wandesk desktop the day's meetings from the Calendar app
       // sit beside the hero, each one click from joining. On the open web
       // there is no Calendar to ask (see lib/calendar.js), so the hero stands
       // alone — with a line saying where the list lives.
@@ -367,7 +367,7 @@ export function mountHome(root, ctx) {
     ctx.openPrejoin({ mode: 'join', code });
   }
 
-  /** The signed-in Puter user, or null. */
+  /** The signed-in Wandesk user, or null. */
   async function fetchUser() {
     if (!hasPuter()) return null;
     try {

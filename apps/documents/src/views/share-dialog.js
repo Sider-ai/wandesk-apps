@@ -65,7 +65,7 @@ export function openShareDialog(api) {
     people.value = retry.join(', ');
     if (!retry.length) note.value = '';
     const parts = [];
-    if (invited.length) parts.push(`${invited.join(', ')} can open the document from its link once signed in to Puter.`);
+    if (invited.length) parts.push(`${invited.join(', ')} can open the document from its link once signed in to Wandesk.`);
     if (emailed.length) parts.push(`Invitation sent to ${emailed.join(', ')}.`);
     if (failed.length) parts.push(`Not invited: ${failed.join('; ')}`);
     say(parts.join(' '), !!failed.length);
@@ -80,7 +80,7 @@ export function openShareDialog(api) {
     ownerOnly,
     el('div.sh-row', {}, people, inviteRoleSelect),
     note,
-    el('div.sh-row.sh-row-end', {}, el('span.field-hint', {}, api.local ? 'This document is on this device: share it with other tabs of this browser using the link below.' : 'People sign in to Puter to open it. Invitations expire after seven days.'), invite));
+    el('div.sh-row.sh-row-end', {}, el('span.field-hint', {}, api.local ? 'This document is on this device: share it with other tabs of this browser using the link below.' : 'People sign in to Wandesk to open it. Invitations expire after seven days.'), invite));
 
   /* ---- Link ---- */
   let linkRole = 'editor';
@@ -91,7 +91,7 @@ export function openShareDialog(api) {
       await api.ensureShared(text => say(text));
       const url = await live().inviteLink(role);
       linkField.value = url; linkField.hidden = false;
-      try { await navigator.clipboard.writeText(url); if (!quiet) say(`Link copied. Anyone who opens it ${role === 'editor' ? 'can edit' : role === 'commenter' ? 'can comment' : 'can view'}${api.local ? ' (in this browser)' : ' once signed in to Puter'}.`); }
+      try { await navigator.clipboard.writeText(url); if (!quiet) say(`Link copied. Anyone who opens it ${role === 'editor' ? 'can edit' : role === 'commenter' ? 'can comment' : 'can view'}${api.local ? ' (in this browser)' : ' once signed in to Wandesk'}.`); }
       catch { if (!quiet) say('Copy the link below.'); linkField.select(); }
       renderAccess();
       return url;

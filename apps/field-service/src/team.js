@@ -1,6 +1,6 @@
 /**
  * Team access. A business owner turns it on once: the app copies the team
- * worker (public/worker/field-service-team-worker.js) into their Puter drive
+ * worker (public/worker/field-service-team-worker.js) into their Wandesk Drive
  * and deploys it with wandesk.workers.create, so the worker runs in, and stores
  * data in, the owner's own account. The owner's records are copied into it,
  * and from then on everyone in the business (owner included) reads and
@@ -27,7 +27,7 @@ export class TeamError extends Error {
   }
 }
 
-/** Only worker URLs on Puter's worker domain are trusted. */
+/** Only worker URLs on Wandesk's worker domain are trusted. */
 export function isTrustedWorkerUrl(url) {
   try {
     const u = new URL(url);
@@ -205,8 +205,8 @@ export async function enableTeam({ store, onProgress = () => {} }) {
       lastErr = err;
     }
   }
-  if (!dep) throw new Error(`Could not create the team server in your Puter account. ${lastErr?.message || ''}`.trim());
-  const url = normalizeWorkerUrl(dep.url || `https://${name}.puter.work`);
+  if (!dep) throw new Error(`Could not create the team server in your Wandesk account. ${lastErr?.message || ''}`.trim());
+  const url = normalizeWorkerUrl(dep.url || `https://next.wandesk.ai`);
   // A setup that fails from here on removes the half-made server, so a
   // retry does not leave another one behind in the owner's account.
   const discard = async (err) => {
@@ -329,7 +329,7 @@ export function parseJoin(query) {
   const w = String(query?.w || '');
   const t = String(query?.t || '');
   if (!/^[a-z0-9-]{3,63}$/i.test(w) || !/^[A-Za-z0-9]{12,64}$/.test(t)) return null;
-  const url = `https://${w.toLowerCase()}.puter.work`;
+  const url = `https://next.wandesk.ai`;
   return isTrustedWorkerUrl(url) ? { url, token: t } : null;
 }
 

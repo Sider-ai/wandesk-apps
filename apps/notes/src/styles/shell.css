@@ -141,7 +141,7 @@ puter-user-menu::part(apps-panel) {
 }
 
 /* ---------- Apps launcher (src/ui/apps-panel.js) ----------
-   A card under the 3×3 button showing puter.com/embed/apps, with a caret on
+   A card under the 3×3 button showing wandesk.ai/embed/apps, with a caret on
    the button. Fixed on <body>; --apps-panel-top comes from the button, so the
    height fits the space below. An edge-to-edge sheet on phones. */
 .apps-panel {

@@ -2,7 +2,7 @@
 // browser can draw (bundled, detected system fonts and, when permitted, local
 // fonts) and apply a match to the selected text layer. Measuring and ranking
 // live in imaging/text/match-font.ts; this module draws candidates with canvas
-// text and hosts the dialog. "Ask AI" sends the boxed pixels to Puter only
+// text and hosts the dialog. "Ask AI" sends the boxed pixels to Wandesk only
 // when pressed.
 import type { Editor } from '../../editor';
 import { escapeXML } from '../../model/assets';
@@ -108,7 +108,7 @@ export async function matchFontDialog(e: Editor) {
     <button id="mf-find" type="button" ${box ? '' : 'disabled'}>Find Matches</button>
     <p class="mf-status" id="mf-status" role="status" aria-live="polite"></p>
     <div class="mf-results" role="radiogroup" aria-label="Matching fonts"></div>
-    <div class="ai-notice mf-ai" role="note"><strong>Ask AI</strong><p>Sends the boxed area (at most 1024 px on its longer side) and the names of the listed fonts to Puter’s AI service, which picks the closest. This needs a Puter account and may use credits. Nothing is sent until you press Ask AI.</p></div>
+    <div class="ai-notice mf-ai" role="note"><strong>Ask AI</strong><p>Sends the boxed area (at most 1024 px on its longer side) and the names of the listed fonts to Wandesk’s AI service, which picks the closest. This needs a Wandesk account and may use credits. Nothing is sent until you press Ask AI.</p></div>
     <button id="mf-ai" type="button" disabled>Ask AI</button>
   </aside>
 </div>
@@ -289,7 +289,7 @@ export async function matchFontDialog(e: Editor) {
     if (!sampleCrop || !matches.length) return;
     const names = [...new Set(matches.map((m) => m.family))].slice(0, 12);
     askAI.disabled = true;
-    say('Asking Puter AI…');
+    say('Asking Wandesk AI…');
     try {
       await ensureSignedIn();
       const order = await matchFontWithAI(sampleCrop, names);
