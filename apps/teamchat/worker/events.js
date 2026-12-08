@@ -128,7 +128,7 @@ export function shareLabel(name) {
 
 /**
  * Share this workspace's signal region with one member, watch only, as the
- * owner's app (puter.kv.share; the owner's `kvShare` consent covers it).
+ * owner's app (wandesk.kv.share; the owner's `kvShare` consent covers it).
  * The member is shown the workspace's name as the share's label.
  */
 export async function mintHandle(wsId, granteeUuid, name = null) {
@@ -145,7 +145,7 @@ export async function mintHandle(wsId, granteeUuid, name = null) {
 }
 
 /**
- * Stop one member's share (puter.kv.unshare). Never throws. Stopping a share
+ * Stop one member's share (wandesk.kv.unshare). Never throws. Stopping a share
  * that already stopped answers ok, and so does an unknown handle
  * (`subject_does_not_exist`): either way there is nothing left to take back.
  */
@@ -321,7 +321,7 @@ export async function remintHandle(ws, uuid, doc = null, user = null) {
  * A worker with no app identity used to answer bare null here, so an owner
  * whose worker can never do events was told nothing, for ever — and
  * overwriting the worker bundle is not the fix, since a worker's app
- * identity is settled once, when `puter.workers.create()` makes it; the only
+ * identity is settled once, when `wandesk.workers.create()` makes it; the only
  * remedy is deploying a new worker. `'no_app_uid'` names that case instead,
  * the same code mintHandle() already answers for it, so a caller only ever
  * has one name to check.

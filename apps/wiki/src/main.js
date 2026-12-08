@@ -43,7 +43,7 @@ function signInScreen(onSignedIn, inviting) {
     btn.textContent = 'Waiting for Puter...';
     error.textContent = '';
     try {
-      await puter.auth.signIn();
+      await wandesk.auth.signIn();
       onSignedIn();
     } catch (err) {
       btn.disabled = false;
@@ -74,7 +74,7 @@ function signInScreen(onSignedIn, inviting) {
 
 async function profilePicture() {
   try {
-    return (await puter.auth.getProfilePicture?.()) || null;
+    return (await wandesk.auth.getProfilePicture?.()) || null;
   } catch {
     return null;
   }
@@ -90,7 +90,7 @@ async function start({ backend, kv, cache, user, env, collab, onSignOut, picture
     errorScreen('Could not open your wiki', 'Check your connection and try again.', () => location.reload());
     return;
   }
-  const app = new App(root, { ws, user, env, onSignOut, picture: null, puter: typeof puter === 'undefined' ? null : puter });
+  const app = new App(root, { ws, user, env, onSignOut, picture: null, puter: typeof wandesk === 'undefined' ? null : puter });
   window.wikiApp = app;
   await app.start();
   Promise.resolve(picture).then((p) => p && app.setPicture(p));
@@ -123,16 +123,16 @@ async function boot() {
     start({ backend, kv: localKv(`wiki-local${ns}:`), cache: memoryCache(), user, env: 'web', collab: localCollab(user), onSignOut: null, picture: null, link });
     return;
   }
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     errorScreen('Could not reach Puter', 'Wiki keeps your pages in your Puter cloud. Check your connection and try again.', () => location.reload());
     return;
   }
-  const env = puter.env;
+  const env = wandesk.env;
   const begin = async () => {
     loading();
     let user = null;
     try {
-      user = await puter.auth.getUser();
+      user = await wandesk.auth.getUser();
     } catch {
       /* pages still load; the avatar falls back to initials */
     }
@@ -155,7 +155,7 @@ async function boot() {
         env === 'app'
           ? null
           : async () => {
-              await puter.auth.signOut();
+              await wandesk.auth.signOut();
               location.hash = '';
               location.reload();
             },
@@ -163,7 +163,7 @@ async function boot() {
       link,
     });
   };
-  if (env === 'app' || puter.auth.isSignedIn()) begin();
+  if (env === 'app' || wandesk.auth.isSignedIn()) begin();
   else signInScreen(begin, !!link);
 }
 

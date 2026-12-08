@@ -75,7 +75,7 @@ export function createMailIntake({
   user,
   toast = defaultToast,
   blocked = isBlocked,
-  getPuter = () => (typeof puter !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
   // Told how many invitations a pump newly put in the tray, so the app can say
   // so and offer a way to them. Never called for the first pump of a session:
   // a backlog that was already there is not news, and the tray shows it anyway.
@@ -351,7 +351,7 @@ export function createMailIntake({
   /* ---- which attendee address the invitation reached us by -------------- */
 
   function computeInviteAttendee(record) {
-    const puterAddr = username() ? `${username()}@puter.email` : '';
+    const puterAddr = username() ? `${username()}@wandesk.email` : '';
     const list = Array.isArray(record.attendees) ? record.attendees : [];
     if (puterAddr && list.includes(puterAddr)) return puterAddr;
     const self = selfEmail();

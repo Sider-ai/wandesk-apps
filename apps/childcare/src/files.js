@@ -67,9 +67,9 @@ function safeName(name) {
 }
 
 async function writeBlob(path, blob) {
-  if (app.demo || typeof puter === 'undefined') memory.set(path, blob);
+  if (app.demo || typeof wandesk === 'undefined') memory.set(path, blob);
   else if (app.team?.url) await uploadFile(app.team.url, path, blob);
-  else await puter.fs.write(path, blob, { createMissingParents: true, overwrite: true });
+  else await wandesk.fs.write(path, blob, { createMissingParents: true, overwrite: true });
 }
 
 /**
@@ -139,8 +139,8 @@ export function fileUrl(att, { thumb = false, ref, id } = {}) {
   const p = (async () => {
     let blob = memory.get(path) || (await blobCache.get(path));
     if (!blob) {
-      if (app.demo || typeof puter === 'undefined') throw new Error('File not available');
-      blob = app.team?.url ? await downloadFile(app.team.url, path, { ref, id, type: att.type }) : await puter.fs.read(path);
+      if (app.demo || typeof wandesk === 'undefined') throw new Error('File not available');
+      blob = app.team?.url ? await downloadFile(app.team.url, path, { ref, id, type: att.type }) : await wandesk.fs.read(path);
       blobCache.put(path, blob);
     }
     const type = path === att.thumb ? 'image/jpeg' : att.type;
@@ -161,12 +161,12 @@ export async function deleteFile(att) {
     if (url) URL.revokeObjectURL(url);
     urlCache.delete(path);
     blobCache.del(path);
-    if (app.demo || typeof puter === 'undefined') continue;
+    if (app.demo || typeof wandesk === 'undefined') continue;
     if (app.team?.url) {
       await call(app.team.url, 'fileDelete', { path }).catch(() => {});
     } else {
       try {
-        await puter.fs.delete(path);
+        await wandesk.fs.delete(path);
       } catch (err) {
         if (!/not.?found|subject_does_not_exist/i.test(String(err?.code || err?.message || err))) throw err;
       }

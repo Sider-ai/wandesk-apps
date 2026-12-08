@@ -36,7 +36,7 @@ function showError(title, message, onRetry) {
 }
 
 async function start() {
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     // The SDK could not load. If this device holds a signed-in user's
     // local mirror, boot from it: reads come from the cache, writes queue,
     // and the real SDK is picked up with a reload once the network returns.
@@ -52,7 +52,7 @@ async function start() {
 
   let signedIn = false;
   try {
-    signedIn = await Promise.resolve(puter.auth.isSignedIn());
+    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
   } catch {
     signedIn = false;
   }

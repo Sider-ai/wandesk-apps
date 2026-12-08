@@ -128,7 +128,7 @@ const showPush = async (n) => {
  * which closes them on the user's other devices too.
  */
 export async function dismissShown(tags) {
-  if (!swSupported() || typeof puter === 'undefined') return;
+  if (!swSupported() || typeof wandesk === 'undefined') return;
   const reg = registration || (await navigator.serviceWorker.getRegistration(swPath()).catch(() => null));
   for (const shown of (await reg?.getNotifications().catch(() => null)) || []) {
     const uid = shown.data?.puter?.uid;
@@ -143,7 +143,7 @@ let pushListener = null;
  * registration current, once pushes were enabled here. On every load.
  */
 export function listenForPushes() {
-  if (pushListener || typeof puter === 'undefined' || typeof puter.notifications?.onPush !== 'function') return pushListener;
+  if (pushListener || typeof wandesk === 'undefined' || typeof wandesk.notifications?.onPush !== 'function') return pushListener;
   pushListener = puter.notifications.onPush('chat', showPush, {
     serviceWorker: swPath(),
     onError: (err) => console.warn('Teamchat push', err),
@@ -171,7 +171,7 @@ export async function stopListeningForPushes() {
  */
 export async function enablePuterPush(retire) {
   const n = puter.notifications;
-  if (puter.env !== 'web') {
+  if (wandesk.env !== 'web') {
     await retire?.();
     return n.enable();
   }
@@ -200,13 +200,13 @@ export async function enablePuterPush(retire) {
 
 /** Read the same browser registration that enable() uses. */
 export async function puterPushStatus() {
-  if (typeof puter === 'undefined' || typeof puter.notifications?.status !== 'function') return 'unavailable';
+  if (typeof wandesk === 'undefined' || typeof wandesk.notifications?.status !== 'function') return 'unavailable';
   return puter.notifications.status({ serviceWorker: swPath() });
 }
 
 /** Turn pushes off in this browser, or revoke the app's push grant on the desktop. */
 export async function disablePuterPush() {
-  if (typeof puter === 'undefined') return;
+  if (typeof wandesk === 'undefined') return;
   await puter.notifications.disable({ serviceWorker: swPath() }).catch(() => {});
 }
 
@@ -217,7 +217,7 @@ export async function disablePuterPush() {
  */
 async function legacySubscription() {
   if (!pushSupported()) return null;
-  if (typeof puter !== 'undefined' && puter.env === 'web') {
+  if (typeof wandesk !== 'undefined' && wandesk.env === 'web') {
     try {
       if (localStorage.getItem(PUTER_PUSH_KEY)) return null;
     } catch { /* unreadable: looked at below */ }

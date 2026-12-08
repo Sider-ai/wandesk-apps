@@ -5,7 +5,7 @@
  * getting that link to the guest was manual: copy the block, paste it into a
  * mail client. This module hands the same links to the calendar's shared email
  * worker at EMAIL_WORKER_URL, which composes and sends one private invitation
- * per guest. The call goes through puter.workers.exec(), which forwards the
+ * per guest. The call goes through wandesk.workers.exec(), which forwards the
  * signed-in user's Puter token — that is what makes the worker able to send at
  * all, and what makes the send bill the host rather than the app owner.
  *
@@ -23,7 +23,7 @@
  * calendar shows as the organizer (Google Calendar files one without it under
  * "unknownorganizer@calendar.google.com") and where their mail client's own
  * RSVP buttons answer, and the body says who invited them. Reply-To is not
- * ours to set: the worker makes it the sender's <username>@puter.email. Puter
+ * ours to set: the worker makes it the sender's <username>@wandesk.email. Puter
  * withholds the account's email until the user grants it, so an event saved
  * while that was unknown carries no organizer (modal.js saves rather than lose
  * the edit); a send resolves the address then — silently when the grant has
@@ -253,7 +253,7 @@ export function createInvites({
   rsvp,
   user,
   workerUrl = EMAIL_WORKER_URL,
-  getPuter = () => (typeof puter !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
   blocked = isBlocked,
   toast = defaultToast,
   // Who "I" am when boot's `user` did not say (see hostEmail): a fresh
@@ -274,7 +274,7 @@ export function createInvites({
   // hostEmail() the last.
   let selfEmail = normalizeEmail(user && user.email);
   // The address Puter says mail sent for me should use (whoami's senderEmail).
-  // A team account's is its own <username>@puter.email: its email is the team's
+  // A team account's is its own <username>@wandesk.email: its email is the team's
   // claim, which the email worker won't name as an organizer. Events keep
   // selfEmail as their organizer; only outgoing mail is rewritten.
   let sender = normalizeEmail(user && user.senderEmail);
@@ -453,7 +453,7 @@ export function createInvites({
 
     // One send per event on the wire at a time. Two saves that both said
     // yes, or a press while an earlier one is still in flight, would
-    // otherwise reach the worker together — and puter.kv has no transactions,
+    // otherwise reach the worker together — and wandesk.kv has no transactions,
     // so its already-sent check for the second can run before the first has
     // recorded anything, and the guest gets the mail twice. Queued behind the
     // earlier send, the later one re-reads the plan after that send has

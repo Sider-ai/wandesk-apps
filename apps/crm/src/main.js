@@ -26,7 +26,7 @@ async function start() {
   // or not this session gets as far as the app, or an install that first
   // opened on the sign-in screen would never have a shell to launch.
   registerWorker();
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     showError('Couldn’t reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
   }
@@ -34,7 +34,7 @@ async function start() {
   let signedIn = false;
   let asked = true;
   try {
-    signedIn = await Promise.resolve(puter.auth.isSignedIn());
+    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
   } catch {
     // Offline: the platform can't answer. A sign-in screen would be the
     // wrong answer - the user is signed in, they just have no network - so

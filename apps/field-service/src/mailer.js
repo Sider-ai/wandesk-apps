@@ -1,7 +1,7 @@
 /**
  * Emailing a quote or invoice from the app: the calling side of
  * src/workers/email-worker.js. The message is posted through
- * puter.workers.exec(), which forwards the signed-in user's session, so every
+ * wandesk.workers.exec(), which forwards the signed-in user's session, so every
  * send is billed to and rate-limited as that user.
  */
 
@@ -10,7 +10,7 @@ export const EMAIL_WORKER_URL = 'https://field-service-email.puter.work';
 export const MAX_RECIPIENTS = 5;
 export const SEND_TIMEOUT_MS = 120_000;
 
-const puterOf = () => (typeof puter !== 'undefined' ? puter : null);
+const puterOf = () => (typeof wandesk !== 'undefined' ? puter : null);
 
 export function mailerAvailable(getPuter = puterOf) {
   const p = getPuter();

@@ -36,7 +36,7 @@ const PULL_MIN_MS = 45_000;
 
 export function createSignLinks({
   store,
-  getPuter = () => (typeof puter !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
   fetchFn = (...args) => fetch(...args),
   verifyAttempts = 6,
   verifyDelayMs = 3000,

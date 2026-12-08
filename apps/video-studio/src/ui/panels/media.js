@@ -107,9 +107,9 @@ export function mediaTab(ctx) {
   }
 
   async function fromPuter() {
-    if (typeof puter === 'undefined' || !puter.ui?.showOpenFilePicker) return;
+    if (typeof wandesk === 'undefined' || !wandesk.ui?.showOpenFilePicker) return;
     try {
-      const picked = await puter.ui.showOpenFilePicker({ multiple: true, accept: ['video/*', 'audio/*', 'image/*'] });
+      const picked = await wandesk.ui.showOpenFilePicker({ multiple: true, accept: ['video/*', 'audio/*', 'image/*'] });
       const items = Array.isArray(picked) ? picked : [picked];
       const files = [];
       for (const it of items) {
@@ -132,7 +132,7 @@ export function mediaTab(ctx) {
   ], { label: 'Record' });
   const folderBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'New folder', 'data-tip': 'New folder' }, icon('folderPlus', 18));
   folderBtn.addEventListener('click', () => newFolder());
-  const puterBtn = typeof puter !== 'undefined' && ctx.library.backend.kind === 'puter'
+  const puterBtn = typeof wandesk !== 'undefined' && ctx.library.backend.kind === 'puter'
     ? h('button.icon-btn', { type: 'button', 'aria-label': 'Import from Puter', 'data-tip': 'Import from Puter' }, icon('cloud', 18))
     : null;
   puterBtn?.addEventListener('click', fromPuter);

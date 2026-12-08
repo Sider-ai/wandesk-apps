@@ -2,9 +2,9 @@
 /**
  * Staff and family access for Childcare: one worker per school, running in
  * the director's own Puter account (the app deploys it there with
- * puter.workers.create). Its KV is the school's shared database and its
+ * wandesk.workers.create). Its KV is the school's shared database and its
  * drive holds the photos, so the director owns the data and pays for it.
- * Staff and families reach it through puter.workers.exec(), which forwards
+ * Staff and families reach it through wandesk.workers.exec(), which forwards
  * their own Puter session.
  *
  * The key layout is the one the app uses in a single account (see

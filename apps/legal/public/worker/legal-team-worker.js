@@ -1,9 +1,9 @@
 // legal-team-worker build=3
 /**
  * Shared firm server: one worker per firm, running in the firm owner's own
- * Puter account (the app deploys it there with puter.workers.create). Its KV
+ * Puter account (the app deploys it there with wandesk.workers.create). Its KV
  * is the firm's shared database, so the owner owns and pays for the data;
- * firm members reach it through puter.workers.exec(), which forwards their
+ * firm members reach it through wandesk.workers.exec(), which forwards their
  * own Puter session.
  *
  * The key layout is the one the app uses in a single account

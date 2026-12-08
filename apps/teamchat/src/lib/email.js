@@ -1,7 +1,7 @@
 /**
  * Emailing invitations — the calling side of worker/email.js, the one shared
  * worker the app's developer deploys (workspace workers cannot send mail).
- * The call goes through puter.workers.exec(), which forwards the signed-in
+ * The call goes through wandesk.workers.exec(), which forwards the signed-in
  * user's Puter token: that is what lets the worker send at all, and what
  * makes each send bill the sender rather than the app owner.
  *
@@ -13,7 +13,7 @@ import { EMAIL_WORKER_URL } from '../config.js';
 
 /** Sending needs the worker bridge (it carries the user's session). */
 export function emailAvailable() {
-  return Boolean(EMAIL_WORKER_URL && typeof puter !== 'undefined' && puter?.workers?.exec);
+  return Boolean(EMAIL_WORKER_URL && typeof wandesk !== 'undefined' && wandesk?.workers?.exec);
 }
 
 /**
@@ -115,7 +115,7 @@ export async function sendInviteEmails({ kind, server, code, exp, workspace, cha
   }
   let res;
   try {
-    res = await puter.workers.exec(`${EMAIL_WORKER_URL}/invites`, {
+    res = await wandesk.workers.exec(`${EMAIL_WORKER_URL}/invites`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       ...(ctl ? { signal: ctl.signal } : {}),

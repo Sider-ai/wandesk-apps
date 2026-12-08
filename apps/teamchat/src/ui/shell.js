@@ -1235,7 +1235,7 @@ export function mountShell(appRoot) {
     const wsId = store.wsId;
     const ws = store.ws;
     if (!wsId || evConsentAskedFor === wsId || !ws || ws.sample) return;
-    if (typeof puter?.perms?.check !== 'function') return;
+    if (typeof wandesk?.perms?.check !== 'function') return;
     // Nobody to share with yet: someone joining emits 'workspace' again.
     if (!Object.entries(ws.members || {}).some(([u, m]) => u !== store.uuid && !m?.gone && !m?.sample)) return;
     if (evConsentTried?.ws === wsId && Date.now() - evConsentTried.at < EV_CONSENT_RECHECK_MS) return;

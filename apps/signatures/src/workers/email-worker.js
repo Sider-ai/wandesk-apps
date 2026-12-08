@@ -7,7 +7,7 @@
  * one is deployed ONCE, by the app owner: outbound mail has to be authorized
  * by a worker's own token, so the sending capability lives somewhere the app
  * controls. The cost does not: the app calls this worker with
- * puter.workers.exec(), which forwards the signed-in user's Puter token, and
+ * wandesk.workers.exec(), which forwards the signed-in user's Puter token, and
  * each message is sent with that token in hand, so every send is billed to,
  * and rate-limited as, the user who asked for it, never the app owner.
  *
@@ -19,10 +19,10 @@
  * An app-owned relay that forwarded whatever it was handed would be a spam
  * cannon wearing the app's sending reputation, so it never does:
  *   - no Puter session, no send. `user` is only populated for callers that
- *     come through puter.workers.exec(); everyone else gets 401.
+ *     come through wandesk.workers.exec(); everyone else gets 401.
  *   - the sender's address (Reply-To, the "From" line) is read from their
  *     session, never from the request: whoami's senderEmail, which for a team
- *     account is its own puter.email address, else their confirmed email.
+ *     account is its own wandesk.email address, else their confirmed email.
  *   - the caller supplies a DOCUMENT, not an email. Subject and body are
  *     composed here, so every message this worker can be made to send is a
  *     signature request (or reminder, or completion notice) for that
@@ -101,7 +101,7 @@ async function callerIdOf(caller) {
 
 /**
  * The caller's addresses, from their session. `sender` is what their mail names
- * them by: whoami's senderEmail (a team account's own puter.email address), else
+ * them by: whoami's senderEmail (a team account's own wandesk.email address), else
  * their confirmed email. `inbox` takes their own notices: the confirmed email,
  * else `sender`. '' names no address.
  */
@@ -122,7 +122,7 @@ function kvOf(ctx) {
   return ownerOf(ctx).puter.kv;
 }
 
-/** puter.kv values may come back as parsed objects or JSON strings. */
+/** wandesk.kv values may come back as parsed objects or JSON strings. */
 function coerce(value) {
   if (value == null) return null;
   if (typeof value === 'string') {
@@ -535,7 +535,7 @@ router.get('/whoami', async (ctx) => {
 
 router.post('/send', async (ctx) => {
   // A caller context exists only for requests that came through
-  // puter.workers.exec(), which forwards their Puter session. No session, no
+  // wandesk.workers.exec(), which forwards their Puter session. No session, no
   // send, and no way to bill anyone for one either.
   const caller = callerOf(ctx);
   if (!caller || !caller.puter) {

@@ -608,7 +608,7 @@ class Store extends EventTarget {
    * the background so the shell renders at once.
    */
   async loadMe() {
-    const who = await puter.auth.getUser();
+    const who = await wandesk.auth.getUser();
     if (!who || !who.uuid) throw new ApiError(401, 'unauthorized', 'Your Puter session is not valid');
     this.identity = { uuid: String(who.uuid), username: String(who.username || '').toLowerCase() };
     this._claimDevice();
@@ -639,9 +639,9 @@ class Store extends EventTarget {
     // does. Inside the desktop disable() would revoke every device, so there
     // only the handler goes. Other devices keep their pushes either way.
     await stopListeningForPushes().catch(() => {});
-    if (puter.env === 'web') await withinMs(disablePuterPush(), SIGNOUT_PUSH_MS).catch(() => {});
+    if (wandesk.env === 'web') await withinMs(disablePuterPush(), SIGNOUT_PUSH_MS).catch(() => {});
     await retireLegacyPush(this.workspaces.map((w) => w.ref), SIGNOUT_PUSH_MS).catch(() => {});
-    await puter.auth.signOut();
+    await wandesk.auth.signOut();
   }
 
   /**
@@ -714,7 +714,7 @@ class Store extends EventTarget {
   /** The canonical copy of the user's photo, kept in their own drive. */
   async _readOwnAvatar() {
     try {
-      const blob = await puter.fs.read(AVATAR_FILE);
+      const blob = await wandesk.fs.read(AVATAR_FILE);
       return blob && blob.size ? blob : null;
     } catch {
       return null;
@@ -725,14 +725,14 @@ class Store extends EventTarget {
   async updateAvatar(blob) {
     const servers = this._servers();
     if (blob) {
-      await puter.fs.write(AVATAR_FILE, blob, { overwrite: true, dedupeName: false, createMissingParents: true });
+      await wandesk.fs.write(AVATAR_FILE, blob, { overwrite: true, dedupeName: false, createMissingParents: true });
       const results = await Promise.allSettled(servers.map((url) => api.uploadAvatar(url, blob)));
       const ok = results.find((r) => r.status === 'fulfilled');
       if (!ok && servers.length) throw (results[0].reason || new Error('Could not upload the photo'));
       await this._mutateUser((doc) => { doc.profile = { ...doc.profile, avatar: Date.now() }; });
     } else {
       await Promise.allSettled(servers.map((url) => api.removeAvatar(url)));
-      await puter.fs.delete?.(AVATAR_FILE).catch?.(() => {});
+      await wandesk.fs.delete?.(AVATAR_FILE).catch?.(() => {});
       await this._mutateUser((doc) => { doc.profile = { ...doc.profile, avatar: null }; });
     }
     clearAvatarCache();
@@ -3035,7 +3035,7 @@ class Store extends EventTarget {
    * hasn't decided, it is asked once, from the first click or key press.
    */
   async autoEnablePush() {
-    if (typeof puter === 'undefined' || !puter.notifications) return;
+    if (typeof wandesk === 'undefined' || !puter.notifications) return;
     if (this.profile?.prefs?.push === false) return;
     if ((await this.refreshPushStatus()) === 'on') {
       // On in this browser (granted on the desktop, or before the account
@@ -3046,7 +3046,7 @@ class Store extends EventTarget {
       }
       return;
     }
-    const web = puter.env === 'web';
+    const web = wandesk.env === 'web';
     if (web && (!notificationsSupported() || (isIos() && !isStandalone()))) return;
     const allowed = web ? notificationsGranted() : await puter.notifications.hasPermission().catch(() => false);
     if (allowed) {
@@ -3100,9 +3100,9 @@ class Store extends EventTarget {
   pushHealth() {
     const reach = this.pushReach?.reach || null;
     const team = this.pushReach?.team || null;
-    if (typeof puter === 'undefined' || !puter.notifications) return { state: 'unsupported', reach, team };
+    if (typeof wandesk === 'undefined' || !puter.notifications) return { state: 'unsupported', reach, team };
     if (this.profile?.prefs?.push === false) return { state: null, reach: null, team };
-    const web = puter.env === 'web';
+    const web = wandesk.env === 'web';
     if (web && isIos() && !isStandalone()) return { state: 'home-screen', reach, team };
     if (web && !notificationsSupported()) return { state: 'unsupported', reach, team };
     if (web && Notification.permission === 'denied') return { state: 'blocked', reach, team };
@@ -3126,7 +3126,7 @@ class Store extends EventTarget {
    * when there is nothing to ask.
    */
   offerPush({ owner = false } = {}) {
-    if (typeof puter === 'undefined' || !puter.perms) return null;
+    if (typeof wandesk === 'undefined' || !puter.perms) return null;
     const prefs = this.profile?.prefs || {};
     const grant = owner && this.appUid() && prefs.evConsent !== 'declined' ? [{ resource: 'kvShare', ...EV_GRANT }] : [];
     const push = prefs.push !== false && this.pushStatus !== 'on' && !!puter.notifications;
@@ -3309,7 +3309,7 @@ class Store extends EventTarget {
   /** Optional wake-up, asked for once; a decline or no scheduler leaves polling in charge. */
   async _dueConsent() {
     try {
-      if (typeof puter.events?.onSchedule !== 'function') return false;
+      if (typeof wandesk.events?.onSchedule !== 'function') return false;
       if (await puter.perms.check('backgroundEvents')) return true;
       if (this.profile?.prefs?.dueDeclined) return false;
       const granted = !!(await puter.perms.request('backgroundEvents'));
@@ -5526,9 +5526,9 @@ class Store extends EventTarget {
    * owner their own subscription with nothing said about why.
    */
   appUid() {
-    const id = typeof puter !== 'undefined' ? puter?.appID : null;
+    const id = typeof wandesk !== 'undefined' ? puter?.appID : null;
     if (typeof id === 'string' && id.startsWith('app-')) return id;
-    return appUidFromToken(typeof puter !== 'undefined' ? puter?.authToken : null);
+    return appUidFromToken(typeof wandesk !== 'undefined' ? puter?.authToken : null);
   }
 
   /**
@@ -5574,7 +5574,7 @@ class Store extends EventTarget {
     this._evTeardown(holder);
     holder.retryUntil = 0;
     holder.retryDesc = null;
-    if (!desc || typeof puter === 'undefined' || typeof puter?.events?.onLocal !== 'function') return;
+    if (!desc || typeof wandesk === 'undefined' || typeof wandesk?.events?.onLocal !== 'function') return;
     // The owner subscribes directly to their own namespace; refused unless
     // the app running this tab is really the one the bootstrap named, since
     // subscribing as any other app would read as an unrelated subject.

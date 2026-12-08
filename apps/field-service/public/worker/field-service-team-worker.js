@@ -2,9 +2,9 @@
 /**
  * Team access for Field Service: one worker per business, running in the
  * business owner's own Puter account (the app deploys it there with
- * puter.workers.create). Its KV is the business's shared database, so the
+ * wandesk.workers.create). Its KV is the business's shared database, so the
  * owner pays for and owns the data; team members reach it through
- * puter.workers.exec(), which forwards their own Puter session.
+ * wandesk.workers.exec(), which forwards their own Puter session.
  *
  * The key layout is the same one the app uses in a single-user account
  * (fs1:r:<collection>:<id>, fs1:meta, fs1:seq, fs1:settings), so the app's

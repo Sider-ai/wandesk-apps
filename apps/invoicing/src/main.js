@@ -52,7 +52,7 @@ function watchForNetwork() {
     // inside init() and was swallowed below, so the banner kept saying
     // "changes need a connection" on a device that had one, for good. Only a
     // reload can load the SDK; say so, once per event, and offer it.
-    if (typeof puter === 'undefined') {
+    if (typeof wandesk === 'undefined') {
       toast('Back online. Reload to reconnect to your cloud', {
         icon: 'wifi',
         action: { label: 'Reload', onClick: () => location.reload() },
@@ -117,7 +117,7 @@ function withTimeout(promise, ms) {
 }
 
 async function start() {
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     if (bootOffline()) return;
     showError('Could not reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
@@ -126,7 +126,7 @@ async function start() {
   let signedIn = false;
   let unreachable = false;
   try {
-    signedIn = await withTimeout(puter.auth.isSignedIn(), 8000);
+    signedIn = await withTimeout(wandesk.auth.isSignedIn(), 8000);
   } catch {
     // Failing is not the same as answering "no": a signed-out account must
     // see the sign-in screen, while an unreachable one gets its device copy.

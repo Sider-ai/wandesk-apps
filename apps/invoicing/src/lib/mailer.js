@@ -8,7 +8,7 @@
  * invoice PDF, or tell the user whether anything actually left.
  *
  * This module posts the finished message to the app's one shared email worker
- * through `puter.workers.exec()`, which forwards the signed-in user's Puter
+ * through `wandesk.workers.exec()`, which forwards the signed-in user's Puter
  * token. That is what lets the worker send at all, and what makes each send
  * billed to and rate-limited as the person who pressed the button rather than
  * the app owner. Nothing here composes wording: the message is exactly what the
@@ -32,7 +32,7 @@ export const MAX_ATTACHMENT_BYTES = 6 * 1024 * 1024;
 export const MAX_SUBJECT_CHARS = 200;
 export const MAX_BODY_CHARS = 20_000;
 
-const puterOf = () => (typeof puter !== 'undefined' ? puter : null);
+const puterOf = () => (typeof wandesk !== 'undefined' ? puter : null);
 
 /**
  * Whether this device can send at all. Sending needs the worker bridge — it is

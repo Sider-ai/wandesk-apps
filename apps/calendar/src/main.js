@@ -111,10 +111,10 @@ function whenIdle(fn, timeout = 3000) {
 
 function waitForPuter(timeout = 8000) {
   return new Promise((resolve, reject) => {
-    if (typeof puter !== 'undefined' && puter.kv) return resolve();
+    if (typeof wandesk !== 'undefined' && wandesk.kv) return resolve();
     const started = Date.now();
     const iv = setInterval(() => {
-      if (typeof puter !== 'undefined' && puter.kv) {
+      if (typeof wandesk !== 'undefined' && wandesk.kv) {
         clearInterval(iv);
         resolve();
       } else if (Date.now() - started > timeout) {
@@ -133,7 +133,7 @@ function waitForPuter(timeout = 8000) {
  */
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  const inPuterGui = typeof puter !== 'undefined' && (puter.env === 'app' || puter.env === 'gui');
+  const inPuterGui = typeof wandesk !== 'undefined' && (wandesk.env === 'app' || wandesk.env === 'gui');
   if (import.meta.env.PROD && !inPuterGui) {
     // `updateViaCache: 'none'` forces the browser to revalidate sw.js from the
     // network on every update check — the kill-switch: a fixed/neutered sw.js
@@ -179,7 +179,7 @@ async function bootInner() {
   }
 
   // Safe to read the launch parameters now: they come off the SDK, which the
-  // page loads synchronously before this module, but only `puter.env` tells us
+  // page loads synchronously before this module, but only `wandesk.env` tells us
   // whether we are an app window at all.
   launch = readLaunchContext(window);
   if (launch.serviceMode) {
@@ -188,7 +188,7 @@ async function bootInner() {
     return;
   }
 
-  // Safe to register now: the SDK is loaded so `puter.env` is defined.
+  // Safe to register now: the SDK is loaded so `wandesk.env` is defined.
   registerServiceWorker();
   // Before sign-in, so the click that opened the calendar isn't missed.
   startPush();
@@ -203,10 +203,10 @@ async function bootInner() {
 
   try {
     const user = await getUser();
-    // Wrap puter.kv so store.load() transparently falls back to a local
+    // Wrap wandesk.kv so store.load() transparently falls back to a local
     // snapshot when offline. The store is otherwise unchanged.
     // Listings go page by page, so the store can trust each one as complete.
-    const cloudKv = createPagedKv(puter.kv);
+    const cloudKv = createPagedKv(wandesk.kv);
     const kv = createOfflineKv(cloudKv);
     kv.ensureUser(user && (user.uuid || user.id || user.username));
 
@@ -364,7 +364,7 @@ let apiServer = null;
 function serveApi(callerApp, { store, onActivity } = {}) {
   let connection = null;
   try {
-    connection = puter.ui.parentApp();
+    connection = wandesk.ui.parentApp();
   } catch {
     return null;
   }
@@ -418,7 +418,7 @@ async function bootService() {
   // a *window* usable and honest while disconnected, and a caller is better told
   // that a read failed than handed this device's last-synced copy of a calendar
   // it is about to write to.
-  const store = createStore(createPagedKv(puter.kv));
+  const store = createStore(createPagedKv(wandesk.kv));
 
   let idleTimer = null;
   const touch = () => {
@@ -492,7 +492,7 @@ function renderServicePanel(callerApp, mode) {
 
 function hideWindow() {
   try {
-    puter.ui.hideWindow();
+    wandesk.ui.hideWindow();
   } catch {
     /* best-effort: an older desktop may not support it */
   }
@@ -500,7 +500,7 @@ function hideWindow() {
 
 function showWindow() {
   try {
-    puter.ui.showWindow();
+    wandesk.ui.showWindow();
   } catch {
     /* best-effort */
   }
@@ -509,7 +509,7 @@ function showWindow() {
 /** Close this instance. Returns false when the SDK can't (nothing happened). */
 function exit() {
   try {
-    if (typeof puter.exit !== 'function') return false;
+    if (typeof wandesk.exit !== 'function') return false;
     puter.exit(0);
     return true;
   } catch {

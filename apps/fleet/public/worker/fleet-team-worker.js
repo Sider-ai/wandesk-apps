@@ -1,9 +1,9 @@
 // fleet-team-worker build=3
 /**
  * Team access for Fleet: one worker per fleet, running in the fleet owner's
- * own Puter account (the app deploys it there with puter.workers.create).
+ * own Puter account (the app deploys it there with wandesk.workers.create).
  * Its KV is the fleet's shared database, so the owner pays for and owns the
- * data; team members reach it through puter.workers.exec(), which forwards
+ * data; team members reach it through wandesk.workers.exec(), which forwards
  * their own Puter session.
  *
  * The key layout is the same one the app uses in a single-user account

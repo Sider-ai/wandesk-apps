@@ -21,7 +21,7 @@ import { DOCUMENT_TYPES } from '../engine/docx-mail-merge.js';
 const BLANK = Object.freeze({ type: null, activeRecord: 1, preview: false, subject: '', addressField: '', list: null, mapping: {}, source: null, email: { format: 'html' }, external: null });
 const HIGHLIGHT = 'rgba(128, 128, 128, 0.28)';
 const RECIPIENT_FILES = ['.csv', '.tsv', '.txt', '.xlsx'];
-const sdk = () => (typeof puter !== 'undefined' ? puter : null);
+const sdk = () => (typeof wandesk !== 'undefined' ? puter : null);
 
 export function createMailings({ editor, pkg, error, onChange = () => {}, markDirty = () => {}, importFile, print, documentTitle = () => '', focus = () => editor()?.focus(), layoutChanged = () => {}, protectedDocument = () => false }) {
   // A document open read-only, or protected against editing, cannot become a main document or change its merge.

@@ -1,6 +1,6 @@
 /**
  * Video from a description, or from a picture, through Puter AI
- * (puter.ai.txt2vid). A clip can start from a picture (image to video),
+ * (wandesk.ai.txt2vid). A clip can start from a picture (image to video),
  * end on one (a bridge between two shots), or both.
  *
  * The provider's address for the clip is temporary and may not allow the
@@ -175,7 +175,7 @@ export function fitSeconds(model, seconds) {
 
 
 /**
- * Options for puter.ai.txt2vid. firstFrame and lastFrame are data URIs (or
+ * Options for wandesk.ai.txt2vid. firstFrame and lastFrame are data URIs (or
  * web addresses); a last frame without a first one is sent as the first, as
  * the models need one to end on another. A model that can't start from a
  * picture is swapped for FRAME_FALLBACK (modelForFrames). aspect applies to
@@ -307,10 +307,10 @@ export async function cleanAiTemp(backend, { now = Date.now(), maxAge = TEMP_MAX
 }
 
 const defaultTxt2vid = (options) => {
-  if (typeof puter === 'undefined' || !puter.ai?.txt2vid) throw new Error('Video generation needs Puter.');
-  return puter.ai.txt2vid(options);
+  if (typeof wandesk === 'undefined' || !wandesk.ai?.txt2vid) throw new Error('Video generation needs Puter.');
+  return wandesk.ai.txt2vid(options);
 };
-const defaultFs = () => (typeof puter !== 'undefined' ? puter.fs : null);
+const defaultFs = () => (typeof wandesk !== 'undefined' ? wandesk.fs : null);
 
 /**
  * Make a clip: { blob, prompt, options }. opts are txt2vidOptions' (with

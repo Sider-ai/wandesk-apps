@@ -1,7 +1,7 @@
 /**
  * RSVP links — self-serve guest responses over a per-user Puter worker.
  *
- * The calendar's only backend is puter.kv, which guests (who may have no Puter
+ * The calendar's only backend is wandesk.kv, which guests (who may have no Puter
  * account at all) can't touch. So each calendar user gets their own serverless
  * worker (`https://cal-<username>.puter.work`, deployed here on first use from
  * the template in src/workers/rsvp-worker.js) that runs under THEIR account and
@@ -111,9 +111,9 @@ import { toast as defaultToast } from './toast.js';
 // '26': a booking sync whose body is not an object is refused (400) instead
 //      of being written over the live config as "no pages, no busy time".
 // '27': a value-carrying list is re-read in shards when it is heavy by bytes,
-//      not only when it is long — puter.kv.list truncates by payload too, and
+//      not only when it is long — wandesk.kv.list truncates by payload too, and
 //      a booking record it dropped is a slot offered twice.
-// '28': booking mails go through puter.email.sendTransactional — the send
+// '28': booking mails go through wandesk.email.sendTransactional — the send
 //      API's current name — falling back to send() on a runtime that still
 //      only knows the old one.
 // '29': host cancellations email the host a receipt as well as notifying the guest.
@@ -224,7 +224,7 @@ export function createRsvpLinks({
   kv,
   store,
   user,
-  getPuter = () => (typeof puter !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
   fetchFn = (...args) => fetch(...args),
   blocked = isBlocked,
   requestUser = getUser,

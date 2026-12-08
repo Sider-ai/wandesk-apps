@@ -108,7 +108,7 @@ async function start() {
     return;
   }
 
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     // A device that has synced before can still work from its mirror.
     let hasMirror = false;
     try { hasMirror = !!localStorage.getItem('tasks:mirror:v1'); } catch {}
@@ -121,7 +121,7 @@ async function start() {
 
   let signedIn = false;
   try {
-    signedIn = await Promise.resolve(puter.auth.isSignedIn());
+    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
   } catch {
     signedIn = false;
   }

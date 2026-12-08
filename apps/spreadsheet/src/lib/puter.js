@@ -4,7 +4,7 @@
  *
  *  auth      sign-in state and the current user
  *  env       'app' inside the Puter desktop, 'web' on a standalone page
- *  settings  a small JSON document in puter.kv (theme, regional format); this browser's storage without a session, and a copy there for boots that cannot reach the store
+ *  settings  a small JSON document in wandesk.kv (theme, regional format); this browser's storage without a session, and a copy there for boots that cannot reach the store
  *  files     spreadsheets as real files in the app's own folder on Puter FS
  *  pickers   Puter's Open / Save dialogs, feature-detected
  *  sharing   who else may open a file, and the files others shared with this user
@@ -22,7 +22,7 @@ import { t, compareText } from '../i18n/index.js';
 export const FOLDER = 'Spreadsheets';
 export const SETTINGS_KEY = 'spreadsheet:settings:v1';
 
-const sdk = () => (typeof puter !== 'undefined' ? puter : null);
+const sdk = () => (typeof wandesk !== 'undefined' ? puter : null);
 
 export function hasSDK() {
   return !!sdk();
@@ -118,7 +118,7 @@ export function saveLocalSettings(next) {
 }
 
 /**
- * The account's settings from puter.kv, the defaults filling in what the record leaves out;
+ * The account's settings from wandesk.kv, the defaults filling in what the record leaves out;
  * null when the store could not be reached (offline, a flaky connection), which is not the
  * same as an account with no record: nothing derived from the defaults may be written back
  * over a record that could not be read.
@@ -144,12 +144,12 @@ export async function saveSettings(patch, current = {}) {
 
 /* ---------- Small records in KV ---------- */
 
-/** A value from puter.kv, or null when there is none; `unreachable` (null unless given) when the store cannot be reached. */
+/** A value from wandesk.kv, or null when there is none; `unreachable` (null unless given) when the store cannot be reached. */
 export async function kvGet(key, unreachable = null) {
   try { return (await sdk().kv.get(key)) ?? null; } catch { return unreachable; }
 }
 
-/** Put a value in puter.kv; false when it could not be written (offline, no session). */
+/** Put a value in wandesk.kv; false when it could not be written (offline, no session). */
 export async function kvSet(key, value) {
   try { await sdk().kv.set(key, value); return true; } catch { return false; }
 }

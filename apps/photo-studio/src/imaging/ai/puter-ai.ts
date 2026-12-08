@@ -6,13 +6,13 @@
 // command (menu item or button), never automatically or for previews.
 //
 // What Puter documents (docs.puter.com, AI/txt2img and AI/chat, October 2026):
-// - puter.ai.txt2img(prompt, options) generates images and accepts reference
+// - wandesk.ai.txt2img(prompt, options) generates images and accepts reference
 //   images through `input_image` / `input_images` (public URL, data URI or raw
 //   base64 with `input_image_mime_type`). OpenAI gpt-image-* models route these
 //   to their edit endpoint; Gemini, xAI, BytePlus and Replicate models take
 //   them as references. Only Cloudflare's Stable Diffusion 1.5 Inpainting model
 //   documents a true pixel mask (`maskImage`, plus `strength`).
-// - puter.ai.chat(prompt, imageOrFile, testMode, options) answers about images.
+// - wandesk.ai.chat(prompt, imageOrFile, testMode, options) answers about images.
 // Each txt2img call returns one image, so variations are separate requests.
 // Puter offers no dedicated upscaling endpoint; the AI detail pass of Upscale
 // is an image-to-image re-render at a larger output tier and is labeled as

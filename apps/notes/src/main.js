@@ -36,7 +36,7 @@ function signInScreen(onSignedIn) {
     btn.textContent = 'Waiting for Puter...';
     error.textContent = '';
     try {
-      await puter.auth.signIn();
+      await wandesk.auth.signIn();
       onSignedIn();
     } catch (err) {
       btn.disabled = false;
@@ -91,7 +91,7 @@ async function startApp(backend, user, env) {
     user,
     env,
     onSignOut: env === 'app' ? null : async () => {
-      await puter.auth.signOut();
+      await wandesk.auth.signOut();
       reloadForAccount();
     },
     // <puter-user-menu> signed in or out by itself: the notebooks are the new account's.
@@ -103,7 +103,7 @@ async function startApp(backend, user, env) {
     // Double-click or Open with on the Puter desktop, in a desktop window or a browser tab it opened. Registered
     // once the notebooks are open, as the files are imported into the section that is shown. (Files dragged in
     // from desktop folders arrive as drop events, see App.bindDriveDrops.)
-    if (typeof puter !== 'undefined') puter.ui?.onLaunchedWithItems?.((items) => app.openLaunchItems(items).catch((err) => app.reportError(err)));
+    if (typeof wandesk !== 'undefined') wandesk.ui?.onLaunchedWithItems?.((items) => app.openLaunchItems(items).catch((err) => app.reportError(err)));
   } catch {
     /* an SDK without launch items */
   }
@@ -183,22 +183,22 @@ async function boot() {
     startApp(await localBackend(), { username: 'local' }, 'web');
     return;
   }
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     errorScreen("Couldn't reach Puter", 'Notes needs Puter to store your notebooks. Check your connection and try again.', () => location.reload());
     return;
   }
-  const env = puter.env;
+  const env = wandesk.env;
   const begin = async () => {
     loading();
     let user = null;
     try {
-      user = await puter.auth.getUser();
+      user = await wandesk.auth.getUser();
     } catch {
       /* the store still works; the avatar falls back to an icon */
     }
     startApp(puterBackend(puter), user, env);
   };
-  if (env === 'app' || puter.auth.isSignedIn()) begin();
+  if (env === 'app' || wandesk.auth.isSignedIn()) begin();
   else signInScreen(begin);
 }
 

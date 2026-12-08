@@ -231,7 +231,7 @@ export function resetIdentityCache() {
 }
 
 /**
- * Who is calling. puter.workers.exec() forwards the caller's token, and the
+ * Who is calling. wandesk.workers.exec() forwards the caller's token, and the
  * runtime hands it to us as `user.puter`; asking Puter who that token belongs
  * to is the only trustworthy identity, so nothing in a request body is ever
  * believed about who sent it. The answer is then reused for a short while

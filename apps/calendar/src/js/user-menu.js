@@ -19,9 +19,9 @@ export const USER_MENU_TAG = 'puter-user-menu';
 /** Whether <puter-user-menu> stands in for the app's own avatar button. */
 export function hasUserMenu() {
   return (
-    typeof puter !== 'undefined' &&
-    Boolean(puter) &&
-    puter.env === 'web' &&
+    typeof wandesk !== 'undefined' &&
+    Boolean(wandesk) &&
+    wandesk.env === 'web' &&
     typeof customElements !== 'undefined' &&
     Boolean(customElements.get(USER_MENU_TAG))
   );

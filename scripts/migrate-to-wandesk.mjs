@@ -22,7 +22,8 @@ function hasLocalPuterBinding(code) {
   return (
     /\bimport\s+(?:\*\s+as\s+puter\b|puter\b|\{[^}]*\bas\s+puter\b|\{[^}]*\bputer\b)/.test(code) ||
     /\b(?:const|let|var|function|class)\s+puter\b/.test(code) ||
-    /\(\s*[^)]*\bputer\s*[,):=?]/.test(code)
+    /(?:\bfunction\b[\w$\s]*|\bconstructor\b|\basync\b\s*)\([^)]*\bputer\b(?:\s*[:=?,)])/.test(code) ||
+    /\([^)]*\bputer\b(?:\s*[:=?,)])[^)]*\)\s*=>/.test(code)
   );
 }
 

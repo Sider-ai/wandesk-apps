@@ -128,8 +128,8 @@ export async function openDevice(app) {
 /** Files passed by the Puter desktop ("Open with"). */
 export async function handleLaunchItems(app) {
   try {
-    if (typeof puter?.ui?.onLaunchedWithItems !== 'function') return;
-    puter.ui.onLaunchedWithItems(async (items) => {
+    if (typeof wandesk?.ui?.onLaunchedWithItems !== 'function') return;
+    wandesk.ui.onLaunchedWithItems(async (items) => {
       const f = items?.[0];
       if (!f) return;
       if (!(await confirmDiscard(app))) return;
@@ -189,7 +189,7 @@ export async function openDialog(app, tab = null) {
     try {
       let items;
       if (which === 'shared') {
-        const r = await puter.fs.listShared();
+        const r = await wandesk.fs.listShared();
         items = (r?.items || []).filter((f) => !f.is_dir && /\.bdp$/i.test(f.name));
       } else items = (await cloudList()).items;
       clear(status);

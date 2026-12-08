@@ -38,7 +38,7 @@ function signInScreen(onSignedIn) {
     btn.textContent = 'Waiting for Puter...';
     error.textContent = '';
     try {
-      await puter.auth.signIn();
+      await wandesk.auth.signIn();
       onSignedIn();
     } catch (err) {
       btn.disabled = false;
@@ -67,7 +67,7 @@ function signInScreen(onSignedIn) {
 
 async function profilePicture() {
   try {
-    return (await puter.auth.getProfilePicture?.()) || null;
+    return (await wandesk.auth.getProfilePicture?.()) || null;
   } catch {
     return null;
   }
@@ -88,12 +88,12 @@ async function start({ backend, kv, journal, user, env, onSignOut, picture }) {
   app.start();
   Promise.resolve(picture).then((p) => p && app.setPicture(p));
   // Opened from the Puter desktop with CSV files ("Open with Records").
-  if (env === 'app' && typeof puter !== 'undefined' && puter.ui?.onLaunchedWithItems) {
-    puter.ui.onLaunchedWithItems(async (items) => {
+  if (env === 'app' && typeof wandesk !== 'undefined' && wandesk.ui?.onLaunchedWithItems) {
+    wandesk.ui.onLaunchedWithItems(async (items) => {
       for (const item of items || []) {
         if (!/\.(csv|tsv|txt)$/i.test(item.name || '')) continue;
         try {
-          const blob = await (item.read ? item.read() : puter.fs.read(item.path));
+          const blob = await (item.read ? item.read() : wandesk.fs.read(item.path));
           app.importFile(new File([blob], item.name, { type: blob.type || 'text/csv' }));
         } catch (err) {
           console.error(err);
@@ -111,16 +111,16 @@ async function boot() {
     start({ backend, kv: localKv('records-local:'), journal: await indexedDbJournal('records-local-journal'), user: { username: 'you' }, env: 'web', onSignOut: null, picture: null });
     return;
   }
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     errorScreen('Could not reach Puter', 'Records keeps your bases in your Puter cloud. Check your connection and try again.', () => location.reload());
     return;
   }
-  const env = puter.env;
+  const env = wandesk.env;
   const begin = async () => {
     loading();
     let user = null;
     try {
-      user = await puter.auth.getUser();
+      user = await wandesk.auth.getUser();
     } catch {
       /* the avatar falls back to initials */
     }
@@ -132,14 +132,14 @@ async function boot() {
       env,
       // Inside the Puter desktop the session belongs to Puter, so there is no sign-out.
       onSignOut: env === 'app' ? null : async () => {
-        await puter.auth.signOut();
+        await wandesk.auth.signOut();
         location.hash = '';
         location.reload();
       },
       picture: profilePicture(),
     });
   };
-  if (env === 'app' || puter.auth.isSignedIn()) begin();
+  if (env === 'app' || wandesk.auth.isSignedIn()) begin();
   else signInScreen(begin);
 }
 

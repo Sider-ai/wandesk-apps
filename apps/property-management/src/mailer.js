@@ -1,6 +1,6 @@
 /**
  * Sending email from the app: the calling side of src/workers/email-worker.js.
- * Messages are posted through puter.workers.exec(), which forwards the
+ * Messages are posted through wandesk.workers.exec(), which forwards the
  * signed-in user's session, so every send is billed to and rate-limited as
  * that user. The worker sends one private message per recipient, so nobody
  * sees who else received it.
@@ -22,7 +22,7 @@ export const MAX_SUBJECT_CHARS = 200;
 export const MAX_BODY_CHARS = 20_000;
 export const SEND_TIMEOUT_MS = 120_000;
 
-const puterOf = () => (typeof puter !== 'undefined' ? puter : null);
+const puterOf = () => (typeof wandesk !== 'undefined' ? puter : null);
 
 export function mailerAvailable(getPuter = puterOf) {
   const p = getPuter();

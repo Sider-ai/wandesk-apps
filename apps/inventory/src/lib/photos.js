@@ -14,7 +14,7 @@
 const DIR = 'inventory/images';
 
 /** The Puter filesystem, or null when it isn't available. */
-const fs = () => (typeof puter !== 'undefined' && puter?.fs ? puter.fs : null);
+const fs = () => (typeof wandesk !== 'undefined' && wandesk?.fs ? wandesk.fs : null);
 
 export const photosSupported = () => !!fs();
 

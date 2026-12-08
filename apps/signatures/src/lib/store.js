@@ -67,7 +67,7 @@ export function isMissingFileError(err) {
   return /no such file|not found|does not exist/i.test(msg);
 }
 
-export function createStore({ getPuter = () => (typeof puter !== 'undefined' ? puter : null) } = {}) {
+export function createStore({ getPuter = () => (typeof wandesk !== 'undefined' ? puter : null) } = {}) {
   const events = new EventTarget();
   const docs = new Map(); // id -> record
   const templates = new Map(); // id -> template record

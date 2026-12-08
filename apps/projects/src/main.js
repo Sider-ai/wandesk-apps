@@ -20,14 +20,14 @@ function showError(title, message, onRetry) {
 }
 
 async function start() {
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     showError('Could not reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
   }
 
   let signedIn = false;
   try {
-    signedIn = await Promise.resolve(puter.auth.isSignedIn());
+    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
   } catch {
     signedIn = false;
   }

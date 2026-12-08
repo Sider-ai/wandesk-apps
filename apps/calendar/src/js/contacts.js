@@ -3,7 +3,7 @@
  *
  * Inside the Puter desktop the calendar can talk to other apps: we launch
  * Contacts as a headless API server and talk to it over the AppConnection that
- * `puter.ui.launchApp` hands back (https://docs.puter.com/Objects/AppConnection/).
+ * `wandesk.ui.launchApp` hands back (https://docs.puter.com/Objects/AppConnection/).
  * Contacts only answers apps on its own allowlist, so this works because the
  * desktop tells it — from the calling process, not from anything we could
  * claim — that the caller is `calendar`.
@@ -51,7 +51,7 @@
  * hour, and a query typed against it always counts as a miss.
  *
  * Everything here degrades to "no suggestions": on the open web there is no
- * desktop to launch anything (puter.env !== 'app'), Contacts may not be
+ * desktop to launch anything (wandesk.env !== 'app'), Contacts may not be
  * installed, and the user may not have it. Suggestions come from the snapshot,
  * so they keep working when Contacts is briefly unreachable; and no call in this
  * module ever rejects into the guest field's typing path.
@@ -214,7 +214,7 @@ function rank(entry, q) {
 }
 
 export function createContacts({
-  getPuter = () => (typeof puter !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
   appName = APP_NAME,
   now = () => Date.now(),
   // Which user's snapshot this is. Without one nothing is written to disk: a

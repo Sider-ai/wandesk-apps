@@ -83,7 +83,7 @@ function actionFor(problem) {
       },
     };
   }
-  if (problem.team === 'events_kv_handle_not_delegated' && typeof puter?.perms?.request === 'function') {
+  if (problem.team === 'events_kv_handle_not_delegated' && typeof wandesk?.perms?.request === 'function') {
     return { label: 'Allow', onClick: () => { allowSharing().catch(() => {}); } };
   }
   return null;

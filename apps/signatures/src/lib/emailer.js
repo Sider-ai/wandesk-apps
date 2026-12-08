@@ -4,7 +4,7 @@
  * The sign worker mints each signer a personal capability link (signlinks.js),
  * and this module hands those links to the app's shared email worker, which
  * composes and sends one private message per signer. The call goes through
- * puter.workers.exec(), which forwards the signed-in user's Puter token: that
+ * wandesk.workers.exec(), which forwards the signed-in user's Puter token: that
  * is what makes the worker able to send at all, and what makes the send bill
  * the sender rather than the app owner.
  *
@@ -104,7 +104,7 @@ export function failureMessage(status, data) {
 export function createEmailer({
   store,
   workerUrl = EMAIL_WORKER_URL,
-  getPuter = () => (typeof puter !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
   fetchFn = (...args) => fetch(...args),
 }) {
   /** Sending needs the worker bridge (it carries the user's session); without

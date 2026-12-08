@@ -223,9 +223,9 @@ export class App {
   }
 
   async loadAvatar() {
-    if (this.userMenu || !this.user || typeof puter === 'undefined' || !puter.auth?.getProfilePicture) return;
+    if (this.userMenu || !this.user || typeof wandesk === 'undefined' || !wandesk.auth?.getProfilePicture) return;
     try {
-      const pic = await puter.auth.getProfilePicture();
+      const pic = await wandesk.auth.getProfilePicture();
       if (pic) this.avatar.replaceChildren(h('img', { src: pic, alt: '' }));
     } catch {
       /* initials stay */
@@ -1474,7 +1474,7 @@ export class App {
 
   /** Puter's own file picker, when the SDK provides one. */
   cloudPicker() {
-    return typeof puter !== 'undefined' && typeof puter.ui?.showOpenFilePicker === 'function' ? puter.ui.showOpenFilePicker.bind(puter.ui) : null;
+    return typeof wandesk !== 'undefined' && typeof wandesk.ui?.showOpenFilePicker === 'function' ? wandesk.ui.showOpenFilePicker.bind(wandesk.ui) : null;
   }
 
   pickFromCloud(opts) {

@@ -24,7 +24,7 @@ import { canEdit, canManage, decode, encode, randomId, shareLink, INVITE_ROLES }
 const hexToRgba = (hex, alpha) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`; };
 
 /** The SDK, when there is one (the mock SDK in development). */
-const sdk = () => (typeof puter !== 'undefined' ? puter : null);
+const sdk = () => (typeof wandesk !== 'undefined' ? puter : null);
 
 export { rememberedRoom };
 

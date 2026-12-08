@@ -28,14 +28,14 @@ function showError(title, message, onRetry) {
 }
 
 async function start() {
-  if (typeof puter === 'undefined') {
+  if (typeof wandesk === 'undefined') {
     showLanding();
     return;
   }
 
   let signedIn = false;
   try {
-    signedIn = await Promise.resolve(puter.auth.isSignedIn());
+    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
   } catch {
     signedIn = false;
   }
@@ -60,7 +60,7 @@ async function boot() {
     /* The offline mirror and write queue belong to whoever used this
        browser last; a different account signing in must not read them
        or have them replayed into its data. Before any KV read. */
-    const user = await puter.auth.getUser().catch(() => null);
+    const user = await wandesk.auth.getUser().catch(() => null);
     await adoptAccount(user?.uuid || user?.username);
     await initSync();
     await store.init();

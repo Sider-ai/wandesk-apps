@@ -286,9 +286,9 @@ function sessionChanged(kind) {
 
 /** Inside the Puter desktop: save (or ask) before the window closes, from any screen. */
 function watchWindowClose() {
-  if (typeof puter === 'undefined' || puter.env !== 'app' || !puter.ui?.onWindowClose) return;
-  puter.ui.onWindowClose(async () => {
-    if (await leavePage()) puter.exit();
+  if (typeof wandesk === 'undefined' || wandesk.env !== 'app' || !wandesk.ui?.onWindowClose) return;
+  wandesk.ui.onWindowClose(async () => {
+    if (await leavePage()) wandesk.exit?.();
   });
 }
 
@@ -316,9 +316,9 @@ function startLocal(env) {
     user: null,
     env,
     picture: null,
-    onSignIn: typeof puter !== 'undefined' ? async () => {
+    onSignIn: typeof wandesk !== 'undefined' ? async () => {
       try {
-        await puter.auth.signIn();
+        await wandesk.auth.signIn();
         location.reload();
       } catch {
         /* closed */
@@ -328,7 +328,7 @@ function startLocal(env) {
   };
   watchWindowClose();
   route();
-  if (typeof puter !== 'undefined') installLaunchOpen(puter, openHandedOver);
+  if (typeof wandesk !== 'undefined') installLaunchOpen(wandesk, openHandedOver);
 }
 
 /** A review link (#review=...): the focused review screen, for reviewers and the owner alike. */
@@ -370,7 +370,7 @@ async function openReviewNow(link, current) {
   }
   if (!current()) return;
   view = new ReviewPage(root, {
-    puter: typeof puter !== 'undefined' ? puter : null,
+    puter: typeof wandesk !== 'undefined' ? wandesk : null,
     account,
     link,
     onHome: () => showHome(),
@@ -406,20 +406,18 @@ async function boot() {
     startLocal('web');
     return;
   }
-  // Wait briefly for the deferred Puter.js script.
-  for (let i = 0; i < 50 && typeof puter === 'undefined'; i++) await new Promise((r) => setTimeout(r, 100));
-  if (typeof puter === 'undefined') {
+  // Wait briefly for the Wandesk SDK script.
+  for (let i = 0; i < 50 && typeof wandesk === 'undefined'; i++) await new Promise((r) => setTimeout(r, 100));
+  if (typeof wandesk === 'undefined') {
     // Offline or blocked: still usable, saving in this browser.
     startLocal('web');
     return;
   }
-  // In a browser tab the Puter desktop opened, the session is handed over a moment after load:
-  // wait for it (briefly), so the app starts signed in and the file it was opened with can be read.
-  if (typeof puter.openerLaunch_?.then === 'function') {
-    await Promise.race([Promise.resolve(puter.openerLaunch_).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+  if (typeof wandesk.openerLaunch_?.then === 'function') {
+    await Promise.race([Promise.resolve(wandesk.openerLaunch_).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
   }
-  const env = puter.env;
-  if (env === 'app' || puter.auth.isSignedIn()) startSignedIn(env);
+  const env = wandesk.env;
+  if (env === 'app' || wandesk.auth.isSignedIn()) startSignedIn(env);
   else startLocal(env);
 }
 

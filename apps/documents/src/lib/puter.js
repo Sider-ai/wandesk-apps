@@ -37,7 +37,7 @@ export function mimeFor(name) {
   return (m && IMAGE_TYPES[m[0].toLowerCase()]) || (m && OPENABLE.test(m[0]) ? DOCX_MIME : '');
 }
 
-const sdk = () => (typeof puter !== 'undefined' ? puter : null);
+const sdk = () => (typeof wandesk !== 'undefined' ? puter : null);
 const pathLookups = new WeakMap();
 
 /** Resolve aliases before a document opens directly, without changing its filesystem path. */
@@ -400,7 +400,7 @@ function backInWindow(signal) {
 
 /* ---------- Small per-user settings ---------- */
 
-/** Whether Puter's key-value store is reachable (puter.kv). */
+/** Whether Puter's key-value store is reachable (wandesk.kv). */
 export function canUseKv() {
   return typeof sdk()?.kv?.get === 'function' && typeof sdk()?.kv?.set === 'function';
 }
@@ -417,7 +417,7 @@ export async function kvSet(key, value) {
 
 /* ---------- AI ---------- */
 
-/** Whether Puter's AI is reachable (puter.ai.chat). */
+/** Whether Puter's AI is reachable (wandesk.ai.chat). */
 export function canUseAi() {
   return typeof sdk()?.ai?.chat === 'function';
 }
@@ -427,7 +427,7 @@ export function aiChat(prompt, options = {}) {
   return sdk().ai.chat(prompt, options);
 }
 
-/** Whether Puter can make pictures from text (puter.ai.txt2img). */
+/** Whether Puter can make pictures from text (wandesk.ai.txt2img). */
 export function canMakeImages() {
   return typeof sdk()?.ai?.txt2img === 'function';
 }
@@ -437,7 +437,7 @@ export function makeImage(prompt, options = {}) {
   return sdk().ai.txt2img(prompt, options);
 }
 
-/** Whether Puter's text-to-speech is reachable (puter.ai.txt2speech). */
+/** Whether Puter's text-to-speech is reachable (wandesk.ai.txt2speech). */
 export function canSpeak() {
   return typeof sdk()?.ai?.txt2speech === 'function';
 }

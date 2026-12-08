@@ -4,8 +4,8 @@
  * just a KV write on our side.
  *
  * Two ways to get the message out, tried in order:
- *   - primary: `puter.email.send(...)` — sent from the user's own
- *     `<username>@puter.email` address, needing the `.mail:write` ACL
+ *   - primary: `wandesk.email.send(...)` — sent from the user's own
+ *     `<username>@wandesk.email` address, needing the `.mail:write` ACL
  *     (requested lazily, on first 'forbidden').
  *   - fallback: the shared email worker's `/replies` route (same worker as
  *     invites.js, same anti-relay posture: the caller hands over an event and
@@ -123,7 +123,7 @@ export function describeResult(out) {
 export function createMailReply({
   store,
   user,
-  getPuter = () => (typeof puter !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
   workerUrl = EMAIL_WORKER_URL,
   blocked = isBlocked,
   toast = defaultToast,
@@ -173,7 +173,7 @@ export function createMailReply({
     return list.some((addr) => normalizeEmail(addr) === email);
   }
 
-  /** Send once via `puter.email.send`, interpreting its resolved body — see
+  /** Send once via `wandesk.email.send`, interpreting its resolved body — see
    *  the module header for the full outcome matrix. `forbidden` retries once
    *  after requesting the write grant; everything unrecognized (including
    *  `subscription_required` and a `failed` entry naming an external-plan
@@ -245,12 +245,12 @@ export function createMailReply({
     // The address the REPLY answers as. Google and Outlook silently drop a
     // REPLY whose ATTENDEE isn't one they invited — so it must be the address
     // the original REQUEST used when we have it, not just whichever address
-    // happens to be on the account. From is unaffected: puter.email.send
-    // always sends from the account's own <username>@puter.email.
+    // happens to be on the account. From is unaffected: wandesk.email.send
+    // always sends from the account's own <username>@wandesk.email.
     const inviteAttendee = event.invite && typeof event.invite.attendee === 'string'
       ? normalizeEmail(event.invite.attendee)
       : '';
-    const mailbox = `${self.username.toLowerCase()}@puter.email`;
+    const mailbox = `${self.username.toLowerCase()}@wandesk.email`;
     const attendeeEmail = inviteAttendee || self.sender || self.email || mailbox;
 
     const title = event.title || '(No title)';

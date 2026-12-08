@@ -13,7 +13,7 @@ const ROOM_KEY = 'documents-collab-room:';
 const FILE_KEY = 'documents-collab-file:';
 
 /** The SDK, when there is one (the mock SDK in development). */
-const sdk = () => (typeof puter !== 'undefined' ? puter : null);
+const sdk = () => (typeof wandesk !== 'undefined' ? puter : null);
 
 /**
  * The keys a file's room can be remembered under, the one to use first. A file in the app folder is spelled from

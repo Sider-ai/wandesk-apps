@@ -1,5 +1,5 @@
 /**
- * Pictures from a description through Puter AI (puter.ai.txt2img). The SDK
+ * Pictures from a description through Puter AI (wandesk.ai.txt2img). The SDK
  * answers with an <img>; its source (a data URL or a web address) is read
  * into a Blob, cropped to the chosen frame shape and imported as media.
  */
@@ -61,7 +61,7 @@ export function imageModelOptions(id) {
   return m.model ? { model: m.model, ...m.options } : {};
 }
 
-/** Options for puter.ai.txt2img. */
+/** Options for wandesk.ai.txt2img. */
 export function txt2imgOptions(aspectId, { testMode = false, model = DEFAULT_IMAGE_MODEL } = {}) {
   const a = IMAGE_ASPECTS.find((x) => x.id === aspectId) || IMAGE_ASPECTS[0];
   return { ratio: { w: a.w, h: a.h }, ...imageModelOptions(model), ...(testMode ? { test_mode: true } : {}) };
@@ -145,10 +145,10 @@ export async function cropToAspect(blob, w, h) {
 export async function generateImage(text, { aspect = '16:9', style = 'none', model = DEFAULT_IMAGE_MODEL, testMode = false } = {}) {
   const prompt = buildPrompt(text, style);
   if (!prompt) throw new Error('Describe the picture first.');
-  if (typeof puter === 'undefined' || !puter.ai?.txt2img) throw new Error('Picture generation needs Puter.');
+  if (typeof wandesk === 'undefined' || !wandesk.ai?.txt2img) throw new Error('Picture generation needs Puter.');
   let result;
   try {
-    result = await puter.ai.txt2img(prompt, txt2imgOptions(aspect, { testMode, model }));
+    result = await wandesk.ai.txt2img(prompt, txt2imgOptions(aspect, { testMode, model }));
   } catch (err) {
     throw new Error(imageErrorMessage(err));
   }

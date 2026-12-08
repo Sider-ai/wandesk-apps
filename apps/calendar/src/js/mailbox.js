@@ -5,7 +5,7 @@
  *   - subscribing (or adopting an existing subscription) to
  *     `fs:~/.mail/objects/**:add` as a `queue` subscription,
  *   - `cal:mail:cfg` (mode/subId/watermark/…),
- *   - the watermark rescan (via `puter.email.list`), which runs the SAME
+ *   - the watermark rescan (via `wandesk.email.list`), which runs the SAME
  *     handler source in-page (via `new Function`) so a foreground session or
  *     a missed-delivery gap is recovered without a second implementation.
  *
@@ -69,7 +69,7 @@ export function createMailbox({
   kv,
   store,
   user,
-  getPuter = () => (typeof puter !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
   blocked = isBlocked,
   source = handlerSource,
   now = () => Date.now(),
@@ -410,7 +410,7 @@ export function createMailbox({
   }
 
   /**
-   * `puter.email.list` newest first, stopping at the first item at or before
+   * `wandesk.email.list` newest first, stopping at the first item at or before
    * the watermark (lowercase uuidv7 ids sort chronologically as plain
    * strings) or older than MAX_SCAN_AGE_MS — the listing is newest-first, so
    * the first too-old item ends the pass. A `gap` ignores the stored watermark

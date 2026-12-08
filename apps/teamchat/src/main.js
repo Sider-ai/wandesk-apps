@@ -32,7 +32,7 @@ const SDK_URL = '/apps/wandesk-sdk.js';
  */
 async function waitForPuter(ms = navigator.onLine === false ? 1000 : 6000) {
   const start = Date.now();
-  while (typeof puter === 'undefined') {
+  while (typeof wandesk === 'undefined') {
     if (Date.now() - start > ms) return false;
     await new Promise((r) => setTimeout(r, 50));
   }
@@ -110,7 +110,7 @@ async function start() {
  */
 let clicksHeard = false;
 function listenForNotificationClicks() {
-  if (clicksHeard || typeof puter.notifications?.on !== 'function') return;
+  if (clicksHeard || typeof wandesk.notifications?.on !== 'function') return;
   clicksHeard = true;
   puter.notifications.on('click', ({ uid, target, data } = {}) => {
     const route = typeof data?.r === 'string' ? data.r : String(target || '').replace(/^\//, '');
@@ -136,7 +136,7 @@ async function enter() {
   const again = sdkFailed;
   sdkFailed = false;
   try {
-    if (again && typeof puter === 'undefined') loadSdk();
+    if (again && typeof wandesk === 'undefined') loadSdk();
     // Offline, the wait is the short one (see waitForPuter). A network that
     // comes back inside it says so before the wait has failed, so no
     // `online` event follows the failure to bring the retry (see start):
@@ -144,7 +144,7 @@ async function enter() {
     // for once more before anything is shown.
     const offline = navigator.onLine === false;
     let ok = await waitForPuter();
-    if (!ok && offline && navigator.onLine !== false && typeof puter === 'undefined') {
+    if (!ok && offline && navigator.onLine !== false && typeof wandesk === 'undefined') {
       loadSdk();
       ok = await waitForPuter(6000);
     }
@@ -161,7 +161,7 @@ async function enter() {
     listenForPushes();
     let signedIn = false;
     try {
-      signedIn = await Promise.resolve(puter.auth.isSignedIn());
+      signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
     } catch {
       signedIn = false;
     }
@@ -197,7 +197,7 @@ async function boot() {
       // lapsed meanwhile).
       accountFailed = false;
       try {
-        await puter.auth.signOut();
+        await wandesk.auth.signOut();
       } catch {
         /* ignore */
       }

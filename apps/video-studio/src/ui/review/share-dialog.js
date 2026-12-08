@@ -26,7 +26,7 @@ export function appBase(href = location.href) {
 }
 
 export function reviewAvailable(ctx) {
-  return ctx.library?.backend?.kind === 'puter' && Boolean(ctx.puter || (typeof puter !== 'undefined' && puter));
+  return ctx.library?.backend?.kind === 'puter' && Boolean(ctx.puter || (typeof wandesk !== 'undefined' && wandesk));
 }
 
 function dateLabel(ts) {

@@ -45,7 +45,7 @@ function getBackend() {
   return backend;
 }
 
-/** Who is calling, from the Puter session puter.workers.exec() attaches. */
+/** Who is calling, from the Puter session wandesk.workers.exec() attaches. */
 async function identify(user) {
   if (!user || !user.puter) return null;
   const token = user.puter.authToken;
