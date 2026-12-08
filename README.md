@@ -14,3 +14,12 @@ Open-source desktop applications forked and refactored for the **Wandesk 2.0** C
 - `node scripts/migrate-to-wandesk.mjs` — Migrate source references from Puter SDK to native `window.wandesk`.
 - `node scripts/generate-locales.mjs` — Generate 10-language UI dictionaries for apps using Kimi CLI.
 - `node scripts/build-and-publish.mjs [appIds...]` — Build apps and upload static artifacts + `APP.md` + `locales/` to Cloudflare R2.
+
+## Embedded AI Chat Removal Record (Verified)
+
+Among the original 50 forked apps, **10 apps** previously shipped with embedded AI chat panels:
+
+- **Office (4)**: `presentation`, `spreadsheet`, `documents`, `whiteboard`
+- **Creative & Engineering (6)**: `3d`, `parametric`, `photo-studio`, `video-studio`, `building-design`, `audio-studio`
+
+Full-repo verification confirmed that **10/10 embedded AI chat sidebar UI files have been completely removed at the source level**, retaining only headless underlying tool engines for invocation by the OS-level Window AI Sidebar via `APP.md` and the bidirectional app capability bus.
