@@ -301,7 +301,7 @@ async function bootInner() {
     });
     const app = createApp(root, { store, user, rsvp, contacts, invites, booking, meetings, mail, storedReminders });
     storedReminders.start();
-    autoEnablePush(puter, store)
+    autoEnablePush(wandesk, store)
       .catch((err) => console.warn('[calendar] push not turned on', err))
       .finally(() => watchPushHealth(puter, store));
     demoSession = { store, app };

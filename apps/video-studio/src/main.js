@@ -251,7 +251,7 @@ async function startSignedIn(env) {
   } catch {
     /* the avatar falls back to an icon */
   }
-  library = new Library(puterBackend(puter));
+  library = new Library(puterBackend(wandesk));
   account = {
     user,
     env,
@@ -266,7 +266,7 @@ async function startSignedIn(env) {
   };
   watchWindowClose();
   route();
-  installLaunchOpen(puter, openHandedOver);
+  installLaunchOpen(wandesk, openHandedOver);
   // Videos Puter saved for AI generations the page closed on are deleted a while after start (see cleanAiTemp).
   const started = library;
   setTimeout(() => {

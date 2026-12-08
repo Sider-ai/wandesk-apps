@@ -125,8 +125,8 @@ async function boot() {
       /* the avatar falls back to initials */
     }
     start({
-      backend: puterBackend(puter),
-      kv: puterKv(puter),
+      backend: puterBackend(wandesk),
+      kv: puterKv(wandesk),
       journal: await indexedDbJournal(journalName(user)),
       user,
       env,

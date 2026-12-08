@@ -196,7 +196,7 @@ async function boot() {
     } catch {
       /* the store still works; the avatar falls back to an icon */
     }
-    startApp(puterBackend(puter), user, env);
+    startApp(puterBackend(wandesk), user, env);
   };
   if (env === 'app' || wandesk.auth.isSignedIn()) begin();
   else signInScreen(begin);
