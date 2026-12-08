@@ -75,25 +75,33 @@ function deckSnapshot(
 }
 
 export function registerWandeskApp(env) {
-  // 向 Wandesk 云桌面 AI 总线开放原生 23 个幻灯片引擎工具（支持原子撤销与实时渲染）
-  window.__wandeskRegisterApp?.("presentation", async (action, args = {}) => {
-    if (action === "get_overview") {
+  const overview = () => ({
+    slideCount: env.pres().slides.length,
+    slideIndex: env.slideIndex(),
+    theme: env.theme(),
+    snapshot: deckSnapshot(env.pres(), {
+      slideIndex: env.slideIndex(),
+      selectionIds: env.selectionIds(),
+    }),
+  });
+
+  // 暴露幻灯片文稿核心对象与原生 23 个工具给 desktop_app_run
+  window.wandesk?.app?.expose?.({
+    env,
+    get pres() {
+      return env.pres();
+    },
+    P,
+    THEMES,
+    overview,
+    async tool(name, args = {}) {
+      if (name === "get_overview") return overview();
+      const res = await runTool(name, args, env);
       return {
-        slideCount: env.pres().slides.length,
-        slideIndex: env.slideIndex(),
-        theme: env.theme(),
-        snapshot: deckSnapshot(env.pres(), {
-          slideIndex: env.slideIndex(),
-          selectionIds: env.selectionIds(),
-        }),
+        ok: res?.ok !== false,
+        changed: Boolean(res?.changed),
+        content: typeof res?.content === "string" ? res.content : String(res?.content ?? ""),
       };
-    }
-    const res = await runTool(action, args, env);
-    // 只返回精简结果，剥离内部 history 二进制撤销快照，防止撑爆模型上下文
-    return {
-      ok: res?.ok !== false,
-      changed: Boolean(res?.changed),
-      content: typeof res?.content === "string" ? res.content : String(res?.content ?? ""),
-    };
+    },
   });
 }

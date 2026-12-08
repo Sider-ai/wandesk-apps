@@ -43,7 +43,7 @@ The editor has an assets panel, the player and a details panel on top, the timel
 | Presenter avatars | Characters drawn with Canvas 2D in a pose computed from time and lip-sync curves analyzed on the device from the voice (FFT bands and formants per 20 ms), stored with the clip so the preview and the export match (`src/engine/avatars.js`, `src/engine/avatar-motion.js`, `src/media/lipsync.js`) |
 | Audio sample math (peaks, mixing, resampling, limiting) | Rust compiled to WebAssembly with SIMD (`wasm/dsp`, built into `src/media/dsp.wasm`) |
 | Storage | Puter file system (`video-studio/` in the app's folder), OPFS cache; OPFS only when signed out |
-| Wandesk AI actions | OS sidebar tool calls registered through `window.__wandeskRegisterApp`, validated in `src/media/ai-tools.js` and performed with the editor's own operations (`src/ui/ai-tool-runner.js`); atomic text, caption and script features use `wandesk.ai.chat` directly |
+| Wandesk AI actions | OS sidebar code execution exposed through `wandesk.app.expose`, validated in `src/media/ai-tools.js` and performed with the editor's own operations (`src/ui/ai-tool-runner.js`); atomic text, caption and script features use `wandesk.ai.chat` directly |
 | Review sharing | A small Puter worker the app deploys to the owner's account (`worker/`), with data in the owner's KV and videos in their files |
 | UI | Plain JavaScript modules, no framework |
 

@@ -14576,7 +14576,7 @@ try {
     return item;
   };
 
-  window.__wandeskRegisterApp?.("whiteboard", async (action, args = {}) => {
+  const runWhiteboardTool = async (action, args = {}) => {
     if (action === "list_boards") {
       return {
         currentId: current?.id || null,
@@ -14678,6 +14678,25 @@ try {
       return { boardId: current.id, removed, totalItems: current.items.length };
     }
     throw new Error(`Unknown whiteboard action: ${action}`);
+  };
+
+  window.wandesk?.app?.expose?.({
+    get current() {
+      return current;
+    },
+    get boards() {
+      return boards;
+    },
+    board,
+    adoptBoard,
+    openBoard,
+    mutate,
+    draw,
+    fit,
+    save,
+    sanitizeItem: sanitizeWbItem,
+    tools: ["list_boards", "create_board", "open_board", "get_board", "add_items", "update_items", "delete_items"],
+    tool: runWhiteboardTool,
   });
 } catch (error) {
   console.error("Whiteboard initialization failed", error);

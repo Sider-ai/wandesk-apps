@@ -25,34 +25,39 @@ export function installUtilityPanels(app) {
     });
   }
 
-  // 向 Wandesk 云桌面 AI 总线开放 Audio Studio 命令列表与执行能力
-  window.__wandeskRegisterApp?.('audio-studio', async (action, args = {}) => {
-    if (action === 'list_commands') {
-      const q = String(args.query || '').trim().toLowerCase();
-      const cmds = [...app.commands.commands.values()]
-        .filter((c) => !q || `${c.id} ${c.title || ''} ${c.category || ''}`.toLowerCase().includes(q))
-        .slice(0, 60)
-        .map((c) => ({ id: c.id, title: c.title || c.id, category: c.category || '' }));
-      return { ok: true, commands: cmds };
-    }
-    if (action === 'run_command') {
-      const id = String(args.id || '').trim();
-      const cmd = app.commands.commands.get(id);
-      if (!cmd) throw new Error(`Unknown audio-studio command: ${id}`);
-      await cmd.run(args.params);
-      return { ok: true, executed: id };
-    }
-    if (action === 'get_state') {
-      const doc = app.activeDocument || app.doc || null;
-      return {
-        ok: true,
-        title: document.title,
-        hasDocument: Boolean(doc),
-        name: doc?.name || null,
-        duration: doc?.duration ?? null,
-        sampleRate: doc?.sampleRate ?? null,
-      };
-    }
-    throw new Error(`Unknown audio-studio action: ${action}`);
+  // 暴露 Audio Studio 核心对象与命令工具给 desktop_app_run
+  window.wandesk?.app?.expose?.({
+    app,
+    commands: app.commands,
+    tools: ['list_commands', 'run_command', 'get_state'],
+    async tool(action, args = {}) {
+      if (action === 'list_commands') {
+        const q = String(args.query || '').trim().toLowerCase();
+        const cmds = [...app.commands.commands.values()]
+          .filter((c) => !q || `${c.id} ${c.title || ''} ${c.category || ''}`.toLowerCase().includes(q))
+          .slice(0, 60)
+          .map((c) => ({ id: c.id, title: c.title || c.id, category: c.category || '' }));
+        return { ok: true, commands: cmds };
+      }
+      if (action === 'run_command') {
+        const id = String(args.id || '').trim();
+        const cmd = app.commands.commands.get(id);
+        if (!cmd) throw new Error(`Unknown audio-studio command: ${id}`);
+        await cmd.run(args.params);
+        return { ok: true, executed: id };
+      }
+      if (action === 'get_state') {
+        const doc = app.activeDocument || app.doc || null;
+        return {
+          ok: true,
+          title: document.title,
+          hasDocument: Boolean(doc),
+          name: doc?.name || null,
+          duration: doc?.duration ?? null,
+          sampleRate: doc?.sampleRate ?? null,
+        };
+      }
+      throw new Error(`Unknown audio-studio action: ${action}`);
+    },
   });
 }

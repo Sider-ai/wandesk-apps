@@ -143,7 +143,7 @@ function buildApp(appId) {
   } else {
     fs.writeFileSync(
       path.join(outDir, "APP.md"),
-      `# ${appId} — APP.md\n\n该应用已原生接入 Wandesk 2.0 SDK（\`window.wandesk\`）与通用应用能力总线，可通过 \`desktop_app_call(app_id="${appId}", action, args)\` 读取界面、管理数据并执行交互。\n\n## 可用 Actions\n- \`get_ui_snapshot\`: 返回页面标题、文本摘要、按钮与输入框列表。\n- \`list_kv\` / \`get_kv\` / \`set_kv\`: 读写应用云端 KV。\n- \`list_storage\` / \`read_storage\` / \`write_storage\`: 读写 localStorage。\n- \`click_button\`: 点击匹配按钮。\n- \`fill_input\`: 填写输入框。\n- \`reload\`: 刷新界面。\n`,
+      `# ${appId} — APP.md\n\n该应用已原生接入 Wandesk 2.0 SDK（\`window.wandesk\`），通过 \`desktop_app_run(app_id="${appId}", code)\` 直接在应用内执行 JavaScript 代码。\n\n## 探索用法\n\`\`\`js\nreturn { app: inspect(app), ui: snapshot() };\n\`\`\`\n\n- 优先查看 \`app\` 对象与 \`wandesk.kv\` / \`localStorage\` 数据；\n- 需要界面交互时使用内置帮手 \`snapshot()\`、\`click()\`、\`type()\`、\`waitFor()\`；\n- 摸清常用写法后，可用 \`desktop_kv_set(scope="_assistant", key="notes:${appId}", value="...")\` 记下笔记。\n`,
     );
   }
 

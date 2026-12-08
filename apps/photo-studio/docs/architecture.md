@@ -390,7 +390,7 @@ every transform, so a symmetric stroke is still one session and one undo step.
   (`persistence/generations.ts`, bounded by count and bytes). Dialogs that
   generate call `recordGeneration` (`features/generations/record.ts`) with
   every image that arrived; Reuse Settings reopens the dialog with `{ prefill }`.
-- The Wandesk OS sidebar connects through `window.__wandeskRegisterApp` in
+- The Wandesk OS sidebar connects through `wandesk.app.expose` in
   `features/wandesk/index.ts`. Its `get_document`, `search_commands` and
   `run_command` actions expose document descriptions and native registry
   commands without embedding a chat interface in the app.

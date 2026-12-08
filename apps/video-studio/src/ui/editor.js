@@ -188,11 +188,18 @@ export class Editor {
     ctx.aiTestMode = Boolean(import.meta.env?.DEV && new URLSearchParams(location.search).has('aitest'));
     const runner = createAiToolRunner(ctx, { testMode: () => Boolean(ctx.aiTestMode) });
     this._aiToolRunner = runner;
-    // 向 Wandesk 云桌面 AI 总线开放 Video Studio 原生时间线与剪辑工具
-    window.__wandeskRegisterApp?.('video-studio', async (action, args = {}) => {
-      const res = await runner.run(action, args, null);
-      if (typeof res === 'string') return { ok: true, content: res };
-      return { ok: res?.ok !== false, content: typeof res?.content === 'string' ? res.content : JSON.stringify(res) };
+    // 暴露 Video Studio 编辑器、时间线上下文与剪辑工具给 desktop_app_run
+    window.wandesk?.app?.expose?.({
+      editor: this,
+      ctx,
+      store,
+      library,
+      runner,
+      async tool(action, args = {}) {
+        const res = await runner.run(action, args, null);
+        if (typeof res === 'string') return { ok: true, content: res };
+        return { ok: res?.ok !== false, content: typeof res?.content === 'string' ? res.content : JSON.stringify(res) };
+      },
     });
     root.replaceChildren(this.el);
     root.removeAttribute('aria-busy');

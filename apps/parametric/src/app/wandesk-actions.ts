@@ -90,11 +90,17 @@ export function appHost(app: App): AssistantHost {
     },
     ui,
   };
-  (window as unknown as {
-    __wandeskRegisterApp?: (id: string, fn: (action: string, args?: Record<string, unknown>) => Promise<unknown>) => void;
-  }).__wandeskRegisterApp?.('parametric', async (action, args = {}) => {
-    const res = await runTool(host, action, args);
-    return { ok: res.ok, changed: Boolean(res.changed), content: res.content };
+  const w = window as unknown as {
+    wandesk?: { app?: { expose?: (api: Record<string, unknown>) => void } };
+  };
+  w.wandesk?.app?.expose?.({
+    app,
+    host,
+    ui,
+    async tool(action: string, args: Record<string, unknown> = {}) {
+      const res = await runTool(host, action, args);
+      return { ok: res.ok, changed: Boolean(res.changed), content: res.content };
+    },
   });
   return host;
 }

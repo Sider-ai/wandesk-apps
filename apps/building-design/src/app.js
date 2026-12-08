@@ -106,11 +106,21 @@ export class App {
   // Startup ------------------------------------------------------------------------------
 
   async start() {
-    // 向 Wandesk 云桌面 AI 总线开放建筑设计 BIM 原生工具
-    window.__wandeskRegisterApp?.('building-design', async (action, args = {}) => {
-      const res = await runTool(this, action, args);
-      if (typeof res === 'string') return { ok: true, content: res };
-      return { ok: res?.ok !== false, content: typeof res?.content === 'string' ? res.content : JSON.stringify(res) };
+    // 暴露建筑设计 BIM 核心实例与原生工具给 desktop_app_run
+    const self = this;
+    window.wandesk?.app?.expose?.({
+      app: self,
+      get doc() {
+        return self.doc;
+      },
+      get activeView() {
+        return self.activeView;
+      },
+      tool: async (action, args = {}) => {
+        const res = await runTool(self, action, args);
+        if (typeof res === 'string') return { ok: true, content: res };
+        return { ok: res?.ok !== false, content: typeof res?.content === 'string' ? res.content : JSON.stringify(res) };
+      },
     });
     this.settingsStore.load();
     this.applyPreferences();

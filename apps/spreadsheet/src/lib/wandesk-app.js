@@ -17,19 +17,25 @@ export function registerWandeskApp(wb, env) {
     return result;
   };
 
-  // 向 Wandesk 云桌面 AI 总线开放原生 43 个电子表格引擎工具（含公式、图表、透视表、条件格式与实时重算）
-  window.__wandeskRegisterApp?.('spreadsheet', async (action, args = {}) => {
-    if (action === 'get_overview') {
+  const overview = () => ({
+    activeSheet: wb.sheet(aiEnv.sheetId())?.name,
+    sheets: wb.sheets.map((s) => ({ id: s.id, name: s.name })),
+  });
+
+  // 暴露电子表格活工作簿对象与全部 43 个原生工具给 desktop_app_run
+  window.wandesk?.app?.expose?.({
+    wb,
+    env,
+    aiEnv,
+    overview,
+    async tool(name, args = {}) {
+      if (name === 'get_overview') return overview();
+      const res = await runPinned(name, args, null);
       return {
-        activeSheet: wb.sheet(aiEnv.sheetId())?.name,
-        sheets: wb.sheets.map((s) => ({ id: s.id, name: s.name })),
+        ok: res?.ok !== false,
+        changed: Boolean(res?.changed),
+        content: typeof res?.content === 'string' ? res.content : String(res?.content ?? ''),
       };
-    }
-    const res = await runPinned(action, args, null);
-    return {
-      ok: res?.ok !== false,
-      changed: Boolean(res?.changed),
-      content: typeof res?.content === 'string' ? res.content : String(res?.content ?? ''),
-    };
+    },
   });
 }

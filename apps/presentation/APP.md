@@ -1,32 +1,35 @@
-# Presentation (`presentation`) — APP.md
+# 演示文稿（presentation）
 
-原生演示文稿（PPT）应用，支持在浏览器中实时创建与编辑 16:9 幻灯片，每一步修改均支持 `Ctrl+Z` 撤销，自动保存。
+原生演示文稿（PPT）应用，支持在浏览器中实时创建与编辑 16:9 幻灯片，每一步修改均支持 `Ctrl+Z` 撤销，自动保存。通过 `desktop_app_run(app_id="presentation", code)` 直接操控。
 
-## 核心工作流
-1. 查看当前演示文稿：调用 `get_presentation` 获取页数、配色主题与大纲。
-2. 新建/补充幻灯片：调用 `add_slide`（支持 5 种内置专业版式：`title`、`content`、`columns`、`section`、`blank`）。
-3. 局部精细编辑：先用 `read_slide` 读取某一页的对象 ID，再用 `set_text`、`add_table`、`add_shape`、`add_text`、`format_text`、`set_bounds`、`delete_objects` 修改。
-4. 切换配色主题：调用 `apply_theme` 一键换色。
-5. 若新建整套 PPT 时默认有第 1 页空白页，可在添加完新页后用 `delete_slides` 删除多余的空白页。
+## `app` 上有什么
+- `app.pres`：当前活的演示文稿模型。
+- `app.env`：编辑器运行时上下文。
+- `app.P` / `app.THEMES`：模型辅助函数与内置主题定义。
+- `app.overview()`：返回页数、当前页索引、主题与大纲快照。
+- `app.tool(name, args)`：调用全部 23 个原生幻灯片工具。
 
-## 常用 Actions（通过 `desktop_app_call(app_id="presentation", action, args)` 调用）
+## 常用写法
+```js
+// 一次创建整套 3 页幻灯片并切换主题
+await app.tool('apply_theme', { theme: 'cobalt' });
+await app.tool('add_slide', { layout: 'title', position: 1, kicker: 'WANDESK', title: '产品介绍', body: '浏览器即开即用' });
+await app.tool('add_slide', { layout: 'columns', position: 2, title: '核心能力', columns: [{ heading: '原生办公', body: '文档/表格/PPT/白板' }, { heading: 'AI 代码直连', body: '一段代码完成整件事' }] });
+await app.tool('add_slide', { layout: 'content', position: 3, title: '下一步', body: '持续迭代\n开放生态' });
+if (app.pres.slides.length > 3) await app.tool('delete_slides', { slides: [4] });
+return app.overview();
+```
+
+## 工具清单（通过 `await app.tool(name, args)` 调用）
 
 ### 读取与定位
 - `get_presentation`: `{}` — 返回整套 PPT 的页数、主题、每页标题与文本大纲。
 - `read_slide`: `{ slide: 1 }` — 读取指定页（1-based）的完整对象列表（含 `id`、坐标、文字、表格内容）。
-- `find_text`: `{ query: "关键词", match_case?: false }` — 全局搜索文本。
-- `select`: `{ slide: 1, ids?: ["id1"] }` — 切换并选中指定页/元素。
+- `find_text`: `{ query: "关键词", match_case?: false }`
+- `select`: `{ slide: 1, ids?: ["id1"] }`
 
 ### 幻灯片管理
-- `add_slide`:
-  - `layout` (必填): `"title"` | `"content"` | `"columns"` | `"section"` | `"blank"`
-  - `position` (可选, 1-based): 插入位置，默认在当前页之后
-  - `title` (可选): 标题（可用 `\n` 换行）
-  - `body` (可选): 正文或副标题（`\n` 分段，适合 `title` / `content` / `section`）
-  - `kicker` (可选): 标题上方小标签，如 `"01 / OVERVIEW"`
-  - `columns` (当 `layout: "columns"` 时必填): `[{ heading: "列标题", body: "列内容" }, ...]`（1~3 列）
-  - `footer` (可选): 页脚文字
-  - `notes` (可选): 演讲者备注
+- `add_slide`: `{ layout: "title" | "content" | "columns" | "section" | "blank", position?, title?, body?, kicker?, columns?, footer?, notes? }`
 - `duplicate_slide`: `{ slide: 1, position?: 2 }`
 - `move_slide`: `{ slide: 2, to: 1 }`
 - `delete_slides`: `{ slides: [1] }`（至少保留 1 页）
@@ -41,9 +44,3 @@
 - `format_text`: `{ slide: 1, ids: ["obj_id"], bold?: true, size?: 24, color?: "#1d4ed8", align?: "left" | "center" | "right" }`
 - `replace_text`: `{ find: "旧词", replace: "新词" }`
 - `delete_objects`: `{ slide: 1, ids: ["obj_id"] }`
-
-## 示例：快速创建 3 页演示文稿
-1. `add_slide` `{ layout: "title", position: 1, kicker: "WANDESK", title: "云桌面产品介绍", body: "浏览器即开即用 · 原生 AI 协同" }`
-2. `add_slide` `{ layout: "columns", position: 2, kicker: "01 / CAPABILITIES", title: "核心能力", columns: [{ heading: "原生办公", body: "文档、表格、PPT、白板一站齐全" }, { heading: "AI 直连", body: "渐进披露 APP.md，实时操控引擎" }] }`
-3. `add_slide` `{ layout: "content", position: 3, kicker: "02 / ROADMAP", title: "下一步计划", body: "开放更多应用能力\n支持多端无缝同步\n持续提升协作效率" }`
-4. 如原有空白页被挤到第 4 页，调用 `delete_slides` `{ slides: [4] }`。
