@@ -5,7 +5,7 @@
  * read from that answer. A first 'forbidden' asks for the mail permission once
  * and tries again. Nothing is sent without the person pressing Send.
  */
-const sdk = () => (typeof wandesk !== 'undefined' ? puter : null);
+const sdk = () => (typeof wandesk !== 'undefined' ? wandesk : null);
 
 export const canEmail = () => typeof sdk()?.email?.send === 'function';
 

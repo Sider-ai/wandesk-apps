@@ -132,7 +132,7 @@ export async function dismissShown(tags) {
   const reg = registration || (await navigator.serviceWorker.getRegistration(swPath()).catch(() => null));
   for (const shown of (await reg?.getNotifications().catch(() => null)) || []) {
     const uid = shown.data?.puter?.uid;
-    if (uid && tags.has(shown.tag)) puter.notifications.dismiss(uid).catch(() => {});
+    if (uid && tags.has(shown.tag)) wandesk.notifications.dismiss(uid).catch(() => {});
   }
 }
 
@@ -144,7 +144,7 @@ let pushListener = null;
  */
 export function listenForPushes() {
   if (pushListener || typeof wandesk === 'undefined' || typeof wandesk.notifications?.onPush !== 'function') return pushListener;
-  pushListener = puter.notifications.onPush('chat', showPush, {
+  pushListener = wandesk.notifications.onPush('chat', showPush, {
     serviceWorker: swPath(),
     onError: (err) => console.warn('Teamchat push', err),
   }).catch(() => {
@@ -170,7 +170,7 @@ export async function stopListeningForPushes() {
  * made the old way, which holds the origin's one push subscription.
  */
 export async function enablePuterPush(retire) {
-  const n = puter.notifications;
+  const n = wandesk.notifications;
   if (wandesk.env !== 'web') {
     await retire?.();
     return n.enable();
@@ -201,13 +201,13 @@ export async function enablePuterPush(retire) {
 /** Read the same browser registration that enable() uses. */
 export async function puterPushStatus() {
   if (typeof wandesk === 'undefined' || typeof wandesk.notifications?.status !== 'function') return 'unavailable';
-  return puter.notifications.status({ serviceWorker: swPath() });
+  return wandesk.notifications.status({ serviceWorker: swPath() });
 }
 
 /** Turn pushes off in this browser, or revoke the app's push grant on the desktop. */
 export async function disablePuterPush() {
   if (typeof wandesk === 'undefined') return;
-  await puter.notifications.disable({ serviceWorker: swPath() }).catch(() => {});
+  await wandesk.notifications.disable({ serviceWorker: swPath() }).catch(() => {});
 }
 
 /**

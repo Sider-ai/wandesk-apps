@@ -1961,7 +1961,7 @@ export function workspaceSettingsDialog() {
     liveTurnOn.onclick = async () => {
       const done = busy(liveTurnOn, 'Turning on');
       try {
-        const granted = await puter.perms.request('kvShare', EV_GRANT);
+        const granted = await wandesk.perms.request('kvShare', EV_GRANT);
         // Declined in Wandesk's own dialog: they just said no, nothing to
         // record and nothing worth a toast over.
         if (!granted) { done(); return; }

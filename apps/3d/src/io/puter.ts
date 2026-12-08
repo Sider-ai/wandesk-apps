@@ -9,7 +9,7 @@ interface PuterSDK {
   env?: string;
 }
 
-const sdk = () => (globalThis as unknown as { puter?: PuterSDK }).puter ?? null;
+const sdk = () => (globalThis as unknown as { wandesk?: PuterSDK }).wandesk ?? null;
 /** Fired on window when the SDK arrived after the page had started without it. */
 export const PUTER_LOADED = 'puter-loaded';
 let loading: Promise<PuterSDK | null> | null = null;

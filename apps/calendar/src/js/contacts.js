@@ -214,7 +214,7 @@ function rank(entry, q) {
 }
 
 export function createContacts({
-  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   appName = APP_NAME,
   now = () => Date.now(),
   // Which user's snapshot this is. Without one nothing is written to disk: a

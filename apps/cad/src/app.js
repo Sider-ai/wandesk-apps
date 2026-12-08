@@ -1044,7 +1044,7 @@ export class App {
           const ok = await confirmDialog('Close with unsaved drawings?', `${unsaved.length} drawing${unsaved.length === 1 ? ' has' : 's have'} changes that are not saved and will be lost.`, { confirm: 'Close anyway', danger: true });
           if (!ok) return;
         }
-        puter.exit();
+        wandesk.exit();
       });
     } catch {
       /* not in the desktop */

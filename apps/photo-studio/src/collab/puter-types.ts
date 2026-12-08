@@ -34,7 +34,7 @@ export interface CollabPuter {
 
 /** The page's Puter.js, when it offers what collaboration needs. */
 export function collabPuter(): CollabPuter {
-  const p = (globalThis as { puter?: Partial<CollabPuter> }).puter;
+  const p = (globalThis as { wandesk?: Partial<CollabPuter> }).wandesk;
   if (!p?.workers?.exec || !p.workers.create || !p.kv?.get || !p.fs?.getReadURL || !p.auth?.getUser)
     throw new Error('Shared documents need Puter. Open Photo Studio from Wandesk or check your connection, then try again.');
   return p as CollabPuter;

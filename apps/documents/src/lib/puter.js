@@ -37,7 +37,7 @@ export function mimeFor(name) {
   return (m && IMAGE_TYPES[m[0].toLowerCase()]) || (m && OPENABLE.test(m[0]) ? DOCX_MIME : '');
 }
 
-const sdk = () => (typeof wandesk !== 'undefined' ? puter : null);
+const sdk = () => (typeof wandesk !== 'undefined' ? wandesk : null);
 const pathLookups = new WeakMap();
 
 /** Resolve aliases before a document opens directly, without changing its filesystem path. */
@@ -477,7 +477,7 @@ export function setWindowTitle(title) {
 /**
  * Take over the Wandesk desktop window's close button: the window stays open
  * until exitApp() is called. False, and nothing taken over, where the window
- * could then never close (no window, or an SDK without puter.exit).
+ * could then never close (no window, or an SDK without wandesk.exit).
  */
 export function onWindowClose(handler) {
   const owner = sdk();

@@ -35,7 +35,7 @@ interface PuterFilesSDK {
   };
 }
 
-const sdk = () => (globalThis as unknown as { puter?: PuterFilesSDK }).puter ?? null;
+const sdk = () => (globalThis as unknown as { wandesk?: PuterFilesSDK }).wandesk ?? null;
 const settleOnCancel = <T>(p: Picking<T>) => p?.undefinedOnCancel ?? p;
 const errorText = (e: unknown) => {
   const err = e as { message?: string; error?: { message?: string } } | string | null;

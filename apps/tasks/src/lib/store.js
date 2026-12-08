@@ -316,7 +316,7 @@ const isArchivedCompletion = (t, cutoff) => !!t.done
 
 export class Store extends EventTarget {
   /** The Puter SDK this store talks to (swappable in tests). */
-  cloud = typeof wandesk !== 'undefined' ? puter : null;
+  cloud = typeof wandesk !== 'undefined' ? wandesk : null;
   settings = { ...DEFAULT_SETTINGS };
   lists = [];
   tasks = [];

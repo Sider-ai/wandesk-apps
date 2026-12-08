@@ -178,8 +178,18 @@ function uploadOne(key, filePath, contentType) {
       { cwd: WANDESK_NEXT, stdio: ["ignore", "pipe", "pipe"] },
     );
     let err = "";
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.kill("SIGKILL");
+      reject(new Error(`R2 put timeout (45s) for ${key}`));
+    }, 45_000);
     child.stderr.on("data", (d) => (err += d.toString()));
     child.on("close", (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       if (code === 0) resolve();
       else reject(new Error(`R2 put failed (${code}) for ${key}: ${err.slice(-300)}`));
     });
@@ -202,7 +212,7 @@ function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
-async function uploadApp(appId, outDir, files, { force = false, delta = false, concurrency = 20 } = {}) {
+async function uploadApp(appId, outDir, files, { force = false, delta = false, concurrency = Number(process.env.UPLOAD_CONCURRENCY || 6) } = {}) {
   const checkpointPath = path.join(outDir, ".r2-uploaded.json");
   let uploaded = new Set();
   if (!force && fs.existsSync(checkpointPath)) {

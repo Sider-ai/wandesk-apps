@@ -68,7 +68,7 @@ export const INPAINT_MODEL = '@cf/runwayml/stable-diffusion-v1-5-inpainting';
 const MAX_SIDE = 1024;
 
 function api(): PuterAI {
-  const p = (globalThis as unknown as { puter?: PuterAI }).puter;
+  const p = (globalThis as unknown as { wandesk?: PuterAI }).wandesk;
   if (!p?.ai?.txt2img) throw new AIError('unavailable', 'AI features need Puter. Check your connection and try again.');
   return p;
 }

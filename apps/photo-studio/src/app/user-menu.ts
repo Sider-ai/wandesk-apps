@@ -17,7 +17,7 @@ export const USER_MENU_TAG = 'puter-user-menu';
 
 /** Whether <puter-user-menu> stands in for the account button. */
 export function hasUserMenu() {
-  const env = (globalThis as { puter?: { env?: string } }).puter?.env;
+  const env = (globalThis as { wandesk?: { env?: string } }).wandesk?.env;
   return env === 'web' && !!globalThis.customElements?.get(USER_MENU_TAG);
 }
 

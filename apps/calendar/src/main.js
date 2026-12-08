@@ -303,7 +303,7 @@ async function bootInner() {
     storedReminders.start();
     autoEnablePush(wandesk, store)
       .catch((err) => console.warn('[calendar] push not turned on', err))
-      .finally(() => watchPushHealth(puter, store));
+      .finally(() => watchPushHealth(wandesk, store));
     demoSession = { store, app };
     onMailDetected = (n) => app.notifyMailDetected(n);
     routeNotificationClicks((click) => app.openNotification(click));
@@ -426,7 +426,7 @@ async function bootService() {
     idleTimer = setTimeout(() => {
       if (apiServer) apiServer.stop();
       // Every other exit() here checks the return: on a desktop without
-      // puter.exit, exiting silently would leave a hidden zombie whose
+      // wandesk.exit, exiting silently would leave a hidden zombie whose
       // stopped server answers nothing. Show the window (its panel already
       // says it can be closed) so the instance is at least visible.
       if (!exit()) {
@@ -510,7 +510,7 @@ function showWindow() {
 function exit() {
   try {
     if (typeof wandesk.exit !== 'function') return false;
-    puter.exit(0);
+    wandesk.exit(0);
     return true;
   } catch {
     return false;

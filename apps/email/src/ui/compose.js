@@ -125,7 +125,7 @@ const deliver = async (message) => {
     method: 'POST',
     headers: {
       'content-type': 'message/rfc822',
-      authorization: `Bearer ${puter.authToken}`,
+      authorization: `Bearer ${wandesk.authToken}`,
     },
     body: message,
   });
@@ -171,8 +171,8 @@ const COLLAPSE_OVER = 4;
 
 const requestMailWrite = (mailPath) => {
   const permission = `fs:${mailPath}:write`;
-  return puter.perms?.request
-    ? puter.perms.request(permission)
+  return wandesk.perms?.request
+    ? wandesk.perms.request(permission)
     : wandesk.ui.requestPermission({ permission });
 };
 

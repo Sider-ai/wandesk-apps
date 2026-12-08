@@ -104,7 +104,7 @@ export function failureMessage(status, data) {
 export function createEmailer({
   store,
   workerUrl = EMAIL_WORKER_URL,
-  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   fetchFn = (...args) => fetch(...args),
 }) {
   /** Sending needs the worker bridge (it carries the user's session); without

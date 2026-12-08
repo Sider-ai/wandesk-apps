@@ -34,7 +34,7 @@ export class AccessError extends Error {
 export class SharedSpace extends Space {
   /**
    * @param request (op, data) => Promise<response>   talks to the worker
-   * @param events  puter.events (optional) for live updates
+   * @param events  wandesk.events (optional) for live updates
    */
   constructor({ server, room, request, events = null, cache = memoryCache(), user = null, title = '', icon = null, role = 'viewer' }) {
     super({ id: room, kind: 'shared', role });

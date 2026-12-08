@@ -42,7 +42,7 @@ export function operatorCheatSheet(): string {
 // links
 
 /** Our own help destinations for wm.url_open_preset. */
-const feedbackDialog = () => (globalThis as unknown as { puter?: { ui?: { showFeedbackDialog?: () => Promise<boolean> } } }).puter?.ui?.showFeedbackDialog;
+const feedbackDialog = () => (globalThis as unknown as { wandesk?: { ui?: { showFeedbackDialog?: () => Promise<boolean> } } }).wandesk?.ui?.showFeedbackDialog;
 
 const URL_PRESETS: [string, string, string][] = [
   ['BUG', 'Report a Bug', 'Tell the people who make this app about a problem'],

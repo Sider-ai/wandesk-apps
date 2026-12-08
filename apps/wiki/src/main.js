@@ -90,7 +90,7 @@ async function start({ backend, kv, cache, user, env, collab, onSignOut, picture
     errorScreen('Could not open your wiki', 'Check your connection and try again.', () => location.reload());
     return;
   }
-  const app = new App(root, { ws, user, env, onSignOut, picture: null, puter: typeof wandesk === 'undefined' ? null : puter });
+  const app = new App(root, { ws, user, env, onSignOut, picture: null, puter: typeof wandesk === 'undefined' ? null : wandesk });
   window.wikiApp = app;
   await app.start();
   Promise.resolve(picture).then((p) => p && app.setPicture(p));
@@ -137,15 +137,15 @@ async function boot() {
       /* pages still load; the avatar falls back to initials */
     }
     const collab = {
-      request: (server, op, data) => call(puter, server, { op, ...data }),
-      deploy: (progress) => deploy(puter, progress),
-      refresh: (server) => refreshDeployment(puter, server),
-      events: puter.events || null,
-      grantEvents: (space) => grantEvents(puter, space),
+      request: (server, op, data) => call(wandesk, server, { op, ...data }),
+      deploy: (progress) => deploy(wandesk, progress),
+      refresh: (server) => refreshDeployment(wandesk, server),
+      events: wandesk.events || null,
+      grantEvents: (space) => grantEvents(wandesk, space),
     };
     start({
-      backend: puterBackend(puter),
-      kv: puterKv(puter),
+      backend: puterBackend(wandesk),
+      kv: puterKv(wandesk),
       cache: await indexedDbCache(),
       user,
       env,

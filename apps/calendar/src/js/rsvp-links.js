@@ -119,7 +119,7 @@ import { toast as defaultToast } from './toast.js';
 // '29': host cancellations email the host a receipt as well as notifying the guest.
 // '30': forces each user's RSVP worker to redeploy onto the current runtime
 //      (puter.js with email.sendTransactional); /admin/ping reports it as runtime.
-// '31': a guest's answer notifies the host through puter.notifications.
+// '31': a guest's answer notifies the host through wandesk.notifications.
 // '33': booking mail takes the host's addresses from the worker owner's session
 //      (senderEmail, else the confirmed email), not from the synced config.
 export const RSVP_WORKER_VERSION = '33';
@@ -224,7 +224,7 @@ export function createRsvpLinks({
   kv,
   store,
   user,
-  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   fetchFn = (...args) => fetch(...args),
   blocked = isBlocked,
   requestUser = getUser,

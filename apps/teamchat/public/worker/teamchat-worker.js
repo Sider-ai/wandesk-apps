@@ -1,4 +1,4 @@
-/* teamchat-worker build=fc278b1c23db at=1796696426973 */
+/* teamchat-worker build=0d8f5aa7d216 at=1796725463784 */
 (function() {
 	/**
 	* Past this a block takes no write that grows it by more than a few bytes
@@ -553,9 +553,9 @@
 	* ships to know when an owner's deployed worker needs refreshing. Running
 	* from source (tests, mock.html) reports 'dev'.
 	*/
-	var WORKER_BUILD = "fc278b1c23db";
+	var WORKER_BUILD = "0d8f5aa7d216";
 	/** When the bundle was built, so two builds can be ordered (0 from source). */
-	var WORKER_BUILT_AT = 1796696426973;
+	var WORKER_BUILT_AT = 1796725463784;
 	/** The puter.js build the platform baked into this deploy (its preamble's first
 	*  line); read on each call because the preamble exists only once deployed.
 	*  Null from source (tests, mock.html). */

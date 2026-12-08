@@ -184,7 +184,7 @@ export function helpMenu(): MenuItem[] {
     ...(prefs.show_developer_ui ? [{ label: 'Operator Cheat Sheet', op: 'wm.operator_cheat_sheet' }] : []),
     { separator: true },
     // feedback goes through Wandesk's own dialog, so it is offered where the app runs inside Wandesk
-    ...(window.self !== window.top || (globalThis as { puter?: unknown }).puter ? [{ label: 'Report a Bug', op: 'wm.url_open_preset', props: { type: 'BUG' } }] : []),
+    ...(window.self !== window.top || (globalThis as { wandesk?: unknown }).wandesk ? [{ label: 'Report a Bug', op: 'wm.url_open_preset', props: { type: 'BUG' } }] : []),
     { label: 'Save System Info', op: 'wm.sysinfo' },
     { separator: true },
     { label: 'About', icon: 'info_small', op: 'wm.about' },

@@ -62,7 +62,7 @@ function noteDismissed(key) {
 
 /** The owner allows the share members' notifications need, and the worker forgets its refusal. */
 async function allowSharing() {
-  const granted = await puter.perms.request('kvShare', EV_GRANT).catch(() => false);
+  const granted = await wandesk.perms.request('kvShare', EV_GRANT).catch(() => false);
   if (!granted) return;
   store.updatePrefs({ evConsent: null }).catch(() => {});
   const url = parseRef(store.wsId)?.url;

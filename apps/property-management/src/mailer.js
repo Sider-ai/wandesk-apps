@@ -22,7 +22,7 @@ export const MAX_SUBJECT_CHARS = 200;
 export const MAX_BODY_CHARS = 20_000;
 export const SEND_TIMEOUT_MS = 120_000;
 
-const puterOf = () => (typeof wandesk !== 'undefined' ? puter : null);
+const puterOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
 
 export function mailerAvailable(getPuter = puterOf) {
   const p = getPuter();

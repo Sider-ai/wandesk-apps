@@ -10,7 +10,7 @@ export const EMAIL_WORKER_URL = 'https://next.wandesk.ai';
 export const MAX_RECIPIENTS = 5;
 export const SEND_TIMEOUT_MS = 120_000;
 
-const puterOf = () => (typeof wandesk !== 'undefined' ? puter : null);
+const puterOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
 
 export function mailerAvailable(getPuter = puterOf) {
   const p = getPuter();

@@ -75,7 +75,7 @@ export function createMailIntake({
   user,
   toast = defaultToast,
   blocked = isBlocked,
-  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   // Told how many invitations a pump newly put in the tray, so the app can say
   // so and offer a way to them. Never called for the first pump of a session:
   // a backlog that was already there is not news, and the tray shows it anyway.

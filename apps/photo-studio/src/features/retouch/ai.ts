@@ -29,7 +29,7 @@ const attr = (v: unknown) => escapeXML(String(v ?? ''));
 type PuterAuth = { auth?: { isSignedIn?: () => boolean; signIn?: () => Promise<unknown> } };
 /** Make sure a Puter session exists; must run inside the click that asked for it. */
 export async function ensureSignedIn() {
-  const p = (globalThis as unknown as { puter?: PuterAuth }).puter;
+  const p = (globalThis as unknown as { wandesk?: PuterAuth }).wandesk;
   if (!p) throw new AIError('unavailable', 'AI features need Puter. Check your connection and try again.');
   if (p.auth?.isSignedIn && !p.auth.isSignedIn()) {
     try {

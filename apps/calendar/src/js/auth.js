@@ -43,7 +43,7 @@ export async function getUser() {
  */
 export async function requestUserEmail() {
   try {
-    const perms = typeof wandesk !== 'undefined' ? puter.perms : null;
+    const perms = typeof wandesk !== 'undefined' ? wandesk.perms : null;
     if (!perms || typeof perms.request !== 'function') return null;
     const email = await perms.request('email');
     return typeof email === 'string' && email.trim() ? email : null;

@@ -1253,7 +1253,7 @@ export function mountShell(appRoot) {
         evConsentAskedFor = wsId;
         return;
       }
-      held = await puter.perms.check('kvShare', EV_GRANT);
+      held = await wandesk.perms.check('kvShare', EV_GRANT);
     } catch {
       return;
     }
@@ -1261,7 +1261,7 @@ export function mountShell(appRoot) {
     evConsentAskedFor = wsId;
     if (!held) {
       if (store.profile?.prefs?.evConsent === 'declined') return;
-      if (!(await puter.perms.request('kvShare', EV_GRANT).catch(() => false))) {
+      if (!(await wandesk.perms.request('kvShare', EV_GRANT).catch(() => false))) {
         store.updatePrefs({ evConsent: 'declined' }).catch(() => {});
         return;
       }

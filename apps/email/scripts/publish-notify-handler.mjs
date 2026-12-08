@@ -6,7 +6,7 @@
  *   PUTER_TOKEN=<token> PUTER_APP_UID=<app uid> npm run publish:notify-handler
  *   optional: PUTER_API_ORIGIN (default https://next.wandesk.ai), --replace
  *
- * Plain Node against the Events REST API, as `puter.events.handlers` calls it:
+ * Plain Node against the Events REST API, as `wandesk.events.handlers` calls it:
  *   GET  {origin}/events/handlers/list?appUid=<uid> -> { handlers: [{ name, hash }] }
  *   POST {origin}/events/handlers/publish { appUid, name, source, ifHash?, replace? }
  */

@@ -22,7 +22,7 @@ import { t, compareText } from '../i18n/index.js';
 export const FOLDER = 'Spreadsheets';
 export const SETTINGS_KEY = 'spreadsheet:settings:v1';
 
-const sdk = () => (typeof wandesk !== 'undefined' ? puter : null);
+const sdk = () => (typeof wandesk !== 'undefined' ? wandesk : null);
 
 export function hasSDK() {
   return !!sdk();
@@ -785,7 +785,7 @@ export function onLaunchedWithItems(handler) {
 /**
  * Take over the Wandesk desktop window's close button: the window stays open
  * until exitApp() is called. False, and nothing taken over, where the window
- * could then never close (no window, or an SDK without puter.exit).
+ * could then never close (no window, or an SDK without wandesk.exit).
  */
 export function onWindowClose(handler) {
   const s = sdk();

@@ -15,15 +15,15 @@ export const pushErrorCode = (error) => error?.code ?? error?.error?.code ?? '';
 const ours = (sub) => sub?.handlerName === NOTIFY_HANDLER && sub.handlerScope !== 'user'
   && (sub.subject === NEW_MAIL_SUBJECT || /^fs:\/[^/]+\/\.mail\/objects\/\*\/\*:add$/.test(sub.subject));
 
-export const notificationStatus = () => puter.notifications.status();
+export const notificationStatus = () => wandesk.notifications.status();
 
 /** Keep resumable subscriptions; only withdrawn permissions require replacement. */
 export async function ensureSubscription(context, { replace = false } = {}) {
-  const found = (await puter.events.list()).filter(ours);
+  const found = (await wandesk.events.list()).filter(ours);
   let keep = found.find((sub) => sub.queue === true && !sub.suspendedReason)
     || found.find((sub) => sub.queue === true && sub.suspendedReason !== 'permission_revoked');
   if (keep && replace) {
-    try { await puter.events.update(keep.subId, { context }); }
+    try { await wandesk.events.update(keep.subId, { context }); }
     catch (error) {
       if (error?.code !== 'subscription_does_not_exist') throw error;
       keep = null;
@@ -34,11 +34,11 @@ export async function ensureSubscription(context, { replace = false } = {}) {
       : keep.suspendedReason === 'no_credit' ? 'insufficient_funds' : 'events_handler_suspended';
     throw Object.assign(new Error('The notification subscription is suspended.'), { code });
   }
-  let active = keep || await puter.events.onPersistent({
+  let active = keep || await wandesk.events.onPersistent({
     subject: NEW_MAIL_SUBJECT, handlerName: NOTIFY_HANDLER, queue: true, context,
   });
   // Re-list after creating: another tab may have subscribed at the same time.
-  const candidates = keep ? found : [...new Map([active, ...(await puter.events.list()).filter(ours)]
+  const candidates = keep ? found : [...new Map([active, ...(await wandesk.events.list()).filter(ours)]
     .map((sub) => [sub.subId, sub])).values()];
   if (!keep) {
     active = candidates.filter((sub) => sub.queue === true
@@ -46,7 +46,7 @@ export async function ensureSubscription(context, { replace = false } = {}) {
       .sort((a, b) => a.subId.localeCompare(b.subId))[0] ?? active;
   }
   await Promise.all(candidates.filter((sub) => sub.subId !== active.subId)
-    .map((sub) => puter.events.unsubscribe(sub.subId).catch((error) => {
+    .map((sub) => wandesk.events.unsubscribe(sub.subId).catch((error) => {
       if (error?.code !== 'subscription_does_not_exist') throw error;
     })));
 }
@@ -59,7 +59,7 @@ let listening = null;
  * nothing but its argument.
  */
 export function listenForPushes() {
-  listening ??= puter.notifications.onPush(MAIL_CHANNEL, (n) => n.sensitive ? {
+  listening ??= wandesk.notifications.onPush(MAIL_CHANNEL, (n) => n.sensitive ? {
     title: 'Puter Mail', body: 'New message', url: '/',
   } : ({
     title: n.title,
@@ -84,7 +84,7 @@ export async function dismissNewMail() {
   const registration = await navigator.serviceWorker.getRegistration().catch(() => null);
   for (const shown of (await registration?.getNotifications().catch(() => null)) ?? []) {
     const uid = shown.data?.puter?.uid;
-    if (uid && /(^|:)inbox$/.test(shown.tag)) puter.notifications.dismiss(uid).catch(() => {});
+    if (uid && /(^|:)inbox$/.test(shown.tag)) wandesk.notifications.dismiss(uid).catch(() => {});
   }
 }
 
@@ -99,7 +99,7 @@ export async function turnOnPush(context) {
   let here = false;
   let revoked = false;
   try {
-    here = await puter.notifications.enable();
+    here = await wandesk.notifications.enable();
   } catch (error) {
     const code = pushErrorCode(error);
     if (code === 'push_unavailable' || code === 'push_disabled') return 'unavailable';
@@ -109,19 +109,19 @@ export async function turnOnPush(context) {
   if (!here && !revoked) return 'blocked';
   // Website enable() grants app pushes; desktop enable() opens Wandesk's dialog.
   const granted = revoked
-    ? (await puter.perms.request([
+    ? (await wandesk.perms.request([
       { resource: 'backgroundEvents' }, { resource: 'pushNotifications' },
     ])).every(Boolean)
-    : await puter.perms.request('backgroundEvents');
+    : await wandesk.perms.request('backgroundEvents');
   if (!granted) {
-    if (here) await puter.notifications.disable().catch(() => {});
+    if (here) await wandesk.notifications.disable().catch(() => {});
     return 'declined';
   }
-  if (revoked && !await puter.notifications.enable()) return 'blocked';
+  if (revoked && !await wandesk.notifications.enable()) return 'blocked';
   try {
     await ensureSubscription(context);
   } catch (error) {
-    await puter.notifications.disable().catch(() => {});
+    await wandesk.notifications.disable().catch(() => {});
     throw error;
   }
   listenForPushes();
@@ -135,10 +135,10 @@ export async function turnOnPush(context) {
  */
 export async function releasePushHere(timeoutMs = 4000) {
   await stopListening().catch(() => {});
-  if (wandesk.env !== 'web' || !puter.notifications?.disable) return;
+  if (wandesk.env !== 'web' || !wandesk.notifications?.disable) return;
   let timer;
   await Promise.race([
-    puter.notifications.disable().catch(() => {}),
+    wandesk.notifications.disable().catch(() => {}),
     new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); }),
   ]);
   clearTimeout(timer);
@@ -148,9 +148,9 @@ export async function releasePushHere(timeoutMs = 4000) {
 export async function turnOffPush() {
   await Promise.allSettled([
     stopListening(),
-    puter.notifications.disable(),
-    ...(wandesk.env === 'web' ? [] : [puter.events.list().then((subs) =>
-      Promise.all(subs.filter(ours).map((sub) => puter.events.unsubscribe(sub.subId))))]),
+    wandesk.notifications.disable(),
+    ...(wandesk.env === 'web' ? [] : [wandesk.events.list().then((subs) =>
+      Promise.all(subs.filter(ours).map((sub) => wandesk.events.unsubscribe(sub.subId))))]),
   ]);
 }
 

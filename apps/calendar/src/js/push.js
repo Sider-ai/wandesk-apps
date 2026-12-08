@@ -1,5 +1,5 @@
 /**
- * Push notifications through `puter.notifications`. The senders live outside
+ * Push notifications through `wandesk.notifications`. The senders live outside
  * the page: the mail handler (invitations, updates, cancellations, replies to
  * the user's events) and the host's RSVP worker (guest answers), both on the
  * `calendar` channel. This module registers the channel's push handler, hands
@@ -46,7 +46,7 @@ function changed() {
 }
 
 function sdk() {
-  return typeof wandesk !== 'undefined' ? puter : null;
+  return typeof wandesk !== 'undefined' ? wandesk : null;
 }
 
 export function pushOffHere() {

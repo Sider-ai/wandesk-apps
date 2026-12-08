@@ -1002,7 +1002,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
    * say how to get there instead.
    */
   function buildPushSetting() {
-    const p = typeof wandesk !== 'undefined' ? puter : null;
+    const p = typeof wandesk !== 'undefined' ? wandesk : null;
     if (!pushAvailable(p)) {
       if (!p || p.env !== 'web' || !needsHomeScreen()) return null;
       return el('p', {

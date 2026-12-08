@@ -54,7 +54,7 @@ function content(item, hour12) {
 }
 
 export function createStoredReminders({
-  store, kv, getPuter = () => typeof wandesk !== 'undefined' ? puter : null,
+  store, kv, getPuter = () => typeof wandesk !== 'undefined' ? wandesk : null,
   signedIn = isSignedIn, now = () => Date.now(),
   refresh = () => store.load(),
   locks = typeof navigator !== 'undefined' ? navigator.locks : null,

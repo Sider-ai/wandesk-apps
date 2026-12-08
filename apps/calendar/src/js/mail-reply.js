@@ -123,7 +123,7 @@ export function describeResult(out) {
 export function createMailReply({
   store,
   user,
-  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   workerUrl = EMAIL_WORKER_URL,
   blocked = isBlocked,
   toast = defaultToast,

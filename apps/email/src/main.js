@@ -74,8 +74,8 @@ const canRead = async (path) => {
 };
 
 const requestPermission = (permission) =>
-  puter.perms?.request
-    ? puter.perms.request(permission)
+  wandesk.perms?.request
+    ? wandesk.perms.request(permission)
     : wandesk.ui.requestPermission({ permission });
 
 // Puter apps have their own session chrome; a logout option inside the app
@@ -99,7 +99,7 @@ const onNotificationClick = (click) => {
   if (openClicked) openClicked(click);
   else heldClick = click;
   // Closes the same notification on the user's other devices.
-  if (click?.uid) puter.notifications.dismiss(click.uid).catch(() => {});
+  if (click?.uid) wandesk.notifications.dismiss(click.uid).catch(() => {});
 };
 
 const signOut = async () => {
@@ -197,7 +197,7 @@ async function start() {
 
   // New-mail pushes need both: notifications to receive them, and a
   // persistent subscription to run the handler that sends them.
-  const canPush = Boolean(puter.notifications?.enable && puter.notifications?.status && puter.events?.onPersistent);
+  const canPush = Boolean(wandesk.notifications?.enable && wandesk.notifications?.status && wandesk.events?.onPersistent);
 
   const app = renderApp(root, {
     fs: wandesk.fs,
@@ -209,8 +209,8 @@ async function start() {
     settings,
     flagStore: accountStore(),
     kv: wandesk.kv ?? null,
-    notifications: puter.notifications ?? null,
-    perms: puter.perms ?? null,
+    notifications: wandesk.notifications ?? null,
+    perms: wandesk.perms ?? null,
     // The Events API, where this Puter has it: the shell watches `.mail` over
     // it instead of polling, so mail shows up as it lands and a change made
     // on another device shows up here. Without it the shell falls back to a

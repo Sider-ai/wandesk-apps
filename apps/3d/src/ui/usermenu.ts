@@ -13,7 +13,7 @@ export const USER_MENU_TAG = 'puter-user-menu';
 
 /** Whether <puter-user-menu> has a place in the top bar. */
 export function hasUserMenu(): boolean {
-  const env = (globalThis as unknown as { puter?: { env?: string } }).puter?.env;
+  const env = (globalThis as unknown as { wandesk?: { env?: string } }).wandesk?.env;
   return env === 'web' && typeof customElements !== 'undefined' && !!customElements.get(USER_MENU_TAG);
 }
 

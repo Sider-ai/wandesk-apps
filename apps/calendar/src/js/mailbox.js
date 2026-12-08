@@ -55,7 +55,7 @@ function errorMessage(err) {
   return err.message || (typeof err.error === 'string' ? err.error : '') || '';
 }
 
-/** Map a `puter.events.list()` row's `suspendedReason` to the dialog copy. */
+/** Map a `wandesk.events.list()` row's `suspendedReason` to the dialog copy. */
 function suspensionMessage(reason) {
   if (reason === 'handler_not_found' || reason === 'failures') {
     return 'This needs the developer to republish the mail handler.';
@@ -69,7 +69,7 @@ export function createMailbox({
   kv,
   store,
   user,
-  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   blocked = isBlocked,
   source = handlerSource,
   now = () => Date.now(),

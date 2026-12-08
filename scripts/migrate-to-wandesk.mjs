@@ -46,8 +46,11 @@ function migrateHtml(html) {
   // 3. 移除 puter.com canonical / OG / Twitter 宣传元标签
   out = out.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>\s*/gi, "");
   out = out.replace(/<meta\b[^>]*https?:\/\/[a-z0-9-]+\.puter\.com[^>]*>\s*/gi, "");
-  // 4. 清理 meta description 里的 Puter 字样
+  // 4. 清理 meta description 与 og:site_name 里的 Puter 字样
   out = out.replace(/(<meta\b[^>]*name=["']description["'][^>]*content=["'][^"']*)Puter([^"']*["'][^>]*>)/gi, "$1Wandesk$2");
+  out = out.replace(/(<meta\b[^>]*property=["']og:site_name["'][^>]*content=["'])Puter(["'][^>]*>)/gi, "$1Wandesk$2");
+  // 移除残留的 plausible 动态脚本注入
+  out = out.replace(/\s*pa\.src\s*=\s*['"]https?:\/\/plausible\.io\/[^'"]*['"];?/gi, "");
   // 5. 锁定编辑器视图（彻底消除营销落地页）
   out = out.replace(/\b(let|var)\s+app\s*=\s*\/\?\[&\][\s\S]*?;\s*/g, "$1 app = true;\n");
   out = out.replace(
@@ -65,6 +68,10 @@ function migrateCode(code, filePath) {
   // 1. 直接替换全局对象上的 puter 引用（所有文件都安全）
   out = out.replace(/\b(window|globalThis|self)\.puter\b/g, "$1.wandesk");
   out = out.replace(/\b(window|globalThis|self)\?\.(puter)\b/g, "$1?.wandesk");
+  out = out.replace(
+    /(\((?:globalThis|window|self)\s+as\s+[^)\n]*\{\s*)puter(\s*\??:[^}\n]*\}\s*\))(\??)\.puter\b/g,
+    "$1wandesk$2$3.wandesk",
+  );
   out = out.replace(/(['"])puter\1\s+in\s+(window|globalThis|self)\b/g, "$1wandesk$1 in $2");
   out = out.replace(/https?:\/\/js\.puter\.com\/v2\/?/gi, "/apps/wandesk-sdk.js");
   out = out.replace(/script\[src[\^*]?=["']https:\/\/js\.puter\.com\/["']\]/gi, 'script[src*="/apps/wandesk-sdk.js"]');
@@ -83,12 +90,15 @@ function migrateCode(code, filePath) {
   if (!localBinding) {
     out = out.replace(/\btypeof\s+puter\b/g, "typeof wandesk");
     out = out.replace(
-      /(?<![.\w$])puter(\?\.)?\.(fs|kv|auth|ai|ui|apps|env|randName|print|hosting|net|workers|email)\b/g,
+      /(?<![.\w$])puter(\?\.)?\.(fs|kv|auth|ai|ui|apps|env|randName|print|hosting|net|workers|email|perms|notifications|events|exit|appID|authToken)\b/g,
       "wandesk$1.$2",
     );
-    // 裸 `puter &&` / `Boolean(puter)` / `if (!puter)` 等存在性判断
-    out = out.replace(/(?<![.\w$])(?<=typeof\s+wandesk\s*!==\s*['"]undefined['"]\s*&&\s*)puter\b/g, "wandesk");
+    // 裸 `typeof wandesk !== 'undefined' ? puter` / `typeof wandesk === 'undefined' ? null : puter` / `puter &&` / `Boolean(puter)` / `if (!puter)`
+    out = out.replace(/(?<![.\w$])(?<=typeof\s+wandesk\s*!==\s*['"]undefined['"]\s*(?:&&|\?)\s*)puter\b/g, "wandesk");
+    out = out.replace(/(?<![.\w$])(?<=typeof\s+wandesk\s*===\s*['"]undefined['"]\s*\?\s*(?:null|undefined)\s*:\s*)puter\b/g, "wandesk");
     out = out.replace(/(?<![.\w$])(!\s*|\breturn\s+|\bBoolean\s*\(\s*)puter(?=\s*[&|)?,;\n])/g, "$1wandesk");
+    // 函数调用中作为参数传递的全局 puter（如 call(puter, ...), puterBackend(puter)）
+    out = out.replace(/(\b(?:watchPushHealth|call|deploy|refreshDeployment|grantEvents|puterBackend|puterKv)\s*\(\s*)puter(?=\s*[,)])/g, "$1wandesk");
   }
 
   return out;

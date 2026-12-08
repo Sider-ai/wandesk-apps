@@ -80,7 +80,7 @@ export function openMailDialog({ mailbox, intake, store, toast = defaultToast })
   }
 
   // connect()/reconnect() MUST be invoked directly from this click handler —
-  // notifications.enable() and puter.perms.request both prompt, and need the
+  // notifications.enable() and wandesk.perms.request both prompt, and need the
   // user gesture right here, not after an intervening await.
   function runPrimaryAction(state) {
     if (busy) return;

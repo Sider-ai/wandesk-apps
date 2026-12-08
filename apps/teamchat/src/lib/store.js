@@ -3013,7 +3013,7 @@ class Store extends EventTarget {
       }
       const asked = enablePuterPush(() => retireLegacyPush(this.workspaces.map((w) => w.ref)));
       const device = await asked;
-      const granted = extra.length ? await puter.perms.request(extra) : [];
+      const granted = extra.length ? await wandesk.perms.request(extra) : [];
       if (!device) {
         await this.updatePrefs({ pushDeclined: true });
         await this.refreshPushStatus();
@@ -3035,7 +3035,7 @@ class Store extends EventTarget {
    * hasn't decided, it is asked once, from the first click or key press.
    */
   async autoEnablePush() {
-    if (typeof wandesk === 'undefined' || !puter.notifications) return;
+    if (typeof wandesk === 'undefined' || !wandesk.notifications) return;
     if (this.profile?.prefs?.push === false) return;
     if ((await this.refreshPushStatus()) === 'on') {
       // On in this browser (granted on the desktop, or before the account
@@ -3048,7 +3048,7 @@ class Store extends EventTarget {
     }
     const web = wandesk.env === 'web';
     if (web && (!notificationsSupported() || (isIos() && !isStandalone()))) return;
-    const allowed = web ? notificationsGranted() : await puter.notifications.hasPermission().catch(() => false);
+    const allowed = web ? notificationsGranted() : await wandesk.notifications.hasPermission().catch(() => false);
     if (allowed) {
       await this.setPush(true);
       return;
@@ -3100,7 +3100,7 @@ class Store extends EventTarget {
   pushHealth() {
     const reach = this.pushReach?.reach || null;
     const team = this.pushReach?.team || null;
-    if (typeof wandesk === 'undefined' || !puter.notifications) return { state: 'unsupported', reach, team };
+    if (typeof wandesk === 'undefined' || !wandesk.notifications) return { state: 'unsupported', reach, team };
     if (this.profile?.prefs?.push === false) return { state: null, reach: null, team };
     const web = wandesk.env === 'web';
     if (web && isIos() && !isStandalone()) return { state: 'home-screen', reach, team };
@@ -3126,14 +3126,14 @@ class Store extends EventTarget {
    * when there is nothing to ask.
    */
   offerPush({ owner = false } = {}) {
-    if (typeof wandesk === 'undefined' || !puter.perms) return null;
+    if (typeof wandesk === 'undefined' || !wandesk.perms) return null;
     const prefs = this.profile?.prefs || {};
     const grant = owner && this.appUid() && prefs.evConsent !== 'declined' ? [{ resource: 'kvShare', ...EV_GRANT }] : [];
-    const push = prefs.push !== false && this.pushStatus !== 'on' && !!puter.notifications;
+    const push = prefs.push !== false && this.pushStatus !== 'on' && !!wandesk.notifications;
     if (!push && !grant.length) return null;
     const asked = push
       ? this.setPush(true, { extra: grant }).then((res) => ({ ...res, grant: !!res.granted[0] }))
-      : puter.perms.request(grant).then((answers) => ({ on: false, grant: !!answers?.[0] }));
+      : wandesk.perms.request(grant).then((answers) => ({ on: false, grant: !!answers?.[0] }));
     return asked.then(async (res) => {
       if (grant.length && !res.grant) await this.updatePrefs({ evConsent: 'declined' }).catch(() => {});
       // The worker remembers a refusal to share; a grant made here lifts it.
@@ -3310,9 +3310,9 @@ class Store extends EventTarget {
   async _dueConsent() {
     try {
       if (typeof wandesk.events?.onSchedule !== 'function') return false;
-      if (await puter.perms.check('backgroundEvents')) return true;
+      if (await wandesk.perms.check('backgroundEvents')) return true;
       if (this.profile?.prefs?.dueDeclined) return false;
-      const granted = !!(await puter.perms.request('backgroundEvents'));
+      const granted = !!(await wandesk.perms.request('backgroundEvents'));
       if (!granted) await this.updatePrefs({ dueDeclined: true }).catch(() => {});
       return granted;
     } catch {
@@ -3325,7 +3325,7 @@ class Store extends EventTarget {
     try {
       if (!entry || !(await consent)) return entry;
       const r = parseRef(ref);
-      const schedule = await puter.events.onSchedule({ at: dueAt, handlerName: DUE_HANDLER, context: { u: r.url, w: r.id } });
+      const schedule = await wandesk.events.onSchedule({ at: dueAt, handlerName: DUE_HANDLER, context: { u: r.url, w: r.id } });
       scheduleId = schedule.scheduleId;
       await api.updateScheduled(ref, entry.id, { scheduleId, scheduleFor: dueAt });
       entry = { ...entry, scheduleId };
@@ -3338,7 +3338,7 @@ class Store extends EventTarget {
 
   async _cancelDue(scheduleId) {
     try {
-      if (scheduleId) await puter.events.removeSchedule(scheduleId);
+      if (scheduleId) await wandesk.events.removeSchedule(scheduleId);
     } catch { /* a removed schedule or failed cancellation leaves a harmless wake-up */ }
   }
 
@@ -5526,9 +5526,9 @@ class Store extends EventTarget {
    * owner their own subscription with nothing said about why.
    */
   appUid() {
-    const id = typeof wandesk !== 'undefined' ? puter?.appID : null;
+    const id = typeof wandesk !== 'undefined' ? wandesk?.appID : null;
     if (typeof id === 'string' && id.startsWith('app-')) return id;
-    return appUidFromToken(typeof wandesk !== 'undefined' ? puter?.authToken : null);
+    return appUidFromToken(typeof wandesk !== 'undefined' ? wandesk?.authToken : null);
   }
 
   /**
@@ -5600,7 +5600,7 @@ class Store extends EventTarget {
     holder.state = 'arming';
     const epoch = holder.epoch;
     Promise.resolve()
-      .then(() => puter.events.onLocal(subject, ({ event } = {}) => {
+      .then(() => wandesk.events.onLocal(subject, ({ event } = {}) => {
         if (holder.epoch !== epoch) return;
         this._onEvSignal(holder, wsId, event);
       }, { ...(wantValue ? { includeValue: true } : {}), onError: (err) => {
@@ -5832,7 +5832,7 @@ class Store extends EventTarget {
     const ending = () => !live() || holder.state !== 'on';
     Promise.resolve()
       .then(() => Promise.allSettled([
-        puter.events.onLocal(ping, ({ event } = {}) => {
+        wandesk.events.onLocal(ping, ({ event } = {}) => {
           if (live()) this._onEvSignal(holder, wsId, event);
         }, { includeValue: true, onError: (err) => {
           if (ending()) return;
@@ -5840,7 +5840,7 @@ class Store extends EventTarget {
           holder.rsub = null;
           this._onEvFailure(holder, wsId, desc, err);
         } }),
-        puter.events.onLocal(shard, ({ event } = {}) => {
+        wandesk.events.onLocal(shard, ({ event } = {}) => {
           if (live()) this._onRingEvent(holder, wsId, event);
         }, { includeValue: true, onError: (err) => {
           if (ending()) return;

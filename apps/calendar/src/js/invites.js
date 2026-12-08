@@ -253,7 +253,7 @@ export function createInvites({
   rsvp,
   user,
   workerUrl = EMAIL_WORKER_URL,
-  getPuter = () => (typeof wandesk !== 'undefined' ? puter : null),
+  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   blocked = isBlocked,
   toast = defaultToast,
   // Who "I" am when boot's `user` did not say (see hostEmail): a fresh
