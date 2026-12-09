@@ -56,13 +56,8 @@ export function createOrganization({
     });
   async function site() {
     if (siteConfig !== undefined) return siteConfig;
-    try {
-      const res = await fetcher("/organization.json", { cache: "no-cache" });
-      siteConfig = res.ok ? await res.json() : null;
-      if (siteConfig?.server) siteConfig.server = workerURL(siteConfig.server);
-    } catch {
-      siteConfig = null;
-    }
+    // Personal cloud desktop mode: skip probing /organization.json to avoid startup 404 noise.
+    siteConfig = null;
     return siteConfig;
   }
   const api = {

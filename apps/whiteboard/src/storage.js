@@ -844,6 +844,9 @@ export class CloudStore {
   async readCatalog() {
     let text;
     try {
+      const entries = await this.puter.fs.readdir("whiteboard").catch(() => []);
+      const hasCatalog = Array.isArray(entries) && entries.some((f) => !f.is_dir && f.name === "catalog.json");
+      if (!hasCatalog) return (this.catalog = await this.recoverCatalog());
       text = await (await this.puter.fs.read("whiteboard/catalog.json")).text();
     } catch (e) {
       if (!missing(e)) throw e;

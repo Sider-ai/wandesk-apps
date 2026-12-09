@@ -439,8 +439,7 @@ export function createOrganizationHome({
     // Sidebar markup: the organization's views, or ways to get started.
     sidebar() {
       const info = org.info;
-      if (!info)
-        return `<div class="workspace-label org-start">Organization</div><nav class="org-start" aria-label="Organization"><button class="nav-item" data-org-action="join">${icon("building-2")}Join an organization</button><button class="nav-item" data-org-action="setup">${icon("plus")}Set up an organization</button></nav>`;
+      if (!info) return "";
       return `<div class="workspace-label" data-user-content>${escape(info.name || t("Organization"))}</div><nav aria-label="Organization"><button class="nav-item" data-filter="organization">${icon("building-2")}Organization boards</button>${org.isMember ? `<div class="org-spaces" id="org-spaces" role="group" aria-label="${t("Spaces")}" hidden></div>` : ""}${notificationsButton()}${library && org.isMember ? `<button class="nav-item" data-org-action="library">${icon("library")}Organization library</button>` : ""}${!info.user?.emailVerified ? `<button class="nav-item" data-org-action="verify">${icon("mail-check")}Verify your email</button>` : info.role === "guest" && info.policy?.domainCapture ? `<button class="nav-item" data-org-action="verify">${icon("mail-check")}Verify a work email</button>` : ""}${org.isAdmin ? `<button class="nav-item" data-org-action="admin">${icon("settings")}Organization settings</button>` : ""}</nav>`;
     },
     bind(root = document) {
