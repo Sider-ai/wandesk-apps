@@ -36,6 +36,10 @@ async function boot() {
     const app = createApp({ backend, root });
     await app.start();
     window.__surveys = app;
+    window.wandesk?.app?.expose?.({
+      ui: app,
+      backend,
+    });
   };
 
   if (await backend.auth.isSignedIn()) {

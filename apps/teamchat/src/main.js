@@ -213,6 +213,18 @@ async function boot() {
   // The saved preference wins over the pre-paint localStorage value (it syncs across devices).
   if (store.profile?.prefs?.theme) applyTheme(store.profile.prefs.theme);
   mountShell(appRoot);
+  window.wandesk?.app?.expose?.({
+    store,
+    get profile() {
+      return store.profile;
+    },
+    get workspaces() {
+      return store.workspaces || [];
+    },
+    get channels() {
+      return store.channels || [];
+    },
+  });
   // The emoji table is a separate chunk; fetch it now so messages and the
   // picker have it by the time a workspace is on screen.
   loadEmoji().catch(() => {});

@@ -667,3 +667,8 @@ window.addEventListener('hashchange', route);
 // preference await it through prefsReady), then route.
 if (hasPuter()) void syncPrefsFromCloud();
 route();
+window.wandesk?.app?.expose?.({
+  startInstantMeeting: () => appCtx.startInstantMeeting(),
+  openPrejoin: (opts) => appCtx.openPrejoin(opts),
+  goHome: () => appCtx.goHome(),
+});

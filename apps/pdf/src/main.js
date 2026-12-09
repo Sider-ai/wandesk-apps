@@ -1462,3 +1462,14 @@ const initPuter = async () => {
 };
 if (globalThis.wandesk) initPuter();
 else window.addEventListener('load', initPuter, { once: true });
+window.wandesk?.app?.expose?.({
+  get editor() {
+    return editor || null;
+  },
+  openPath: async (path) => {
+    const blob = await window.wandesk.fs.read(path);
+    const name = String(path).split('/').pop() || 'document.pdf';
+    await openDesktopItems([{ path, name, read: async () => blob }]);
+    return { ok: true, path, name };
+  },
+});

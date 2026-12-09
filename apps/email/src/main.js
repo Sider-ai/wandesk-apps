@@ -245,6 +245,20 @@ async function start() {
   });
 
   demoSession = { fs: wandesk.fs, mailPath, app };
+  window.wandesk?.app?.expose?.({
+    ui: app,
+    drafts,
+    settings,
+    mailPath,
+    compose: (prefill = {}) =>
+      openCompose({
+        username,
+        mailPath,
+        prefill,
+        drafts,
+        draft: null,
+      }),
+  });
   openClicked = (click) => app.openMessage(clickedMessage(click));
   if (heldClick) {
     openClicked(heldClick);

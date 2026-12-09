@@ -91,6 +91,18 @@ async function boot() {
   syncTheme();
   store.addEventListener('change', syncTheme);
   mountShell(appRoot);
+  window.wandesk?.app?.expose?.({
+    store,
+    get projects() {
+      return store.projects || [];
+    },
+    get entries() {
+      return store.entries || [];
+    },
+    get clients() {
+      return store.clients || [];
+    },
+  });
   dismissSplash();
   // First run on an empty dataset: guided start (or sample data).
   if (shouldOnboard(store)) {
