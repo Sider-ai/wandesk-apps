@@ -1,20 +1,20 @@
-# 笔记（notes）
+# Notes (`notes`)
 
-多笔记本、多分区、无限层级的富文本云端笔记应用。通过 `desktop_app_run(app_id="notes", code)` 直接操控。
+Multi-notebook, multi-section rich-text cloud notes app. Control via `desktop_app_run(app_id="notes", code)`.
 
-## `app` 上有什么
-- `app.listNotebooks()`：返回全部笔记本列表。
-- `app.createNotebook(name, opts?)`：新建笔记本。
-- `app.createSection(notebookId, { name, color? })`：在笔记本下新建分区。
-- `app.createPage(sectionId, { title, outlines? })`：在分区下新建页面。
-- `app.openPage(pageId)`：打开并聚焦指定页面。
-- `app.store` / `app.ui`：底层 Store 与 UI 实例。
+## Exposed `app` API
+- `app.listNotebooks()`: List all notebooks.
+- `app.createNotebook(name, opts?)`: Create a notebook.
+- `app.createSection(notebookId, { name, color? })`: Create a section inside a notebook.
+- `app.createPage(sectionId, { title, outlines? })`: Create a page inside a section.
+- `app.openPage(pageId)`: Open and focus a page.
+- `app.store` / `app.ui`: Underlying store and UI instances.
 
-## 示例
+## Golden Pattern
 ```js
-const nb = app.createNotebook('工作纪要');
+const nb = app.createNotebook('Work Notes');
 const sec = app.createSection(nb.id, { name: '2026 Q4' });
-const page = app.createPage(sec.id, { title: '周会纪要' });
+const page = app.createPage(sec.id, { title: 'Weekly Sync Minutes' });
 app.openPage(page.id);
 return { notebookId: nb.id, sectionId: sec.id, pageId: page.id };
 ```

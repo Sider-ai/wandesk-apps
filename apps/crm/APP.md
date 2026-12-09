@@ -1,21 +1,21 @@
-# 客户关系管理（crm）
+# CRM (`crm`)
 
-企业级 CRM 应用，管理公司客户、联系人、商机销售漏斗、跟进记录与待办任务，数据实时同步云端。通过 `desktop_app_run(app_id="crm", code)` 直接操控。
+Customer relationship manager for companies, contacts, sales pipeline deals, activities, and tasks. Control via `desktop_app_run(app_id="crm", code)`.
 
-## `app` 上有什么
-- `app.overview()`：返回销售阶段列表（`stages`）、数量统计及公司/联系人/商机列表。
-- **公司**：`app.listCompanies()`、`await app.addCompany({ name, industry?, website?, size?, notes?, tags? })`、`await app.updateCompany(id, patch)`、`await app.deleteCompany(id)`
-- **联系人**：`app.listContacts()`、`await app.addContact({ name, title?, email?, phone?, companyId?, status?: "lead"|"active"|"customer"|"lost", notes?, tags? })`、`await app.updateContact(id, patch)`、`await app.deleteContact(id)`
-- **商机（Deals）**：`app.listDeals()`、`await app.addDeal({ name, value, stage?, companyId?, contactId?, expectedClose?, billing?: "one-time"|"monthly"|"annual", notes?, tags? })`、`await app.updateDeal(id, patch)`、`await app.moveDeal(id, stageId)`、`await app.deleteDeal(id)`
-- **跟进与任务**：`await app.addActivity({ type: "meeting"|"call"|"email"|"note", date?, summary, notes?, contactId?, companyId?, dealId? })`、`await app.addTask({ title, due?, contactId?, dealId? })`
+## Exposed `app` API
+- `app.overview()`: Returns pipeline `stages`, record counts, companies, contacts, and deals.
+- **Companies**: `app.listCompanies()`, `await app.addCompany({ name, industry?, website?, size?, notes?, tags? })`, `await app.updateCompany(id, patch)`, `await app.deleteCompany(id)`
+- **Contacts**: `app.listContacts()`, `await app.addContact({ name, title?, email?, phone?, companyId?, status?: "lead"|"active"|"customer"|"lost", notes?, tags? })`, `await app.updateContact(id, patch)`, `await app.deleteContact(id)`
+- **Deals**: `app.listDeals()`, `await app.addDeal({ name, value, stage?, companyId?, contactId?, expectedClose?, billing?: "one-time"|"monthly"|"annual", notes?, tags? })`, `await app.updateDeal(id, patch)`, `await app.moveDeal(id, stageId)`, `await app.deleteDeal(id)`
+- **Activities & Tasks**: `await app.addActivity({ type: "meeting"|"call"|"email"|"note", date?, summary, notes?, contactId?, companyId?, dealId? })`, `await app.addTask({ title, due?, contactId?, dealId? })`
 
-## 常用写法
+## Golden Pattern
 ```js
 const ov = app.overview();
-const co = await app.addCompany({ name: '星辰科技', industry: 'SaaS', size: '200-500' });
-const ct = await app.addContact({ name: '林晨', title: '采购总监', email: 'lin@xingchen.io', companyId: co.id, status: 'active' });
+const co = await app.addCompany({ name: 'Star Tech', industry: 'SaaS', size: '200-500' });
+const ct = await app.addContact({ name: 'Lin Chen', title: 'VP Procurement', email: 'lin@star.io', companyId: co.id, status: 'active' });
 const stageId = ov.stages[1]?.id || ov.stages[0]?.id;
-const deal = await app.addDeal({ name: '星辰科技年度企业版', value: 180000, stage: stageId, companyId: co.id, contactId: ct.id, expectedClose: '2026-12-31' });
-await app.addActivity({ type: 'meeting', summary: '完成产品演示与报价确认', companyId: co.id, dealId: deal.id });
+const deal = await app.addDeal({ name: 'Star Tech Annual Enterprise', value: 180000, stage: stageId, companyId: co.id, contactId: ct.id, expectedClose: '2026-12-31' });
+await app.addActivity({ type: 'meeting', summary: 'Completed product demo and pricing review', companyId: co.id, dealId: deal.id });
 return app.overview();
 ```

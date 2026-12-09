@@ -143,7 +143,7 @@ function buildApp(appId) {
   } else {
     fs.writeFileSync(
       path.join(outDir, "APP.md"),
-      `# ${appId} — APP.md\n\n该应用已原生接入 Wandesk 2.0 SDK（\`window.wandesk\`），通过 \`desktop_app_run(app_id="${appId}", code)\` 直接在应用内执行 JavaScript 代码。\n\n## 探索用法\n\`\`\`js\nreturn { app: inspect(app), ui: snapshot() };\n\`\`\`\n\n- 优先查看 \`app\` 对象与 \`wandesk.kv\` / \`localStorage\` 数据；\n- 需要界面交互时使用内置帮手 \`snapshot()\`、\`click()\`、\`type()\`、\`waitFor()\`；\n- 摸清常用写法后，可用 \`desktop_kv_set(scope="_assistant", key="notes:${appId}", value="...")\` 记下笔记。\n`,
+      `# ${appId} — APP.md\n\nThis app integrates with the Wandesk 2.0 SDK (\`window.wandesk\`). Execute JavaScript inside it via \`desktop_app_run(app_id="${appId}", code)\`.\n\n## Discovery\n\`\`\`js\nreturn { app: inspect(app), ui: snapshot() };\n\`\`\`\n\n- Prefer native \`app\` APIs and \`wandesk.kv\` / \`localStorage\` data first.\n- Use built-in UI helpers (\`snapshot()\`, \`click()\`, \`type()\`, \`waitFor()\`) only when needed.\n- Record useful patterns with \`desktop_kv_set(scope="_assistant", key="notes:${appId}", value="...")\`.\n`,
     );
   }
 

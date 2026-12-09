@@ -1,7 +1,7 @@
-# 问卷调研（survey）
+# Survey (`survey`)
 
-在线表单与问卷设计、分发及结果统计分析工具。通过 `desktop_app_run(app_id="survey", code)` 直接操控。
+Online form and survey builder with live preview and response analytics. Control via `desktop_app_run(app_id="survey", code)`.
 
-## `app` 上有什么
-- `app.ui`：主应用实例（与 `window.__surveys` 相同，支持创建问卷、编辑题目与切换预览）。
-- `app.backend`：底层存储与认证后端。
+## Exposed `app` API
+- `app.ui`: Main app controller (same as `window.__surveys`, supporting survey creation, question editing, and preview).
+- `app.backend`: Underlying storage and auth backend.

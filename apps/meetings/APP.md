@@ -1,8 +1,8 @@
-# 视频会议（meetings）
+# Meetings (`meetings`)
 
-云端即时视频会议与入会链接管理。通过 `desktop_app_run(app_id="meetings", code)` 直接操控。
+Instant browser video meetings and join-link management. Control via `desktop_app_run(app_id="meetings", code)`.
 
-## `app` 上有什么
-- `await app.startInstantMeeting()`：立即发起一场新会议。
-- `app.openPrejoin({ mode: 'join', code })`：进入指定会议号入会准备页。
-- `app.goHome()`：返回会议首页。
+## Exposed `app` API
+- `await app.startInstantMeeting()`: Start a new meeting immediately.
+- `app.openPrejoin({ mode: 'join', code })`: Open the pre-join screen for a meeting code.
+- `app.goHome()`: Return to the meetings home screen.

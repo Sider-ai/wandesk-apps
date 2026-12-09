@@ -1,8 +1,8 @@
-# 电子签章（signatures）
+# Signatures (`signatures`)
 
-电子合同签署与签章模板管理应用，支持待签文档台账、签署人追踪与模板复用。通过 `desktop_app_run(app_id="signatures", code)` 直接操控。
+Electronic document signing and template manager. Control via `desktop_app_run(app_id="signatures", code)`.
 
-## `app` 上有什么
-- `app.overview()`：返回文档总数、模板总数、待签/已签文档列表与模板列表。
+## Exposed `app` API
+- `app.overview()`: Document count, template count, pending/signed documents, and templates.
 - `app.listDocuments()` / `app.listTemplates()`
-- `app.store`：完整电子签章 Store 实例。
+- `app.store`: Full Signatures store instance.
