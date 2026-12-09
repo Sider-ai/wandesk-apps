@@ -12,7 +12,7 @@ const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const APPS_DIR = path.join(ROOT, "apps");
 const ICONS_512_DIR =
   process.env.WANDESK_ICONS_512 ||
-  path.resolve(ROOT, "../wandesk-next/docs/prototypes/icons-skeuo-full/icons-512");
+  path.resolve(ROOT, "../wandesk-next/docs/2026/12/08/prototypes/icons-skeuo-full/icons-512");
 
 const TARGET_PATTERN =
   /(?:^|\/)(?:icon(?:-\d+x?\d*(?:-maskable)?|-maskable(?:-\d+)?)?|apple-touch-icon(?:-\d+x\d+)?|favicon(?:-\d+(?:x\d+)?)?|app-icon|pwa-\d+x\d+)\.(?:png|ico|svg)$/i;
