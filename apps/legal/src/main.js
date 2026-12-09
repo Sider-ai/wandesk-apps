@@ -46,7 +46,6 @@ async function boot() {
   } else {
     showWelcome();
   }
-  showAlphaNotice();
 }
 
 async function handleSignIn() {
@@ -105,6 +104,17 @@ async function startSignedIn() {
   setMoneyDefaults({ currency: store.state.settings.currency });
   store.subscribe((c) => c.has('settings') && setMoneyDefaults({ currency: store.state.settings.currency }));
   startApp();
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      settings: store.state?.settings || {},
+      clients: (store.state?.clients || []).slice(0, 50),
+      matters: (store.state?.matters || []).slice(0, 50),
+      tasks: (store.state?.tasks || []).slice(0, 50),
+      timeEntries: (store.state?.timeEntries || []).slice(0, 50),
+    }),
+    getState: () => store.state,
+  });
   platform.fetchProfilePicture(user.username).then((url) => {
     if (url && url !== app.avatarUrl) {
       app.avatarUrl = url;
@@ -182,6 +192,17 @@ async function startDemo() {
   await store.init();
   setMoneyDefaults({ currency: store.state.settings.currency });
   startApp();
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      settings: store.state?.settings || {},
+      clients: (store.state?.clients || []).slice(0, 50),
+      matters: (store.state?.matters || []).slice(0, 50),
+      tasks: (store.state?.tasks || []).slice(0, 50),
+      timeEntries: (store.state?.timeEntries || []).slice(0, 50),
+    }),
+    getState: () => store.state,
+  });
 }
 
 let shell = null;

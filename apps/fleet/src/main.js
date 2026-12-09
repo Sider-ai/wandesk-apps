@@ -47,7 +47,7 @@ async function boot() {
   } else {
     showWelcome();
   }
-  showAlphaNotice();
+
 }
 
 async function handleSignIn() {
@@ -110,6 +110,17 @@ async function startSignedIn() {
   setMoneyDefaults({ currency: store.state.settings.currency });
   store.subscribe((c) => c.has('settings') && setMoneyDefaults({ currency: store.state.settings.currency }));
   startApp();
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      settings: store.state?.settings || {},
+      vehicles: (store.state?.vehicles || []).slice(0, 50),
+      drivers: (store.state?.drivers || []).slice(0, 50),
+      maintenance: (store.state?.maintenance || []).slice(0, 50),
+      fuel: (store.state?.fuel || []).slice(0, 50),
+    }),
+    getState: () => store.state,
+  });
   platform.fetchProfilePicture(user.username).then((url) => {
     if (url && url !== app.avatarUrl) {
       app.avatarUrl = url;
@@ -216,6 +227,17 @@ async function startDemo() {
   app.store = store;
   await store.init();
   startApp();
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      settings: store.state?.settings || {},
+      vehicles: (store.state?.vehicles || []).slice(0, 50),
+      drivers: (store.state?.drivers || []).slice(0, 50),
+      maintenance: (store.state?.maintenance || []).slice(0, 50),
+      fuel: (store.state?.fuel || []).slice(0, 50),
+    }),
+    getState: () => store.state,
+  });
 }
 
 let shell = null;

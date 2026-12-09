@@ -11,3 +11,11 @@ app.init().catch((err) => {
 
 // Exposed for debugging from the browser console.
 window.circuits = app;
+window.wandesk?.app?.expose?.({
+  app,
+  overview: () => ({
+    title: app.project?.name || app.doc?.name || 'Circuit',
+    components: app.schematic?.components?.length || app.doc?.components?.length || 0,
+    wires: app.schematic?.wires?.length || app.doc?.wires?.length || 0,
+  }),
+});

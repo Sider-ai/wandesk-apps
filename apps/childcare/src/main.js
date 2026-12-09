@@ -49,7 +49,7 @@ async function boot() {
   } else {
     showWelcome();
   }
-  showAlphaNotice();
+
 }
 
 async function handleSignIn() {
@@ -136,6 +136,17 @@ async function startSignedIn() {
   // A tablet left in kiosk mode opens as the kiosk, whatever the address.
   if (restoreKioskLock()) history.replaceState(null, '', `${location.pathname}${location.search}#/kiosk`);
   startApp();
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      settings: store.state?.settings || {},
+      children: (store.state?.children || []).slice(0, 50),
+      rooms: (store.state?.rooms || []).slice(0, 30),
+      staff: (store.state?.staff || []).slice(0, 30),
+      attendance: (store.state?.attendance || []).slice(0, 50),
+    }),
+    getState: () => store.state,
+  });
   platform.fetchProfilePicture(user.username).then((url) => {
     if (url && url !== app.avatarUrl) {
       app.avatarUrl = url;
@@ -234,6 +245,17 @@ async function startDemo(as = 'director') {
   app.store = store;
   await store.init();
   startApp();
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      settings: store.state?.settings || {},
+      children: (store.state?.children || []).slice(0, 50),
+      rooms: (store.state?.rooms || []).slice(0, 30),
+      staff: (store.state?.staff || []).slice(0, 30),
+      attendance: (store.state?.attendance || []).slice(0, 50),
+    }),
+    getState: () => store.state,
+  });
 }
 
 let shell = null;

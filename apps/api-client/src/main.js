@@ -130,6 +130,19 @@ async function boot() {
     },
   });
   window.apiClient = app;
+  window.wandesk?.app?.expose?.({
+    app,
+    ws,
+    overview: () => ({
+      collections: (ws.collections || []).map((c) => ({ id: c.id, name: c.name, items: c.items?.length || 0 })),
+      environments: (ws.environments || []).map((e) => ({ id: e.id, name: e.name })),
+      activeEnvId: ws.activeEnvId || null,
+      historyCount: ws.history?.length || 0,
+    }),
+    listCollections: () => ws.collections || [],
+    listEnvironments: () => ws.environments || [],
+    listHistory: () => (ws.history || []).slice(0, 50),
+  });
   root.removeAttribute('aria-busy');
   await app.start();
   if (moved.count) toast({ kind: 'success', title: 'Your work moved to your account', text: `${moved.count} item${moved.count > 1 ? 's' : ''} from this browser now sync with Wandesk.` });
@@ -140,19 +153,6 @@ async function boot() {
     .catch((err) => console.warn('Sync failed to start', err))
     .finally(() => shared?.refresh());
 
-  let seen = false;
-  try {
-    seen = !!localStorage.getItem(ALPHA_FLAG);
-    localStorage.setItem(ALPHA_FLAG, String(Date.now()));
-  } catch {}
-  if (!seen) {
-    toast({
-      kind: 'info',
-      title: 'Early preview',
-      text: 'API Client is in alpha. Features may change and data could be lost, so please do not rely on it for important work yet.',
-      duration: 0,
-    });
-  }
   prefs.set('lastOpened', Date.now());
 }
 

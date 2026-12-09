@@ -86,6 +86,25 @@ async function boot({ freshSignIn = false } = {}) {
   // First run on an empty dataset → guided start (or sample data).
   if (shouldOnboard(store)) openOnboarding();
 
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      currency: store.settings?.currency || 'USD',
+      productCount: store.products?.length || 0,
+      categoryCount: store.categories?.length || 0,
+      products: (store.products || []).slice(0, 60),
+      categories: store.categories || [],
+      taxes: store.taxes || [],
+    }),
+    listProducts: () => store.productsInOrder(),
+    addProduct: (input) => store.addProduct(input),
+    updateProduct: (id, input) => store.updateProduct(id, input),
+    deleteProduct: (id) => store.deleteProduct(id),
+    listCategories: () => store.categories || [],
+    addCategory: (name) => store.addCategory(name),
+    addTax: (input) => store.addTax(input),
+  });
+
   // Today's restore point, if today hasn't got one. Deferred well past first
   // paint and never awaited: it reads every month file, and a register must
   // open now. A failure is remembered for Settings to warn about, not shown.

@@ -84,6 +84,21 @@ async function boot() {
   /* Writes queued during an offline stretch (or a previous session)
      replay as soon as there's a connection to replay them into. */
   if (navigator.onLine) flushQueue().catch(() => {});
+
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      productCount: store.products?.length || 0,
+      locationCount: store.locations?.length || 0,
+      products: (store.products || []).slice(0, 60),
+      locations: store.locations || [],
+    }),
+    listProducts: () => store.products || [],
+    addProduct: (data) => store.addProduct(data),
+    updateProduct: (id, patch) => store.updateProduct(id, patch),
+    deleteProduct: (id) => store.deleteProduct(id),
+    productBySku: (sku) => store.productBySku(sku),
+  });
 }
 
 

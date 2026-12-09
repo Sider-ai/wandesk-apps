@@ -67,6 +67,18 @@ async function boot() {
   // Settings win over the pre-paint localStorage value (they sync across devices).
   applyTheme(store.settings.theme || 'system');
   mountShell(appRoot);
+
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      documentCount: store.documents?.length || 0,
+      templateCount: store.templates?.length || 0,
+      documents: (store.documents || []).slice(0, 50),
+      templates: (store.templates || []).slice(0, 30),
+    }),
+    listDocuments: () => store.documents || [],
+    listTemplates: () => store.templates || [],
+  });
   if (shouldOnboard(store)) openOnboarding();
 
   // Catch up on what happened while the app was closed: signer activity, and

@@ -139,7 +139,7 @@ export class App extends Emitter {
       opened = await this.openLocation(last, { quiet: true });
     }
     if (!launched && !opened && !this.project) this.showStart();
-    this.showAlphaNotice();
+
   }
 
   /** Sets up the account, the user's library and launch files for the SDK (or for none). */

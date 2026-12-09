@@ -117,6 +117,22 @@ async function bootSignedIn() {
     clearTimeout(splashTimer);
   }
   watchForDailySnapshot(store, snapshots, { online: () => navigator.onLine });
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      employees: (store.employees || []).slice(0, 60),
+      shifts: (store.shifts || []).slice(0, 100),
+      settings: store.settings || {},
+    }),
+    listEmployees: () => store.employees || [],
+    addEmployee: (data) => store.addEmployee(data),
+    updateEmployee: (id, patch) => store.updateEmployee(id, patch),
+    deleteEmployee: (id) => store.deleteEmployee(id),
+    listShifts: () => store.shifts || [],
+    addShift: (data) => store.addShift?.(data),
+    updateShift: (id, patch) => store.updateShift?.(id, patch),
+    deleteShift: (id) => store.deleteShift?.(id),
+  });
   startApp({
     store,
     snapshots,

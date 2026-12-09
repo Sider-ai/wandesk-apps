@@ -17,7 +17,7 @@ app
     root.textContent = msg;
     root.classList.add('fatal');
   })
-  .finally(() => showAlphaNotice());
+
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

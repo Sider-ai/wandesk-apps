@@ -147,6 +147,23 @@ async function boot() {
   // First run on an empty dataset → guided start (or sample data).
   if (shouldOnboard(store)) openOnboarding();
 
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      company: store.company || {},
+      shareClasses: store.shareClasses || [],
+      stakeholders: (store.stakeholders || []).slice(0, 60),
+      securities: (store.securities || []).slice(0, 60),
+      valuations: store.valuations || [],
+    }),
+    listStakeholders: () => store.stakeholders || [],
+    listShareClasses: () => store.shareClasses || [],
+    listSecurities: () => store.securities || [],
+    addClass: (input) => store.addClass(input),
+    addValuation: (input) => store.addValuation(input),
+    updateCompany: (patch) => store.updateCompany(patch),
+  });
+
   /* A load that found securities whose holder record was missing kept them
      under a stand-in - see Store.recoverHolders. Said on every load that
      finds them, since the condition stands until the holder is put right,
