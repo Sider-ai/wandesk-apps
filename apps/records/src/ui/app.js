@@ -219,8 +219,8 @@ export class App {
    * take focus or block anything.
    */
   showNotice(force = false) {
+    if (!force) return;
     if (this.noticeEl?.isConnected) return;
-    if (!force && prefs().noticeSeen) return;
     const close = () => {
       setPref('noticeSeen', true);
       this.noticeEl?.remove();

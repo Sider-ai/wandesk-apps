@@ -5,8 +5,9 @@
 ## `app` 上有什么
 - `app.wb`：活的工作簿实例（`wb.sheets`、`wb.sheet(id)` 等）。
 - `app.env` / `app.aiEnv`：当前工作表与选区上下文。
-- `app.overview()`：返回当前活动工作表名与全部工作表列表。
-- `app.tool(name, args)`：调用全部 43 个原生电子表格工具。
+- `app.overview()`：返回当前文件名、云盘路径、保存状态、活动工作表与全部工作表列表。
+- `app.saveToCloud(nameOrPath?)`（别名 `app.save`）：静默命名并直接保存 `.xlsx` 到用户云盘（不弹保存框；传文件名如 `"2026预算表"` 会存到默认表格目录，也可传完整路径如 `"电子表格/2026预算表.xlsx"`）。**新建或改完表格后务必调用一次，防止关窗丢稿。**
+- `app.tool(name, args)`：调用全部 43 个原生电子表格工具（支持 `save_cloud`）。
 
 ## 常用写法
 ```js
@@ -26,6 +27,7 @@ await app.tool('format_cells', { range: '明细!B2:D3', number_format: '#,##0.00
 await app.tool('freeze_panes', { sheet: '明细', rows: 1, columns: 0 });
 await app.tool('set_column_width', { sheet: '明细', columns: 'A:D', width: 'fit' });
 await app.tool('create_chart', { data_range: '明细!A1:C3', type: 'column', title: '预算与实际对比', anchor_cell: 'F1' });
+await app.saveToCloud('预算与实际对比');
 return app.overview();
 ```
 

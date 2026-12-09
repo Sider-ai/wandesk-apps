@@ -7,8 +7,9 @@
 - `app.slides`：当前所有幻灯片数组（等同 `app.P.getSlides(app.pres)`）。
 - `app.env`：编辑器运行时上下文。
 - `app.P` / `app.THEMES`：模型辅助函数与内置主题定义。
-- `app.overview()`：返回页数、当前页索引、主题与大纲快照。
-- `app.tool(name, args)`：调用全部 23 个原生幻灯片工具。
+- `app.overview()`：返回文件名、云盘路径、保存状态、页数、当前页索引、主题与大纲快照。
+- `app.saveToCloud(nameOrPath?)`（别名 `app.save`）：静默命名并直接保存 `.pptx` 到用户云盘（不弹保存框；传文件名如 `"Q1复盘汇报"` 会存到默认演示文稿目录，也可传完整路径）。**新建或改完 PPT 后务必调用一次，防止关窗丢稿。**
+- `app.tool(name, args)`：调用全部 23 个原生幻灯片工具（支持 `save_cloud`）。
 
 ## 常用写法
 ```js
@@ -18,6 +19,7 @@ await app.tool('add_slide', { layout: 'title', position: 1, kicker: 'WANDESK', t
 await app.tool('add_slide', { layout: 'columns', position: 2, title: '核心能力', columns: [{ heading: '原生办公', body: '文档/表格/PPT/白板' }, { heading: 'AI 代码直连', body: '一段代码完成整件事' }] });
 await app.tool('add_slide', { layout: 'content', position: 3, title: '下一步', body: '持续迭代\n开放生态' });
 if (app.slides.length > 3) await app.tool('delete_slides', { slides: [4] });
+await app.saveToCloud('产品介绍');
 return app.overview();
 ```
 

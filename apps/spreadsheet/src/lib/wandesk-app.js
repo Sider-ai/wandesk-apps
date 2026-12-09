@@ -18,18 +18,30 @@ export function registerWandeskApp(wb, env) {
   };
 
   const overview = () => ({
+    name: env.doc?.name || '',
+    path: env.doc?.path || null,
+    status: env.doc?.status || '',
     activeSheet: wb.sheet(aiEnv.sheetId())?.name,
     sheets: wb.sheets.map((s) => ({ id: s.id, name: s.name })),
   });
 
+  const saveToCloud = async (nameOrPath) => {
+    if (typeof env.saveToCloud !== 'function') throw new Error('Cloud save is unavailable.');
+    return env.saveToCloud(nameOrPath);
+  };
+
   // 暴露电子表格活工作簿对象与全部 43 个原生工具给 desktop_app_run
   window.wandesk?.app?.expose?.({
     wb,
+    doc: env.doc,
     env,
     aiEnv,
     overview,
+    saveToCloud,
+    save: saveToCloud,
     async tool(name, args = {}) {
       if (name === 'get_overview') return overview();
+      if (name === 'save_cloud') return saveToCloud(args?.path || args?.name);
       const res = await runPinned(name, args, null);
       return {
         ok: res?.ok !== false,

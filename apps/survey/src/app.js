@@ -462,7 +462,7 @@ export function showAlphaNotice(app) {
   } catch {
     /* storage blocked: fall back to the account setting */
   }
-  if (seen || (app.settings && app.settings.alphaAck)) return null;
+  if (seen || (app.settings && app.settings.alphaAck) || true) return null;
   const dismiss = () => {
     card.remove();
     try {

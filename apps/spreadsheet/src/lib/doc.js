@@ -1082,6 +1082,69 @@ export class Doc extends EventTarget {
     return this._enqueueWrite(() => this._saveAs(newName));
   }
 
+  /**
+   * Direct headless cloud save (used by Wandesk AI `app.saveToCloud`) — never opens a file picker dialog.
+   * Accepts a display name (e.g. "Q1预算表") or a full path (e.g. "Spreadsheets/Q1预算表.xlsx").
+   */
+  saveToCloud(nameOrPath) {
+    return this._enqueueWrite(() => this._saveToCloud(nameOrPath));
+  }
+
+  async _saveToCloud(nameOrPath) {
+    if (this.roomFile) throw new Error(sharedFileText());
+    clearTimeout(this._timer);
+    const raw = typeof nameOrPath === 'string' ? nameOrPath.trim() : '';
+    let target = this.path;
+    if (raw) {
+      if (raw.includes('/')) {
+        const cleaned = raw.replace(/^\/+/, '');
+        const idx = cleaned.lastIndexOf('/');
+        const dirPart = cleaned.slice(0, idx);
+        const filePart = P.ensureXlsx(P.sanitizeName(cleaned.slice(idx + 1)) || untitledName());
+        target = `${dirPart}/${filePart}`;
+      } else {
+        const filePart = P.ensureXlsx(P.sanitizeName(raw) || untitledName());
+        target = `${P.FOLDER}/${filePart}`;
+      }
+    } else if (!target || !this.isXlsxPath) {
+      const base = this.path ? Doc.nameFor(this.path) : this.name;
+      const filePart = P.ensureXlsx(P.sanitizeName(base) || untitledName());
+      target = `${P.FOLDER}/${filePart}`;
+    }
+
+    const oldKey = this.draftKey;
+    const exportedVersion = this.wb.version;
+    this._setStatus('saving');
+    const blob = this._exported?.wb === this.wb && this._exported.version === exportedVersion
+      ? this._exported.blob
+      : await workbookToXlsx(this.wb);
+    this._exported = { wb: this.wb, version: exportedVersion, blob };
+
+    const written = await P.writeFile(target, blob, { overwrite: true, dedupe: false });
+    this._lostWrite = null;
+    this.uid = written?.uid || written?.id || this.uid;
+    const finalPath = P.canonicalPath(written?.path || target, written);
+    const changedPath = finalPath !== this.path;
+    this.path = finalPath;
+    this.name = Doc.nameFor(this.path);
+    if (changedPath) {
+      this._moveDraft(oldKey);
+      rememberMade({ path: this.path, uid: this.uid });
+      this.dispatchEvent(new CustomEvent('path', { detail: { path: this.path, name: this.name } }));
+    }
+    this.lastSaved = Date.now();
+    this._retryDelay = 0;
+    this.remoteModified = modifiedMs(written) ?? modifiedMs(await P.statFile(this.path).catch(() => null)) ?? Date.now();
+    this.remoteSize = blob.size;
+    this._written = blob.size <= COMPARE_MAX_BYTES ? blob : null;
+    this._savedVersion = exportedVersion;
+    if (this.wb.version === exportedVersion) this.wb.markClean();
+    this._setStatus(this.wb.dirty ? 'unsaved' : 'saved');
+    if (this.wb.dirty) this.writeDraft();
+    else this._clearOwnDraft(oldKey);
+    return { ok: true, path: this.path, name: this.name };
+  }
+
   async _saveAs(newName) {
     const clean = P.sanitizeName(newName).replace(/\.xlsx$/i, '');
     if (!clean) return t('doc.enterName');

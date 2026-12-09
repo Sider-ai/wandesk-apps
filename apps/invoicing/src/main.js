@@ -130,7 +130,7 @@ function withTimeout(promise, ms) {
 async function start() {
   if (typeof wandesk === 'undefined') {
     if (bootOffline()) return;
-    showError('Could not reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload());
+    showError('Could not reach Wandesk', 'The Wandesk SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
   }
 

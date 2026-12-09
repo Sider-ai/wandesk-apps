@@ -342,6 +342,29 @@ async function openBooks(kv, { offline = false } = {}) {
 
   // Stay current with other tabs and devices. Scheduled recurring
   // transactions run after the first pull that catches up (runRecurringOnce).
+  window.wandesk?.app?.expose?.({
+    store,
+    sync,
+    overview: () => ({
+      company: store.settings.company || {},
+      currency: store.settings.currency || 'USD',
+      accounts: store.chart().slice(0, 60).map((a) => ({ id: a.id, name: a.name, type: a.type, balance: store.accountBalance(a.id) })),
+      customerCount: store.contactsOf('customer').length,
+      vendorCount: store.contactsOf('vendor').length,
+      txnCount: store.txns?.size || 0,
+    }),
+    listAccounts: (opts) => store.chart(opts),
+    saveAccount: (a) => store.saveAccount(a),
+    accountBalance: (id, opts) => store.accountBalance(id, opts),
+    listContacts: (kind) => store.contactsOf(kind),
+    saveContact: (c) => store.saveContact(c),
+    listItems: () => store.itemsList(),
+    saveItem: (item) => store.saveItem(item),
+    listTxns: () => (store.txns ? [...store.txns.values()] : []),
+    putTxn: (record) => store.put(COLLECTIONS.txns, record),
+    removeTxn: (id) => store.remove(COLLECTIONS.txns, id),
+    flush: () => sync.flush(),
+  });
   pull(true);
   channel?.addEventListener('message', () => pull(true));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });

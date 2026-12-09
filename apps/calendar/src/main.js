@@ -174,7 +174,7 @@ async function bootInner() {
     // Offline with no SDK cached (e.g. first-ever visit offline): a friendly
     // offline screen beats a generic "check your connection" error.
     if (navigator.onLine === false) renderOfflineScreen(root, { onRetry: boot });
-    else showError('Could not load Puter.js. Please check your connection and reload.');
+    else showError('Could not load Wandesk SDK. Please check your connection and reload.');
     return;
   }
 

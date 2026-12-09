@@ -6,8 +6,9 @@
 - `app.current`：当前打开的画板对象（`id`、`title`、`items`）。
 - `app.boards`：全部画板数组。
 - `app.mutate(() => { ... })`：无参回调，在回调内直接修改 `app.current.items`，自动记录撤销并重绘保存（**注意回调不接收参数**，不要写 `mutate(b => b.items...)`）。
-- `app.draw()`、`app.fit()`、`app.save()`：手动重绘、适配缩放、保存。
-- `app.tool(name, args)`：调用内置 7 个画板工具（推荐优先用 `create_board` / `add_items` / `update_items` 一次完成）。
+- `app.draw()`、`app.fit()`、`app.save()`：手动重绘、适配缩放、本地保存。
+- `app.saveToCloud(title?)`：重命名（可选）并立即同步当前画板到用户云盘（`create_board` / `add_items` / `update_items` / `delete_items` 在已登录状态下也会自动触发云端同步）。
+- `app.tool(name, args)`：调用内置 8 个画板工具（推荐优先用 `create_board` / `add_items` / `update_items` 一次完成）。
 
 ## 常用写法
 ```js
@@ -50,3 +51,4 @@ return await app.tool('create_board', {
 - `add_items`: `{ items: [...] }` — 向当前白板批量追加元素。
 - `update_items`: `{ updates: [{ id, text?, color?, x?, y?, w?, h?, fontSize? }] }`
 - `delete_items`: `{ ids: ["ai_xxx"] }`
+- `save_cloud`: `{ title?: "审批流程图" }` — 重命名（可选）并强制同步当前白板到云盘。

@@ -6674,6 +6674,8 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   ctx.subscribe(() => comments.sync());
   // The Wandesk app hook acts on the workbook directly; what only the editor knows comes through this environment.
   if (P.hasAI()) registerWandeskApp(wb, {
+    doc,
+    saveToCloud: (nameOrPath) => doc.saveToCloud(nameOrPath),
     sheetId: () => grid.sheetId,
     selection: () => ({ sheetId: grid.sheetId, range: { ...grid.range } }),
     select: (sheetId, range) => { const ok = selectLocation(sheetId, range); return ok !== false && ok !== null; },

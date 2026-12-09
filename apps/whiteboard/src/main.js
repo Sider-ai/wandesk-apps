@@ -12258,7 +12258,7 @@ function participantsDialog() {
 }
 async function connect() {
   if (!window.wandesk)
-    throw Error("Puter could not load. Check your connection and try again.");
+    throw Error("Wandesk could not load. Check your connection and try again.");
   if (!window.wandesk.auth.isSignedIn()) {
     // Closing Wandesk's sign-in window rejects with a plain object, which
     // would show no message at all.
@@ -14618,9 +14618,12 @@ try {
       await adoptBoard(b);
       if (current?.items?.length) fit();
       save();
+      await saveChain.catch(() => {});
+      if (window.wandesk?.auth?.isSignedIn?.()) await cloudSave().catch(() => {});
       return {
         id: b.id,
         title: b.title,
+        cloudSynced: Boolean(cloudIds.has(b.id)),
         itemCount: b.items.length,
         items: b.items.map((i) => ({ id: i.id, type: i.type, x: i.x, y: i.y, w: i.w, h: i.h, text: i.text })),
       };
@@ -14662,10 +14665,12 @@ try {
         current.items.push(...created);
       });
       if (current.items.length) fit();
+      if (window.wandesk?.auth?.isSignedIn?.()) await cloudSave().catch(() => {});
       return {
         boardId: current.id,
         added: created.map((i) => ({ id: i.id, type: i.type, text: i.text })),
         totalItems: current.items.length,
+        cloudSynced: Boolean(cloudIds.has(current.id)),
       };
     }
     if (action === "update_items") {
@@ -14700,7 +14705,8 @@ try {
           updatedIds.push(item.id);
         }
       });
-      return { boardId: current.id, updatedIds };
+      if (window.wandesk?.auth?.isSignedIn?.()) await cloudSave().catch(() => {});
+      return { boardId: current.id, updatedIds, cloudSynced: Boolean(cloudIds.has(current.id)) };
     }
     if (action === "delete_items") {
       if (!current) throw new Error("No board is currently open.");
@@ -14711,9 +14717,35 @@ try {
         current.items = current.items.filter((i) => !idSet.has(i.id));
         removed = before - current.items.length;
       });
+      if (window.wandesk?.auth?.isSignedIn?.()) await cloudSave().catch(() => {});
       return { boardId: current.id, removed, totalItems: current.items.length };
     }
+    if (action === "save_cloud") {
+      return saveToCloud(args?.title || args?.name);
+    }
     throw new Error(`Unknown whiteboard action: ${action}`);
+  };
+
+  const saveToCloud = async (title) => {
+    if (!current) throw new Error("No board is currently open.");
+    if (typeof title === "string" && title.trim()) {
+      current.title = title.trim().slice(0, 120);
+      const titleInput = document.querySelector(".board-title, input.title");
+      if (titleInput && "value" in titleInput) titleInput.value = current.title;
+      document.title = `${current.title} — Whiteboard`;
+    }
+    save();
+    await saveChain.catch(() => {});
+    if (window.wandesk?.auth?.isSignedIn?.()) {
+      await cloudSave();
+    }
+    return {
+      ok: true,
+      id: current.id,
+      title: current.title,
+      cloudSynced: Boolean(window.wandesk?.auth?.isSignedIn?.() && cloudIds.has(current.id)),
+      itemCount: current.items.length,
+    };
   };
 
   window.wandesk?.app?.expose?.({
@@ -14730,8 +14762,9 @@ try {
     draw,
     fit,
     save,
+    saveToCloud,
     sanitizeItem: sanitizeWbItem,
-    tools: ["list_boards", "create_board", "open_board", "get_board", "add_items", "update_items", "delete_items"],
+    tools: ["list_boards", "create_board", "open_board", "get_board", "add_items", "update_items", "delete_items", "save_cloud"],
     tool: runWhiteboardTool,
   });
 } catch (error) {

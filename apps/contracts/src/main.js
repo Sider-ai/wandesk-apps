@@ -40,8 +40,8 @@ function showError(title, message, onRetry) {
 async function start() {
   showBooting();
   if (typeof wandesk === 'undefined') {
-    showError('Could not reach Puter',
-      'The Puter SDK failed to load. Check your connection and try again.',
+    showError('Could not reach Wandesk',
+      'The Wandesk SDK failed to load. Check your connection and try again.',
       () => location.reload());
     return;
   }
@@ -85,6 +85,27 @@ async function boot() {
   // A published calendar feed follows the data without being asked.
   startFeedSync();
   if (shouldOnboard(store)) openOnboarding();
+
+  window.wandesk?.app?.expose?.({
+    store,
+    overview: () => ({
+      currency: store.settings.currency || 'USD',
+      contractCount: store.contracts.length,
+      contactCount: store.contacts.length,
+      contracts: store.contracts.slice(0, 50),
+      contacts: store.contacts.slice(0, 50),
+    }),
+    listContracts: () => store.contracts,
+    addContract: (data) => store.addContract(data),
+    updateContract: (id, patch) => store.updateContract(id, patch),
+    deleteContract: (id) => store.deleteContract(id),
+    addObligations: (contractId, list) => store.addObligations(contractId, list),
+    setObligation: (contractId, obligationId, patch) => store.setObligation(contractId, obligationId, patch),
+    recordDecision: (contractId, data) => store.recordDecision(contractId, data),
+    listContacts: () => store.contacts,
+    addContact: (data) => store.addContact(data),
+    updateContact: (id, patch) => store.updateContact(id, patch),
+  });
 }
 
 // Dev-only handle for console debugging.

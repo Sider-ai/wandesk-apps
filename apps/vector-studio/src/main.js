@@ -7,6 +7,8 @@ import { Prefs } from './prefs.js';
 import { App } from './app.js';
 import { applyTheme } from './theme.js';
 import { installFeatures } from './features.js';
+import { svgToDocument, svgToNodes } from './features/io/svg-import.js';
+import { editorSVG } from './features/io/svg-export.js';
 
 const prefs = new Prefs();
 applyTheme(prefs.get('theme'));
@@ -93,6 +95,69 @@ async function boot() {
   app.emit('ready');
   if (!app.editors.length && app.prefs.get('showStartScreen') !== false) app.showHome();
   if (import.meta.env.DEV) window.vs = app;
+
+  window.wandesk?.app?.expose?.({
+    app,
+    overview() {
+      const ed = app.editor;
+      const ab = ed?.doc?.artboards?.[0];
+      return {
+        openDocuments: app.editors.map((e) => ({
+          name: e.doc?.name || 'Untitled',
+          width: e.doc?.artboards?.[0]?.width || 0,
+          height: e.doc?.artboards?.[0]?.height || 0,
+          layers: e.doc?.layers?.length || 0,
+        })),
+        active: ed
+          ? {
+              name: ed.doc?.name || 'Untitled',
+              width: ab?.width || 0,
+              height: ab?.height || 0,
+              layers: ed.doc?.layers?.length || 0,
+            }
+          : null,
+      };
+    },
+    newDocument(opts = {}) {
+      const ed = app.newDocument(opts);
+      const ab = ed?.doc?.artboards?.[0];
+      return { ok: true, name: ed?.doc?.name, width: ab?.width || 0, height: ab?.height || 0 };
+    },
+    importSvg(svgText, { name = 'Untitled' } = {}) {
+      if (typeof svgText !== 'string' || !svgText.trim()) throw new Error('svgText is required');
+      const doc = svgToDocument(svgText, { name });
+      const ed = app.addDocument(doc);
+      const view = app.views.get(ed);
+      view?.fitArtboard?.();
+      view?.invalidate?.();
+      const ab = ed?.doc?.artboards?.[0];
+      return { ok: true, name: ed?.doc?.name, width: ab?.width || 0, height: ab?.height || 0, layers: ed?.doc?.layers?.length || 0 };
+    },
+    addSvgNodes(svgText) {
+      if (!app.editor) throw new Error('No active document');
+      const nodes = svgToNodes(svgText);
+      const doc = app.editor.doc;
+      const layer = doc.activeLayer || doc.layers?.[0];
+      if (!layer) throw new Error('No active layer');
+      doc.transact('AI Add SVG', () => {
+        for (const n of nodes) layer.children.push(n);
+      });
+      app.views.get(app.editor)?.invalidate?.();
+      return { ok: true, added: nodes.length };
+    },
+    exportSvg(opts = {}) {
+      if (!app.editor) throw new Error('No active document');
+      return editorSVG(app.editor, opts);
+    },
+    async saveToCloud(path) {
+      if (!app.editor) throw new Error('No active document');
+      const svg = editorSVG(app.editor);
+      const raw = typeof path === 'string' && path.trim() ? path.trim().replace(/^\/+/, '') : `VectorStudio/${(app.editor.doc?.name || 'design').replace(/\.svg$/i, '')}.svg`;
+      const target = /\.svg$/i.test(raw) ? raw : `${raw}.svg`;
+      const written = await window.wandesk.fs.write(target, new Blob([svg], { type: 'image/svg+xml' }), { overwrite: true, createMissingParents: true });
+      return { ok: true, path: written?.path || target };
+    },
+  });
 }
 
 boot();

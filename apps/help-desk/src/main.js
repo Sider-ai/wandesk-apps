@@ -37,7 +37,7 @@ function waitForSdk(limit = 15000) {
         resolve();
       } else if (waited > limit) {
         clearInterval(t);
-        reject(new Error('Puter could not be loaded. Check your connection and reload.'));
+        reject(new Error('Wandesk could not be loaded. Check your connection and reload.'));
       }
     }, 50);
   });
@@ -111,7 +111,6 @@ async function boot() {
     errorScreen(root, { title: 'Could not load your account', message: e?.message || 'Try reloading the page.' });
     return;
   }
-  alphaNotice();
   const route = parse();
   if (route.path[0] === 'join' && route.path.length >= 4) {
     joinFlow(route.path[1], route.path[2], route.path[3]);
@@ -148,6 +147,29 @@ async function enterDesk(server, desk) {
   }
   if (parse().path[0] === 'join') history.replaceState(null, '', '#/home');
   unmountShell = mountShell(root);
+  window.wandesk?.app?.expose?.({
+    app,
+    overview: () => ({
+      desk: app.replica?.meta?.name || '',
+      me: app.me,
+      tickets: app.replica ? [...app.replica.tickets.values()].slice(0, 60) : [],
+      users: app.replica ? [...app.replica.users.values()].slice(0, 60) : [],
+    }),
+    listTickets: () => (app.replica ? [...app.replica.tickets.values()] : []),
+    createTicket: async (body) => {
+      const res = await app.api.post('/tickets', body);
+      if (res?.ticket) app.replica?.upsert('t', res.ticket);
+      return res;
+    },
+    updateTicket: (id, body) => app.updateTicket(id, body),
+    replyTicket: (id, body) => app.ticketAction(id, 'reply', typeof body === 'string' ? { body } : body),
+    ticketAction: (id, action, body) => app.ticketAction(id, action, body),
+    createDesk: async ({ name, agentName } = {}) => {
+      const desk = await app.createDesk({ name: name || 'Support', agentName: agentName || app.user?.username || 'Agent' });
+      await enterDesk(LOCAL, desk);
+      return { ok: true, desk };
+    },
+  });
 }
 
 function createFlow() {

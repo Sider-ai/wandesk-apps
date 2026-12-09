@@ -32,7 +32,7 @@ export async function confirmSignOut() {
     // the very changes the dialog above promised were safe.
     const discard = await confirmDialog({
       title: 'Some changes are not saved',
-      message: 'Your latest changes could not reach Puter and will be lost if you sign out now. Check your connection and try again, or sign out anyway.',
+      message: 'Your latest changes could not reach Wandesk and will be lost if you sign out now. Check your connection and try again, or sign out anyway.',
       confirmLabel: 'Sign out anyway',
     });
     if (!discard) return;

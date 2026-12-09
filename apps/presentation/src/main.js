@@ -2803,7 +2803,7 @@ async function saveCloud(
         chosen?.file ?? (await cloud.saveFile(bytes, target.name, target.path));
       target.path = file.path || target.path;
       if (!target.path)
-        throw new Error("Puter did not return the saved file location.");
+        throw new Error("Wandesk did not return the saved file location.");
       if (firstSave)
         target.name = cleanName(file.name || target.path.split("/").pop(), {
           maxLength: Infinity,
@@ -2834,7 +2834,7 @@ async function saveCloud(
         );
         // The dialog's folder is named, so the file can be found there.
         const where = chosen
-          ? `Saved to ${cloud.folderName(target.path) || "Home"} in your Puter.`
+          ? `Saved to ${cloud.folderName(target.path) || "Home"} in your Wandesk cloud.`
           : "Saved to your Wandesk cloud.";
         if (explicit)
           toast(recovered ? where : `${where} Local recovery is unavailable.`);
@@ -7882,6 +7882,48 @@ function wandeskEnv() {
     goToSlide: (n) => {
       const target = P.getSlides(doc.pres)[n - 1];
       if (target) chooseSlide(target).catch(fail);
+    },
+    docMeta: () => ({
+      name: doc?.name || "",
+      path: doc?.path || null,
+      saved: savedRevision === revision && Boolean(doc?.path),
+    }),
+    saveToCloud: async (nameOrPath) => {
+      const target = doc;
+      if (!target) throw new Error("No presentation is currently open.");
+      await settled();
+      const raw = typeof nameOrPath === "string" ? nameOrPath.trim() : "";
+      let savePath = target.path || null;
+      let saveName = target.name || "Untitled";
+      if (raw) {
+        if (raw.includes("/")) {
+          const cleaned = raw.replace(/^\/+/, "");
+          savePath = /\.pptx$/i.test(cleaned) ? cleaned : `${cleaned}.pptx`;
+          saveName = cleanName(savePath.split("/").pop(), { maxLength: Infinity });
+        } else {
+          saveName = cleanName(raw, { maxLength: Infinity });
+          savePath = null;
+        }
+      }
+      const rev = revision;
+      const bytes = await fileBytes(target.pres);
+      const file = await cloud.saveFile(bytes, saveName, savePath);
+      target.path = file?.path || savePath || target.path;
+      target.name = cleanName(
+        file?.name || (target.path ? target.path.split("/").pop() : saveName),
+        { maxLength: Infinity },
+      );
+      noteRemote(target, file || {}, bytes);
+      target.conflict = null;
+      target.saveError = null;
+      if (doc === target) {
+        showDocumentName(target.name);
+        rememberOpened(target);
+        savedRevision = rev;
+        updateSaveStatus();
+        await persistDraft().catch(() => {});
+      }
+      return { ok: true, path: target.path, name: target.name };
     },
   };
 }

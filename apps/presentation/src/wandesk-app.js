@@ -76,14 +76,22 @@ function deckSnapshot(
 
 export function registerWandeskApp(env) {
   const overview = () => ({
+    ...(typeof env.docMeta === "function" ? env.docMeta() : {}),
     slideCount: P.getSlides(env.pres()).length,
     slideIndex: env.slideIndex(),
     theme: env.theme(),
     snapshot: deckSnapshot(env.pres(), {
       slideIndex: env.slideIndex(),
       selectionIds: env.selectionIds(),
+      docName: typeof env.docMeta === "function" ? env.docMeta().name : "",
     }),
   });
+
+  const saveToCloud = async (nameOrPath) => {
+    if (typeof env.saveToCloud !== "function")
+      throw new Error("Cloud save is unavailable.");
+    return env.saveToCloud(nameOrPath);
+  };
 
   // 暴露幻灯片文稿核心对象与原生 23 个工具给 desktop_app_run
   window.wandesk?.app?.expose?.({
@@ -97,8 +105,11 @@ export function registerWandeskApp(env) {
     P,
     THEMES,
     overview,
+    saveToCloud,
+    save: saveToCloud,
     async tool(name, args = {}) {
       if (name === "get_overview") return overview();
+      if (name === "save_cloud") return saveToCloud(args?.path || args?.name);
       const res = await runTool(name, args, env);
       return {
         ok: res?.ok !== false,

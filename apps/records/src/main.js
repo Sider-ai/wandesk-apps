@@ -129,7 +129,7 @@ async function boot() {
     return;
   }
   if (typeof wandesk === 'undefined') {
-    errorScreen('Could not reach Puter', 'Records keeps your bases in your Wandesk cloud. Check your connection and try again.', () => location.reload());
+    errorScreen('Could not reach Wandesk', 'Records keeps your bases in your Wandesk cloud. Check your connection and try again.', () => location.reload());
     return;
   }
   const env = wandesk.env;
