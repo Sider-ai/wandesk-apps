@@ -3,7 +3,8 @@
 原生演示文稿（PPT）应用，支持在浏览器中实时创建与编辑 16:9 幻灯片，每一步修改均支持 `Ctrl+Z` 撤销，自动保存。通过 `desktop_app_run(app_id="presentation", code)` 直接操控。
 
 ## `app` 上有什么
-- `app.pres`：当前活的演示文稿模型。
+- `app.pres`：当前活的演示文稿模型（幻灯片列表请通过 `app.slides` 或 `app.P.getSlides(app.pres)` 获取，**不要**访问 `app.pres.slides`）。
+- `app.slides`：当前所有幻灯片数组（等同 `app.P.getSlides(app.pres)`）。
 - `app.env`：编辑器运行时上下文。
 - `app.P` / `app.THEMES`：模型辅助函数与内置主题定义。
 - `app.overview()`：返回页数、当前页索引、主题与大纲快照。
@@ -16,7 +17,7 @@ await app.tool('apply_theme', { theme: 'cobalt' });
 await app.tool('add_slide', { layout: 'title', position: 1, kicker: 'WANDESK', title: '产品介绍', body: '浏览器即开即用' });
 await app.tool('add_slide', { layout: 'columns', position: 2, title: '核心能力', columns: [{ heading: '原生办公', body: '文档/表格/PPT/白板' }, { heading: 'AI 代码直连', body: '一段代码完成整件事' }] });
 await app.tool('add_slide', { layout: 'content', position: 3, title: '下一步', body: '持续迭代\n开放生态' });
-if (app.pres.slides.length > 3) await app.tool('delete_slides', { slides: [4] });
+if (app.slides.length > 3) await app.tool('delete_slides', { slides: [4] });
 return app.overview();
 ```
 

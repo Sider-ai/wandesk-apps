@@ -563,4 +563,120 @@ function setupOfflineBanner() {
 
 if (import.meta.env?.DEV) window.__docs = { session, get current() { return current; } };
 
+// 向 Wandesk 云桌面 AI 总线开放原生文档读写与原地热重载接口，避免改稿后被迫关闭重开窗口
+const resolveDocPath = (path) => {
+  const target = path || (current?.kind === 'editor' ? current.view?.doc?.path : null);
+  if (!target) throw new Error('No document file path is currently open. Pass a path such as "/Documents/report.md".');
+  return target;
+};
+
+const readDocText = async (path) => {
+  const target = resolveDocPath(path);
+  const blob = await P.readFile(target);
+  const text = typeof blob === 'string' ? blob : await blob.text();
+  return { path: target, text };
+};
+
+const getLiveText = () => {
+  try {
+    const t = current?.view?.engine?.exportText?.();
+    return typeof t === 'string' ? t : '';
+  } catch {
+    return '';
+  }
+};
+
+const waitForEditorReady = async (timeoutMs = 5000) => {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (current?.kind === 'editor' && current.view?.engine?.exportText) return true;
+    await new Promise((r) => setTimeout(r, 80));
+  }
+  return false;
+};
+
+const writeDocMarkdown = async (markdown, path) => {
+  const target = resolveDocPath(path);
+  const text = String(markdown ?? '');
+  const blob = new Blob([text], { type: 'text/markdown; charset=utf-8' });
+  await P.writeFile(target, blob, { overwrite: true });
+  if (current?.kind === 'editor' && current.view?.doc?.path === target) {
+    await nav.reopen(target);
+  } else {
+    current?.view?.doc?.discardEdits?.();
+    nav.openPath(target);
+  }
+  await waitForEditorReady();
+  return { ok: true, path: target, length: text.length, liveTextLength: getLiveText().length };
+};
+
+const replaceInDocFile = async (replacements, path) => {
+  const { path: target, text: before } = await readDocText(path);
+  const list = Array.isArray(replacements) ? replacements : [replacements];
+  let next = before;
+  const stats = [];
+  for (const r of list) {
+    const find = String(r?.find ?? '');
+    const replace = String(r?.replace ?? '');
+    if (!find) continue;
+    const replaceAll = r?.all !== false;
+    let count = 0;
+    if (replaceAll) {
+      const parts = next.split(find);
+      count = parts.length - 1;
+      if (count > 0) next = parts.join(replace);
+    } else {
+      const idx = next.indexOf(find);
+      if (idx !== -1) {
+        count = 1;
+        next = next.slice(0, idx) + replace + next.slice(idx + find.length);
+      }
+    }
+    stats.push({ find: find.slice(0, 80), count });
+  }
+  const changed = next !== before;
+  if (changed) {
+    await writeDocMarkdown(next, target);
+  }
+  return { ok: true, path: target, changed, stats, length: next.length };
+};
+
+window.wandesk?.app?.expose?.({
+  get kind() { return current?.kind || null; },
+  get path() { return current?.kind === 'editor' ? current.view?.doc?.path || null : null; },
+  get doc() { return current?.kind === 'editor' ? current.view?.doc || null : null; },
+  get engine() { return current?.kind === 'editor' ? current.view?.engine || null : null; },
+  overview() {
+    const d = current?.kind === 'editor' ? current.view?.doc : null;
+    return {
+      kind: current?.kind || null,
+      path: d?.path || null,
+      name: d?.name || null,
+      title: document.title,
+      dirty: Boolean(d?.dirty),
+    };
+  },
+  getText: getLiveText,
+  openPath: async (path) => {
+    const target = resolveDocPath(path);
+    if (current?.kind === 'editor' && current.view?.doc?.path === target) {
+      await nav.reopen(target);
+    } else {
+      current?.view?.doc?.discardEdits?.();
+      nav.openPath(target);
+    }
+    await waitForEditorReady();
+    return { ok: true, path: target, liveTextLength: getLiveText().length };
+  },
+  reopen: async (path) => {
+    const target = resolveDocPath(path);
+    await nav.reopen(target);
+    await waitForEditorReady();
+    return { ok: true, path: target, liveTextLength: getLiveText().length };
+  },
+  readFile: readDocText,
+  writeMarkdown: writeDocMarkdown,
+  replaceInFile: replaceInDocFile,
+});
+
 start();

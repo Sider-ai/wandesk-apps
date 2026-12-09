@@ -14543,6 +14543,8 @@ try {
 
   // 向 Wandesk 云桌面 AI 总线开放原生白板画布控制能力（支持实时渲染、撤销与云端同步）
   const WB_TYPES = new Set(["note", "rect", "ellipse", "text", "arrow"]);
+  const WB_LINE_TYPES = new Set(["straight", "elbow", "curved"]);
+  const WB_CAPS = new Set(["none", "arrow"]);
   const WB_COLORS = {
     note: "#fef08a",
     rect: "#dbeafe",
@@ -14551,11 +14553,25 @@ try {
     arrow: "#475569",
   };
   const sanitizeWbItem = (raw, idx) => {
-    const type = WB_TYPES.has(raw?.type) ? raw.type : "note";
+    // 允许直接传 type: "diamond" / "terminator" / "cylinder" 等自定义形状名作为 rect + shape 简写
+    let rawType = typeof raw?.type === "string" ? raw.type : "note";
+    let customShape = typeof raw?.shape === "string" && CUSTOM_SHAPES.has(raw.shape) ? raw.shape : null;
+    if (!WB_TYPES.has(rawType) && CUSTOM_SHAPES.has(rawType)) {
+      customShape = rawType;
+      rawType = "rect";
+    }
+    const type = WB_TYPES.has(rawType) ? rawType : "note";
     const x = Number.isFinite(Number(raw?.x)) ? Math.round(Number(raw.x)) : 120 + (idx % 3) * 280;
     const y = Number.isFinite(Number(raw?.y)) ? Math.round(Number(raw.y)) : 120 + Math.floor(idx / 3) * 200;
-    const w = Number.isFinite(Number(raw?.w)) ? Math.max(40, Math.round(Number(raw.w))) : type === "text" ? 320 : 220;
-    const h = Number.isFinite(Number(raw?.h)) ? Math.max(24, Math.round(Number(raw.h))) : type === "text" ? 48 : 140;
+    // 箭头 (w, h) 是相对起点 (x, y) 的向量偏移，必须允许 0 和负数（水平/垂直/反向箭头）
+    const w =
+      type === "arrow"
+        ? Number.isFinite(Number(raw?.w)) ? Math.round(Number(raw.w)) : 120
+        : Number.isFinite(Number(raw?.w)) ? Math.max(40, Math.round(Number(raw.w))) : type === "text" ? 320 : 220;
+    const h =
+      type === "arrow"
+        ? Number.isFinite(Number(raw?.h)) ? Math.round(Number(raw.h)) : 0
+        : Number.isFinite(Number(raw?.h)) ? Math.max(24, Math.round(Number(raw.h))) : type === "text" ? 48 : 140;
     const color =
       typeof raw?.color === "string" && /^#[\da-f]{6}$/i.test(raw.color)
         ? raw.color
@@ -14569,7 +14585,15 @@ try {
       h,
       color,
     };
-    if (type !== "arrow") item.text = String(raw?.text ?? "").slice(0, 4000);
+    if (type === "rect" && customShape) item.shape = customShape;
+    if (type === "arrow") {
+      if (WB_LINE_TYPES.has(raw?.lineType)) item.lineType = raw.lineType;
+      if (WB_CAPS.has(raw?.startCap)) item.startCap = raw.startCap;
+      if (WB_CAPS.has(raw?.endCap)) item.endCap = raw.endCap;
+      if (typeof raw?.text === "string" && raw.text.trim()) item.text = raw.text.slice(0, 200);
+    } else {
+      item.text = String(raw?.text ?? "").slice(0, 4000);
+    }
     if (raw?.fontSize != null && Number.isFinite(Number(raw.fontSize))) {
       item.fontSize = Math.min(72, Math.max(10, Math.round(Number(raw.fontSize))));
     }
@@ -14654,9 +14678,21 @@ try {
           if (!item) continue;
           if (u.x != null && Number.isFinite(Number(u.x))) item.x = Math.round(Number(u.x));
           if (u.y != null && Number.isFinite(Number(u.y))) item.y = Math.round(Number(u.y));
-          if (u.w != null && Number.isFinite(Number(u.w))) item.w = Math.max(40, Math.round(Number(u.w)));
-          if (u.h != null && Number.isFinite(Number(u.h))) item.h = Math.max(24, Math.round(Number(u.h)));
-          if (typeof u.text === "string" && item.type !== "arrow") item.text = u.text.slice(0, 4000);
+          if (u.w != null && Number.isFinite(Number(u.w))) {
+            item.w = item.type === "arrow" ? Math.round(Number(u.w)) : Math.max(40, Math.round(Number(u.w)));
+          }
+          if (u.h != null && Number.isFinite(Number(u.h))) {
+            item.h = item.type === "arrow" ? Math.round(Number(u.h)) : Math.max(24, Math.round(Number(u.h)));
+          }
+          if (item.type === "rect" && typeof u.shape === "string" && CUSTOM_SHAPES.has(u.shape)) item.shape = u.shape;
+          if (item.type === "arrow") {
+            if (WB_LINE_TYPES.has(u.lineType)) item.lineType = u.lineType;
+            if (WB_CAPS.has(u.startCap)) item.startCap = u.startCap;
+            if (WB_CAPS.has(u.endCap)) item.endCap = u.endCap;
+            if (typeof u.text === "string") item.text = u.text.slice(0, 200);
+          } else if (typeof u.text === "string") {
+            item.text = u.text.slice(0, 4000);
+          }
           if (typeof u.color === "string" && /^#[\da-f]{6}$/i.test(u.color)) item.color = u.color;
           if (u.fontSize != null && Number.isFinite(Number(u.fontSize))) {
             item.fontSize = Math.min(72, Math.max(10, Math.round(Number(u.fontSize))));

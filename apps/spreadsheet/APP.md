@@ -10,20 +10,27 @@
 
 ## 常用写法
 ```js
-// 批量写入数据并填充公式（一次执行完成）
+// 一段代码完成：重命名工作表、批量写入、填公式、格式化、自适应列宽、冻结首行、建汇总表与柱状图
+await app.tool('manage_sheet', { action: 'rename', sheet: 'Sheet1', new_name: '明细' });
 await app.tool('write_cells', {
-  start_cell: 'A1',
+  start_cell: '明细!A1',
   values: [
     ['类目', '预算', '实际', '差额'],
-    ...args.items.map((it) => [it.name, it.budget, it.actual, null]),
+    ['研发', 100, 92, null],
+    ['市场', 80, 88, null],
   ],
 });
-await app.tool('fill_formula', { range: `D2:D${args.items.length + 1}`, formula: '=B2-C2' });
-await app.tool('set_column_width', { columns: 'A:D', fit: true });
-return { written: args.items.length };
+await app.tool('fill_formula', { range: '明细!D2:D3', formula: '=B2-C2' });
+await app.tool('format_cells', { range: '明细!A1:D1', bold: true, fill_color: '#e0e7ff', font_color: '#1e3a8a', align: 'center' });
+await app.tool('format_cells', { range: '明细!B2:D3', number_format: '#,##0.00' });
+await app.tool('freeze_panes', { sheet: '明细', rows: 1, columns: 0 });
+await app.tool('set_column_width', { sheet: '明细', columns: 'A:D', width: 'fit' });
+await app.tool('create_chart', { data_range: '明细!A1:C3', type: 'column', title: '预算与实际对比', anchor_cell: 'F1' });
+return app.overview();
 ```
 
 ## 工具清单（通过 `await app.tool(name, args)` 调用）
+> 提示：所有 `range` / `start_cell` / `data_range` 均支持带工作表名前缀（如 `"大区汇总!A1:D6"`）；省略表名时默认作用于当前活动表（可用 `manage_sheet({ action: "activate", sheet: "表名" })` 切换）。
 
 ### 读取与计算
 - `get_workbook_info`: `{}` — 列出所有工作表、数据区域、图表、筛选与当前选区。
@@ -38,12 +45,12 @@ return { written: args.items.length };
 - `copy_range`: `{ source: "A1:D5", destination: "F1", what?: "all" | "values" | "formulas" | "formats" }`
 - `find_replace`: `{ find: "旧值", replace: "新值", range?: "A1:Z100" }`
 
-### 排版、图表与结构
-- `format_cells`: `{ range: "A1:D1", bold?: true, fill?: "#e0e7ff", color?: "#1e3a8a", number_format?: "#,##0.00", align?: "center" }`
-- `set_column_width`: `{ columns: "A:D", fit: true }`（或指定 `width: 140`）
-- `create_chart`: `{ range: "A1:C8", type: "column" | "bar" | "line" | "pie" | "area", title?: "月度支出对比" }`
-- `create_table`: `{ range: "A1:D10", name?: "BudgetTable" }`
-- `sort_range`: `{ range: "A1:D10", by: [{ column: "C", order: "desc" }], has_header?: true }`
-- `manage_sheet`: `{ action: "add" | "rename" | "duplicate" | "delete" | "activate", name?: "Q3汇总", new_name?: "Q3财报" }`
-- `freeze_panes`: `{ rows?: 1, columns?: 0 }`
+### 排版、图表与结构（注意精确字段名！）
+- `format_cells`: `{ range: "A1:D1", bold?: true, italic?: false, fill_color?: "#e0e7ff", font_color?: "#1e3a8a", font_size?: 11, number_format?: "#,##0.00" | "0.0%" | "percent", align?: "left" | "center" | "right", borders?: "all" | "outer" | "inner" | "none" }`
+- `set_column_width`: `{ sheet?: "明细", columns: "A:D", width: "fit" | 140 }`（自适应列宽必须传 `width: "fit"`，也可传像素值 `24..800`）
+- `create_chart`: `{ data_range: "A1:C8", type: "column" | "bar" | "line" | "pie" | "area", title?: "月度支出对比", anchor_cell?: "F1" }`（数据范围字段名是 `data_range`，不是 `range`）
+- `create_table`: `{ range: "A1:D10", name?: "BudgetTable", totals_row?: false }`
+- `sort_range`: `{ range: "A1:D10", keys: [{ column: "C", ascending: false }], has_header?: true }`
+- `manage_sheet`: `{ action: "add" | "rename" | "duplicate" | "delete" | "activate", sheet?: "Sheet1", new_name?: "明细" }`（新建时用 `sheet` 指定新表名；重命名时 `sheet` 为原表名、`new_name` 为新表名）
+- `freeze_panes`: `{ sheet?: "明细", rows?: 1, columns?: 0 }`
 - `select_range`: `{ range: "A1:D10" }`

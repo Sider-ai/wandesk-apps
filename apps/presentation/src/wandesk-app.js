@@ -76,7 +76,7 @@ function deckSnapshot(
 
 export function registerWandeskApp(env) {
   const overview = () => ({
-    slideCount: env.pres().slides.length,
+    slideCount: P.getSlides(env.pres()).length,
     slideIndex: env.slideIndex(),
     theme: env.theme(),
     snapshot: deckSnapshot(env.pres(), {
@@ -90,6 +90,9 @@ export function registerWandeskApp(env) {
     env,
     get pres() {
       return env.pres();
+    },
+    get slides() {
+      return P.getSlides(env.pres());
     },
     P,
     THEMES,
