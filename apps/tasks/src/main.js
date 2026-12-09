@@ -149,6 +149,17 @@ async function boot() {
   // Settings win over the pre-paint localStorage value (they sync across devices).
   applyTheme(store.settings.theme || 'system');
   mountShell(appRoot);
+  window.wandesk?.app?.expose?.({
+    store,
+    listLists: () => store.lists || [],
+    listTasks: () => store.tasks || [],
+    addList: (data) => store.addList(data),
+    addTask: (data) => store.addTask(data),
+    updateTask: (id, patch) => store.updateTask(id, patch),
+    completeTask: (id, opts) => store.completeTask(id, opts),
+    deleteTask: (id) => (typeof store.deleteTask === 'function' ? store.deleteTask(id) : null),
+    flush: () => store.flushPending(),
+  });
 
   // First run on an empty dataset → guided start (or sample data).
   if (shouldOnboard(store)) openOnboarding();

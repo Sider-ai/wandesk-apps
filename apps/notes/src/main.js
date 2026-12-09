@@ -99,6 +99,15 @@ async function startApp(backend, user, env) {
   });
   window.notesApp = app;
   await app.start();
+  window.wandesk?.app?.expose?.({
+    store,
+    ui: app,
+    listNotebooks: () => store.notebooks || [],
+    createNotebook: (name, opts) => store.createNotebook(name, opts),
+    createSection: (notebookId, opts) => store.createSection(notebookId, opts),
+    createPage: (sectionId, opts) => store.createPage(sectionId, opts),
+    openPage: (pageId) => (typeof app.openPage === 'function' ? app.openPage(pageId) : null),
+  });
   try {
     // Double-click or Open with on the Wandesk desktop, in a desktop window or a browser tab it opened. Registered
     // once the notebooks are open, as the files are imported into the section that is shown. (Files dragged in

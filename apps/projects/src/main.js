@@ -51,6 +51,32 @@ async function boot() {
   // Settings win over the pre-paint localStorage value (they sync across devices).
   applyTheme(store.settings.theme || 'system');
   mountShell(appRoot);
+  window.wandesk?.app?.expose?.({
+    store,
+    listProjects: () => (store.projects || []).map((p) => ({ id: p.id, name: p.name, color: p.color, archived: !!p.archived })),
+    createProject: async (opts) => {
+      const p = await store.createProject(opts);
+      const doc = store.getDoc(p.id);
+      return { project: p, columns: doc?.columns || [], tasks: doc?.tasks || [] };
+    },
+    getProject: (id) => {
+      const doc = store.getDoc(id);
+      return doc ? { id, columns: doc.columns, tasks: doc.tasks } : null;
+    },
+    addTask: (projectId, columnId, patch) => {
+      const doc = store.getDoc(projectId);
+      const col = doc?.columns?.find((c) => c.id === columnId || c.name === columnId)?.id || doc?.columns?.[0]?.id;
+      return store.addTask(projectId, col, patch);
+    },
+    updateTask: (projectId, taskId, patch) => store.updateTask(projectId, taskId, patch),
+    moveTask: (projectId, taskId, toColumnId, toIndex) => {
+      const doc = store.getDoc(projectId);
+      const col = doc?.columns?.find((c) => c.id === toColumnId || c.name === toColumnId)?.id || toColumnId;
+      return store.moveTask(projectId, taskId, col, toIndex);
+    },
+    deleteTask: (projectId, taskId) => store.deleteTask(projectId, taskId),
+    flush: () => store.flushAll(),
+  });
 
   // Trash is a grace period: sweep expired projects once per boot, in the
   // background — the UI must not wait on it, and a failure is not fatal.

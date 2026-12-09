@@ -93,6 +93,13 @@ async function start({ backend, kv, cache, user, env, collab, onSignOut, picture
   const app = new App(root, { ws, user, env, onSignOut, picture: null, puter: typeof wandesk === 'undefined' ? null : wandesk });
   window.wikiApp = app;
   await app.start();
+  window.wandesk?.app?.expose?.({
+    ws,
+    ui: app,
+    listSpaces: () => ws.spaces || [],
+    createPage: (space, opts) => ws.createPage(space || ws.personal || ws.spaces?.[0], opts),
+    openPage: (space, pageId) => (typeof app.openPage === 'function' ? app.openPage(space || ws.personal || ws.spaces?.[0], pageId) : null),
+  });
   Promise.resolve(picture).then((p) => p && app.setPicture(p));
   if (link) {
     history.replaceState(null, '', location.pathname + location.search);

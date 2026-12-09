@@ -300,6 +300,32 @@ async function bootInner() {
       },
     });
     const app = createApp(root, { store, user, rsvp, contacts, invites, booking, meetings, mail, storedReminders });
+    window.wandesk?.app?.expose?.({
+      store,
+      ui: app,
+      listEvents: (from, to) => (from && to ? store.getEventsInRange(new Date(from), new Date(to)) : store.getAllEvents()),
+      saveEvent: async (input) => {
+        const ev = await store.saveEvent(input);
+        app.render();
+        return ev;
+      },
+      deleteEvent: async (id) => {
+        await store.deleteEvent(id);
+        app.render();
+        return { ok: true, id };
+      },
+      listTasks: () => store.getAllTasks(),
+      saveTask: async (input) => {
+        const task = await store.saveTask(input);
+        app.render();
+        return task;
+      },
+      showDate: (date, view = 'week') => {
+        const d = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00`) : new Date(date);
+        app.showDate(d, view);
+        return { ok: true, date: d.toISOString(), view };
+      },
+    });
     storedReminders.start();
     autoEnablePush(wandesk, store)
       .catch((err) => console.warn('[calendar] push not turned on', err))

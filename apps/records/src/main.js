@@ -86,6 +86,23 @@ async function start({ backend, kv, journal, user, env, onSignOut, picture }) {
   const app = new App(root, { store, user, env, onSignOut });
   window.recordsApp = app;
   app.start();
+  window.wandesk?.app?.expose?.({
+    store,
+    ui: app,
+    listBases: () => store.index?.bases || [],
+    createBase: async (opts) => {
+      const entry = await store.createBase(opts);
+      await app.openBase(entry.id);
+      return entry;
+    },
+    openBase: async (id) => {
+      await app.openBase(id);
+      return { id, tables: app.base?.tables?.map((t) => ({ id: t.id, name: t.name, fields: t.fields })) || [] };
+    },
+    get base() {
+      return app.base || null;
+    },
+  });
   Promise.resolve(picture).then((p) => p && app.setPicture(p));
   // Opened from the Wandesk desktop with CSV files ("Open with Records").
   if (env === 'app' && typeof wandesk !== 'undefined' && wandesk.ui?.onLaunchedWithItems) {

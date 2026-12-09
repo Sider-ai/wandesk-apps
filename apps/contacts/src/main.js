@@ -101,6 +101,14 @@ async function boot() {
   } catch (_e) {
     // store.error is set; render() shows a retry affordance.
   }
+  window.wandesk?.app?.expose?.({
+    store,
+    listContacts: () => store.all || [],
+    getContact: (id) => store.get(id),
+    saveContact: (contact) => store.save(contact),
+    saveMany: (contacts) => store.saveMany(contacts),
+    deleteContact: (id) => (typeof store.remove === 'function' ? store.remove(id) : null),
+  })
 }
 
 /* ---- App-to-app API ------------------------------------------------------ */
