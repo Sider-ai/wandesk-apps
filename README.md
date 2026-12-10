@@ -9,7 +9,7 @@ Thanks to [Puter and the Everything contributors](https://github.com/HeyPuter/ev
 - **Native Wandesk SDK (`/apps/wandesk-sdk.js`)**: Zero external shims; all apps directly use `window.wandesk` (`fs`, `kv`, `auth`, `ai.run` / `ai.chat`, `ui`, `i18n`, `app.expose`).
 - **Apps are Apps, Chat is Chat**: Embedded AI chat sidebars and floating FABs are removed at the source level. Unified window-level AI assistance lives in the OS Window AI Sidebar, while in-app atomic AI features create persistent tasks in the OS **AI Task Manager**.
 - **Localization**: Apps use English source strings, shared SDK dictionaries, and per-app dictionaries in `locales/<lang>.json`. Every app supplies Simplified and Traditional Chinese dictionaries.
-- **Open Source**: Root license is MIT; individual app licenses (MIT / AGPL-3.0) are preserved in `apps/<appId>/LICENSE`.
+- **Open Source & Upstream Attribution**: Root license is MIT; individual app licenses (MIT / AGPL-3.0) are preserved in `apps/<appId>/LICENSE`. See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for the complete list of all **50 applications** derived from **Puter Technologies Inc.** (`HeyPuter/everything`, including 14 AGPL-3.0 and 36 MIT apps) and **11 applications** ported from **WanDesk Open Source** (`Sider-ai/wandesk`). In-app upstream branding was replaced with WanDesk for UX consistency and trademark clarity while keeping all modified source code public under each app's original license.
 
 ## Scripts
 
