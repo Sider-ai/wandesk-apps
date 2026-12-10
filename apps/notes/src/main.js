@@ -99,6 +99,14 @@ async function startApp(backend, user, env) {
   });
   window.notesApp = app;
   await app.start();
+  if (env === 'app') window.wandesk.ui.onWindowClose(async () => {
+    try {
+      app.editor.flush();
+      await store.flush();
+      if (store.hasUnsaved() || store.status === 'error') throw new Error('Some notes still need to be saved.');
+      await window.wandesk.exit();
+    } catch (error) { app.reportError(error); }
+  });
   window.wandesk?.app?.expose?.({
     store,
     ui: app,

@@ -68,7 +68,7 @@ export function openOnboarding({ onNotify = null, notificationsOn = false } = {}
     row('star', 'Follows your account',
       'What you have read and starred is kept in your Wandesk account, so it is the same on every device you sign in from.'),
     row('send', 'Sending',
-      'Compose sends from your @wandesk.email address, with light formatting, and attachments from this device or your Puter files. Every message carries a plain-text version, so it reads properly wherever it lands. Your first send asks for write access to your mailbox, which is also where the Sent copy goes.'),
+      'Compose a message, add attachments from this device or your Wandesk files, and review the recipients before sending.'),
     row('pencil', 'Drafts are kept',
       'Close a half-written message and it is saved as a draft on this device. Reopen Compose to carry on where you left off.'),
     onNotify && notifyRow(),

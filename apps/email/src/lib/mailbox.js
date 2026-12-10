@@ -19,6 +19,14 @@ import { parseMessageId, parseReferences, splitQuotedTail } from './thread.js';
 import { checkAbort, sharedTask, yieldTask } from './work.js';
 
 export const MAIL_DIR = '.mail';
+
+export async function openMailbox(sdk) {
+  const account = await sdk.auth.getUser();
+  const mailPath = sdk.fs.appData + '/' + MAIL_DIR;
+  const objectsPath = mailPath + '/objects';
+  await sdk.fs.mkdir(objectsPath);
+  return {username:account.uuid, address:account.mailbox, mailPath, objectsPath};
+}
 export const SENT_DIR = 'sent';
 
 /**

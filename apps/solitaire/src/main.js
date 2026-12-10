@@ -545,3 +545,9 @@ mountUserMenu(document.querySelector('header .actions'), {
     toast('Signed out. Your game stays on this device.');
   },
 });
+
+window.wandesk?.app?.expose?.({
+  status: () => ({mode:modeOf(game),moves:game.moves,score:game.score}),
+  undo: doUndo,
+  newGame,
+});

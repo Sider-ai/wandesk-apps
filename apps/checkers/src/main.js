@@ -2597,3 +2597,9 @@ if (mode === 'online') {
   // Nothing to pick up (or what was stored no longer replays): start fresh.
   newGame();
 }
+
+window.wandesk?.app?.expose?.({
+  status: () => ({position:game.fen(),turn:game.turn(),moves:game.history()}),
+  undo: undoTurn,
+  newGame,
+});

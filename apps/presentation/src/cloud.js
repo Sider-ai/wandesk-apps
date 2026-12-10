@@ -205,8 +205,8 @@ export async function readFile(path, { importing = false } = {}) {
   if (importing) validateImportSize(blob.size);
   return new Uint8Array(await blob.arrayBuffer());
 }
-export async function saveFile(bytes, name, path = null) {
-  return sdk().fs.write(
+export async function saveFile(bytes, name, path = null, fs = sdk().fs) {
+  return fs.write(
     path ||
       `${FOLDER}/${cleanName(name, { stripExtension: false, maxLength: Infinity })}.pptx`,
     new Blob([bytes], { type: MIME }),

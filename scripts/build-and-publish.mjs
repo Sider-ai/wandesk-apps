@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 从 wandesk-apps/apps/<appId>/ 构建 50 款独立开源应用（原生 window.wandesk，零 Puter 垫片），
 // 打包 APP.md + 10 语言词典 locales/*.json 并发布到 Cloudflare R2（wandesk-next-files/desktop-apps/<appId>/）。
+import os from "node:os";
 import crypto from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -74,7 +75,7 @@ function rewriteHtml(html, appId) {
     const sdkTag = `<script src="/apps/wandesk-sdk.js"></script>`;
     out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (m) => `${m}\n${sdkTag}`) : sdkTag + out;
   }
-  return out;
+  return out.replaceAll("/apps/wandesk-sdk.js",prefix+"runtime/wandesk-sdk.js");
 }
 
 function rewriteJs(code, appId) {
@@ -102,16 +103,16 @@ function ensureNodeModules(appId, appDir) {
   });
 }
 
-function buildApp(appId) {
+function buildApp(appId, runtime) {
   const appDir = path.join(APPS_DIR, appId);
   if (!fs.existsSync(appDir)) throw new Error(`Missing app dir: ${appDir}`);
   console.log(`\n=== [${appId}] Building ===`);
   ensureNodeModules(appId, appDir);
 
   if (appId === "pdf") {
-    execFileSync("npx", ["vite", "build"], { cwd: appDir, stdio: "pipe" });
+    execFileSync("npx", ["vite", "build"], { cwd: appDir, stdio: "inherit" });
   } else {
-    execFileSync("npm", ["run", "build"], { cwd: appDir, stdio: "pipe" });
+    execFileSync("npm", ["run", "build"], { cwd: appDir, stdio: "inherit" });
   }
 
   const distDir = path.join(appDir, "dist");
@@ -138,14 +139,7 @@ function buildApp(appId) {
 
   // 打包 APP.md
   const appDocSrc = path.join(appDir, "APP.md");
-  if (fs.existsSync(appDocSrc)) {
-    fs.copyFileSync(appDocSrc, path.join(outDir, "APP.md"));
-  } else {
-    fs.writeFileSync(
-      path.join(outDir, "APP.md"),
-      `# ${appId} — APP.md\n\nThis app integrates with the Wandesk 2.0 SDK (\`window.wandesk\`). Execute JavaScript inside it via \`desktop_app_run(app_id="${appId}", code)\`.\n\n## Discovery\n\`\`\`js\nreturn { app: inspect(app), ui: snapshot() };\n\`\`\`\n\n- Prefer native \`app\` APIs and \`wandesk.kv\` / \`localStorage\` data first.\n- Use built-in UI helpers (\`snapshot()\`, \`click()\`, \`type()\`, \`waitFor()\`) only when needed.\n- Record useful patterns with \`desktop_kv_set(scope="_assistant", key="notes:${appId}", value="...")\`.\n`,
-    );
-  }
+  fs.copyFileSync(appDocSrc, path.join(outDir, "APP.md"));
 
   // 打包 10 语言词典 locales/*.json
   const localesSrc = path.join(appDir, "locales");
@@ -153,7 +147,24 @@ function buildApp(appId) {
     fs.cpSync(localesSrc, path.join(outDir, "locales"), { recursive: true });
   }
 
-  const finalFiles = walkFiles(outDir);
+  const runtimeDir=path.join(outDir,"runtime");
+  fs.mkdirSync(runtimeDir,{recursive:true});
+  for(const {rel,bytes} of runtime) {
+    const file=path.join(runtimeDir,rel);
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    fs.writeFileSync(file,bytes);
+  }
+  const finalFiles = walkFiles(outDir).filter(f=>!f.rel.startsWith(".")).sort((a,b)=>a.rel.localeCompare(b.rel,"en"));
+  const release=crypto.createHash("sha256").update(JSON.stringify(finalFiles.map(f=>[f.rel,sha256(f.full)]))).digest("hex");
+  for(const file of finalFiles) {
+    if (/\.(html?|css|m?js|json|webmanifest|svg)$/i.test(file.rel) && !file.rel.startsWith("runtime/")) {
+      const source=fs.readFileSync(file.full,"utf8");
+      fs.writeFileSync(file.full,source.replaceAll(`/apps/${appId}/`,`/apps/${appId}/r/${release}/`));
+    }
+  }
+  const checksums=Object.fromEntries(finalFiles.map(f=>[f.rel,sha256(f.full)]));
+  fs.writeFileSync(path.join(outDir,".release.json"),JSON.stringify({release,checksums}));
+
   console.log(`=== [${appId}] Built: ${finalFiles.length} files ===`);
   return { outDir, files: finalFiles };
 }
@@ -212,57 +223,47 @@ function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
-async function uploadApp(appId, outDir, files, { force = false, delta = false, concurrency = Number(process.env.UPLOAD_CONCURRENCY || 6) } = {}) {
-  const checkpointPath = path.join(outDir, ".r2-uploaded.json");
-  let uploaded = new Set();
-  if (!force && fs.existsSync(checkpointPath)) {
-    try {
-      uploaded = new Set(JSON.parse(fs.readFileSync(checkpointPath, "utf8")));
-    } catch {}
-  }
-  const oldDir = path.join(EVERYTHING_SRC, appId, "dist-wandesk");
-  const todo = files.filter((f) => {
-    if (f.rel === ".r2-uploaded.json" || uploaded.has(f.rel)) return false;
-    if (delta) {
-      const oldFile = path.join(oldDir, f.rel);
-      if (fs.existsSync(oldFile) && sha256(oldFile) === sha256(f.full)) {
-        uploaded.add(f.rel);
-        return false;
-      }
-    }
-    return true;
-  });
-  if (todo.length === 0) {
-    console.log(`=== [${appId}] Up to date (0/${files.length} changed) ===`);
-    return;
-  }
-  console.log(`=== [${appId}] Uploading ${todo.length}/${files.length} files to R2 ===`);
-  let idx = 0;
-  let done = 0;
-  const saveCkpt = () => fs.writeFileSync(checkpointPath, JSON.stringify([...uploaded]));
-
-  async function worker() {
-    while (idx < todo.length) {
-      const f = todo[idx++];
-      await uploadOneWithRetry(`${R2_PREFIX}/${appId}/${f.rel}`, f.full, mimeOf(f.rel));
-      uploaded.add(f.rel);
-      done++;
-      if (done % 30 === 0 || done === todo.length) {
-        saveCkpt();
-        console.log(`  [${appId}] uploaded ${done}/${todo.length}`);
-      }
+async function uploadApp(appId, files) {
+  const assets = files.filter(f => !f.rel.startsWith(".")).sort((a,b) => a.rel.localeCompare(b.rel,"en"));
+  if (!assets.some(f => f.rel === "index.html")) throw new Error("Release has no entry document");
+  const {release,checksums}=JSON.parse(fs.readFileSync(path.join(APPS_DIR,appId,"dist-wandesk",".release.json"),"utf8"));
+  if(!/^[a-f0-9]{64}$/.test(release) || assets.length!==Object.keys(checksums).length) throw new Error("Release contents changed after packaging");
+  const prefix = `${R2_PREFIX}/${appId}`;
+  const staged = fs.mkdtempSync(path.join(os.tmpdir(),"wandesk-release-"));
+  let index = 0;
+  async function uploadAssets() {
+    while (index < assets.length) {
+      const file = assets[index++];
+      await uploadOneWithRetry(`${prefix}/releases/${release}/${file.rel}`,path.join(staged,file.rel),mimeOf(file.rel));
     }
   }
-  await Promise.all(Array.from({ length: Math.min(concurrency, todo.length) }, () => worker()));
-  saveCkpt();
+  try {
+    for(const f of assets) {
+      const dest=path.join(staged,f.rel);
+      fs.mkdirSync(path.dirname(dest),{recursive:true});
+      fs.copyFileSync(f.full,dest);
+      if(sha256(dest)!==checksums[f.rel]) throw new Error("Release changed: "+f.rel);
+    }
+    const concurrency = Math.max(1, Math.min(16, Number(process.env.UPLOAD_CONCURRENCY) || 6));
+    const results = await Promise.allSettled(Array.from({length:concurrency},uploadAssets));
+    for (const result of results) if (result.status === "rejected") throw result.reason;
+    const pointer = path.join(staged,".current");
+    fs.writeFileSync(pointer,release);
+    await uploadOneWithRetry(`${prefix}/current`,pointer,"text/plain");
+  } finally { fs.rmSync(staged,{recursive:true,force:true}); }
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const skipUpload = args.includes("--skip-upload");
   const uploadOnly = args.includes("--upload-only");
-  const force = args.includes("--force");
-  const delta = args.includes("--delta");
+
+  const runtimeDir=path.join(WANDESK_NEXT,"ui/dist/apps");
+  const runtime = uploadOnly ? [] : walkFiles(runtimeDir)
+    .filter(f=>["wandesk-sdk.js","wandesk-run.js"].includes(f.rel) || f.rel.startsWith("locales/"))
+    .map(f=>({rel:f.rel,bytes:fs.readFileSync(f.full)}));
+  if(!uploadOnly && (!runtime.some(f=>f.rel==="wandesk-sdk.js") || !runtime.some(f=>f.rel==="wandesk-run.js") || !runtime.some(f=>f.rel.startsWith("locales/"))))
+    throw new Error("Build the Wandesk UI and SDK before packaging applications");
   const targetApps = args.filter((a) => !a.startsWith("--"));
   const apps = targetApps.length > 0 ? targetApps : ALL_APPS;
   const failed = [];
@@ -275,10 +276,10 @@ async function main() {
         if (!fs.existsSync(outDir)) throw new Error(`Missing ${outDir}`);
         files = walkFiles(outDir);
       } else {
-        ({ outDir, files } = buildApp(appId));
+        ({ outDir, files } = buildApp(appId,runtime));
       }
       if (!skipUpload) {
-        await uploadApp(appId, outDir, files, { force, delta });
+        await uploadApp(appId, files);
       }
     } catch (err) {
       console.error(`!!! [${appId}] FAILED:`, err?.message || err);

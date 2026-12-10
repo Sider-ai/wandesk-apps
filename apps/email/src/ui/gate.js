@@ -36,7 +36,7 @@ export function renderIntro(root, { onSignIn }) {
     el('p.gate-tagline', {}, 'A fast, private email client for your Wandesk account.'),
     el('ul.gate-features', {},
       feature('shield', 'Private by design', `Your mail lives as files in the ${MAIL_DIR} folder of your account. Nothing is copied anywhere else.`),
-      feature('send', 'Send and receive', 'Compose mail from your @wandesk.email address, to any address on Wandesk or off.'),
+      feature('send', 'Send and receive', 'Read your inbox and compose messages from your Wandesk mailbox.'),
       feature('mailOpen', 'Text-first reading', 'Messages render as plain text, so tracking pixels and scripts never load.'),
     ),
     signInBtn,

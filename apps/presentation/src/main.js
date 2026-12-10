@@ -7888,7 +7888,7 @@ function wandeskEnv() {
       path: doc?.path || null,
       saved: savedRevision === revision && Boolean(doc?.path),
     }),
-    saveToCloud: async (nameOrPath) => {
+    saveToCloud: async (nameOrPath, fs) => {
       const target = doc;
       if (!target) throw new Error("No presentation is currently open.");
       await settled();
@@ -7897,7 +7897,7 @@ function wandeskEnv() {
       let saveName = target.name || "Untitled";
       if (raw) {
         if (raw.includes("/")) {
-          const cleaned = raw.replace(/^\/+/, "");
+          const cleaned = raw;
           savePath = /\.pptx$/i.test(cleaned) ? cleaned : `${cleaned}.pptx`;
           saveName = cleanName(savePath.split("/").pop(), { maxLength: Infinity });
         } else {
@@ -7907,7 +7907,7 @@ function wandeskEnv() {
       }
       const rev = revision;
       const bytes = await fileBytes(target.pres);
-      const file = await cloud.saveFile(bytes, saveName, savePath);
+      const file = await cloud.saveFile(bytes, saveName, savePath, fs);
       target.path = file?.path || savePath || target.path;
       target.name = cleanName(
         file?.name || (target.path ? target.path.split("/").pop() : saveName),

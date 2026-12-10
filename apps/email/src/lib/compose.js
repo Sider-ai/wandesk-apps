@@ -11,10 +11,6 @@
 import { parseAddressList } from './mime.js';
 import { formatSize } from './format.js';
 
-// The domains a sender may claim in `From:`. Recipients are unrestricted;
-// these only decide what this user is allowed to send *as*.
-export const PUTER_DOMAINS = ['wandesk.email'];
-
 // Bare mailbox addresses only. Header punctuation and control characters must
 // never reach the delivery loop as part of an address.
 export const ADDRESS_RE = /^[a-z0-9!#$%&'*+\-/=?^_`{|}~]+(?:\.[a-z0-9!#$%&'*+\-/=?^_`{|}~]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;

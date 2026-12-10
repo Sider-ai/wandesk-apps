@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const APPS_DIR = path.join(ROOT, "apps");
 const CACHE_DIR = path.join(ROOT, "scripts/.i18n-cache");
-const KIMI = "/Users/woodchange/.kimi-code/bin/kimi";
+const KIMI = process.env.KIMI_BIN || "kimi";
 
 const TARGETS = [
   { code: "zh-CN", label: "Simplified Chinese (简体中文)" },

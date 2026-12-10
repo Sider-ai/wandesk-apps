@@ -4,10 +4,10 @@ import './styles/app.css';
 
 import { renderApp } from './ui/app.js';
 import { openCompose, closeComposers, isDraftSending } from './ui/compose.js';
-import { renderIntro, renderLoading, renderError, renderPermission } from './ui/gate.js';
+import { renderIntro, renderLoading, renderError } from './ui/gate.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { toast } from './ui/toast.js';
-import { MAIL_DIR } from './lib/mailbox.js';
+import { openMailbox } from './lib/mailbox.js';
 import { createDraftStore } from './lib/drafts.js';
 import { createSettings } from './lib/settings.js';
 import { createSampleDataPopulator } from './lib/demo.js';
@@ -47,36 +47,6 @@ const accountStore = () => (window.wandesk?.kv ? {
   get: (key) => wandesk.kv.get(key),
   set: (key, value) => wandesk.kv.set(key, value),
 } : null);
-
-/**
- * A request that never got an answer: the SDK's own network and timeout
- * errors, a failed fetch, or the bare request object its older transport
- * rejects with. None of these says anything about access.
- */
-const unreachable = (error) => !error?.code || error instanceof TypeError
-  || error.code === 'network_error' || error.code === 'request_timeout';
-
-/**
- * Whether the folder can be read. Puter answers a refused or missing path
- * with a coded API error, which is the answer "no". A request that failed
- * to get an answer at all is thrown, not taken for "no": a network blip at
- * start-up showed the permission screen, whose only way on asked for a
- * permission already held.
- */
-const canRead = async (path) => {
-  try {
-    await wandesk.fs.stat(path);
-    return true;
-  } catch (error) {
-    if (unreachable(error)) throw error;
-    return false;
-  }
-};
-
-const requestPermission = (permission) =>
-  wandesk.perms?.request
-    ? wandesk.perms.request(permission)
-    : wandesk.ui.requestPermission({ permission });
 
 // Puter apps have their own session chrome; a logout option inside the app
 // would fight it, so it only exists in the web environment.
@@ -123,7 +93,7 @@ const sessionChanged = () => {
 async function start() {
   demoSession = null;
   if (!window.wandesk) {
-    renderError(root, 'The Puter SDK could not be loaded. Check your connection and try again.',
+    renderError(root, 'Wandesk could not connect to the desktop. Check your connection and try again.',
       () => location.reload());
     return;
   }
@@ -149,40 +119,14 @@ async function start() {
 
   renderLoading(root, 'Checking your mailbox');
 
-  let username;
+  let mailbox;
   try {
-    ({ username } = await wandesk.auth.whoami());
+    mailbox = await openMailbox(wandesk);
   } catch (e) {
-    renderError(root, `Could not look up your account: ${e?.message ?? e}`, start);
+    renderError(root, `Could not open your mailbox: ${e?.message || e}`, start);
     return;
   }
-
-  const mailPath = `/${username}/${MAIL_DIR}`;
-  const objectsPath = `${mailPath}/objects`;
-
-  // Being able to stat the folder means read access is already held.
-  let readable;
-  try {
-    readable = await canRead(mailPath);
-  } catch (e) {
-    renderError(root, `Could not reach your mailbox: ${e?.message ?? 'the network request failed'}`, start);
-    return;
-  }
-  if (!readable) {
-    renderPermission(root, {
-      mailPath,
-      requestAccess: async () => {
-        try {
-          await requestPermission(`fs:${mailPath}:read`);
-        } catch {}
-        return canRead(mailPath).catch(() => false);
-      },
-      onGranted: start,
-      onSignOut: canSignOut() ? signOut : null,
-    });
-    return;
-  }
-
+  const {username, address, mailPath, objectsPath} = mailbox;
   // One store shared by the shell (which lists drafts) and the dialog (which
   // writes them), so neither reads a stale copy. Scoped per account, so
   // drafts never leak between accounts.
@@ -203,7 +147,7 @@ async function start() {
     fs: wandesk.fs,
     mailPath,
     objectsPath,
-    account: { username },
+    account: { username,address },
     getProfilePicture: () => wandesk.auth.getProfilePicture?.(),
     drafts,
     settings,
@@ -221,7 +165,7 @@ async function start() {
     // carries the signature, read fresh on every open.
     onCompose: (prefill, hooks) => openCompose({
       ...hooks,
-      username,
+      username, address,
       mailPath,
       prefill,
       drafts,
@@ -230,11 +174,6 @@ async function start() {
       // to be worth anything.
       draft: hooks?.draft ?? (prefill ? null : resumable()),
     }),
-    // Archiving and deleting move files inside .mail. Like sending, the app
-    // tries first and only asks when the write is refused -- the permission
-    // dialog prompts every time it is called, so asking on launch would mean
-    // a dialog on every launch.
-    requestWrite: () => requestPermission(`fs:${mailPath}:write`),
     // An attachment can be saved into the user's own files as well as
     // downloaded to the device. The OS's save dialog writes the bytes itself.
     saveToPuter: wandesk.ui?.showSaveFilePicker
@@ -252,7 +191,7 @@ async function start() {
     mailPath,
     compose: (prefill = {}) =>
       openCompose({
-        username,
+        username, address,
         mailPath,
         prefill,
         drafts,

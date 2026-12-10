@@ -1374,6 +1374,10 @@ async function main() {
 
   // The account is a bonus, so it is resolved after the board is playable and
   // never blocks it.
+  window.wandesk?.app?.expose?.({
+    status: () => ({difficulty:state.game?.difficulty,selected:state.selected,paused:state.paused}),
+    undo: () => stepHistory('undo'),
+  });
   await refreshAccount();
   if (await syncEverything({ adoptCloudGame: !state.interacted })) {
     toast('Picked up the puzzle you left on another device.');

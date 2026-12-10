@@ -13,7 +13,12 @@ export function registerWandeskApp(wb, env) {
     const pending = runTool(wb, name, args, toolEnv);
     if (typeof pending?.then === 'function') pinned = toolEnv.sheetId();
     const result = await pending;
-    if (pinned == null && (env.sheetId() !== live || (result.ok && (name === 'select_range' || (name === 'manage_sheet' && args?.action === 'activate'))))) aiSheet = env.sheetId();
+    if (
+      pinned == null &&
+      (env.sheetId() !== live ||
+        (result.ok && (name === 'select_range' || (name === 'manage_sheet' && args?.action === 'activate'))))
+    )
+      aiSheet = env.sheetId();
     return result;
   };
 
@@ -25,29 +30,30 @@ export function registerWandeskApp(wb, env) {
     sheets: wb.sheets.map((s) => ({ id: s.id, name: s.name })),
   });
 
-  const saveToCloud = async (nameOrPath) => {
-    if (typeof env.saveToCloud !== 'function') throw new Error('Cloud save is unavailable.');
-    return env.saveToCloud(nameOrPath);
-  };
-
   // 暴露电子表格活工作簿对象与全部 43 个原生工具给 desktop_app_run
-  window.wandesk?.app?.expose?.({
-    wb,
-    doc: env.doc,
-    env,
-    aiEnv,
-    overview,
-    saveToCloud,
-    save: saveToCloud,
-    async tool(name, args = {}) {
-      if (name === 'get_overview') return overview();
-      if (name === 'save_cloud') return saveToCloud(args?.path || args?.name);
-      const res = await runPinned(name, args, null);
-      return {
-        ok: res?.ok !== false,
-        changed: Boolean(res?.changed),
-        content: typeof res?.content === 'string' ? res.content : String(res?.content ?? ''),
-      };
-    },
+  window.wandesk?.app?.expose?.((fs) => {
+    const saveToCloud = async (nameOrPath) => {
+      if (typeof env.saveToCloud !== 'function') throw new Error('Cloud save is unavailable.');
+      return env.saveToCloud(nameOrPath, fs);
+    };
+    return {
+      wb,
+      doc: env.doc,
+      env,
+      aiEnv,
+      overview,
+      saveToCloud,
+      save: saveToCloud,
+      async tool(name, args = {}) {
+        if (name === 'get_overview') return overview();
+        if (name === 'save_cloud') return saveToCloud(args?.path || args?.name);
+        const res = await runPinned(name, args, null);
+        return {
+          ok: res?.ok !== false,
+          changed: Boolean(res?.changed),
+          content: typeof res?.content === 'string' ? res.content : String(res?.content ?? ''),
+        };
+      },
+    };
   });
 }

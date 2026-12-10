@@ -4,4 +4,6 @@ dist-wandesk/
 .DS_Store
 *.log
 .r2-uploaded.json
+.env
+.env.*
 scripts/.i18n-cache/

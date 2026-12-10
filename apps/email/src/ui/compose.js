@@ -4,7 +4,7 @@ import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { createEditor } from './editor.js';
 import {
-  PUTER_DOMAINS, ADDRESS_RE, parseAddresses, draftProblem, draftProblemField, buildMessage,
+  ADDRESS_RE, parseAddresses, draftProblem, draftProblemField, buildMessage,
   safeFilename, withSignature, isSignatureOnly, MAX_ATTACHMENT_BYTES, mentionsAttachment,
 } from '../lib/compose.js';
 import { htmlToText, hasFormatting, messageHtml } from '../lib/richtext.js';
@@ -15,19 +15,7 @@ import { isEmptyDraft } from '../lib/drafts.js';
 import { MOD } from './shortcuts.js';
 
 /**
- * Compose dialog, wired to the `useremailtx` backend extension:
- *
- *   POST {APIOrigin}/email/send   content-type: message/rfc822
- *
- * The endpoint takes a whole RFC 822 message, enforces that `From:` is
- * <username>@wandesk.email — the one address this dialog sends as — and
- * delivers to each To/Cc recipient: into the mailbox of anyone on that
- * domain, over SMTP for everyone else.
- *
- * There is deliberately no Bcc field: the server writes the same bytes to
- * every recipient, so a Bcc header would be delivered to — and readable
- * by — everyone on the message. Rather than ship a Bcc that silently isn't
- * blind, this app doesn't offer one.
+ * The desktop confirms the recipients and submits the RFC 822 message.
  *
  * The message body is written in a small formatting editor (editor.js) rather
  * than a textarea: bold, italic, underline, strikethrough, one of a few fonts,
@@ -120,36 +108,6 @@ export const closeComposers = () => {
   return allClosed;
 };
 
-const deliver = async (message) => {
-  const response = await fetch(`${puter.APIOrigin}/email/send`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'message/rfc822',
-      authorization: `Bearer ${wandesk.authToken}`,
-    },
-    body: message,
-  });
-
-  if (response.ok) return { ok: true };
-
-  // The endpoint answers errors as JSON, but a 500 from elsewhere in the
-  // stack may not be JSON at all.
-  const detail = await response.json().catch(() => null);
-  return {
-    ok: false,
-    status: response.status,
-    message: detail?.message || detail?.error || `Send failed (${response.status}).`,
-  };
-};
-
-// `/email/send` rejects with 403 until the user has granted this app write
-// access to their mailbox. Asking up front would mean a permission dialog on
-// every launch, since the request always prompts — so ask only once the
-// server has actually said no. The other 403 this endpoint returns (sending
-// from an address that isn't yours) stays an ordinary error.
-const needsMailAccess = (result) =>
-  result.status === 403 && /write access/i.test(result.message);
-
 /**
  * Whether a separator typed at the end of `text` would fall inside a single
  * address rather than between two. `"Doe, Jane" <jane@example.com>` holds a
@@ -168,13 +126,6 @@ const midAddress = (text) =>
  * pushing the message off the bottom of the screen.
  */
 const COLLAPSE_OVER = 4;
-
-const requestMailWrite = (mailPath) => {
-  const permission = `fs:${mailPath}:write`;
-  return wandesk.perms?.request
-    ? wandesk.perms.request(permission)
-    : wandesk.ui.requestPermission({ permission });
-};
 
 /**
  * openCompose({ username, mailPath, prefill, onFiled }) — prefill carries
@@ -199,7 +150,7 @@ const requestMailWrite = (mailPath) => {
  * and what every earlier caller gets -- sends at once.
  */
 export function openCompose({
-  username, mailPath, prefill: given, onFiled, drafts, draft, onDraftsChanged, contacts,
+  username, address, mailPath, prefill: given, onFiled, drafts, draft, onDraftsChanged, contacts,
   signature = '', undoSend = 0,
 }) {
   const pendingKey = (id) => JSON.stringify([username, mailPath, id]);
@@ -215,14 +166,14 @@ export function openCompose({
   // Everything a second dialog over the same message needs, which is what
   // Undo on a held send opens.
   const reopenWith = {
-    username, mailPath, onFiled, drafts, onDraftsChanged, contacts, signature, undoSend,
+    username, address, mailPath, onFiled, drafts, onDraftsChanged, contacts, signature, undoSend,
   };
   // Opening a draft has nothing to prefill, and says so by passing null --
   // which a default parameter does not cover, so it is normalised here rather
   // than left to throw on the first property read.
   const prefill = given ?? {};
-  const sendingDomain = PUTER_DOMAINS[0];
-  const fromAddress = `${username}@${sendingDomain}`;
+  const fromAddress = address || "";
+  const sendingDomain = fromAddress.split("@")[1] || "";
   // A resumed draft wins over a prefill: Reply always starts a new draft,
   // and the Compose pill continues the newest one.
   const start = {
@@ -1501,23 +1452,9 @@ export function openCompose({
    */
   const send = async (message, outgoing, sentAt) => {
     try {
-      let result = await deliver(message);
-
-      if (needsMailAccess(result)) {
-        setStatus(`Asking for write access to ${mailPath}…`);
-        if (!(await requestMailWrite(mailPath))) {
-          reportFailure(
-            `Sending needs write access to ${mailPath}. If you did not decline,`
-            + ' the folder may not exist yet. It is created when your first'
-            + ' message arrives.',
-          );
-          return false;
-        }
-        result = await deliver(message);
-      }
-
+      const result = await wandesk.mail.send(message,[...outgoing.to, ...outgoing.cc]);
       if (!result.ok) {
-        reportFailure(result.message);
+        reportFailure(result.message || "Some recipients could not be reached.");
         return false;
       }
 
@@ -1667,6 +1604,7 @@ export function openCompose({
       return;
     }
 
+    if (!fromAddress) {setStatus('Email sending is not configured. Your draft is saved on this device.', 'error');return;}
     const sentAt = new Date();
     const html = editor.getHtml();
     let message;

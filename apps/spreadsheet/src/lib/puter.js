@@ -267,9 +267,9 @@ export async function readFile(path) {
 }
 
 /** Write a Blob to a path, creating the folder when needed. Returns the FSItem. */
-export async function writeFile(path, blob, { dedupe = false, overwrite = !dedupe } = {}) {
+export async function writeFile(path, blob, { dedupe = false, overwrite = !dedupe, fs = sdk().fs } = {}) {
   if (path.startsWith(`${FOLDER}/`)) await ensureFolder();
-  const written = await sdk().fs.write(path, blob, { overwrite, dedupeName: dedupe, createMissingParents: true });
+  const written = await fs.write(path, blob, { overwrite, dedupeName: dedupe, createMissingParents: true });
   if (inFolderRelative(path)) noteAppFolder(written); // the result shows the folder's absolute spelling
   return written;
 }

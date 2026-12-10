@@ -42,7 +42,6 @@ import {
 } from '../lib/format.js';
 import {
   replyRecipients, replySubject, forwardSubject, forwardBlock, bytesToBase64, safeFilename,
-  PUTER_DOMAINS,
 } from '../lib/compose.js';
 import {
   parseQuery, matchesQuery, needsIndex, needsSearchRead, mayMatchSubject, createSearchIndex,
@@ -395,9 +394,7 @@ export function renderApp(root, ctx) {
 
   // The reader's own addresses on the sending domains, which is what makes a
   // conversation read "Ana, me, Leo" rather than repeating an address they own.
-  const ownAddresses = new Set((ctx.account?.username
-    ? PUTER_DOMAINS.map((domain) => `${ctx.account.username}@${domain}`)
-    : []).map((address) => address.toLowerCase()));
+  const ownAddresses = new Set(ctx.account?.address ? [ctx.account.address.toLowerCase()] : []);
 
   // -- conversations -----------------------------------------------------------
 

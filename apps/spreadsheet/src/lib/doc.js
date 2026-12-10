@@ -1086,11 +1086,11 @@ export class Doc extends EventTarget {
    * Direct headless cloud save (used by Wandesk AI `app.saveToCloud`) — never opens a file picker dialog.
    * Accepts a display name (e.g. "Q1预算表") or a full path (e.g. "Spreadsheets/Q1预算表.xlsx").
    */
-  saveToCloud(nameOrPath) {
-    return this._enqueueWrite(() => this._saveToCloud(nameOrPath));
+  saveToCloud(nameOrPath, fs) {
+    return this._enqueueWrite(() => this._saveToCloud(nameOrPath, fs));
   }
 
-  async _saveToCloud(nameOrPath) {
+  async _saveToCloud(nameOrPath, fs) {
     if (this.roomFile) throw new Error(sharedFileText());
     clearTimeout(this._timer);
     const raw = typeof nameOrPath === 'string' ? nameOrPath.trim() : '';
@@ -1101,7 +1101,7 @@ export class Doc extends EventTarget {
         const idx = cleaned.lastIndexOf('/');
         const dirPart = cleaned.slice(0, idx);
         const filePart = P.ensureXlsx(P.sanitizeName(cleaned.slice(idx + 1)) || untitledName());
-        target = `${dirPart}/${filePart}`;
+        target = (raw.startsWith("/") ? "/" : "") + `${dirPart}/${filePart}`.replace(/^\/+/,"");
       } else {
         const filePart = P.ensureXlsx(P.sanitizeName(raw) || untitledName());
         target = `${P.FOLDER}/${filePart}`;
@@ -1120,7 +1120,7 @@ export class Doc extends EventTarget {
       : await workbookToXlsx(this.wb);
     this._exported = { wb: this.wb, version: exportedVersion, blob };
 
-    const written = await P.writeFile(target, blob, { overwrite: true, dedupe: false });
+    const written = await P.writeFile(target, blob, { overwrite: true, dedupe: false, fs });
     this._lostWrite = null;
     this.uid = written?.uid || written?.id || this.uid;
     const finalPath = P.canonicalPath(written?.path || target, written);

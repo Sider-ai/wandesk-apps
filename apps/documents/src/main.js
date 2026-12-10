@@ -595,11 +595,11 @@ const waitForEditorReady = async (timeoutMs = 5000) => {
   return false;
 };
 
-const writeDocMarkdown = async (markdown, path) => {
+const writeDocMarkdown = async (fs, markdown, path) => {
   const target = resolveDocPath(path);
   const text = String(markdown ?? '');
   const blob = new Blob([text], { type: 'text/markdown; charset=utf-8' });
-  await P.writeFile(target, blob, { overwrite: true });
+  await fs.write(target, blob, { overwrite: true });
   if (current?.kind === 'editor' && current.view?.doc?.path === target) {
     await nav.reopen(target);
   } else {
@@ -610,7 +610,7 @@ const writeDocMarkdown = async (markdown, path) => {
   return { ok: true, path: target, length: text.length, liveTextLength: getLiveText().length };
 };
 
-const replaceInDocFile = async (replacements, path) => {
+const replaceInDocFile = async (fs, replacements, path) => {
   const { path: target, text: before } = await readDocText(path);
   const list = Array.isArray(replacements) ? replacements : [replacements];
   let next = before;
@@ -636,12 +636,12 @@ const replaceInDocFile = async (replacements, path) => {
   }
   const changed = next !== before;
   if (changed) {
-    await writeDocMarkdown(next, target);
+    await writeDocMarkdown(fs, next, target);
   }
   return { ok: true, path: target, changed, stats, length: next.length };
 };
 
-window.wandesk?.app?.expose?.({
+window.wandesk?.app?.expose?.((fs) => ({
   get kind() { return current?.kind || null; },
   get path() { return current?.kind === 'editor' ? current.view?.doc?.path || null : null; },
   get doc() { return current?.kind === 'editor' ? current.view?.doc || null : null; },
@@ -675,8 +675,8 @@ window.wandesk?.app?.expose?.({
     return { ok: true, path: target, liveTextLength: getLiveText().length };
   },
   readFile: readDocText,
-  writeMarkdown: writeDocMarkdown,
-  replaceInFile: replaceInDocFile,
-});
+  writeMarkdown: (markdown,path) => writeDocMarkdown(fs,markdown,path),
+  replaceInFile: (replacements,path) => replaceInDocFile(fs,replacements,path),
+}));
 
 start();

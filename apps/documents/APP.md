@@ -15,7 +15,7 @@ Native rich-text Word processor supporting `.docx`, `.md`, and `.txt` with autom
 - `await app.openPath(path)`: Open a specific cloud file in the current window.
 
 ## Recommended Workflows
-- **Create a new document**: Write full Markdown via `desktop_write_file("/Documents/<name>.md", content)`, then open via `desktop_open_app(app_id="documents", file_path="/Documents/<name>.md")`.
+- **Create a new document**: Write full Markdown via `desktop_write_file("/Documents/<name>.md", content)`, then open via `desktop_action(action="open", app_id="documents", path="/Documents/<name>.md")`.
 - **Targeted edits on an open document**:
 ```js
 const res = await app.replaceInFile([
