@@ -16,7 +16,7 @@ import { store, Store, CompanyChangedError, isRefusal } from '../lib/store.js';
    whole label lowercased read holder names and certificate labels as common
    words, and a screen reader stopped spelling "CS-3". */
 const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-import { isPuterApp } from '../lib/env.js';
+import { isWandeskApp } from '../lib/env.js';
 import { fmvStatus, sharesOutstanding, fullyDiluted } from '../lib/captable.js';
 import {
   sharePrice, dateLong, CURRENCIES, currencyLabel, shares, timeAgo,
@@ -531,7 +531,7 @@ export function settingsView() {
     }
   }
 
-  const username = store.user?.username || 'Puter user';
+  const username = store.user?.username || 'WanDesk user';
 
   const root = el('div', {},
     viewHead('Settings', 'Company, appearance, and your data'),
@@ -623,8 +623,8 @@ export function settingsView() {
       el('h2', {}, 'Account'),
       el('div.settings-card', {},
         row(username, 'Signed in with Wandesk',
-          // Inside Puter (env 'app') the platform owns the session - no sign-out.
-          isPuterApp() ? null : el('button.btn.btn-ghost', {
+          // Inside WanDesk (env 'app') the platform owns the session - no sign-out.
+          isWandeskApp() ? null : el('button.btn.btn-ghost', {
             html: icon('logout', 15, 2), onclick: confirmSignOut,
           }, ' Sign out')))),
 

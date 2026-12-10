@@ -326,7 +326,7 @@ export class App {
     if (d.drawing.modified) this.shell.title.append(h('span.title-mod', 'Edited'));
     document.title = `${d.drawing.modified ? '* ' : ''}${d.name} - CAD`;
     try {
-      if (platform.puterEnv() === 'app') wandesk.ui.setWindowTitle?.(`${d.name} - CAD`);
+      if (platform.wandeskEnv() === 'app') wandesk.ui.setWindowTitle?.(`${d.name} - CAD`);
     } catch {
       /* ignore */
     }
@@ -587,9 +587,9 @@ export class App {
   // Files -----------------------------------------------------------------------------
 
   async open() {
-    if (storage.usePuterPickers()) {
+    if (storage.useWandeskPickers()) {
       try {
-        const f = await storage.puterOpenPicker();
+        const f = await storage.wandeskOpenPicker();
         if (f) await this.openBuffer(f.buffer, f.name, { source: 'cloud', path: f.path });
       } catch (err) {
         this.fileError('open', err);
@@ -809,14 +809,14 @@ export class App {
   async saveAs(arg) {
     const doc = arg instanceof Doc ? arg : this.doc;
     if (!doc) return false;
-    if (storage.usePuterPickers()) {
+    if (storage.useWandeskPickers()) {
       const kind = await dialogs.formatChoice(this, doc);
       if (!kind) return false;
       const rev = doc.drawing.revision;
       try {
         const blob = await this.encode(doc, kind);
         // The picker never settles when cancelled, so nothing after it may hold state.
-        const item = await storage.puterSavePicker(blob, `${doc.name}${kindExt(kind)}`);
+        const item = await storage.wandeskSavePicker(blob, `${doc.name}${kindExt(kind)}`);
         if (!item) return false;
         doc.file = { source: 'cloud', path: item.path, kind, name: item.name };
         doc.name = baseName(item.name);
@@ -891,7 +891,7 @@ export class App {
       if (!storage.isAuthError(err)) throw err;
       this.signedIn = false;
       this.renderAccount();
-      const ok = await confirmDialog('Sign in again', `Your Puter session has expired. Sign in again to save "${name}" to your Wandesk Drive.`, { confirm: 'Sign in' });
+      const ok = await confirmDialog('Sign in again', `Your WanDesk session has expired. Sign in again to save "${name}" to your Wandesk Drive.`, { confirm: 'Sign in' });
       if (!ok || !(await this.signIn())) throw new DOMException('Sign-in declined', 'AbortError');
       return storage.cloudWrite(path, blob, overwrite);
     }
@@ -1026,7 +1026,7 @@ export class App {
         }
       }
     });
-    if (!(await platform.whenPuter())) return;
+    if (!(await platform.whenWandesk())) return;
     try {
       // Double click or "Open with" on the Wandesk desktop, in a desktop window or a browser tab it opened.
       // (Drops from desktop folders arrive as drop events, see bindDrop.)
@@ -1035,7 +1035,7 @@ export class App {
       /* an SDK without launch items */
     }
     try {
-      if (platform.puterEnv() !== 'app') return;
+      if (platform.wandeskEnv() !== 'app') return;
       // Closing the desktop window asks about unsaved drawings first.
       wandesk.ui.onWindowClose?.(async () => {
         await this.flushAutosave();
@@ -1056,7 +1056,7 @@ export class App {
   async initAccount() {
     this.mountUserMenu();
     this.renderAccount();
-    if (!(await platform.whenPuter())) return;
+    if (!(await platform.whenWandesk())) return;
     this.mountUserMenu();
     this.signedIn = await platform.isSignedIn();
     if (this.signedIn) await this.onSignedIn();
@@ -1078,7 +1078,7 @@ export class App {
   }
 
   /**
-   * Once the SDK has loaded: where it has <puter-user-menu>, the element takes
+   * Once the SDK has loaded: where it has <wandesk-user-menu>, the element takes
    * the account's place in the title bar (see ui/user-menu.js).
    */
   mountUserMenu() {
@@ -1094,7 +1094,7 @@ export class App {
   renderAccount() {
     const el = this.shell.account;
     clear(el);
-    // puter.js's user menu holds the account where it renders.
+    // wandesk.js's user menu holds the account where it renders.
     el.hidden = !!this.userMenu;
     if (this.userMenu) return;
     if (!this.signedIn) {
@@ -1128,14 +1128,14 @@ export class App {
   accountMenu(anchor) {
     const items = [{ header: `Signed in as ${this.user?.username ?? ''}` }];
     if (platform.canSignOut()) items.push({ label: 'Sign out', icon: 'log-out', action: () => this.signOut() });
-    else items.push({ label: 'Signed in through Puter', disabled: true });
+    else items.push({ label: 'Signed in through WanDesk', disabled: true });
     showMenu(anchor, items, { alignRight: true, label: 'Account' });
   }
 
   async signIn() {
     // Offline, or the SDK is blocked or still loading: there is nothing to sign in with yet.
-    if (!platform.puterAvailable()) {
-      toast('Puter could not be reached, so signing in is not possible right now. Check your connection and try again.', { kind: 'error', timeout: 7000 });
+    if (!platform.wandeskAvailable()) {
+      toast('WanDesk could not be reached, so signing in is not possible right now. Check your connection and try again.', { kind: 'error', timeout: 7000 });
       return false;
     }
     try {
@@ -1153,7 +1153,7 @@ export class App {
     return this.signedIn;
   }
 
-  /** After signing in here, or after puter.js's user menu signed in. */
+  /** After signing in here, or after wandesk.js's user menu signed in. */
   async afterSignIn() {
     this.signedIn = await platform.isSignedIn();
     if (!this.signedIn) return;
@@ -1168,7 +1168,7 @@ export class App {
     this.signedOut();
   }
 
-  /** After signing out here, or after puter.js's user menu signed out by itself. */
+  /** After signing out here, or after wandesk.js's user menu signed out by itself. */
   signedOut() {
     clearTimeout(this._kvTimer);
     platform.clearProfilePicture();
@@ -1890,9 +1890,9 @@ export class App {
   onKey(e) {
     if (e.key === 'Shift') this.editor.shiftDown = true;
     const t = e.target;
-    // puter.js's user menu takes its own keys (they arrive from the element, not
+    // wandesk.js's user menu takes its own keys (they arrive from the element, not
     // from inside its shadow root): no shortcuts and no typing into the command line.
-    if (t instanceof Element && t.closest('puter-user-menu')) return;
+    if (t instanceof Element && t.closest('wandesk-user-menu')) return;
     const inCmd = t === this.cmdline.input;
     const typing = !inCmd && t instanceof HTMLElement && (t.matches('input, textarea, select, [contenteditable]') || t.closest('dialog, .menu, .text-editor'));
     if (document.querySelector('dialog[open]')) return;

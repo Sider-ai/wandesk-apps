@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://checkers.puter.com/sitemap.xml
+Sitemap: https://next.wandesk.ai/apps/checkers/sitemap.xml

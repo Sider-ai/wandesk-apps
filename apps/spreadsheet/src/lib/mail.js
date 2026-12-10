@@ -2,7 +2,7 @@
  * Email from the spreadsheet: the app's side of src/workers/email-worker.js. Send a Copy (the workbook as an
  * attachment), Send a Link (a link that opens it) and comment @mentions (a note to the person mentioned) all go
  * through the app's one shared email worker at EMAIL_WORKER_URL. The call goes through wandesk.workers.exec(),
- * which forwards the signed-in user's Puter session: that is what lets the worker send at all, and what bills
+ * which forwards the signed-in user's WanDesk session: that is what lets the worker send at all, and what bills
  * the send to the person sending, never the app owner. No token or credential of the user's is ever put in a
  * request body here; the worker names the sender from the session it receives.
  *
@@ -10,7 +10,7 @@
  */
 import { sheetsToPdf } from '../core/sheet-pdf.js';
 import { rangeToCsv } from '../core/io.js';
-import * as P from './puter.js';
+import * as P from './cloud.js';
 import { t } from '../i18n/index.js';
 
 /** The one shared, app-owned worker (see src/workers/email-worker.js). */
@@ -185,11 +185,11 @@ export function failureMessage(status, data) {
 /**
  * The mailer: { available(), sendCopy, sendLink, sendMentions }. Each send resolves the worker's summary
  * ({ sent, failed, suppressed, skipped, results }) or throws an Error whose message is for the sender.
- * `getPuter` and `workerUrl` are for tests and the dev mock.
+ * `getWandesk` and `workerUrl` are for tests and the dev mock.
  */
-export function createMailer({ getPuter = () => globalThis.wandesk, workerUrl = EMAIL_WORKER_URL } = {}) {
+export function createMailer({ getWandesk = () => globalThis.wandesk, workerUrl = EMAIL_WORKER_URL } = {}) {
   function available() {
-    const p = getPuter();
+    const p = getWandesk();
     return Boolean(p && p.workers && typeof p.workers.exec === 'function');
   }
 
@@ -197,7 +197,7 @@ export function createMailer({ getPuter = () => globalThis.wandesk, workerUrl = 
     if (!available()) throw new Error(t('mail.notAvailable'));
     let res;
     try {
-      res = await getPuter().workers.exec(`${workerUrl}${route}`, {
+      res = await getWandesk().workers.exec(`${workerUrl}${route}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),

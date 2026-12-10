@@ -8,8 +8,8 @@
 //                Enter adds to the selected insert.
 //   Project      patterns, channels, samples and automation of the open
 //                project, updated live (rebuilt only when what it shows changes).
-//   My files     signed in: the app's Puter folder (Projects, Samples, Exports), the
-//                home folder and folders picked with the Puter folder picker,
+//   My files     signed in: the app's WanDesk folder (Projects, Samples, Exports), the
+//                home folder and folders picked with the WanDesk folder picker,
 //                listed lazily. Audio previews stream only on an explicit play
 //                (temporary read URLs are rate limited), projects open on
 //                double-click, files drag into the rack and playlist.
@@ -26,7 +26,7 @@ import { icon, registerIcons } from '../ui/icons.js';
 import { contextMenu, openMenu, isContextKey } from '../ui/menu.js';
 import { setDragData } from '../lib/dnd.js';
 import { Play, Square, ChevronsDownUp, FolderSearch } from 'lucide';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import * as E from '../model/edits.js';
 import { FILE_EXT, MAX_FX_SLOTS } from '../model/project.js';
 import { EFFECTS } from '../effects/catalog.js';
@@ -96,9 +96,9 @@ function createBrowser(app, host) {
     for (const id of expanded) if (id.startsWith('dir:')) expanded.delete(id);
     urls.clear();
     invalidate();
-    if (puter.isSignedIn()) {
+    if (wandesk.isSignedIn()) {
       try {
-        const music = await puter.appDir();
+        const music = await wandesk.appDir();
         if (request !== accountRequest) return;
         dirs = { music };
       } catch {
@@ -126,17 +126,17 @@ function createBrowser(app, host) {
   };
 
   const loadFolder = async (path, force = false) => {
-    if (!puter.isSignedIn()) return;
+    if (!wandesk.isSignedIn()) return;
     const cur = folders.get(path);
     if (cur && !force && (cur.loading || cur.items)) return;
     const request = { loading: true };
     folders.set(path, request);
     invalidate();
     try {
-      const list = await puter.readdir(path);
+      const list = await wandesk.readdir(path);
       if (folders.get(path) !== request) return;
-      const items = (Array.isArray(list) ? list : list?.items || []).filter((it) => puter.isDir(it) || isAudioName(it.name) || SHOWN_EXT.test(it.name));
-      items.sort((a, b) => Number(puter.isDir(b)) - Number(puter.isDir(a)) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+      const items = (Array.isArray(list) ? list : list?.items || []).filter((it) => wandesk.isDir(it) || isAudioName(it.name) || SHOWN_EXT.test(it.name));
+      items.sort((a, b) => Number(wandesk.isDir(b)) - Number(wandesk.isDir(a)) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
       folders.set(path, { items });
     } catch (err) {
       if (folders.get(path) !== request) return;
@@ -150,7 +150,7 @@ function createBrowser(app, host) {
     const state = folders.get(path);
     let children;
     if (state?.items) {
-      children = state.items.slice(0, FOLDER_LIMIT).map((it) => (puter.isDir(it) ? folderNode(it.path, it.name) : fileNode(it)));
+      children = state.items.slice(0, FOLDER_LIMIT).map((it) => (wandesk.isDir(it) ? folderNode(it.path, it.name) : fileNode(it)));
       if (state.items.length > FOLDER_LIMIT) children.push({ id: `${id}:more`, label: `${state.items.length - FOLDER_LIMIT} more items not shown`, kind: 'note' });
       if (!children.length) children = [{ id: `${id}:empty`, label: 'No audio, project or MIDI files', kind: 'note' }];
     } else if (state?.error) {
@@ -174,8 +174,8 @@ function createBrowser(app, host) {
   };
 
   const filesSection = () => {
-    if (!puter.sdk()) return [{ id: 'files:offline', label: 'Puter is not available right now. Check your connection, then reload.', kind: 'note' }];
-    if (!puter.isSignedIn()) {
+    if (!wandesk.sdk()) return [{ id: 'files:offline', label: 'WanDesk is not available right now. Check your connection, then reload.', kind: 'note' }];
+    if (!wandesk.isSignedIn()) {
       return [
         { id: 'files:why', label: 'Sign in to keep projects, samples and exports in your Wandesk cloud and open them on any device.', kind: 'note' },
         { id: 'files:signin', label: 'Sign in to Wandesk', kind: 'action', icon: 'log-in', data: { run: () => app.signIn?.() } },
@@ -201,7 +201,7 @@ function createBrowser(app, host) {
       { id: 'dev:retry', label: 'Retry loading saved projects', kind: 'action', icon: 'folder-search', data: { run: refreshLocal } },
     ];
     if (localState === 'loading' && !localProjects.length) return [{ id: 'dev:loading', label: 'Loading saved projects...', kind: 'note' }];
-    if (!localProjects.length) return [{ id: 'dev:none', label: puter.isSignedIn() ? 'No projects saved in this browser' : 'Projects you save while signed out appear here', kind: 'note' }];
+    if (!localProjects.length) return [{ id: 'dev:none', label: wandesk.isSignedIn() ? 'No projects saved in this browser' : 'Projects you save while signed out appear here', kind: 'note' }];
     return localProjects.map((m) => ({ id: `local:${m.key}`, label: m.name, kind: 'project', icon: 'file-music', detail: m.key === app.file?.local ? 'Open' : '', data: { local: m.key, name: m.name } }));
   };
 
@@ -406,7 +406,7 @@ function createBrowser(app, host) {
       return;
     }
     stopPreview();
-    if (!puter.isSignedIn()) return;
+    if (!wandesk.isSignedIn()) return;
     const generation = previewGeneration;
     playing.path = data.path;
     invalidate();
@@ -417,13 +417,13 @@ function createBrowser(app, host) {
       if (!url) {
         urls.delete(data.path);
         try {
-          url = await puter.readURL(data.path, '2h');
+          url = await wandesk.readURL(data.path, '2h');
           if (generation !== previewGeneration) return;
           urls.set(data.path, { url, at: Date.now() });
         } catch {
           if (generation !== previewGeneration) return;
           // Read URLs are rate limited: fall back to downloading the file.
-          url = blobUrl = URL.createObjectURL(await puter.readFile(data.path));
+          url = blobUrl = URL.createObjectURL(await wandesk.readFile(data.path));
         }
       }
       if (generation !== previewGeneration) {
@@ -443,7 +443,7 @@ function createBrowser(app, host) {
       if (generation !== previewGeneration) return;
       urls.delete(data.path); // maybe expired or revoked: make a new one next time
       stopPreview();
-      app.notify(`${data.name} could not be previewed: ${puter.errorMessage(err)}`, { error: true });
+      app.notify(`${data.name} could not be previewed: ${wandesk.errorMessage(err)}`, { error: true });
     }
   }
 
@@ -481,14 +481,14 @@ function createBrowser(app, host) {
 
   async function openFileNode(data) {
     if (data.project) return app.openProjectPath?.(data.path);
-    if (data.midi) return app.files?.importMidiBlob(puter.readFile(data.path), data.name);
+    if (data.midi) return app.files?.importMidiBlob(wandesk.readFile(data.path), data.name);
     return importFile(data);
   }
 
   async function pickFolder() {
     const account = accountRequest;
     try {
-      const dir = await puter.pickDirectory();
+      const dir = await wandesk.pickDirectory();
       if (account !== accountRequest || !dir?.path) return;
       if (!extraRoots.includes(dir.path)) extraRoots.push(dir.path);
       expanded.add(`dir:${dir.path}`);

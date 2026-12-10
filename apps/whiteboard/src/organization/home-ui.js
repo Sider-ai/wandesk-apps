@@ -200,7 +200,7 @@ export function createOrganizationHome({
   admin,
   library,
   rerender = () => {},
-  // Signs in first, from the click, so the Puter popup is not blocked.
+  // Signs in first, from the click, so the WanDesk popup is not blocked.
   connect = async () => {},
 }) {
   // Archived boards stay hidden until someone asks for them.
@@ -1143,7 +1143,7 @@ addTranslations({
   "You're all caught up.": "Vous êtes à jour.",
   "Organization link": "Lien de l’organisation",
   "Sign in with Wandesk. If your organization uses domain capture, you can join by verifying your work email instead of an invitation.":
-    "Connectez-vous avec Puter. Si votre organisation utilise la capture de domaine, vous pouvez vous joindre en vérifiant votre courriel professionnel plutôt qu’avec une invitation.",
+    "Connectez-vous avec WanDesk. Si votre organisation utilise la capture de domaine, vous pouvez vous joindre en vérifiant votre courriel professionnel plutôt qu’avec une invitation.",
   "Join organization": "Se joindre à l’organisation",
   "Join {name} at {host}?": "Se joindre à {name} à l’adresse {host}?",
   "This replaces {name} as your organization.":
@@ -1164,7 +1164,7 @@ addTranslations({
     "Courriel vérifié. Vous faites partie de l’organisation.",
   "Email verified.": "Courriel vérifié.",
   "Your Wandesk account becomes the organization's account owner. Organization boards, audit logs, and settings are stored in this account.":
-    "Votre compte Puter devient le compte titulaire de l’organisation. Les tableaux, les journaux d’audit et les paramètres de l’organisation sont stockés dans ce compte.",
+    "Votre compte WanDesk devient le compte titulaire de l’organisation. Les tableaux, les journaux d’audit et les paramètres de l’organisation sont stockés dans ce compte.",
   "Email domains (optional)": "Domaines de courriel (facultatif)",
   "Create organization": "Créer l’organisation",
   "Organization ready": "Organisation prête",

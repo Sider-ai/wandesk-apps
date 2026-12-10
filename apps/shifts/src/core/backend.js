@@ -6,17 +6,17 @@
  *   save(collection, data)  -> Promise<void>
  *   remove(collection)      -> Promise<void>
  *
- * `createPuterBackend` is backed by the Puter.js cloud key-value store
+ * `createWandeskBackend` is backed by the WanDesk SDK cloud key-value store
  * (https://next.wandesk.ai) and is used in production. `createMemoryBackend`
  * is used for tests.
  */
 
 const NS = 'shifts.v1';
 
-export function createPuterBackend(puterInstance) {
+export function createWandeskBackend(wandeskInstance) {
   const kv = () => {
-    const p = puterInstance ?? globalThis.wandesk;
-    if (!p?.kv) throw new Error('Puter.js is not available');
+    const p = wandeskInstance ?? globalThis.wandesk;
+    if (!p?.kv) throw new Error('WanDesk SDK is not available');
     return p.kv;
   };
 

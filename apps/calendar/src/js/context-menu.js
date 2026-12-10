@@ -2,7 +2,7 @@
  * Context menu.
  *
  * Per project requirement, this uses Wandesk's native context-menu API
- * (`wandesk.ui.contextMenu`) whenever the app is running inside the Puter GUI,
+ * (`wandesk.ui.contextMenu`) whenever the app is running inside the WanDesk GUI,
  * where that API is supported. When the app is served as a standalone website
  * (dev server or generic hosting) Wandesk's UI bridge isn't present, so we render
  * a styled, keyboard-accessible menu that mirrors the same item contract:
@@ -19,7 +19,7 @@ import { el } from './dom.js';
 
 let activeMenu = null;
 
-function isPuterGui() {
+function isWandeskGui() {
   try {
     return (
       typeof wandesk !== 'undefined' &&
@@ -72,8 +72,8 @@ export function openContextMenu(evt, items) {
   const usable = items.filter(Boolean);
   if (!usable.length) return;
 
-  // Native Puter menu (positions itself at the cursor).
-  if (isPuterGui()) {
+  // Native WanDesk menu (positions itself at the cursor).
+  if (isWandeskGui()) {
     const mapped = usable.map((it) =>
       it === '-'
         ? '-'

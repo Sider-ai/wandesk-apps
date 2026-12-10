@@ -1660,7 +1660,7 @@ export function liveUpdatesState(info, appUid) {
     return { state: 'no_app_uid', detail: 'Unavailable: this server was not created by Teamchat, so it cannot reach anyone’s tabs. Deploying a new server from Teamchat is what turns this on.', canTurnOn: false };
   }
   if (ev.why === 'events_disabled' || ev.why === 'events_kv_handles_disabled') {
-    return { state: 'platform_off', detail: 'Unavailable: Puter does not offer this where this server runs. Tabs keep checking for themselves.', canTurnOn: false };
+    return { state: 'platform_off', detail: 'Unavailable: WanDesk does not offer this where this server runs. Tabs keep checking for themselves.', canTurnOn: false };
   }
   if (appUid && ev.appUid && appUid !== ev.appUid) {
     return { state: 'app_mismatch', detail: 'Unavailable: this server and this tab are running as different apps, and the two have to match. Deploying a new server from Teamchat is what fixes it.', canTurnOn: false };
@@ -1953,7 +1953,7 @@ export function workspaceSettingsDialog() {
     const grantAppUid = info.events?.appUid;
     // Nothing to press without a real way to ask for the permission: the
     // sentence above stands on its own, and the owner can still grant it
-    // from an actual Puter session.
+    // from an actual WanDesk session.
     const hasPerms = typeof wandesk !== 'undefined' && typeof wandesk.perms?.request === 'function';
     const canPress = state.canTurnOn && hasPerms && !!grantAppUid && !!url;
     liveTurnOn.hidden = !canPress;
@@ -2137,7 +2137,7 @@ export function searchIndexDialog({ onDone } = {}) {
       built
         ? 'The index is what search reads. Rebuilding walks every conversation again and replaces it; do this if results look incomplete or after the worker was updated.'
         : 'This workspace was created before search existed, so only messages posted since then can be found. Building the index walks every conversation once so all of history is searchable.'),
-    el('p.small.muted', { style: { marginTop: '8px' } }, 'Runs on the workspace server in short steps; keep this tab open until it finishes. Reads and writes count toward the owner\u2019s Puter usage.'),
+    el('p.small.muted', { style: { marginTop: '8px' } }, 'Runs on the workspace server in short steps; keep this tab open until it finishes. Reads and writes count toward the owner\u2019s WanDesk usage.'),
     bar, status,
     el('div.modal-actions', {}, done, start));
   const modal = openModal({ title: 'Search index', content, onClose: () => { if (state.shown === shown) state.shown = null; } });
@@ -3395,7 +3395,7 @@ export async function acceptTransferDialog() {
     title: `Take over ${ws.name}?`,
     content: el('div', {},
       el('p', { style: { color: 'var(--ink-2)', fontSize: '14px' } },
-        `${store.member(ws.owner).name} asked you to become the owner. Accepting copies the whole workspace onto a server in your Wandesk account (created now if you have none), keeps every member, and leaves the old copy read-only. Storage and execution for it will count against your Puter allowance from then on. Webhooks and bot tokens stay behind: make them again from Workspace settings once the workspace is here.`),
+        `${store.member(ws.owner).name} asked you to become the owner. Accepting copies the whole workspace onto a server in your Wandesk account (created now if you have none), keeps every member, and leaves the old copy read-only. Storage and execution for it will count against your WanDesk allowance from then on. Webhooks and bot tokens stay behind: make them again from Workspace settings once the workspace is here.`),
       status,
       el('div.modal-actions', {}, dismiss, start)),
     onClose: () => {
@@ -3853,7 +3853,7 @@ export function settingsDialog({ section = null } = {}) {
     if (typeof wandesk !== 'undefined' && wandesk.notifications) {
       const web = wandesk.env === 'web';
       const pushRow = switchRow({
-        label: 'Notifications when the app is closed', sub: web && isIos() && !isStandalone() ? 'On iPhone and iPad, add Teamchat to your Home Screen first' : pushProblem()?.text || 'Mentions and direct messages reach your devices through Puter, following the settings above',
+        label: 'Notifications when the app is closed', sub: web && isIos() && !isStandalone() ? 'On iPhone and iPad, add Teamchat to your Home Screen first' : pushProblem()?.text || 'Mentions and direct messages reach your devices through WanDesk, following the settings above',
         checked: profile.prefs?.push !== false && store.pushStatus === 'on',
         onChange: async (v) => {
           try {
@@ -3951,7 +3951,7 @@ export function settingsDialog({ section = null } = {}) {
     }
   }
 
-  /* Account: not while puter.js's own account menu ends the top bar (usermenu.js), where Sign out is. */
+  /* Account: not while wandesk.js's own account menu ends the top bar (usermenu.js), where Sign out is. */
   if (typeof wandesk !== 'undefined' && wandesk.env !== 'app' && !userMenuShown()) {
     content.append(el('div.modal-actions', { style: { justifyContent: 'space-between', marginTop: '24px' } },
       el('button.btn.btn-ghost', {

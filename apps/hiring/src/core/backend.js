@@ -12,20 +12,20 @@
  *   deleteDir(path)         -> Promise<void>   (recursive, tolerant of absence)
  *   listDir(path)           -> Promise<[{ name, size }]>  ([] when absent)
  *
- * `createPuterBackend` is backed by the Puter.js cloud KV store and file
+ * `createWandeskBackend` is backed by the WanDesk SDK cloud KV store and file
  * system (https://next.wandesk.ai) and is used in production.
  * `createMemoryBackend` is used for tests.
  */
 
 const NS = 'hiring.v1';
 
-/** Puter KV rejects values over 400 KB (docs.wandesk.ai/KV/set). */
+/** WanDesk KV rejects values over 400 KB (docs.wandesk.ai/KV/set). */
 const MAX_KV_VALUE_BYTES = 400 * 1024;
 
-export function createPuterBackend(puterInstance) {
+export function createWandeskBackend(wandeskInstance) {
   const p = () => {
-    const instance = puterInstance ?? globalThis.wandesk;
-    if (!instance?.kv) throw new Error('Puter.js is not available');
+    const instance = wandeskInstance ?? globalThis.wandesk;
+    if (!instance?.kv) throw new Error('WanDesk SDK is not available');
     return instance;
   };
 
@@ -101,7 +101,7 @@ export function createPuterBackend(puterInstance) {
   };
 }
 
-/** Puter rejects missing paths with subject_does_not_exist; cover variants. */
+/** WanDesk rejects missing paths with subject_does_not_exist; cover variants. */
 export function isMissingPathError(err) {
   const code = err?.code ?? err?.error?.code;
   if (typeof code === 'string' && /does_not_exist|not_found/i.test(code)) return true;

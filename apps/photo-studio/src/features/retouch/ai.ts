@@ -11,7 +11,7 @@ import { newPixelLayer } from '../../model/pixel-layer';
 import { applySelection } from '../../model/selection';
 import { emptyGrid, gridFromImage, writeRect } from '../../model/tiles';
 import { boundingBox } from '../../imaging/segment/mask-ops';
-import { aiExpand, aiFill, AIError, toAIError, type AIImageOptions } from '../../imaging/ai/puter-ai';
+import { aiExpand, aiFill, AIError, toAIError, type AIImageOptions } from '../../imaging/ai/desktop-ai';
 import { mask8, type Mask8 } from '../../imaging/types';
 import { cropMask, cropRGBA } from './logic';
 import { mergedImage, selectionMask } from './source';
@@ -26,11 +26,11 @@ function prefillOf(arg: unknown): AIPrefill {
 }
 const attr = (v: unknown) => escapeXML(String(v ?? ''));
 
-type PuterAuth = { auth?: { isSignedIn?: () => boolean; signIn?: () => Promise<unknown> } };
-/** Make sure a Puter session exists; must run inside the click that asked for it. */
+type WandeskAuth = { auth?: { isSignedIn?: () => boolean; signIn?: () => Promise<unknown> } };
+/** Make sure a WanDesk session exists; must run inside the click that asked for it. */
 export async function ensureSignedIn() {
-  const p = (globalThis as unknown as { wandesk?: PuterAuth }).wandesk;
-  if (!p) throw new AIError('unavailable', 'AI features need Puter. Check your connection and try again.');
+  const p = (globalThis as unknown as { wandesk?: WandeskAuth }).wandesk;
+  if (!p) throw new AIError('unavailable', 'AI features need WanDesk. Check your connection and try again.');
   if (p.auth?.isSignedIn && !p.auth.isSignedIn()) {
     try {
       await p.auth.signIn?.();
@@ -41,7 +41,7 @@ export async function ensureSignedIn() {
   }
 }
 const notice = (what: string) =>
-  `<div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(what)} is sent to Wandesk AI service to create the new pixels. This requires a Wandesk account (you may be asked to sign in) and can use credits from your Puter balance. Nothing is sent until you press Generate.</p></div>`;
+  `<div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(what)} is sent to Wandesk AI service to create the new pixels. This requires a Wandesk account (you may be asked to sign in) and can use credits from your WanDesk balance. Nothing is sent until you press Generate.</p></div>`;
 
 /** Shared dialog flow: collect inputs, run the generation with cancel, return the result. */
 async function aiDialog<T>(title: string, body: string, generate: (ws: ReturnType<typeof openWorkspace>, signal: AbortSignal) => Promise<T>): Promise<T | undefined> {

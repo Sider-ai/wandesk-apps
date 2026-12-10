@@ -1,9 +1,9 @@
-// Sharing a cloud part with other Puter users. Sharing is per file: the other
+// Sharing a cloud part with other WanDesk users. Sharing is per file: the other
 // person opens it from "Shared with me" in the Open dialog; with edit access
 // their saves update the same file.
 
 import { EXT, type FileEntry, isPartFile } from '../platform/files';
-import { cloudAvailable, puter, signIn, storageError, toMs } from '../platform/puter';
+import { cloudAvailable, wandesk, signIn, storageError, toMs } from '../platform/sdk';
 import { h, clear } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { showDialog, toast } from '../ui/overlay';
@@ -43,7 +43,7 @@ interface SharedItem {
   owner?: string | { username?: string };
 }
 
-const fsx = () => puter()?.fs as unknown as ShareFS | undefined;
+const fsx = () => wandesk()?.fs as unknown as ShareFS | undefined;
 const recipient = (v: string) => (v.includes('@') ? { email: v } : { username: v });
 const holderName = (s: ShareRecord) => (typeof s.holder === 'string' ? s.holder : s.holder?.username || s.holder?.email || s.recipientEmail || '');
 
@@ -53,7 +53,7 @@ export async function shareDialog(app: App, files: FileOps) {
   const originalLocation = app.location;
   const fs = fsx();
   if (!fs?.share) {
-    toast({ kind: 'warning', message: 'Sharing needs Puter, which could not be loaded. Check your connection and reload.' });
+    toast({ kind: 'warning', message: 'Sharing needs WanDesk, which could not be loaded. Check your connection and reload.' });
     return;
   }
   if (!cloudAvailable()) {
@@ -86,7 +86,7 @@ export async function shareDialog(app: App, files: FileOps) {
   const path = (app.location as { path: string }).path;
   let open = true;
   const isCurrent = () => open && !signal.aborted && app.store.doc.name === name && app.location?.type === 'cloud' && app.location.path === path;
-  const who = h('input', { class: 'input', placeholder: 'Puter username or email', 'aria-label': 'Person to share with', autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
+  const who = h('input', { class: 'input', placeholder: 'WanDesk username or email', 'aria-label': 'Person to share with', autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
   const mode = h('select', { class: 'input', 'aria-label': 'Access', style: { width: 'auto' } }, MODES.map(([v, l]) => h('option', { value: v }, l))) as HTMLSelectElement;
   const status = h('div', { class: 'field-label', role: 'status', style: { minHeight: '18px' } });
   const list = h('div');
@@ -214,7 +214,7 @@ export async function shareDialog(app: App, files: FileOps) {
       void render();
     } catch (e) {
       const code = (e as { code?: string })?.code;
-      status.textContent = code === 'user_does_not_exist' ? `There is no Puter user called ${v}.` : code === 'cannot_share_with_self' ? 'You already own this part.' : `Could not share: ${storageError(e)}`;
+      status.textContent = code === 'user_does_not_exist' ? `There is no WanDesk user called ${v}.` : code === 'cannot_share_with_self' ? 'You already own this part.' : `Could not share: ${storageError(e)}`;
     } finally {
       adding = false;
       setPending(v, false);

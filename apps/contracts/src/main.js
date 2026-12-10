@@ -57,7 +57,7 @@ async function start() {
     // The sign-in view stays on screen until the shell replaces it, which is
     // the whole boot later. Without this the last thing it said — a disabled
     // "Waiting for Wandesk…" button — stayed up for the seconds the data took
-    // to load, after Puter had already answered.
+    // to load, after WanDesk had already answered.
     appRoot.replaceChildren(authView({ onSignedIn: () => { showBooting(); boot(); } }));
     return;
   }

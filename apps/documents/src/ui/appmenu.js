@@ -1,9 +1,9 @@
 /**
  * The account menu shared by the home screen and the editor: theme,
  * shortcuts, about, and (outside the Wandesk desktop) sign in or out. Inside a
- * Puter app window the desktop owns the session, so neither is offered there.
+ * WanDesk app window the desktop owns the session, so neither is offered there.
  *
- * Where puter.js has <puter-user-menu> (user-menu.js), that holds the account
+ * Where wandesk.js has <wandesk-user-menu> (user-menu.js), that holds the account
  * and the Apps launcher, and this menu is the Settings button's beside it,
  * without the account's rows.
  */
@@ -22,9 +22,9 @@ import { UNITS, recallUnit, rememberUnit, unitLabel } from '../lib/units.js';
 import { autocorrectEnabled, setAutocorrectEnabled, capitalizeSentencesEnabled, setCapitalizeSentencesEnabled } from '../lib/autocorrect.js';
 import { autolinkEnabled, setAutolinkEnabled } from '../lib/linkify.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 
-/** `account: false` leaves out who is signed in and Sign in or out, for the Settings button beside <puter-user-menu>. */
+/** `account: false` leaves out who is signed in and Sign in or out, for the Settings button beside <wandesk-user-menu>. */
 export function openAppMenu(anchor, { extraItems = [], account = true } = {}) {
   // The Apps panel hangs from the same corner: never both at once.
   closeAppsPanel();
@@ -65,7 +65,7 @@ export function openAppMenu(anchor, { extraItems = [], account = true } = {}) {
 
 /**
  * A header's account corner, shared by the home screen and the editor: the Apps button and the account button,
- * or, where puter.js has it, a Settings button and <puter-user-menu>, which holds both. `refresh` redraws the
+ * or, where wandesk.js has it, a Settings button and <wandesk-user-menu>, which holds both. `refresh` redraws the
  * account button's face after the session changed.
  */
 export function accountControls({ label = 'Account menu', buttonClass = 'icon-btn.user-btn' } = {}) {

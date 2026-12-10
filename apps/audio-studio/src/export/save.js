@@ -1,4 +1,4 @@
-// Saving and exporting documents: Save (back to the document's Puter file in
+// Saving and exporting documents: Save (back to the document's WanDesk file in
 // its own format), Save As, Save a Copy, Export File, Save Selection As and
 // Download. Encoding always runs in the export worker behind a cancellable
 // progress dialog.
@@ -17,7 +17,7 @@ import {
   outputFrames,
 } from './formats.js';
 import { confirmDialog } from '../ui/dialog.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { downloadBlob, rememberRecent } from '../storage/files.js';
 import { VIDEO_EXTENSIONS, extensionOf } from '../audio/decode.js';
 import { wavChunksOf } from '../audio/wav.js';
@@ -35,12 +35,12 @@ function destinationPaths(app, path) {
     resolve: (p) => normalizePath(home && homeRelative(p) ? `${home}${p.slice(1)}` : p),
     async ensureHome() {
       if (home) return;
-      const found = await puter.homeDir();
-      if (!found.startsWith('/')) throw new Error('Could not resolve the Puter home folder. Try saving this file again.');
+      const found = await wandesk.homeDir();
+      if (!found.startsWith('/')) throw new Error('Could not resolve the WanDesk home folder. Try saving this file again.');
       home = found;
     },
     prepareMatches(writtenPath) {
-      if (!home && (app.documents || []).some((d) => d.kind === 'audio' && d.source?.type === 'puter' && d.source.path && (!writtenPath || !d.source.path.startsWith('/')) && couldAlias(normalizePath(d.source.path), key))) return paths.ensureHome();
+      if (!home && (app.documents || []).some((d) => d.kind === 'audio' && d.source?.type === 'wandesk' && d.source.path && (!writtenPath || !d.source.path.startsWith('/')) && couldAlias(normalizePath(d.source.path), key))) return paths.ensureHome();
     },
     matches: (p, writtenPath) => paths.resolve(p) === paths.resolve(key) || paths.resolve(p) === writtenPath,
     uncertain: (p, writtenPath) => !home && (!writtenPath || !paths.resolve(p).startsWith('/')) && couldAlias(normalizePath(p), key),
@@ -145,7 +145,7 @@ async function withUploadOrder(app, path, work) {
 async function upload(label, path, blob, before) {
   const write = (async () => {
     await before;
-    return puter.writeFile(path, blob);
+    return wandesk.writeFile(path, blob);
   })();
   let failure = null;
   const item = await withProgress(
@@ -180,7 +180,7 @@ function markWritten(app, doc, { path, identity, state, options, size, chunks, r
   let invalidated = false;
   for (const target of new Set([doc, ...(app.documents || [])])) {
     if (target === doc && associate) targets.add(target);
-    else if (target.kind === 'audio' && path && target.source?.type === 'puter' && target.source.path) {
+    else if (target.kind === 'audio' && path && target.source?.type === 'wandesk' && target.source.path) {
       if (paths.matches(target.source.path, writtenPath)) targets.add(target);
       else if (unresolved && paths.uncertain(target.source.path, writtenPath)) {
         target.invalidateSaved(); invalidated = true;
@@ -202,18 +202,18 @@ function markWritten(app, doc, { path, identity, state, options, size, chunks, r
 }
 
 /**
- * File > Save: in place when the document has a Puter file in a writable format, else Save As.
+ * File > Save: in place when the document has a WanDesk file in a writable format, else Save As.
  * A video file (an .mp4 opened for its sound) is never overwritten with audio alone, nor a
  * raw ADTS .aac stream with an MPEG-4 file (AAC is written only inside .m4a).
  */
 export async function saveDocument(app, doc, { saveAs = false, copy = false } = {}) {
   if (!doc) return false;
-  const path = doc.source?.type === 'puter' ? doc.source.path : null;
+  const path = doc.source?.type === 'wandesk' ? doc.source.path : null;
   const ext = path ? extensionOf(path) : '';
   const inPlace = path && ext !== 'aac' && !VIDEO_EXTENSIONS.includes(ext);
   const format = inPlace ? formatForName(path) : null;
   if (!saveAs && !copy && path && format && getFormat(format)) {
-    if (!puter.isSignedIn() && !(await puter.signIn().catch(() => false))) return false;
+    if (!wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) return false;
     // The Files panel shows "Saving" while the write is in progress.
     doc.saving = true;
     app.emit?.('documents');
@@ -274,16 +274,16 @@ export async function saveFlow(app, doc, { mode = 'export', range = null } = {})
     }
     let path = null;
     let dir = null;
-    if (r.location.type === 'puter') {
-      if (!puter.isSignedIn() && !(await puter.signIn().catch(() => false))) {
+    if (r.location.type === 'wandesk') {
+      if (!wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) {
         app.notify('Sign in to Wandesk to save there, or choose This device.', { error: true });
         initial = r;
         continue;
       }
-      dir = r.location.dir || (await puter.appDir());
-      path = puter.joinPath(dir, r.fileName);
-      const isCurrent = mode === 'saveAs' && doc.source?.type === 'puter' && doc.source.path === path;
-      if (!isCurrent && (await puter.exists(path))) {
+      dir = r.location.dir || (await wandesk.appDir());
+      path = wandesk.joinPath(dir, r.fileName);
+      const isCurrent = mode === 'saveAs' && doc.source?.type === 'wandesk' && doc.source.path === path;
+      if (!isCurrent && (await wandesk.exists(path))) {
         const ok = await confirmDialog({ title: 'Replace File?', message: `"${r.fileName}" already exists in ${dir}. Do you want to replace it?`, confirm: 'Replace', danger: true });
         if (!ok) {
           initial = { ...r, location: { ...r.location, dir } };
@@ -312,7 +312,7 @@ export async function saveFlow(app, doc, { mode = 'export', range = null } = {})
       const associate = mode === 'saveAs' && saveAsId > (appliedSaveAs.get(doc) || 0);
       if (associate) {
         appliedSaveAs.set(doc, saveAsId);
-        doc.source = path ? { type: 'puter', path, uid: item?.uid } : { type: 'download' };
+        doc.source = path ? { type: 'wandesk', path, uid: item?.uid } : { type: 'download' };
         if (doc.name !== r.fileName) doc.rename(r.fileName);
       }
       markWritten(app, doc, { path, identity, state, options: r.options, size: blob.size, chunks, range: range ? bounds : null, associate });

@@ -13,7 +13,7 @@ export const paragraphVector = (m, [x, y]) => [m[0] * x + m[2] * y, m[1] * x + m
  * width.
  */
 export function readParagraphData(args) {
-  if (args[0]?.type !== 'name' || args[0]?.value !== 'PuterParagraph' || args[1]?.type !== 'dict')
+  if (args[0]?.type !== 'name' || args[0]?.value !== 'WandeskParagraph' || args[1]?.type !== 'dict')
     return null;
   const tokens = args[1].value,
     values = Object.create(null);
@@ -86,7 +86,7 @@ export function textStyleBits({ underline, strikethrough, line, justify }) {
 export function writeParagraphData(frame, items, style, indent = 0) {
   const encode = (value) =>
     Array.isArray(value) ? `[${value.map(encode).join(' ')}]` : PDFNumber.of(value).toString();
-  return `/PuterParagraph << /V 1 /Frame ${encode(frame)} /Items ${encode(items)}${style ? ` /Style ${textStyleBits(style)}` : ''}${indent ? ` /Indent ${encode(indent)}` : ''} >> BDC`;
+  return `/WandeskParagraph << /V 1 /Frame ${encode(frame)} /Items ${encode(items)}${style ? ` /Style ${textStyleBits(style)}` : ''}${indent ? ` /Indent ${encode(indent)}` : ''} >> BDC`;
 }
 
 export function validateParagraphLayout(layout, text) {

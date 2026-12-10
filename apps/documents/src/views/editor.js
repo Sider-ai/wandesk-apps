@@ -54,7 +54,7 @@ import { cycleRegions } from './regions.js';
 import { openShortcuts } from '../ui/shortcuts.js';
 import { loadEngine } from '../lib/engine.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { printPages } from '../lib/print.js';
 import { templateById } from '../lib/templates.js';
 import { autocorrectEnabled, capitalizeSentencesEnabled, correction, sentenceCapital } from '../lib/autocorrect.js';
@@ -314,7 +314,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     if (!failed && session.signedOut) session.signIn();
     else if (doc.exporter) save();
   } }, 'Opening…');
-  // The Apps button and the account button, or Settings and puter.js's <puter-user-menu>. A local file's window has neither.
+  // The Apps button and the account button, or Settings and wandesk.js's <wandesk-user-menu>. A local file's window has neither.
   const account = local ? null : accountControls({ label: 'Account', buttonClass: 'user-btn' });
   const stats = el('span.ed-status-item.ed-page-count', {}, '');
   const words = el('span', {}, '');
@@ -1107,7 +1107,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       return recentFiles(withMade(folder, made), { exclude: doc.path }).map(f => ({ name: Doc.nameFor(f.path), path: f.path, when: relativeTime(f.modified) }));
     } : null,
     openRecent: path => openPath?.(path),
-    documentLocation: () => ({ location: local ? 'This device' : doc.path ? `Puter › ${doc.path.replace(/^(?:\/[^/]+|~)\//, '')}` : 'Puter (not saved yet)' }),
+    documentLocation: () => ({ location: local ? 'This device' : doc.path ? `WanDesk › ${doc.path.replace(/^(?:\/[^/]+|~)\//, '')}` : 'WanDesk (not saved yet)' }),
     autosaveEnabled: () => doc.autosave !== false,
     setAutosave: cloud ? on => { doc.setAutosave?.(on); updateStatus(); } : null,
     preferences: section => openPreferencesDialog(section),

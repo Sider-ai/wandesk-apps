@@ -12,7 +12,7 @@ import { toast } from './ui/toast.js';
 import { confirmDialog } from './ui/dialog.js';
 import { app } from './app.js';
 import { createStore } from './core/store.js';
-import { createMemoryBackend, createPuterBackend } from './core/backend.js';
+import { createMemoryBackend, createWandeskBackend } from './core/backend.js';
 import { createIdbCache } from './core/cache.js';
 import { setMoneyDefaults } from './core/money.js';
 import { today } from './core/dates.js';
@@ -38,7 +38,7 @@ function loading(label = 'Loading') {
 
 async function boot() {
   loading();
-  app.env = platform.puterEnv();
+  app.env = platform.wandeskEnv();
   if (await platform.isSignedIn()) {
     await startSignedIn();
   } else if (new URLSearchParams(location.search).has('demo')) {
@@ -88,7 +88,7 @@ async function startSignedIn() {
   const join = location.hash.startsWith('#/join') ? team.parseJoin(Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''))) : null;
   if (join && ws.unverified) {
     history.replaceState(null, '', location.pathname + location.search + '#/');
-    setTimeout(() => toast('The invitation could not be opened because Puter did not answer. Open the link again in a moment.', { type: 'error', duration: 8000 }), 600);
+    setTimeout(() => toast('The invitation could not be opened because WanDesk did not answer. Open the link again in a moment.', { type: 'error', duration: 8000 }), 600);
   } else if (join) ws = await acceptInvite(kv, ws, join);
   app.workspaces = ws;
 
@@ -96,7 +96,7 @@ async function startSignedIn() {
   const joined = ws.joined.find((j) => j.url === workerUrl);
   app.team = workerUrl ? { url: workerUrl, role: joined ? joined.role : 'owner', business: joined?.business || '' } : null;
   const store = createStore({
-    backend: workerUrl ? team.createWorkerBackend(workerUrl) : createPuterBackend(globalThis.wandesk),
+    backend: workerUrl ? team.createWorkerBackend(workerUrl) : createWandeskBackend(globalThis.wandesk),
     cache: createIdbCache(`user:${user.uuid}${workerUrl ? `:team:${workerUrl}` : ''}`),
   });
   app.store = store;
@@ -157,14 +157,14 @@ async function startSignedIn() {
 async function acceptInvite(kv, ws, { url, token }) {
   history.replaceState(null, '', location.pathname + location.search + '#/');
   if (ws.own?.url === url) return { ...ws, current: 'own' };
-  // Joining sends your Puter session to that firm's server, so ask first.
+  // Joining sends your WanDesk session to that firm's server, so ask first.
   // A firm already on the list is joined again without asking: the person
   // may have been removed and invited back since they last opened it.
   if (!ws.joined.some((j) => j.url === url)) {
     const host = new URL(url).hostname;
     const ok = await confirmDialog({
       title: 'Join a firm?',
-      message: `You opened an invitation to a firm whose server is ${host}. While you work in that firm, its server acts with your Puter sign-in, so its owner could reach what this app keeps in your Wandesk account, including your own firm. What you add there is stored in their account. Only accept invitations from people you trust.`,
+      message: `You opened an invitation to a firm whose server is ${host}. While you work in that firm, its server acts with your WanDesk sign-in, so its owner could reach what this app keeps in your Wandesk account, including your own firm. What you add there is stored in their account. Only accept invitations from people you trust.`,
       confirmLabel: 'Join firm',
     });
     if (!ok) return ws;
@@ -214,7 +214,7 @@ function startApp() {
 }
 
 function showWelcome(error) {
-  const available = platform.puterAvailable();
+  const available = platform.wandeskAvailable();
   mount(
     root,
     h(
@@ -227,7 +227,7 @@ function showWelcome(error) {
         error ? h('div.notice.danger', { role: 'alert' }, icon('alert', 16), h('span', error)) : null,
         location.hash.startsWith('#/join') ? h('div.notice.info', icon('users', 16), h('span', 'You have been invited to join a firm. Sign in with Wandesk to accept the invitation.')) : null,
         !available
-          ? h('div.notice.warning', { role: 'alert' }, icon('warning', 16), h('span', 'Puter could not be loaded, so signing in is unavailable right now. You can still explore the sample firm.'))
+          ? h('div.notice.warning', { role: 'alert' }, icon('warning', 16), h('span', 'WanDesk could not be loaded, so signing in is unavailable right now. You can still explore the sample firm.'))
           : null,
         h(
           'div.cta',

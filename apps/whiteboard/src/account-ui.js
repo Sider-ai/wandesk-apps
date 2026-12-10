@@ -3,14 +3,14 @@ import { escape } from "./model.js";
 
 addTranslations({
   "Sign in": "Se connecter",
-  "Sign in to Wandesk": "Se connecter à Puter",
+  "Sign in to Wandesk": "Se connecter à WanDesk",
   Account: "Compte",
   "Account menu": "Menu du compte",
-  "Signed in with Wandesk": "Connecté avec Puter",
+  "Signed in with Wandesk": "Connecté avec WanDesk",
   "Loading your account…": "Chargement de votre compte…",
   "Sign out": "Se déconnecter",
   "Signed in as {name}.": "Connecté en tant que {name}.",
-  "Signed in with Wandesk.": "Connecté avec Puter.",
+  "Signed in with Wandesk.": "Connecté avec WanDesk.",
   "Signed out. Your local boards are still available.":
     "Déconnexion effectuée. Vos tableaux locaux restent disponibles.",
   "Could not sign in. Try again.": "Connexion impossible. Réessayez.",
@@ -22,7 +22,7 @@ addTranslations({
 // boards, and a way to sign out. Wandesk's desktop signs its apps in itself,
 // so there the menu offers no sign-out.
 export function createAccountUI({
-  puter = () => window.wandesk,
+  wandesk = () => window.wandesk,
   icon,
   action,
   refresh = () => {},
@@ -34,8 +34,8 @@ export function createAccountUI({
     picture = null,
     loading = null,
     openMenu = null;
-  const signedIn = () => !!puter()?.auth?.isSignedIn?.();
-  const canSignOut = () => puter()?.env !== "app";
+  const signedIn = () => !!wandesk()?.auth?.isSignedIn?.();
+  const canSignOut = () => wandesk()?.env !== "app";
   const name = () => user?.username || "";
   // A stable color per account, so the same person's avatar looks the same
   // on every visit and in every header.
@@ -45,7 +45,7 @@ export function createAccountUI({
     return h;
   };
   const initial = (text) => [...text.trim()][0]?.toLocaleUpperCase() || "";
-  // Puter answers with the picture's own data, which is drawn only when it
+  // WanDesk answers with the picture's own data, which is drawn only when it
   // is an image, so a profile could not slip a script in.
   const validPicture = (value) =>
     typeof value === "string" &&
@@ -193,12 +193,12 @@ export function createAccountUI({
     close,
     // Reads who is signed in, as on arrival and after signing in or out,
     // and redraws the headers: at once with what is known, then with the
-    // account's name when Puter answers.
+    // account's name when WanDesk answers.
     async refresh() {
       user = null;
       picture = null;
       loading = null;
-      const p = puter();
+      const p = wandesk();
       if (!signedIn() || !p.auth.getUser) return bind();
       const attempt = (loading = Promise.all([
         p.auth.getUser(),

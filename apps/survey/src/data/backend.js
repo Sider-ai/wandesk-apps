@@ -1,5 +1,5 @@
 /**
- * The platform the app runs on: Puter (the real thing), or local demo mode,
+ * The platform the app runs on: WanDesk (the real thing), or local demo mode,
  * which keeps everything in this browser and runs the collector worker
  * in-page. Local mode starts with ?local in the URL and exists for trying the
  * app without an account, for development, and for tests. Everything above
@@ -8,30 +8,30 @@
 import { createLocalKv } from './local-kv.js';
 import { LOCAL_WORKER_URL, LOCAL_WORKER_FILE_KEY, localWorkerFetch, localWorkerFile } from './local-worker.js';
 
-function puterBackend(puter) {
+function wandeskBackend(wandesk) {
   return {
-    mode: 'puter',
-    env: puter.env,
-    kv: puter.kv,
+    mode: 'wandesk',
+    env: wandesk.env,
+    kv: wandesk.kv,
     fs: {
-      write: (path, data, opts) => puter.fs.write(path, data, opts),
+      write: (path, data, opts) => wandesk.fs.write(path, data, opts),
       async readText(path) {
-        const blob = await puter.fs.read(path);
+        const blob = await wandesk.fs.read(path);
         return blob.text();
       },
-      delete: (path) => puter.fs.delete(path),
+      delete: (path) => wandesk.fs.delete(path),
     },
-    workers: puter.workers,
+    workers: wandesk.workers,
     auth: {
-      isSignedIn: async () => !!(await puter.auth.isSignedIn()),
-      signIn: () => puter.auth.signIn(),
-      signOut: () => puter.auth.signOut(),
-      getUser: () => puter.auth.getUser(),
+      isSignedIn: async () => !!(await wandesk.auth.isSignedIn()),
+      signIn: () => wandesk.auth.signIn(),
+      signOut: () => wandesk.auth.signOut(),
+      getUser: () => wandesk.auth.getUser(),
       getProfilePicture: () =>
-        typeof puter.auth.getProfilePicture === 'function' ? puter.auth.getProfilePicture() : Promise.resolve(null),
+        typeof wandesk.auth.getProfilePicture === 'function' ? wandesk.auth.getProfilePicture() : Promise.resolve(null),
     },
     fetchWorker: (url, init) => fetch(url, init),
-    ai: puter.ai,
+    ai: wandesk.ai,
   };
 }
 
@@ -96,8 +96,8 @@ export function isLocalMode(loc = globalThis.location) {
   }
 }
 
-/** Wait for the Puter SDK (loaded with `defer`) for up to `ms`. */
-export function waitForPuter(ms = 8000) {
+/** Wait for the WanDesk SDK (loaded with `defer`) for up to `ms`. */
+export function waitForWandesk(ms = 8000) {
   return new Promise((resolve) => {
     const start = Date.now();
     const tick = () => {
@@ -111,9 +111,9 @@ export function waitForPuter(ms = 8000) {
 
 export async function createBackend({ local = isLocalMode() } = {}) {
   if (local) return localBackend();
-  const puter = await waitForPuter();
-  if (!puter) return null;
-  return puterBackend(puter);
+  const wandesk = await waitForWandesk();
+  if (!wandesk) return null;
+  return wandeskBackend(wandesk);
 }
 
 export { localBackend as createLocalBackend };

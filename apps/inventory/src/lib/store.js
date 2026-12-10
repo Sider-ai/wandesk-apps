@@ -1,5 +1,5 @@
 /**
- * Data layer on top of Puter KV. Everything lives under a handful of
+ * Data layer on top of WanDesk KV. Everything lives under a handful of
  * collection projections plus immutable inv:op:v1:<uuid> commits.
  * Boot and saves discover journal entries; unchanged entries are cached.
  * The journal merges session changes and recovers incomplete projections:

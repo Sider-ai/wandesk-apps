@@ -1,5 +1,5 @@
 /**
- * The Share dialog: invite people by Puter username or email address with a
+ * The Share dialog: invite people by WanDesk username or email address with a
  * role (can edit, can comment, can view), copy a link that admits whoever
  * opens it with a chosen role, see and change who has access, send a copy of
  * the document by email (Word or PDF), and stop sharing.
@@ -36,7 +36,7 @@ export function openShareDialog(api) {
   };
 
   /* ---- Invite ---- */
-  const people = el('input.input', { type: 'text', placeholder: api.local ? 'Not available for local sharing' : 'Puter usernames or email addresses', 'aria-label': 'People to invite', autocomplete: 'off', disabled: api.local,
+  const people = el('input.input', { type: 'text', placeholder: api.local ? 'Not available for local sharing' : 'WanDesk usernames or email addresses', 'aria-label': 'People to invite', autocomplete: 'off', disabled: api.local,
     // Enter that confirms an input method's conversion belongs to it, not to Invite.
     onkeydown: e => { if (e.key === 'Enter' && !isComposing(e)) { e.preventDefault(); invite.click(); } } });
   let inviteRole = 'editor';
@@ -44,9 +44,9 @@ export function openShareDialog(api) {
   const note = el('textarea.input.sh-note', { rows: 1, placeholder: 'Add a message (optional)', 'aria-label': 'Message for the people you invite', disabled: api.local });
   const invite = el('button.btn.btn-primary', { type: 'button', disabled: api.local, onclick: () => busy(invite, 'Inviting…', async () => {
     const names = people.value.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
-    if (!names.length) { say('Enter at least one Puter username or email address.', true); people.focus(); return; }
+    if (!names.length) { say('Enter at least one WanDesk username or email address.', true); people.focus(); return; }
     const bad = names.filter(n => !EMAIL.test(n) && !/^@?[A-Za-z0-9._-]{1,64}$/.test(n));
-    if (bad.length) { say(`“${bad[0]}” is neither a Puter username nor an email address.`, true); return; }
+    if (bad.length) { say(`“${bad[0]}” is neither a WanDesk username nor an email address.`, true); return; }
     await api.ensureShared(text => say(text));
     // Each person is invited on their own: one that fails (an unknown username, an address the mail service refuses)
     // no longer stops the rest unreported. Those not invited stay in the field to try again.
@@ -153,7 +153,7 @@ export function openShareDialog(api) {
   const copySection = el('details.sh-section.sh-copy', {},
     el('summary.sh-heading', {}, 'Send a copy by email'),
     el('div.sh-row', {}, to, format),
-    el('div.sh-row.sh-row-end', {}, el('span.field-hint', {}, api.canEmail ? 'Sent from your Puter email address as an attachment. The copy does not change when the document does.' : 'Email is not available here; download the copy and attach it yourself.'), download, send));
+    el('div.sh-row.sh-row-end', {}, el('span.field-hint', {}, api.canEmail ? 'Sent from your WanDesk email address as an attachment. The copy does not change when the document does.' : 'Email is not available here; download the copy and attach it yourself.'), download, send));
   send.disabled = !api.canEmail; to.disabled = !api.canEmail;
 
   /* ---- Footer ---- */

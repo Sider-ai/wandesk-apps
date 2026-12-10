@@ -1,6 +1,6 @@
 /**
  * Media tab: the project's media bin. Import local files or files from
- * Puter, record the camera or screen, generate pictures with AI, organize
+ * WanDesk, record the camera or screen, generate pictures with AI, organize
  * media in folders, browse as a grid or a list (sorted and filtered, both
  * remembered per device), select several items and add them to the
  * timeline in order. Also offers backdrops generated on the fly.
@@ -106,7 +106,7 @@ export function mediaTab(ctx) {
     }
   }
 
-  async function fromPuter() {
+  async function fromWandesk() {
     if (typeof wandesk === 'undefined' || !wandesk.ui?.showOpenFilePicker) return;
     try {
       const picked = await wandesk.ui.showOpenFilePicker({ multiple: true, accept: ['video/*', 'audio/*', 'image/*'] });
@@ -132,10 +132,10 @@ export function mediaTab(ctx) {
   ], { label: 'Record' });
   const folderBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'New folder', 'data-tip': 'New folder' }, icon('folderPlus', 18));
   folderBtn.addEventListener('click', () => newFolder());
-  const puterBtn = typeof wandesk !== 'undefined' && ctx.library.backend.kind === 'puter'
+  const wandeskBtn = typeof wandesk !== 'undefined' && ctx.library.backend.kind === 'wandesk'
     ? h('button.icon-btn', { type: 'button', 'aria-label': 'Import from Wandesk', 'data-tip': 'Import from Wandesk' }, icon('cloud', 18))
     : null;
-  puterBtn?.addEventListener('click', fromPuter);
+  wandeskBtn?.addEventListener('click', fromWandesk);
 
   const viewBtn = h('button.icon-btn.media-view-btn', { type: 'button' });
   const syncViewBtn = () => {
@@ -727,7 +727,7 @@ export function mediaTab(ctx) {
       { id: 'generate', label: 'Generate', icon: 'magic' },
       { id: 'backdrops', label: 'Backdrops' },
     ],
-    topbar: [importBtn, recordBtn, folderBtn, puterBtn, fileInput],
+    topbar: [importBtn, recordBtn, folderBtn, wandeskBtn, fileInput],
     toolbar: viewBtn,
     menu: sortMenu,
     menuLabel: 'Sort and filter',

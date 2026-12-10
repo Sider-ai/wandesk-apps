@@ -19,7 +19,7 @@ import {
   EXT, IMPORT_EXTS, acceptList, cloudVersion, download, isIgesFile, isSolidWorksFile, isStepFile, listParts, loadPart, locationLabel, pickCloudFile, pickDeviceFile, readIndexEntry, safeName, sameLocation, versionChanged,
   type FileEntry, type FileVersion, type Location,
 } from '../../platform/files';
-import { cloudAvailable, puter, storageError } from '../../platform/puter';
+import { cloudAvailable, wandesk, storageError } from '../../platform/sdk';
 import { h } from '../../ui/dom';
 import { icon } from '../../ui/icons';
 import { showDialog, toast } from '../../ui/overlay';
@@ -87,7 +87,7 @@ export async function pickPart(app: App): Promise<PickedPart | null> {
   const body = h('div', {}, h('p', { class: 'field-label' }, 'Choose a part to place in the assembly. The assembly keeps a copy, and picks up changes to the part file when it is opened.'),
     cloudError ? h('p', { role: 'alert' }, `Your cloud parts could not be listed: ${cloudError}`) : null, list);
   const buttons: { label: string; value: string; left?: boolean }[] = [{ label: 'From device...', value: 'device', left: true }];
-  if (cloudAvailable() && puter()?.ui?.showOpenFilePicker) buttons.push({ label: 'Browse Puter...', value: 'browse', left: true });
+  if (cloudAvailable() && wandesk()?.ui?.showOpenFilePicker) buttons.push({ label: 'Browse WanDesk...', value: 'browse', left: true });
   buttons.push({ label: 'Cancel', value: 'cancel' });
   const v = await showDialog({ title: 'Insert Components', signal, body, buttons, wide: true, onReady: (c) => { close = c; } });
   if (signal.aborted) return null;

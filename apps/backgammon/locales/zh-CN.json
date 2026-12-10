@@ -1,1 +1,26 @@
-{}
+{
+  "Cancel": "取消",
+  "On": "开启",
+  "Off": "关闭",
+  "Sign out": "退出登录",
+  "Online": "在线",
+  "Undo": "撤销",
+  "Computer": "电脑",
+  "Player vs. Computer": "玩家对电脑",
+  "New game": "新游戏",
+  "Rematch": "再来一局",
+  "Resign": "认输",
+  "Copy invite code": "复制邀请码",
+  "Game over": "游戏结束",
+  "Backgammon": "西洋双陆棋",
+  "Doubling cube": "加倍骰",
+  "Roll dice": "掷骰子",
+  "Pass & Play": "轮流对弈",
+  "Play Backgammon Online — vs the Computer or a Friend": "西洋双陆棋",
+  "— play the computer or a friend, free in your browser": "— 与电脑或好友对弈",
+  "Highest die opens.": "掷骰点数较高的一方先行。",
+  "Roll to start": "掷骰开始",
+  "Undo turn": "撤销本回合",
+  "Colour, clock and cube take effect when a new game starts.": "执方、棋钟与加倍骰设置在下一局生效。",
+  "New game. You play White. Roll to see who starts.": "新的一局。你执白，掷骰决定先后。"
+}

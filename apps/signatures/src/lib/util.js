@@ -1,4 +1,4 @@
-/** Shared small utilities. Pure functions only, no DOM and no Puter. */
+/** Shared small utilities. Pure functions only, no DOM and no WanDesk. */
 
 /** Collision-safe id: time-sortable prefix + 8 random hex chars. */
 export function uid() {

@@ -1,7 +1,7 @@
 /**
  * The Apps launcher: a 3×3 grid button just left of the account button that opens a panel showing the person's
- * Puter apps (wandesk.ai/embed/apps) in an iframe, under a caret pointing at the button. Offered on the web only:
- * inside a Puter app window the desktop already has its own launcher.
+ * WanDesk apps (wandesk.ai/embed/apps) in an iframe, under a caret pointing at the button. Offered on the web only:
+ * inside a WanDesk app window the desktop already has its own launcher.
  *
  * The panel lives on <body>, so the home screen and the editor share it and a view change can't tear it down.
  * It is built on first open and then only hidden, so reopening keeps the embed's scroll and search; signing in
@@ -13,7 +13,7 @@ import { icon } from './icons.js';
 import { closeMenu } from './menu.js';
 import { isDark, onThemeChange } from './theme.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { hasUserMenu } from './user-menu.js';
 
 export const APPS_EMBED_URL = 'https://next.wandesk.ai';
@@ -31,7 +31,7 @@ let listening = false;
 
 const accountKey = () => session.accountId || '';
 
-/** The title bar button, or null inside a Puter app window and where <puter-user-menu> has its own. */
+/** The title bar button, or null inside a WanDesk app window and where <wandesk-user-menu> has its own. */
 export function appsButton() {
   if (P.isApp() || hasUserMenu()) return null;
   return el('button.icon-btn.apps-btn', {
@@ -86,7 +86,7 @@ function build() {
     title: 'Open in new tab', 'aria-label': 'Open apps in a new tab',
   });
   frame = el('iframe.apps-frame', {
-    title: 'Your Puter apps', referrerpolicy: 'strict-origin-when-cross-origin', allow: 'clipboard-read; clipboard-write',
+    title: 'Your WanDesk apps', referrerpolicy: 'strict-origin-when-cross-origin', allow: 'clipboard-read; clipboard-write',
   });
   const body = el('div.apps-panel-body.is-loading', {},
     el('div.apps-panel-loading', { role: 'status', 'aria-label': 'Loading apps' },

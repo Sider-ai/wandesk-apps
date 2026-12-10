@@ -13,7 +13,7 @@ import { editorSVG } from './features/io/svg-export.js';
 const prefs = new Prefs();
 applyTheme(prefs.get('theme'));
 
-function waitForPuter(timeout = 5000) {
+function waitForWandesk(timeout = 5000) {
   return new Promise((resolve) => {
     if (typeof window.wandesk !== 'undefined') return resolve(window.wandesk);
     const t0 = performance.now();
@@ -26,12 +26,12 @@ function waitForPuter(timeout = 5000) {
   });
 }
 
-async function profile(puter) {
+async function profile(wandesk) {
   try {
-    const user = await puter.auth.getUser();
+    const user = await wandesk.auth.getUser();
     let picture = null;
     try {
-      picture = await puter.auth.getProfilePicture();
+      picture = await wandesk.auth.getProfilePicture();
     } catch {
       picture = null;
     }
@@ -43,27 +43,27 @@ async function profile(puter) {
 
 async function boot() {
   const root = document.getElementById('app');
-  const puter = await waitForPuter();
-  const env = puter?.env || 'web';
+  const wandesk = await waitForWandesk();
+  const env = wandesk?.env || 'web';
   // In a browser tab the Wandesk desktop opened, the session is handed over a moment after load:
   // wait for it (briefly), so the app starts signed in and the file it was opened with can be read.
-  if (typeof puter?.openerLaunch_?.then === 'function') {
-    await Promise.race([Promise.resolve(puter.openerLaunch_).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+  if (typeof wandesk?.openerLaunch_?.then === 'function') {
+    await Promise.race([Promise.resolve(wandesk.openerLaunch_).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
   }
   let user = null;
   let picture = null;
-  if (puter && (env === 'app' || puter.auth.isSignedIn())) ({ user, picture } = await profile(puter));
+  if (wandesk && (env === 'app' || wandesk.auth.isSignedIn())) ({ user, picture } = await profile(wandesk));
 
   const app = new App(root, {
     prefs,
     env,
     user,
     picture,
-    onSignIn: puter
+    onSignIn: wandesk
       ? async () => {
           try {
-            await puter.auth.signIn();
-            const p = await profile(puter);
+            await wandesk.auth.signIn();
+            const p = await profile(wandesk);
             app.setUser(p.user, p.picture);
           } catch {
             app.notify('Sign in was cancelled.');
@@ -71,21 +71,21 @@ async function boot() {
         }
       : null,
     onSignOut:
-      puter && env !== 'app'
+      wandesk && env !== 'app'
         ? async () => {
-            await puter.auth.signOut();
+            await wandesk.auth.signOut();
             app.setUser(null, null);
           }
         : null,
-    // puter.js's <puter-user-menu> signed in or out by itself (ui/user-menu.js).
-    onSessionChange: puter
+    // wandesk.js's <wandesk-user-menu> signed in or out by itself (ui/user-menu.js).
+    onSessionChange: wandesk
       ? async () => {
-          const p = puter.auth.isSignedIn() ? await profile(puter) : { user: null, picture: null };
+          const p = wandesk.auth.isSignedIn() ? await profile(wandesk) : { user: null, picture: null };
           app.setUser(p.user, p.picture);
         }
       : null,
   });
-  app.puter = puter;
+  app.wandesk = wandesk;
   installFeatures(app);
   app.start();
   window.addEventListener('themechange', () => {

@@ -13,8 +13,8 @@
  *   3. Catch me up - what a long timeline adds up to.
  *
  * Prompt building and response reading are pure functions (testable
- * without Puter); `askAI` is the only part that talks to the platform. No
- * model id is passed: Puter picks for the signed-in user, and naming a
+ * without WanDesk); `askAI` is the only part that talks to the platform. No
+ * model id is passed: WanDesk picks for the signed-in user, and naming a
  * model here would pin the app to one catalogue and break as it changes.
  */
 

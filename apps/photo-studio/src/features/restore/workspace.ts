@@ -241,7 +241,7 @@ export async function openRestore(e: Editor, opts: RestoreDialogOptions = {}): P
       });
   };
   const aiNotice = (what: string) =>
-    `<div class="ai-notice pr-ai-notice" role="note"><strong>Uses your Wandesk account</strong><p>${escapeXML(what)} This needs a Wandesk account (you may be asked to sign in) and can use credits from your Puter balance. Nothing is sent until you press the button.</p></div>`;
+    `<div class="ai-notice pr-ai-notice" role="note"><strong>Uses your Wandesk account</strong><p>${escapeXML(what)} This needs a Wandesk account (you may be asked to sign in) and can use credits from your WanDesk balance. Nothing is sent until you press the button.</p></div>`;
   const sendNote = `The layer’s pixels with the filters that run before this one applied (reduced to at most 1024 pixels on the longer side) and the instruction are sent to Wandesk’s AI service.`;
   const sourceOptions = (current: string, withNone: string) => {
     const docs = e.sessions.filter((s) => s.hasDocument && s !== e.session);

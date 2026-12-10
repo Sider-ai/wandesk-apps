@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 将 wandesk-next 的官方 512×512 透明拟物图标（icons-skeuo-full/icons-512/*.png）
 // 批量同步替换到 wandesk-apps/apps/<appId>/ 内部所有 icon / favicon / splash / apple-touch-icon 素材，
-// 彻底清除 Puter 遗留的应用内图标。
+// 彻底清除 WanDesk 遗留的应用内图标。
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

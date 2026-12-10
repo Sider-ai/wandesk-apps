@@ -1,11 +1,11 @@
-// Sharing a cloud project with other Puter users. Sharing is per file: the
+// Sharing a cloud project with other WanDesk users. Sharing is per file: the
 // other person opens it from "Shared with me", and with edit access their
 // saves go back to the same file.
 
 import { h, clear, isComposing } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openDialog } from '../ui/dialog.js';
-import { puter, cloudAvailable } from './puter.js';
+import { wandesk, cloudAvailable } from './cloud.js';
 
 const MODES = [['read', 'Can view'], ['write', 'Can edit']];
 
@@ -16,8 +16,8 @@ export async function shareDialog(app) {
     return;
   }
   if (app.project.dirty) await app.save({ quiet: true });
-  const fs = puter().fs;
-  const who = h('input', { type: 'text', placeholder: 'Puter username or email', 'aria-label': 'Person to share with', autocomplete: 'off', spellcheck: 'false' });
+  const fs = wandesk().fs;
+  const who = h('input', { type: 'text', placeholder: 'WanDesk username or email', 'aria-label': 'Person to share with', autocomplete: 'off', spellcheck: 'false' });
   const mode = h('select', { 'aria-label': 'Access' }, MODES.map(([v, l]) => h('option', { value: v }, l)));
   const status = h('div.small', { role: 'status', style: { minHeight: '18px', marginTop: '6px' } });
   const list = h('div');
@@ -98,9 +98,9 @@ function recipient(v) {
 
 /** Projects other people shared with the current user. */
 export async function sharedWithMe() {
-  if (!cloudAvailable() || !puter()?.fs?.listShared) return [];
+  if (!cloudAvailable() || !wandesk()?.fs?.listShared) return [];
   try {
-    const { items } = await puter().fs.listShared();
+    const { items } = await wandesk().fs.listShared();
     return (items || []).filter((i) => !i.is_dir && !i.isDir && /\.circuits$/i.test(i.name)).map((i) => ({
       name: i.name.replace(/\.circuits$/i, ''),
       location: { type: 'cloud', path: i.path },

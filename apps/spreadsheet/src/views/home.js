@@ -17,7 +17,7 @@ import { templateThumbnail } from '../ui/template-thumbnail.js';
 import { openShareDialog } from '../ui/share.js';
 import { TEMPLATES } from '../core/templates.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { stripExtension } from '../core/io.js';
 import { IMPORT_EXTENSIONS } from '../core/filetypes.js';
 import { recentFiles, forgetRecent, refreshRecent } from '../lib/recent.js';
@@ -68,7 +68,7 @@ export function homeView({ openPath, openFile, newDoc, sampleDoc, templateDoc, i
   const onSlash = (e) => {
     if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || !root.isConnected) return;
     const target = e.target;
-    if (target.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"], .modal-root, .menu, puter-user-menu')) return;
+    if (target.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"], .modal-root, .menu, wandesk-user-menu')) return;
     e.preventDefault();
     search.focus();
     search.select();
@@ -357,7 +357,7 @@ export function homeView({ openPath, openFile, newDoc, sampleDoc, templateDoc, i
           el('h2.home-h2', { id: ids.start }, t('home.start.title')),
           el('div.home-actions', {},
             el('button.btn.btn-outline.btn-sm', { type: 'button', html: icon('upload', 16), onclick: pickDevice }, el('span', {}, t('home.start.importFile'))),
-            P.canPickFiles() && el('button.btn.btn-outline.btn-sm', { type: 'button', html: icon('folderOpen', 16), onclick: openFromPuter }, el('span', {}, t('home.start.openFromPuter'))))),
+            P.canPickFiles() && el('button.btn.btn-outline.btn-sm', { type: 'button', html: icon('folderOpen', 16), onclick: openFromWandesk }, el('span', {}, t('home.start.openFromWandesk'))))),
         startTiles()),
       draftsWrap,
       sharedWrap,
@@ -387,7 +387,7 @@ export function homeView({ openPath, openFile, newDoc, sampleDoc, templateDoc, i
       more > 0 && tile('.start-more', { name: t('home.start.allTemplates'), sub: t('home.start.more', { count: more }), glyph: icon('layers', 22), onclick: fromTemplate }));
   }
 
-  async function openFromPuter() {
+  async function openFromWandesk() {
     if (session.signedOut && (!await session.signIn() || destroyed)) return;
     const picked = await P.pickFile();
     if (picked && !destroyed) openPath(picked.path);

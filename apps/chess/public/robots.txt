@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://chess.puter.com/sitemap.xml
+Sitemap: https://next.wandesk.ai/apps/chess/sitemap.xml

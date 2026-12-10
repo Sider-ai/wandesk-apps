@@ -1,26 +1,26 @@
-// puter.js's <puter-user-menu>, as in Builder: when the loaded SDK defines it,
+// wandesk.js's <wandesk-user-menu>, as in Builder: when the loaded SDK defines it,
 // it ends the toolbar and holds the Apps launcher and the account (Sign in, or
-// the picture with Manage account, Usage, Open Puter, Send feedback and Sign
+// the picture with Manage account, Usage, Open WanDesk, Send feedback and Sign
 // out) on the web. The app's own Sign in button and account button
 // (account.js) stand down.
 //
-// The element signs in and out through puter.js by itself, then says so; the
+// The element signs in and out through wandesk.js by itself, then says so; the
 // app follows as it does for its own Sign in and Sign Out, and keeps the
 // element on its theme.
 //
-// Without the element (an SDK that predates it, or none) and inside a Puter
+// Without the element (an SDK that predates it, or none) and inside a WanDesk
 // app window, where it renders nothing and the desktop has its own launcher,
 // the app's own controls stay.
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
-/** Whether <puter-user-menu> stands in for the Sign in and account buttons. */
+/** Whether <wandesk-user-menu> stands in for the Sign in and account buttons. */
 export function hasUserMenu() {
   return globalThis.wandesk?.env === 'web' && !!globalThis.customElements?.get(USER_MENU_TAG);
 }
 
 /**
- * A <puter-user-menu> for the toolbar, or null where the app's own controls
+ * A <wandesk-user-menu> for the toolbar, or null where the app's own controls
  * stay. `onSessionChange` runs after it signed in or out.
  */
 export function userMenu({ onSessionChange } = {}) {

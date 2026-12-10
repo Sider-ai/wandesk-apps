@@ -8,7 +8,7 @@ import { logoDataUrl } from '../ui/image.js';
 import { validPin, makePinRecord } from '../lib/pin.js';
 import { requirePin, pinUnlocked, grantPinGrace, relockPin } from '../ui/pin-gate.js';
 import { applyTheme, currentTheme } from '../ui/theme.js';
-import { isPuterApp } from '../lib/env.js';
+import { isWandeskApp } from '../lib/env.js';
 import { todayISO, formatMonth, formatDay, formatDayFull, formatTime } from '../lib/dates.js';
 import { readBackupFile, BackupError, summarizeBackup } from '../lib/backup.js';
 import {
@@ -1249,7 +1249,7 @@ function buildSettings() {
       el('p.small.muted', { style: { margin: '-6px 0 0' } },
         `Once a day, at every day close, and before anything destructive — a restore, `
         + `a catalog import, a posted stocktake. The newest ${KEEP_RECENT} are kept, then one `
-        + `a week for ${KEEP_WEEKS} weeks; the rest are pruned. They live in your own Puter `
+        + `a week for ${KEEP_WEEKS} weeks; the rest are pruned. They live in your own WanDesk `
         + 'account, under pos-data/snapshots.'),
       // A backup that quietly stopped working is worse than none.
       failure && el('div.callout.callout-warn', { style: { marginTop: '14px' } },
@@ -1338,9 +1338,9 @@ function buildSettings() {
         onclick: () => openCsvExport({ from: `${todayISO().slice(0, 7)}-01`, to: todayISO() }),
       }, ' Export CSV')
     ),
-    // Inside a Puter app window the platform owns the session - no sign-out.
-    !isPuterApp() && el('div.card-divider'),
-    !isPuterApp() && el('div.row.wrap', {},
+    // Inside a WanDesk app window the platform owns the session - no sign-out.
+    !isWandeskApp() && el('div.card-divider'),
+    !isWandeskApp() && el('div.row.wrap', {},
       el('button.btn.btn-ghost', { html: icon('logout', 16, 2), onclick: confirmSignOut }, ' Sign out')
     ),
     el('p.small.muted', { style: { marginTop: '14px' } },

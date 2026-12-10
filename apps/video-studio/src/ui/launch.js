@@ -21,7 +21,7 @@ const listOf = (names) => (names.length === 1 ? names[0] : `${names.length} file
  * a project file are left out, and unreadable ones are skipped; each is said
  * in a message. Resolves to the Files read (possibly none).
  */
-export async function readDriveItems(puter, given) {
+export async function readDriveItems(wandesk, given) {
   const all = (Array.isArray(given) ? given : [given]).filter((it) => it && typeof it === 'object');
   const entries = all.filter((it) => !isDir(it) && ((typeof it.path === 'string' && it.path) || typeof it.read === 'function'));
   if (!entries.length) {
@@ -39,7 +39,7 @@ export async function readDriveItems(puter, given) {
   const failed = [];
   for (const { it, name } of usable) {
     try {
-      const blob = typeof it.read === 'function' ? await it.read() : await puter.fs.read(it.path);
+      const blob = typeof it.read === 'function' ? await it.read() : await wandesk.fs.read(it.path);
       // The drive often hands over no media type: the name's extension tells the kind then.
       const type = /^(video|audio|image)\//.test(blob?.type || '') ? blob.type : typeof it.type === 'string' && /^(video|audio|image)\//.test(it.type) ? it.type : '';
       files.push(new File([blob], name, { type }));
@@ -57,14 +57,14 @@ export async function readDriveItems(puter, given) {
  * onFiles(files, { dropped }) gets each hand-over in turn: launch items with
  * dropped false, files dragged onto the window with dropped true.
  */
-export function installLaunchOpen(puter, onFiles) {
-  if (!puter) return;
+export function installLaunchOpen(wandesk, onFiles) {
+  if (!wandesk) return;
   // One hand-over at a time, in the order they came.
   let chain = Promise.resolve();
   const take = (items, dropped) => {
     chain = chain
       .then(async () => {
-        const files = await readDriveItems(puter, items);
+        const files = await readDriveItems(wandesk, items);
         if (files.length) await onFiles(files, { dropped });
       })
       .catch((err) => {
@@ -75,7 +75,7 @@ export function installLaunchOpen(puter, onFiles) {
   };
   try {
     // The SDK answers at once when the app was started with files (in a desktop window or a browser tab).
-    puter.ui?.onLaunchedWithItems?.((items) => take(items, false));
+    wandesk.ui?.onLaunchedWithItems?.((items) => take(items, false));
   } catch {
     /* An SDK without launch items. */
   }

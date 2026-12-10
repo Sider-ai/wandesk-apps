@@ -23,7 +23,7 @@ import { newId } from '../core/ids.js';
 import { teamAccessCard } from './team-access.js';
 import { deleteAttachments } from '../files.js';
 
-const REPO_URL = 'https://github.com/heyputer/everything';
+const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/field-service';
 
 const SECTIONS = [
   { id: 'business', label: 'Business', icon: 'building' },
@@ -637,7 +637,7 @@ function aboutSection() {
     h(
       'div.card-body.stack',
       h('div.row', h('img', { src: './icons/icon-192.png', alt: '', width: 48, height: 48, style: { borderRadius: '12px' } }), h('div', h('div', { style: { fontWeight: '700', fontSize: '16px' } }, 'Field Service'), h('div.subtle', 'Early alpha'))),
-      h('p.muted', 'Free and open-source field service management, part of the Everything project. Built with vanilla JavaScript and Puter.'),
+      h('p.muted', 'Free and open-source field service management, part of the Everything project. Built with vanilla JavaScript and WanDesk.'),
       h('div.notice.warning', icon('warning'), h('span', 'This app is in early development. Features may change and data could be lost, so keep backups and do not rely on it for real business records yet.')),
       h('div.row', { style: { flexWrap: 'wrap' } }, h('a.btn', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source code on GitHub'), h('a.btn.ghost', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener noreferrer' }, 'Powered by Wandesk', icon('external', 14))),
     ),

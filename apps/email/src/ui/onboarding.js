@@ -2,7 +2,7 @@ import { el } from './dom.js';
 import { icon } from './icons.js';
 import { openModal } from './modal.js';
 
-const LS_KEY = 'puter-mail:onboarded';
+const LS_KEY = 'wandesk-mail:onboarded';
 
 export function shouldOnboard() {
   try {
@@ -53,7 +53,7 @@ export function openOnboarding({ onNotify = null, notificationsOn = false } = {}
       },
     }, 'Turn on notifications');
     const item = row('bell', 'New mail notifications',
-      'Hear about new mail on this device, even when Puter Mail is closed. You can change this in Settings.');
+      'Hear about new mail on this device, even when WanDesk Mail is closed. You can change this in Settings.');
     item.lastChild.append(status);
     if (!notificationsOn) item.lastChild.append(button);
     return item;
@@ -62,7 +62,7 @@ export function openOnboarding({ onNotify = null, notificationsOn = false } = {}
   body.append(
     el('p.onboard-lead', {}, 'Your mail lives in your own Wandesk account. This app reads and sends it for you.'),
     row('shield', 'Your mail stays yours',
-      'Messages are files in your .mail folder. Puter Mail only writes what you ask it to: your copy of a message you send, and the moves behind archive, delete, and restore. Nothing is deleted unless you empty it from Trash.'),
+      'Messages are files in your .mail folder. WanDesk Mail only writes what you ask it to: your copy of a message you send, and the moves behind archive, delete, and restore. Nothing is deleted unless you empty it from Trash.'),
     row('mailOpen', 'Safe rendering',
       'Messages open as plain text. You can show the original formatting per message; it renders in a sandbox where scripts cannot run and remote images stay blocked until you allow them.'),
     row('star', 'Follows your account',

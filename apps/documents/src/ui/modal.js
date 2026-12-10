@@ -20,7 +20,7 @@ export function openModal({ title, content, onClose, wide = false }) {
     el('div.modal-scrim', { onclick: () => close() }),
     panel);
 
-  // Inside a component (puter.js's <puter-user-menu>), the control that has focus: the component itself takes none back.
+  // Inside a component (wandesk.js's <wandesk-user-menu>), the control that has focus: the component itself takes none back.
   let opener = document.activeElement;
   while (opener?.shadowRoot?.activeElement) opener = opener.shadowRoot.activeElement;
   if (!(opener instanceof HTMLElement)) opener = null;

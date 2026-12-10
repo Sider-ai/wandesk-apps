@@ -1,10 +1,10 @@
 /**
- * puter.js's <puter-user-menu>, as in Builder: when the loaded SDK defines it, it holds the Apps
- * launcher and the account (Sign in, or the picture with Manage account, Usage, Open Puter, Send
+ * wandesk.js's <wandesk-user-menu>, as in Builder: when the loaded SDK defines it, it holds the Apps
+ * launcher and the account (Sign in, or the picture with Manage account, Usage, Open WanDesk, Send
  * feedback and Sign out) on the web, after Settings in the title bar. The app's own Apps button
  * (apps-panel.js), its account label and the account rows of Settings stand down.
  *
- * The element follows the sign-in through puter.js by itself. The app keeps it on its theme,
+ * The element follows the sign-in through wandesk.js by itself. The app keeps it on its theme,
  * follows its Sign in, and takes its Sign out over: the element would sign out at once and only
  * then say so, and the app asks about unsaved changes first.
  *
@@ -13,7 +13,7 @@
  * a Wandesk desktop window, where it renders nothing and the desktop has its own launcher, the
  * app's own controls stay.
  */
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
 let handlers = { signOut: null, sessionChanged: null };
 let watching = false;
@@ -23,7 +23,7 @@ export function configureUserMenu(next) {
   handlers = { ...handlers, ...next };
 }
 
-/** Whether <puter-user-menu> stands in for the app's own Apps button and account controls. */
+/** Whether <wandesk-user-menu> stands in for the app's own Apps button and account controls. */
 export function hasUserMenu() {
   return globalThis.wandesk?.env === 'web' && !!globalThis.customElements?.get(USER_MENU_TAG);
 }
@@ -48,7 +48,7 @@ function create() {
   syncTheme(menu);
   watchTheme();
   // Caught on the way down to the item, before the element's own handler. Should a later
-  // puter.js name the item otherwise, the element signs out by itself and the app follows its
+  // wandesk.js name the item otherwise, the element signs out by itself and the app follows its
   // `signout` below.
   menu.addEventListener(
     'click',

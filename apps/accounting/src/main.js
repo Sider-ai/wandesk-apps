@@ -16,7 +16,7 @@ import { topLayer, confirmDialog } from './ui/dialog.js';
 import { store, COLLECTIONS } from './lib/store.js';
 import { Sync } from './lib/sync.js';
 import { openCache } from './lib/idb.js';
-import { whenReady, currentUser, profilePicture, isPuterApp } from './lib/puter.js';
+import { whenReady, currentUser, profilePicture, isWandeskApp } from './lib/sdk.js';
 import { setMoneyDefaults } from './lib/money.js';
 import { setDateStyle } from './lib/dates.js';
 import { loadSample } from './lib/sample.js';
@@ -212,7 +212,7 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('
 // ------------------------------------------------------------------ boot
 
 async function signOut() {
-  if (isPuterApp()) return;
+  if (isWandeskApp()) return;
   if (sync?.pending) {
     toast('Saving your last changes first');
     try { await sync.flush(); } catch {}
@@ -243,21 +243,21 @@ async function boot() {
     applyTheme(t === 'light' || t === 'dark' ? t : 'system');
   } catch {}
   root.replaceChildren(bootView('Connecting to Wandesk'));
-  let puter = null;
+  let wandesk = null;
   try {
-    puter = await whenReady();
+    wandesk = await whenReady();
   } catch (err) {
     // No SDK (no connection, and no cached copy): open the books from this
     // device if they were opened here before. Edits wait in the outbox.
-    if (!(await bootOffline())) root.replaceChildren(errorView({ title: 'Could not reach Puter', message: err.message, onRetry: () => location.reload() }));
+    if (!(await bootOffline())) root.replaceChildren(errorView({ title: 'Could not reach WanDesk', message: err.message, onRetry: () => location.reload() }));
     return;
   }
-  if (!puter.auth.isSignedIn()) {
+  if (!wandesk.auth.isSignedIn()) {
     if (!navigator.onLine && (await bootOffline())) return;
     root.replaceChildren(authView({
       onSignIn: async () => {
         try {
-          await puter.auth.signIn();
+          await wandesk.auth.signIn();
           boot();
         } catch {
           root.replaceChildren(authView({ onSignIn: () => location.reload(), error: 'Sign-in did not finish. Try again.' }));
@@ -269,7 +269,7 @@ async function boot() {
   user = await currentUser();
   if (!user && (await bootOffline())) return;
   try { localStorage.setItem(LAST_USER, JSON.stringify({ username: user?.username, uuid: user?.uuid })); } catch {}
-  await openBooks(puter.kv);
+  await openBooks(wandesk.kv);
 }
 
 const LAST_USER = 'bookkeeping:lastUser';

@@ -47,7 +47,7 @@ export async function sha256Hex(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Worker names to try, best first. Names are global across Puter, so a
+/** Worker names to try, best first. Names are global across WanDesk, so a
  *  taken name falls back to a suffixed one and finally a random one. Every
  *  name starts with `sv-`; the rest is the label share links carry. */
 export function workerNameCandidates(username) {

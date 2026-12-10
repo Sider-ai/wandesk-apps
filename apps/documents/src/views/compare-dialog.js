@@ -5,7 +5,7 @@
  */
 import { el } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { engineApi } from '../lib/engine-api.js';
 import { hint, preference } from './review-ui.js';
 
@@ -40,7 +40,7 @@ export function openCompareDialog({ mode = 'compare', editor, pkg, documentName,
     const current = () => {
       choose(key, { name: `${documentName() || 'This document'} (open now)`, current: true, read: currentBytes });
     };
-    const fromPuter = async () => {
+    const fromWandesk = async () => {
       const picked = await P.pickFile({ accept: ['.docx'] });
       if (picked) choose(key, { name: picked.name, read: async () => new Uint8Array(await (await P.readFile(picked.path)).arrayBuffer()) });
     };
@@ -48,7 +48,7 @@ export function openCompareDialog({ mode = 'compare', editor, pkg, documentName,
       el('div.rv-actions', {},
         el('button.btn.btn-outline.btn-sm', { type: 'button', onclick: current }, 'This document'),
         el('button.btn.btn-outline.btn-sm', { type: 'button', onclick: () => fileInput.click() }, 'From device…'),
-        P.canPickFiles() ? el('button.btn.btn-outline.btn-sm', { type: 'button', onclick: fromPuter }, 'From Puter…') : null), fileInput) };
+        P.canPickFiles() ? el('button.btn.btn-outline.btn-sm', { type: 'button', onclick: fromWandesk }, 'From WanDesk…') : null), fileInput) };
   };
   const original = slot('original', 'Original document'), revised = slot('revised', 'Revised document');
   const label = el('input.input', { value: '', placeholder: combine ? 'Author of the revised copy' : 'Author of the revised document', 'aria-label': 'Label changes with' });

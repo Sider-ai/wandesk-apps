@@ -3,7 +3,7 @@ const anonymousScope = () => `session:${Array.from(crypto.getRandomValues(new Ui
 let scope = anonymousScope();
 
 export function setStorageUser(user) {
-  // Puter UUIDs survive username changes. A failed identity lookup must not
+  // WanDesk UUIDs survive username changes. A failed identity lookup must not
   // fall back to a shared namespace or retain the previous account's data.
   scope = typeof user?.uuid === 'string' && user.uuid
     ? `uuid:${user.uuid}`

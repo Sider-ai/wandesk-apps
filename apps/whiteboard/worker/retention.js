@@ -177,10 +177,10 @@ export async function destroyBoard(org, room, budget = Infinity) {
         if (handle)
           await org
             .fetcher(
-              `${org.puter.APIOrigin}/events/kv-handles/${encodeURIComponent(handle)}`,
+              `${org.wandesk.APIOrigin}/events/kv-handles/${encodeURIComponent(handle)}`,
               {
                 method: "DELETE",
-                headers: { Authorization: `Bearer ${org.puter.authToken}` },
+                headers: { Authorization: `Bearer ${org.wandesk.authToken}` },
                 signal: AbortSignal.timeout(5000),
               },
             )
@@ -209,7 +209,7 @@ export async function destroyBoard(org, room, budget = Infinity) {
   await org.kv.del("org:boardslack:" + room);
   await org.kv.del("org:slackstatus:board:" + room);
   try {
-    await org.puter.fs.delete(`whiteboard/shared/${room}`, {
+    await org.wandesk.fs.delete(`whiteboard/shared/${room}`, {
       recursive: true,
     });
   } catch {

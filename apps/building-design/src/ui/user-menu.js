@@ -1,22 +1,22 @@
 /**
- * puter.js's <puter-user-menu>: when the loaded SDK defines it, it holds the
+ * wandesk.js's <wandesk-user-menu>: when the loaded SDK defines it, it holds the
  * Apps launcher and the account (Sign in, or the picture with Manage account,
- * Usage, Open Puter, Send feedback and Sign out) at the end of the title bar
+ * Usage, Open WanDesk, Send feedback and Sign out) at the end of the title bar
  * on the web, and the app's own Sign in button and account button stand down.
  *
- * The element signs in and out through puter.js by itself, then says so. The
+ * The element signs in and out through wandesk.js by itself, then says so. The
  * app keeps it on its theme and follows both as it follows its own.
  *
  * The SDK script is async, so the title bar is built with an empty slot that
  * mountUserMenu() fills once the SDK has loaded. Without the element (an SDK
- * that predates it, or none) and inside a Puter app window, where it renders
+ * that predates it, or none) and inside a WanDesk app window, where it renders
  * nothing, the slot stays empty and the app's own controls stay.
  */
 import { h } from './dom.js';
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
-/** Whether <puter-user-menu> stands in for the app's own account controls. */
+/** Whether <wandesk-user-menu> stands in for the app's own account controls. */
 export function hasUserMenu() {
   return globalThis.wandesk?.env === 'web' && !!globalThis.customElements?.get(USER_MENU_TAG);
 }

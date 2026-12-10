@@ -1,5 +1,5 @@
 /**
- * The help center's connection to a desk's server. Visitors need no Puter
+ * The help center's connection to a desk's server. Visitors need no WanDesk
  * account: reads and requests go out as plain fetch() calls. A visitor who
  * is signed in to Wandesk sends request calls through wandesk.workers.exec(),
  * which attaches their session so "My requests" can list everything they
@@ -8,7 +8,7 @@
  * Request links carry a secret key. Keys for requests sent from this device
  * are remembered in localStorage, per help desk.
  */
-import { sdk, isSignedIn } from './puter.js';
+import { sdk, isSignedIn } from './sdk.js';
 
 export class PortalError extends Error {
   constructor(status, body) {

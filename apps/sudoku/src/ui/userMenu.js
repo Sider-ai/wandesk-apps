@@ -1,12 +1,12 @@
 /**
- * puter.js's <puter-user-menu>: the account button (Sign in, or the player's
- * picture with Manage account, Usage, Open Puter, Send feedback and Sign out)
+ * wandesk.js's <wandesk-user-menu>: the account button (Sign in, or the player's
+ * picture with Manage account, Usage, Open WanDesk, Send feedback and Sign out)
  * and, on a *.wandesk.ai page, the Apps launcher. Where the loaded SDK has it,
  * it goes at the far end of the top bar, after Settings, and the app's own
  * account button stands down (see renderAccount in main.js).
  *
  * Without it the app's own account button stays: an SDK that predates the
- * element, no SDK at all, and a Puter app window, where the element renders
+ * element, no SDK at all, and a WanDesk app window, where the element renders
  * nothing and the app's button is a label saying who is signed in.
  *
  * The element signs in and out through the SDK by itself and says so with
@@ -14,7 +14,7 @@
  * before signing out, so the click is taken over with `signOutGuard`.
  */
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
 /** Whether the loaded SDK has the element and this page is where it shows. */
 export function hasUserMenu() {

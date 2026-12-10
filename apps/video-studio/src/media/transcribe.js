@@ -530,11 +530,11 @@ export function splitForTranscription(samples, sampleRate, maxSeconds = CHUNK_SE
 
 // ---- Speech to text -----------------------------------------------------------
 
-export function puterAvailable() {
+export function wandeskAvailable() {
   return typeof wandesk !== 'undefined' && Boolean(wandesk.ai?.speech2txt);
 }
 
-/** A readable message from whatever a failed Puter call threw. */
+/** A readable message from whatever a failed WanDesk call threw. */
 export function errorMessage(err, fallback = 'Something went wrong.') {
   if (!err) return fallback;
   if (typeof err === 'string') return err;

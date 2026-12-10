@@ -83,7 +83,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
   // `invites` emails those links to the guests; `contacts` suggests people from
   // the user's address book in the guest field; `booking` powers the details
   // card's cancel action for events booked through a booking link; `meetings`
-  // mints the editor's Puter Meetings links.
+  // mints the editor's WanDesk Meetings links.
   const modal = createEventModal({
     store,
     user,
@@ -583,7 +583,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     on: { click: () => search.open() },
   });
 
-  // puter.js's <puter-user-menu> where the SDK has it (user-menu.js): it ends
+  // wandesk.js's <wandesk-user-menu> where the SDK has it (user-menu.js): it ends
   // the header with the account and the Apps launcher, and the avatar before
   // it is a Settings button for the rest of what its menu holds. Made once,
   // with the header: the element loads the account each time it joins the page.
@@ -624,7 +624,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     menuBtn,
     el('div', { class: 'header__brand' }, [
       el('span', { class: 'brand-mark' }, [
-        el('img', { src: '/icon-192.png', alt: '', width: '30', height: '30' }),
+        el('img', { src: './icon-192.png', alt: '', width: '30', height: '30' }),
       ]),
       el('span', { class: 'brand-name', text: 'Calendar' }),
     ]),
@@ -828,7 +828,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
       tabindex: '-1',
       style: { minWidth: '284px' },
     }, [
-      // Beside <puter-user-menu> this is the Settings menu: the element names
+      // Beside <wandesk-user-menu> this is the Settings menu: the element names
       // the account and signs out.
       accountMenu
         ? null
@@ -1078,7 +1078,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     }
   }
 
-  // A sign-in or sign-out <puter-user-menu> did by itself (user-menu.js): the
+  // A sign-in or sign-out <wandesk-user-menu> did by itself (user-menu.js): the
   // session is already another one, so what this account left on the device
   // goes the same way and the page starts over.
   function handleSessionChanged() {
@@ -1133,10 +1133,10 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
       return;
     }
     if (search.isOpen() || otherOverlayOpen()) return;
-    // A key pressed inside puter.js's account menu (user-menu.js) is that
+    // A key pressed inside wandesk.js's account menu (user-menu.js) is that
     // menu's: it arrives here from the element itself, and its arrows and
     // letters must not move the calendar behind it.
-    if (e.target.closest && e.target.closest('puter-user-menu')) return;
+    if (e.target.closest && e.target.closest('wandesk-user-menu')) return;
     // The mobile drawer sits over the calendar behind a scrim, like any other
     // overlay — so Escape dismisses it too, and hands focus back to the button
     // that opened it (the drawer's controls are about to leave the screen).

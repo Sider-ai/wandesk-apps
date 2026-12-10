@@ -8,7 +8,7 @@ import { findLayer, insertLayerAt, type Layer, type PhotoDocument } from '../../
 import { layerLock } from '../../model/locks';
 import { canvasRect, selectionGrid } from '../../model/selection';
 import { gridDocBounds, readMask, readRGBA } from '../../model/tiles';
-import { toAIError, type AIError } from '../../imaging/ai/puter-ai';
+import { toAIError, type AIError } from '../../imaging/ai/desktop-ai';
 import { CancelledError, type IRect, type Mask8, type RGBA8 } from '../../imaging/types';
 import { compositeRGBA } from '../pixels';
 import { ensureSignedIn } from '../retouch/ai';
@@ -32,7 +32,7 @@ export function canRun(e: Editor, what: string): boolean {
 
 /** What leaves the device, before anything does. */
 export const notice = (what: string) =>
-  `<div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(what)} This requires a Wandesk account (you may be asked to sign in), and each variation is a separate request that can use credits from your Puter balance. Nothing is sent until you press Generate.</p></div>`;
+  `<div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(what)} This requires a Wandesk account (you may be asked to sign in), and each variation is a separate request that can use credits from your WanDesk balance. Nothing is sent until you press Generate.</p></div>`;
 
 /** Run `count` requests together; every image that arrived, or the first
  * error when none did. */

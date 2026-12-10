@@ -240,7 +240,7 @@ const newCallId = () => `call_${Date.now().toString(36)}_${(++callSeq).toString(
 
 /**
  * An assistant for one workbook. `chat(messages, { model, tools })` is an async iterable of
- * { type: 'text', text } and { type: 'tool', id, name, input } (lib/puter.js aiChatStream).
+ * { type: 'text', text } and { type: 'tool', id, name, input } (lib/wandesk.js aiChatStream).
  * `runTool(name, args, control)` → { ok, content, changed, target }, or a promise of it (control.waiting(note)
  * shows why it waits, control.stopped() says the user has stopped it meanwhile); `describe(name, args)` → { label,
  * destructive, detail }; `ready(name, args, control)` → null, or a promise a change waits on before it is described

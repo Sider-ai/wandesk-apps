@@ -1,5 +1,5 @@
 /**
- * Who is calling: validates the restricted Puter token a browser sends
+ * Who is calling: validates the restricted WanDesk token a browser sends
  * (see src/features/collab/auth.js) and the request signature made with
  * the key in the caller's identity file.
  */
@@ -11,15 +11,15 @@ const proofs = new Map();
 const VALIDATED = 30_000;
 const denied = () => Object.assign(new Error('Could not verify this collaboration request.'), { status: 401 });
 
-async function publicKey(puter, file) {
-  const proof = JSON.parse(await (await puter.fs.read(file.path)).text());
+async function publicKey(wandesk, file) {
+  const proof = JSON.parse(await (await wandesk.fs.read(file.path)).text());
   if (proof.version !== 1 || !proof.publicKey || proof.publicKey.d) throw denied();
   return proof.publicKey;
 }
 
 /** { uuid, username } of the caller, or throws a 401 error. */
-export async function authenticate(request, puter, input, now = Date.now) {
-  const token = request.headers.get('puter-auth');
+export async function authenticate(request, wandesk, input, now = Date.now) {
+  const token = request.headers.get('wandesk-auth');
   const claims = tokenClaims(token);
   if (claims.type !== 'access-token' || !claims.user_uid) throw denied();
   try {
@@ -33,14 +33,14 @@ export async function authenticate(request, puter, input, now = Date.now) {
     if (!cached || cached.expires <= now() || cached.checked + VALIDATED <= now()) {
       // A strong stat validates the exact token with Wandesk (expiry, revocation);
       // the file must be the caller's own, unshared and small.
-      const file = await puter.fs.stat(proof.path, { consistency: 'strong' });
+      const file = await wandesk.fs.stat(proof.path, { consistency: 'strong' });
       if (file.is_shared !== false || typeof file.owner?.username !== 'string' || !file.owner.username || file.is_dir || !Number.isFinite(file.size) || file.size < 0 || file.size > 4096) throw denied();
       if (cached && cached.expires > now()) {
         cached.checked = now();
         cached.username = file.owner.username;
       } else {
         if (proofs.size >= 2048) proofs.delete(proofs.keys().next().value);
-        cached = { expires: now() + 5 * 60_000, checked: now(), username: file.owner.username, pending: publicKey(puter, file) };
+        cached = { expires: now() + 5 * 60_000, checked: now(), username: file.owner.username, pending: publicKey(wandesk, file) };
         proofs.set(key, cached);
         const entry = cached;
         entry.pending.catch(() => {

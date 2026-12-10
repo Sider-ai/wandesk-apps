@@ -24,7 +24,7 @@ import { sessionFromText } from '../multitrack/storage.js';
 import { LOCK_PREFIX } from './autosave.js';
 import { wavHeader } from '../audio/wav.js';
 import { normalizePath, relativePath } from '../lib/paths.js';
-import { dirname } from './puter.js';
+import { dirname } from './cloud.js';
 
 export const BACKUP_DIR = 'audio-studio-session-backups';
 const VERSION = 1;
@@ -209,9 +209,9 @@ export function installSessionBackup(app, { store, tab, now = () => Date.now() }
   const backup = async (doc) => {
     // Save As can move the session while its media are being written. Keep
     // this snapshot's location and its unavailable media references together.
-    const source = doc.source?.type === 'puter' ? { type: 'puter', path: doc.source.path } : { type: doc.source?.type || 'new' };
+    const source = doc.source?.type === 'wandesk' ? { type: 'wandesk', path: doc.source.path } : { type: doc.source?.type || 'new' };
     const { text, media } = serializeSession(doc, {
-      mediaPath: (_id, src, file) => source.type === 'puter' && src.offline && src.path ? relativePath(dirname(source.path), src.path) : file,
+      mediaPath: (_id, src, file) => source.type === 'wandesk' && src.offline && src.path ? relativePath(dirname(source.path), src.path) : file,
     });
     const parsed = JSON.parse(text);
     const entries = [];
@@ -374,8 +374,8 @@ export function installSessionBackup(app, { store, tab, now = () => Date.now() }
         return key ? store.readMedia(key) : null;
       });
       // Saving a restored session asks where unless it came from Wandesk; its media are written again.
-      if (m.source?.type === 'puter') {
-        session.source = { type: 'puter', path: m.source.path };
+      if (m.source?.type === 'wandesk') {
+        session.source = { type: 'wandesk', path: m.source.path };
       }
       // Available backup audio is local and must be uploaded on Save. Keep
       // known offline paths, including an explicit null for unavailable backup
@@ -384,7 +384,7 @@ export function installSessionBackup(app, { store, tab, now = () => Date.now() }
         if (!src.offline || !src.file) continue;
         if (Object.hasOwn(m.offlinePaths || {}, src.id)) {
           src.path = typeof m.offlinePaths[src.id] === 'string' ? m.offlinePaths[src.id] : null;
-        } else if (m.source?.type === 'puter' && !files.has(src.file)) {
+        } else if (m.source?.type === 'wandesk' && !files.has(src.file)) {
           // Older backups kept only relative media references.
           src.path = normalizePath(`${dirname(m.source.path)}/${src.file}`);
         }

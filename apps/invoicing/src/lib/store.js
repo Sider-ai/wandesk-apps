@@ -1,5 +1,5 @@
 /**
- * Data layer on top of Puter. Deliberately simpler than the accountant app:
+ * Data layer on top of WanDesk. Deliberately simpler than the accountant app:
  * no offline mirror, no learning engine, one event ('change').
  *
  * Storage design:

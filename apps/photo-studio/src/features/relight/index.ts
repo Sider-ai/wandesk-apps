@@ -244,7 +244,7 @@ function bindKeys(e: Editor) {
       const target = ev.target as HTMLElement;
       if (
         target.closest?.(
-          'input,textarea,select,[contenteditable="true"],[role="slider"],dialog,.menubar,puter-user-menu',
+          'input,textarea,select,[contenteditable="true"],[role="slider"],dialog,.menubar,wandesk-user-menu',
         )
       )
         return;

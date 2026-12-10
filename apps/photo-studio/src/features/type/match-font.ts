@@ -12,7 +12,7 @@ import type { IRect, RGBA8 } from '../../imaging/types';
 import { applyCharStyle, plainText, textLength } from '../../imaging/text/model';
 import { ensureFont, fontFamilies, localFontAccessSupported, type FontFamilyInfo } from '../../imaging/text/fonts';
 import { analyzeText, rankFonts, rerank, variantsOf, type FontCandidate, type FontMatch, type FontRenderer, type TextSample } from '../../imaging/text/match-font';
-import { matchFontWithAI, toAIError } from '../../imaging/ai/puter-ai';
+import { matchFontWithAI, toAIError } from '../../imaging/ai/desktop-ai';
 import { compositeRGBA } from '../pixels';
 import { ensureSignedIn } from '../retouch/ai';
 import { DocView, drawImage, openWorkspace } from '../retouch/workspace';

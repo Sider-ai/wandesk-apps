@@ -1,4 +1,4 @@
-// Opening and saving audio: local files, drag and drop, Puter files, downloads.
+// Opening and saving audio: local files, drag and drop, WanDesk files, downloads.
 
 import { decodeAudio, extensionOf, AUDIO_ACCEPT } from '../audio/decode.js';
 import { Channel } from '../audio/channel.js';
@@ -6,7 +6,7 @@ import { AudioFile } from '../model/audio-file.js';
 import { createMarker, sortMarkers } from '../model/markers.js';
 import { FORMATS, conformOptions, docBitDepth } from '../export/formats.js';
 import { exportAudio } from '../export/export.js';
-import * as puter from './puter.js';
+import * as wandesk from './cloud.js';
 
 /**
  * Encoders by format id: wav, aiff, flac, mp3, opus, m4a. Each encode(o)
@@ -115,7 +115,7 @@ export async function audioFileFromBlob(blob, name, source = { type: 'local' }) 
 // Share a pending cloud read/decode within one app, as well as completed opens.
 const pendingOpens = new WeakMap();
 
-/** Opens files (File objects or Puter FSItems) as documents. Returns the docs opened. */
+/** Opens files (File objects or WanDesk FSItems) as documents. Returns the docs opened. */
 export async function openFiles(app, items, { activate = true } = {}) {
   const docs = [];
   let pending = pendingOpens.get(app);
@@ -129,13 +129,13 @@ export async function openFiles(app, items, { activate = true } = {}) {
     const name = item.name || 'Untitled';
     try {
       app.setStatus(`Opening ${name}...`);
-      if (puter.isDir(item)) {
+      if (wandesk.isDir(item)) {
         app.notify(`"${name}" is a folder. Open audio files from it in the Media Browser.`);
         continue;
       }
-      // A Puter file that is already open is shown, not opened a second time: two copies
+      // A WanDesk file that is already open is shown, not opened a second time: two copies
       // of one file would each save over the other's changes.
-      const isOpen = (d) => d.source?.type === 'puter' && d.source.path === item.path;
+      const isOpen = (d) => d.source?.type === 'wandesk' && d.source.path === item.path;
       const already = !(item instanceof Blob) && item.path && app.documents?.find(isOpen);
       if (already) {
         docs.push(already);
@@ -149,16 +149,16 @@ export async function openFiles(app, items, { activate = true } = {}) {
           let blob = item;
           let source = { type: 'local' };
           if (!(item instanceof Blob) && (typeof item.read === 'function' || item.path)) {
-            // Puter FSItems (file pickers, "Open with", Media Browser) read through the SDK.
-            blob = typeof item.read === 'function' ? await item.read() : await puter.readFile(item.path);
-            source = { type: 'puter', path: item.path, uid: item.uid };
+            // WanDesk FSItems (file pickers, "Open with", Media Browser) read through the SDK.
+            blob = typeof item.read === 'function' ? await item.read() : await wandesk.readFile(item.path);
+            source = { type: 'wandesk', path: item.path, uid: item.uid };
           }
           const opener = OPENERS.get(extensionOf(name));
           const doc = opener ? await opener(app, blob, name, source, context) : await audioFileFromBlob(blob, name, source);
           if (!opener) for (const hook of OPEN_HOOKS) await hook(app, doc, blob, name, source);
           app.addDocument(doc, { activate: activate && !docs.length });
           app.setStatus(`Opened in ${((performance.now() - t0) / 1000).toFixed(2)} seconds`);
-          if (source.type === 'puter') rememberRecent(app, { name, path: item.path });
+          if (source.type === 'wandesk') rememberRecent(app, { name, path: item.path });
           return doc;
         })();
         if (key) pending.set(key, loading);
@@ -210,17 +210,17 @@ export async function encodeDocument(doc, { format = 'wav', bitDepth, start = 0,
 
 export { saveDocument } from '../export/save.js';
 
-export async function openFromPuter(app) {
-  if (!puter.sdk()) return openFiles(app, await pickLocalFiles());
-  if (!puter.isSignedIn()) {
-    const ok = await puter.signIn().catch(() => false);
+export async function openFromWandesk(app) {
+  if (!wandesk.sdk()) return openFiles(app, await pickLocalFiles());
+  if (!wandesk.isSignedIn()) {
+    const ok = await wandesk.signIn().catch(() => false);
     if (!ok) {
       // Declined or blocked sign-in: say where else files can come from.
       app.notify?.('Sign in to Wandesk to open files from it, or use File > Open from This Device.');
       return [];
     }
   }
-  const items = await puter.pickFiles({ multiple: true, accept: openAccept() });
+  const items = await wandesk.pickFiles({ multiple: true, accept: openAccept() });
   return openFiles(app, items);
 }
 

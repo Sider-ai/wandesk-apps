@@ -1,7 +1,7 @@
 // The Apps launcher: a 3×3 grid button just left of the account button that
-// opens a panel showing the person's Puter apps (wandesk.ai/embed/apps) in an
+// opens a panel showing the person's WanDesk apps (wandesk.ai/embed/apps) in an
 // iframe, under a caret pointing at the button. Offered on the web only:
-// inside a Puter app window the desktop has its own launcher.
+// inside a WanDesk app window the desktop has its own launcher.
 //
 // The panel lives on <body>, so the home screen and the editor share it. It is
 // built on first open and then only hidden, so reopening keeps the embed's
@@ -47,8 +47,8 @@ function gridIcon() {
 }
 
 /**
- * The header button, or null inside a Puter app window and where puter.js's
- * <puter-user-menu> has its own.
+ * The header button, or null inside a WanDesk app window and where wandesk.js's
+ * <wandesk-user-menu> has its own.
  */
 export function appsButton(cls = "") {
   if (isApp() || hasUserMenu()) return null;
@@ -129,13 +129,13 @@ function build() {
       target: "_blank",
       rel: "noopener noreferrer",
       title: "Open in a new tab",
-      "aria-label": "Open Puter apps in a new tab",
+      "aria-label": "Open WanDesk apps in a new tab",
     },
     icon("ExternalLink", 16),
   );
   frame = el("iframe", {
     class: "apps-frame",
-    title: "Your Puter apps",
+    title: "Your WanDesk apps",
     referrerpolicy: "strict-origin-when-cross-origin",
     allow: "clipboard-read; clipboard-write",
   });

@@ -80,7 +80,7 @@ export function statisticsDialog(e: Editor): Promise<void> {
           render();
         });
       else if (act === 'cloud')
-        // The Puter picker never settles when dismissed; nothing waits on it.
+        // The WanDesk picker never settles when dismissed; nothing waits on it.
         void import('../files/cloud')
           .then(({ pickCloudFiles }) => pickCloudFiles(true))
           .then((items) => {

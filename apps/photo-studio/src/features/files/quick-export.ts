@@ -30,7 +30,7 @@ export function quickExportSettings(
   };
 }
 
-/** The Puter folder a quick export goes to for a document stored at
+/** The WanDesk folder a quick export goes to for a document stored at
  * `docPath`, or undefined when it downloads instead. */
 export function quickExportFolder(
   location: Preferences['quickExportLocation'],

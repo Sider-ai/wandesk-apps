@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { store } from '../store.js'
 import { mountApp } from './app.js'
 
-function stubPuter() {
+function stubWandesk() {
   window.wandesk = {
     env: 'web',
     auth: { isSignedIn: () => true },
@@ -30,7 +30,7 @@ describe('global keyboard shortcuts', () => {
   })
 
   it('opens the editor on a bare "n" but ignores Cmd/Ctrl+N', () => {
-    stubPuter()
+    stubWandesk()
     const root = document.createElement('div')
     document.body.appendChild(root)
     mountApp(root, {})

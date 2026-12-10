@@ -10,7 +10,7 @@ import type { PhotoDocument } from '../../model/document';
 import { serialize } from '../../model/serialization';
 import type { Renderer } from '../../renderer/renderer';
 import { createOffscreenRenderer } from '../offscreen-renderer';
-import { download } from '../../persistence/puter';
+import { download } from '../../persistence/cloud';
 import { bytesBlob, documentSource, effectiveSettings, encodeOffThread, exportContext, formatBytes, loadSettings } from '../files/pipeline';
 import { uniqueName, zipStore, type ZipEntry } from '../files/zip';
 import { fieldValue, modal } from '../files/ui';

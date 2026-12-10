@@ -33,11 +33,11 @@ const SHELL_URLS = [
 ];
 
 /** Wandesk's own services: never served from cache. */
-const isPuterAPI = (url) => /(^|\.)puter\.(com|localhost)$/i.test(url.hostname)
+const isWandeskAPI = (url) => /(^|\.)wandesk\.(com|localhost)$/i.test(url.hostname)
   && !/^js\./i.test(url.hostname);
 
 /** The SDK itself, from Wandesk's CDN: cacheable, and needed to boot at all. */
-const isPuterSDK = (url) => /^js\.puter\.com$/i.test(url.hostname);
+const isWandeskSDK = (url) => /^js\.wandesk\.ai$/i.test(url.hostname);
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -84,7 +84,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
-  if (isPuterAPI(url)) return;                    // let it fail, honestly
+  if (isWandeskAPI(url)) return;                    // let it fail, honestly
 
   // A navigation offline gets the cached shell: the app is a hash router,
   // so index.html is every route.
@@ -104,7 +104,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.origin === self.location.origin || isPuterSDK(url)) {
+  if (url.origin === self.location.origin || isWandeskSDK(url)) {
     event.respondWith(staleWhileRevalidate(request, RUNTIME));
   }
 });

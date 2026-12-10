@@ -1,24 +1,24 @@
 /**
- * puter.js's <puter-user-menu>: when the loaded SDK defines it, it holds the
+ * wandesk.js's <wandesk-user-menu>: when the loaded SDK defines it, it holds the
  * Apps launcher and the account (Sign in, or the picture with Manage account,
- * Usage, Open Puter, Send feedback and Sign out) at the end of the title bar
+ * Usage, Open WanDesk, Send feedback and Sign out) at the end of the title bar
  * on the web, and the app's own Sign in button and account button stand down.
  *
- * The element follows the sign-in through puter.js by itself. The app keeps
+ * The element follows the sign-in through wandesk.js by itself. The app keeps
  * it on its theme, follows its Sign in, and takes its Sign out over: the
  * element would sign out at once and only then say so, and the app drops a
  * settings change still waiting to sync first.
  *
  * The SDK script is async, so the title bar is built with an empty slot that
  * mountUserMenu() fills once the SDK has loaded. Without the element (an SDK
- * that predates it, or none) and inside a Puter app window, where it renders
+ * that predates it, or none) and inside a WanDesk app window, where it renders
  * nothing, the slot stays empty and the app's own controls stay.
  */
 import { h } from './dom.js';
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
-/** Whether <puter-user-menu> stands in for the app's own account controls. */
+/** Whether <wandesk-user-menu> stands in for the app's own account controls. */
 export function hasUserMenu() {
   return globalThis.wandesk?.env === 'web' && !!globalThis.customElements?.get(USER_MENU_TAG);
 }
@@ -40,7 +40,7 @@ export function mountUserMenu(slot, { signOut, signedIn, signedOut } = {}) {
   syncTheme(menu);
   watchTheme();
   // Caught on the way down to the item, before the element's own handler.
-  // Should a later puter.js name the item otherwise, the element signs out by
+  // Should a later wandesk.js name the item otherwise, the element signs out by
   // itself and the app follows its `signout` below.
   menu.addEventListener(
     'click',

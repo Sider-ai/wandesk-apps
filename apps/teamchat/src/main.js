@@ -26,11 +26,11 @@ function showError(title, message, onRetry) {
 const SDK_URL = '/apps/wandesk-sdk.js';
 
 /**
- * Wait for the deferred Puter SDK script (it loads ahead of this module).
+ * Wait for the deferred WanDesk SDK script (it loads ahead of this module).
  * Offline, the wait is short: a script the service worker had cached has
  * run by now, and one it had not cannot load until the network is back.
  */
-async function waitForPuter(ms = navigator.onLine === false ? 1000 : 6000) {
+async function waitForWandesk(ms = navigator.onLine === false ? 1000 : 6000) {
   const start = Date.now();
   while (typeof wandesk === 'undefined') {
     if (Date.now() - start > ms) return false;
@@ -62,7 +62,7 @@ async function start() {
   // workspace is open (pokeSync does nothing before one is).
   mountOfflineBanner({ onReconnect: () => store.pokeSync(), note: () => !!appRoot.querySelector('.app-frame') });
   // The network coming back while "Could not load your account" or "Could
-  // not reach Puter" is showing asks again on its own for what could not be
+  // not reach WanDesk" is showing asks again on its own for what could not be
   // had without it, the account or the SDK itself: those pages are where an
   // app opened offline lands, and their Try again reloads the whole page,
   // which is a lot to ask of someone who only had to wait for the
@@ -104,9 +104,9 @@ async function start() {
 }
 
 /**
- * A tap on one of Teamchat's Puter notifications opens the message it is
+ * A tap on one of Teamchat's WanDesk notifications opens the message it is
  * about. Added as soon as the SDK is there, so the tap that launched the app
- * reaches it too (Puter hands that one to the first handler only).
+ * reaches it too (WanDesk hands that one to the first handler only).
  */
 let clicksHeard = false;
 function listenForNotificationClicks() {
@@ -120,7 +120,7 @@ function listenForNotificationClicks() {
   });
 }
 
-// Whether "Could not reach Puter" is the page showing, for the retry the
+// Whether "Could not reach WanDesk" is the page showing, for the retry the
 // network's return brings (see start); and whether an entry is in flight, so
 // that retry cannot run two at once.
 let sdkFailed = false;
@@ -137,16 +137,16 @@ async function enter() {
   sdkFailed = false;
   try {
     if (again && typeof wandesk === 'undefined') loadSdk();
-    // Offline, the wait is the short one (see waitForPuter). A network that
+    // Offline, the wait is the short one (see waitForWandesk). A network that
     // comes back inside it says so before the wait has failed, so no
     // `online` event follows the failure to bring the retry (see start):
     // when the browser says the network is back by then, the SDK is asked
     // for once more before anything is shown.
     const offline = navigator.onLine === false;
-    let ok = await waitForPuter();
+    let ok = await waitForWandesk();
     if (!ok && offline && navigator.onLine !== false && typeof wandesk === 'undefined') {
       loadSdk();
-      ok = await waitForPuter(6000);
+      ok = await waitForWandesk(6000);
     }
     if (!ok) {
       sdkFailed = true;
@@ -154,7 +154,7 @@ async function enter() {
       // content blocker stops it as surely as a lost connection does, so
       // "check your connection" alone sent a reader who was online looking
       // in the wrong place.
-      showError('Could not reach Puter', 'The Puter script (js.wandesk.ai) did not load. Check your connection or a content blocker, then try again.', () => location.reload());
+      showError('Could not reach WanDesk', 'The WanDesk script (js.wandesk.ai) did not load. Check your connection or a content blocker, then try again.', () => location.reload());
       return;
     }
     listenForNotificationClicks();

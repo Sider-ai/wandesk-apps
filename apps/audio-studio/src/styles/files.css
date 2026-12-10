@@ -673,7 +673,7 @@
   display: none;
 }
 
-/* Media Browser tree sections (Puter, This Device) and locked device folders. */
+/* Media Browser tree sections (WanDesk, This Device) and locked device folders. */
 .media-tree-group {
   padding: 8px 8px 2px;
   color: var(--text-faint);

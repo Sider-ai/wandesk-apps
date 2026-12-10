@@ -1,14 +1,14 @@
 // File > Export > Multitrack Mixdown: the export dialog with Mixdown Options,
 // then one render and encode per file (the master mix and/or each chosen
 // track or bus as its own file) behind one cancellable progress dialog, and
-// the files written to a Puter folder or downloaded.
+// the files written to a WanDesk folder or downloaded.
 
 import { exportFileDialog } from './dialog.js';
 import { withProgress } from './progress.js';
 import { encodeDoc } from './save.js';
 import { getFormat, sanitizeFileName, stripExtension, emptyExportError, outputFrames } from './formats.js';
 import { confirmDialog } from '../ui/dialog.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { downloadBlob, rememberRecent } from '../storage/files.js';
 import { renderSession, renderedDoc } from '../multitrack/render.js';
 import { sessionBaseName } from '../model/session-io.js';
@@ -74,15 +74,15 @@ export async function exportMixdown(app, session, { state, start, end, clipIds =
     const chosen = tracks.filter((t) => r.mixdown.tracks.includes(t.id));
     const targets = mixdownTargets(r.fileName, r.options.format, r.mixdown.master, chosen);
     let dir = null;
-    if (r.location.type === 'puter') {
-      if (!puter.isSignedIn() && !(await puter.signIn().catch(() => false))) {
+    if (r.location.type === 'wandesk') {
+      if (!wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) {
         app.notify('Sign in to Wandesk to save there, or choose This device.', { error: true });
         initial = r;
         continue;
       }
-      dir = r.location.dir || (await puter.appDir());
+      dir = r.location.dir || (await wandesk.appDir());
       const existing = [];
-      for (const t of targets) if (await puter.exists(puter.joinPath(dir, t.fileName))) existing.push(t.fileName);
+      for (const t of targets) if (await wandesk.exists(wandesk.joinPath(dir, t.fileName))) existing.push(t.fileName);
       if (existing.length) {
         const message =
           existing.length === 1
@@ -130,7 +130,7 @@ export async function exportMixdown(app, session, { state, start, end, clipIds =
         async (onProgress, signal) => {
           for (const f of files) {
             if (signal.aborted) break;
-            await puter.writeFile(puter.joinPath(dir, f.fileName), f.blob).catch((err) => {
+            await wandesk.writeFile(wandesk.joinPath(dir, f.fileName), f.blob).catch((err) => {
               failure = err;
               throw err;
             });
@@ -140,7 +140,7 @@ export async function exportMixdown(app, session, { state, start, end, clipIds =
         { delay: 600, detail: 'Uploading to Wandesk' },
       );
       if (failure) throw failure;
-      if (done) rememberRecent(app, { name: files[0].fileName, path: puter.joinPath(dir, files[0].fileName) });
+      if (done) rememberRecent(app, { name: files[0].fileName, path: wandesk.joinPath(dir, files[0].fileName) });
       app.setStatus(done === 1 ? `Saved ${files[0].fileName} to ${dir}` : `Saved ${done} files to ${dir}`);
     } else {
       for (const f of files) downloadBlob(f.blob, f.fileName);

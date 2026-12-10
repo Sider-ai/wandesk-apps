@@ -5,7 +5,7 @@
  * wandesk.workers.create). Its KV is the school's shared database and its
  * drive holds the photos, so the director owns the data and pays for it.
  * Staff and families reach it through wandesk.workers.exec(), which forwards
- * their own Puter session.
+ * their own WanDesk session.
  *
  * The key layout is the one the app uses in a single account (see
  * src/core/keys.js, mirrored below and checked by tests/keys-parity.test.js),
@@ -18,7 +18,7 @@
  *   GET  /files?path=...  [&ref=<name>&id=<id>]        download one
  *
  * Every request is checked here, never in the browser. The caller is
- * identified from their own session (user.puter), never from the body.
+ * identified from their own session (user.wandesk), never from the body.
  * Roles:
  *   owner   the director whose account runs this worker
  *   admin   everything the owner can do
@@ -107,8 +107,8 @@ function ownerOf(ctx) {
   return (ctx && ctx.me) || (typeof me !== 'undefined' ? me : null);
 }
 
-const kvOf = (ctx) => ownerOf(ctx).puter.kv;
-const fsOf = (ctx) => ownerOf(ctx).puter.fs;
+const kvOf = (ctx) => ownerOf(ctx).wandesk.kv;
+const fsOf = (ctx) => ownerOf(ctx).wandesk.fs;
 
 async function identify(p) {
   if (!p) return null;
@@ -123,7 +123,7 @@ async function identify(p) {
 
 async function ownerIdentity(ctx) {
   if (ownerCache) return ownerCache;
-  ownerCache = await identify(ownerOf(ctx).puter);
+  ownerCache = await identify(ownerOf(ctx).wandesk);
   return ownerCache;
 }
 
@@ -179,7 +179,7 @@ const str = (v, max) => String(v == null ? '' : v).slice(0, max);
  */
 async function caller(ctx) {
   const user = (ctx && (ctx.user || ctx.requestor)) || null;
-  const who = await identify(user && user.puter);
+  const who = await identify(user && user.wandesk);
   if (!who) return null;
   const owner = await ownerIdentity(ctx);
   if (owner && owner.uuid === who.uuid) return { ...who, role: 'owner' };

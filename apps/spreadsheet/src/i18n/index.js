@@ -67,6 +67,7 @@ const SOURCE = flattenCatalogs(sourceCatalogs());
 /** Each language's catalogs, as its own chunk: only the one chosen is downloaded. */
 const LOADERS = {
   'zh-Hans': () => import('./bundles/zh-Hans.js'),
+  'zh-Hant': () => import('./bundles/zh-Hant.js'),
 };
 
 let current = SOURCE_LANGUAGE;
@@ -202,7 +203,7 @@ export function setLanguagePreference(pref) {
  */
 export function resolveLanguage({ search = globalThis.location?.search || '', preference = languagePreference(), requested = browserLanguages() } = {}) {
   const asked = new URLSearchParams(search).get('lang');
-  if (asked && isLanguage(asked)) return asked;
+  if (asked) return isLanguage(asked) ? asked : negotiateLanguage([asked]);
   if (preference !== 'auto' && isLanguage(preference)) return preference;
   return negotiateLanguage(requested);
 }

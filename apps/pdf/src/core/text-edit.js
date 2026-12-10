@@ -462,7 +462,7 @@ function structureOnly(args) {
   const [tag, properties] = args;
   if (
     tag?.type !== 'name' ||
-    ['OC', 'Artifact', 'PuterParagraph', 'PuterTextDecoration'].includes(tag.value) ||
+    ['OC', 'Artifact', 'WandeskParagraph', 'WandeskTextDecoration'].includes(tag.value) ||
     properties?.type !== 'dict' ||
     properties.value.length % 2
   )
@@ -751,7 +751,7 @@ export async function inspectText(doc, index, pdfPage, OPS, layers) {
         case 'BMC':
         case 'BDC': {
           marked.push({ actualText: s.actualText, paragraphData, wrapper, neutral, mcid });
-          if (args[0]?.value === 'PuterParagraph') {
+          if (args[0]?.value === 'WandeskParagraph') {
             paragraphData = readParagraphData(args);
             const opened = commands[at - 1];
             wrapper =

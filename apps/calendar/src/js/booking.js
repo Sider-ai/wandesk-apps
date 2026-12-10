@@ -112,7 +112,7 @@ const PAGE_ID_RE = /^[a-z0-9][a-z0-9-]{2,30}[a-z0-9]$/;
  *  back with this same grammar, so a link can only ever name a calendar
  *  worker. The label length keeps the DNS label at 63 with its prefix.
  *  Kept in step with the route test in index.html and public/book.html. */
-const FRIENDLY_WORKER_RE = /^https:\/\/cal-([a-z0-9][a-z0-9-]{0,58})\.puter\.work$/;
+const FRIENDLY_WORKER_RE = /^https:\/\/cal-([a-z0-9][a-z0-9-]{0,58})\.wandesk\.ai$/;
 
 const PRODUCTION_ORIGIN = 'https://next.wandesk.ai';
 
@@ -239,11 +239,11 @@ export function normalizePage(input = {}, now = Date.now()) {
     tz: isValidTimeZone(input.tz) ? input.tz : localTz() || 'UTC',
     hours: normalizeHours(input.hours == null ? defaultHours() : input.hours),
     color: isValidColor(input.color) ? input.color : DEFAULT_COLOR,
-    // Mint a Puter Meetings link for each booking (the worker does the
+    // Mint a WanDesk Meetings link for each booking (the worker does the
     // minting — see rsvp-worker.js). Absent means ON, so pages saved before
     // the field existed start attaching links without being re-saved.
     meet: input.meet !== false,
-    // Show the host's Puter profile picture to guests. Absent means OFF — the
+    // Show the host's WanDesk profile picture to guests. Absent means OFF — the
     // opposite of `meet`, and deliberately: this publishes the host's face on
     // a page strangers hold the link to, so a page saved before the field
     // existed must not start doing it unasked. (The editor defaults it ON for
@@ -758,7 +758,7 @@ export function createBooking({
             location: (typeof b.location === 'string' && b.location) || (page && page.location) || '',
             description: bookingDescription(b),
             // The worker minted the room, but its pull payload is still input:
-            // hold the URL to the exact Puter Meetings shape (like the email
+            // hold the URL to the exact WanDesk Meetings shape (like the email
             // worker does) so nothing else can land on the calendar as a
             // clickable Join row.
             meeting: isMeetingUrl(b.meetingUrl) ? { url: b.meetingUrl } : null,

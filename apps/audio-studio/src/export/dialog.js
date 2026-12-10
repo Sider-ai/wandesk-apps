@@ -1,12 +1,12 @@
 // Save As / Save a Copy / Export File dialog, modelled on a pro editor's
-// export dialog: file name, location (a Puter folder or this device), format,
+// export dialog: file name, location (a WanDesk folder or this device), format,
 // sample type (with a Change... page for rate, channels, bit depth and
 // dither), format settings, metadata/markers and an estimated size.
 
 import { h } from '../lib/dom.js';
 import { icon } from '../ui/icons.js';
 import { openDialog } from '../ui/dialog.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { FORMATS, getFormat, conformOptions, defaultOptions, estimateSize, formatBytesShort, describeSampleType, describeSettings, usesDither, withExtension, stripExtension, sanitizeFileName, channelLabel, COMMON_RATES, docBitDepth, formatForName } from './formats.js';
 import { DITHER_MODES } from '../audio/quantize.js';
 import { codecSupported } from './webcodecs.js';
@@ -89,7 +89,7 @@ export function initialState(doc, { mode, frames, remembered = {}, includeMeta }
 }
 
 /**
- * Shows the dialog. Resolves { fileName, location: { type: 'puter', dir } | { type: 'download' }, options } or null.
+ * Shows the dialog. Resolves { fileName, location: { type: 'wandesk', dir } | { type: 'download' }, options } or null.
  * `mixdown` ({ tracks: [{ id, name, type, channels }] }) adds Mixdown Options: the master and/or
  * tracks to write as separate files; the result then has `mixdown: { master, tracks: [ids] }`.
  * `initial` is an earlier result of this dialog to start from (the user is asked again, e.g.
@@ -108,16 +108,16 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
     state.options = conformOptions('wav', { ...state.options, format: 'wav', bitDepth: state.options.bitDepth ?? docBitDepth(doc) }).options;
     state.name = withExtension(state.name, 'wav');
   }
-  const sdk = Boolean(puter.sdk());
-  // Signed out, a file that did not come from Wandesk starts on This device (Puter would ask
-  // to sign in first) until a Puter save makes that the remembered choice.
+  const sdk = Boolean(wandesk.sdk());
+  // Signed out, a file that did not come from Wandesk starts on This device (WanDesk would ask
+  // to sign in first) until a WanDesk save makes that the remembered choice.
   const lastLocation = app.prefs.get('exportLocation');
-  const puterFirst = lastLocation === 'puter' || (lastLocation !== 'download' && (puter.isSignedIn() || doc.source?.type === 'puter'));
-  let locationType = mode === 'download' || !sdk ? 'download' : puterFirst ? 'puter' : 'download';
+  const wandeskFirst = lastLocation === 'wandesk' || (lastLocation !== 'download' && (wandesk.isSignedIn() || doc.source?.type === 'wandesk'));
+  let locationType = mode === 'download' || !sdk ? 'download' : wandeskFirst ? 'wandesk' : 'download';
   if (initial && sdk && mode !== 'download') locationType = initial.location.type;
-  // Save As, Save a Copy and a mixdown start in the folder of the document's (session's) own Puter file.
-  const ownPath = doc.source?.type === 'puter' ? doc.source.path : null;
-  const ownDir = (mode === 'saveAs' || mode === 'copy' || mode === 'mixdown') && ownPath ? puter.dirname(ownPath) : null;
+  // Save As, Save a Copy and a mixdown start in the folder of the document's (session's) own WanDesk file.
+  const ownPath = doc.source?.type === 'wandesk' ? doc.source.path : null;
+  const ownDir = (mode === 'saveAs' || mode === 'copy' || mode === 'mixdown') && ownPath ? wandesk.dirname(ownPath) : null;
   let dir = initial?.location.dir || ownDir || app.prefs.get('exportFolder') || null;
   let notes = [];
   const mixTracks = mixdown?.tracks || [];
@@ -128,7 +128,7 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
   const locSelect = h(
     'select.select',
     { 'aria-label': 'Location' },
-    h('option', { value: 'puter', disabled: !sdk }, sdk ? 'Puter folder' : 'Puter folder (not available offline)'),
+    h('option', { value: 'wandesk', disabled: !sdk }, sdk ? 'WanDesk folder' : 'WanDesk folder (not available offline)'),
     h('option', { value: 'download' }, 'This device (download)'),
   );
   locSelect.value = locationType;
@@ -245,9 +245,9 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
   // ----------------------------------------------------------------- logic
   const fmt = () => getFormat(state.options.format);
   const showDir = () => {
-    const puterLoc = locSelect.value === 'puter';
-    locRow.querySelector('.io-loc-path').hidden = !puterLoc;
-    dirText.textContent = dir || `~/${puter.APP_DIR}`;
+    const wandeskLoc = locSelect.value === 'wandesk';
+    locRow.querySelector('.io-loc-path').hidden = !wandeskLoc;
+    dirText.textContent = dir || `~/${wandesk.APP_DIR}`;
     dirText.title = dirText.textContent;
   };
   const renderSettings = () => {
@@ -302,8 +302,8 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
   browse.addEventListener('click', async () => {
     error.textContent = '';
     try {
-      if (!puter.isSignedIn() && !(await puter.signIn())) return;
-      const item = await puter.pickDirectory();
+      if (!wandesk.isSignedIn() && !(await wandesk.signIn())) return;
+      const item = await wandesk.pickDirectory();
       if (item?.path) {
         dir = item.path;
         showDir();
@@ -448,8 +448,8 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
   };
 
   refresh();
-  // Resolve the default Puter folder in the background.
-  if (!dir && sdk && puter.isSignedIn()) puter.appDir().then((d) => {
+  // Resolve the default WanDesk folder in the background.
+  if (!dir && sdk && wandesk.isSignedIn()) wandesk.appDir().then((d) => {
     if (!dir) {
       dir = d;
       showDir();
@@ -504,7 +504,7 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
   window.removeEventListener('keydown', escape, true);
   if (result !== 'ok') return null;
   const fileName = withExtension(sanitizeFileName(nameInput.value), state.options.format);
-  const location = locSelect.value === 'puter' ? { type: 'puter', dir: dir || null } : { type: 'download' };
+  const location = locSelect.value === 'wandesk' ? { type: 'wandesk', dir: dir || null } : { type: 'download' };
   // Remember choices for next time.
   app.prefs.set('exportPrefs', {
     format: state.options.format,

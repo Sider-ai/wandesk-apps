@@ -2,7 +2,7 @@
 // files at once, resize to fit, run registered steps, zip or save to Wandesk.
 import type { Editor } from '../../editor';
 import type { DocumentSession } from '../../app/session';
-import { download } from '../../persistence/puter';
+import { download } from '../../persistence/cloud';
 import { readRgbProfile } from '../../color/profile';
 import type { RGBA8 } from '../../imaging/types';
 import { canEncodeAvif, fitSize, formatInfo, type ExportContext, type ExportFormat, type ExportSettings, type SourceImage } from './encode';
@@ -49,7 +49,7 @@ export async function imageProcessor(e: Editor, batch: boolean) {
     </section>
     ${stepList.length ? `<section class="processor-step"><h3><span>4</span>Steps</h3>${stepList.map((s) => `<label class="dialog-field checkbox-field">${escapeXML(s.label)}<input type="checkbox" name="step:${escapeXML(s.id)}" ${batch && s.preselected?.() ? 'checked' : ''}></label>`).join('')}</section>` : ''}
     <section class="processor-step"><h3><span>${stepList.length ? 5 : 4}</span>Save</h3>
-      <label class="dialog-field">Destination<select name="dest"><option value="zip">Download as ZIP archive</option><option value="puter">Save to a Puter folder…</option></select></label>
+      <label class="dialog-field">Destination<select name="dest"><option value="zip">Download as ZIP archive</option><option value="wandesk">Save to a WanDesk folder…</option></select></label>
     </section>
     <p class="processor-status" aria-live="polite"></p>
     <div class="dialog-actions"><button type="button" data-act="cancel">Cancel</button><button type="submit" class="primary" disabled>Run</button></div>
@@ -137,7 +137,7 @@ export async function imageProcessor(e: Editor, batch: boolean) {
           if (cancelled) return;
           close();
           if (!files.length) return;
-          if (opts.dest === 'puter') saveToCloudFolder(e, files, failedNote(files.failed));
+          if (opts.dest === 'wandesk') saveToCloudFolder(e, files, failedNote(files.failed));
           else {
             const zip = zipBlob(files);
             download(zip, 'processed-images.zip');

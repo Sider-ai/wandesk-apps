@@ -4,7 +4,7 @@
  *
  * Templates and versions live in the app's private storage on this device
  * (the files module's cache backend: the origin private file system, or
- * memory where that is unavailable). Puter storage has no file versions, so
+ * memory where that is unavailable). WanDesk storage has no file versions, so
  * every save keeps a local version of the document instead (the most recent
  * VERSION_LIMIT per file), which Version History lists, previews and
  * restores.
@@ -124,7 +124,7 @@ async function saveAsTemplate(app) {
  */
 export function versionKey(editor) {
   const f = editor.file;
-  if (f?.path) return hashKey(`puter:${f.path}`);
+  if (f?.path) return hashKey(`wandesk:${f.path}`);
   if (f?.handleId) return hashKey(`local:${f.handleId}`);
   if (f?.kind === 'shared' && f.room) return hashKey(`shared:${f.server || ''}:${f.room}`);
   return hashKey(`doc:${documentId(editor.doc)}`);
@@ -502,7 +502,7 @@ async function packageDocument(app) {
   const { entries, base } = await packageEntries(app, ed, { includeFonts: v.fonts, copyLinks: v.links, linksFolder: v.linksFolder, report: v.report, folder: v.folder });
   const [{ createZip }, { deliverFiles }] = await Promise.all([import('../io/zip.js'), import('../io/deliver.js')]);
   const blob = await createZip(entries);
-  const msg = await deliverFiles(app, [{ name: `${base}.zip`, blob }], { dest: app.user && app.puter?.ui ? 'puter' : 'device' });
+  const msg = await deliverFiles(app, [{ name: `${base}.zip`, blob }], { dest: app.user && app.wandesk?.ui ? 'wandesk' : 'device' });
   if (msg) app.notify(msg, { polite: true });
   return blob;
 }

@@ -27,7 +27,7 @@ function parseRoute(hash) {
 export function mountShell(appRoot) {
   const sampleBanner = el('div');
   const viewWrap = el('div');
-  // puter.js's <puter-user-menu> where the SDK has it (usermenu.js): the
+  // wandesk.js's <wandesk-user-menu> where the SDK has it (usermenu.js): the
   // account and the Apps launcher, laid over the far end of the view's head
   // on the desktop layout (shell.css), which keeps that much room free. Made
   // once, with the shell: the element loads the account each time it joins
@@ -85,8 +85,8 @@ export function mountShell(appRoot) {
   renderSampleBanner();
 
   /* Sidebar (desktop) */
-  const username = store.user?.username || 'Puter user';
-  const inPuterApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
+  const username = store.user?.username || 'WanDesk user';
+  const inWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
   const sidebarNav = el('div', { style: { display: 'contents' } });
   const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
     el('div.brand', {},
@@ -98,12 +98,12 @@ export function mountShell(appRoot) {
       type: 'button', html: icon('plus', 17, 2.2),
       onclick: () => openNewDocModal({ navigate }),
     }, ' New document'),
-    // Beside <puter-user-menu> the account is the element's to name and sign out.
+    // Beside <wandesk-user-menu> the account is the element's to name and sign out.
     !accountMenu && el('div.sidebar-user', {},
       el('span.avatar', {}, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
       // Inside the Wandesk desktop the platform owns the session; no sign-out.
-      !inPuterApp && el('button.icon-btn', {
+      !inWandeskApp && el('button.icon-btn', {
         type: 'button', html: icon('logout', 18, 2),
         'aria-label': 'Sign out', title: 'Sign out',
         onclick: confirmSignOut,

@@ -5,7 +5,7 @@ import { toast } from './ui/toast.js';
 import { closeAllModals, openModal } from './ui/modal.js';
 import { closeMenu } from './ui/menu.js';
 import { session } from './lib/session.js';
-import * as P from './lib/puter.js';
+import * as P from './lib/cloud.js';
 import { Doc } from './lib/doc.js';
 import { sampleWorkbook } from './core/sample.js';
 import { isSpreadsheetFile } from './core/filetypes.js';
@@ -275,7 +275,7 @@ async function route({ reload = false, file = null, draftKey = null } = {}) {
     try {
       const doc = await Doc.fromPath(path);
       if (!doc.path) {
-        // The file is gone, but edits made to it here never reached Puter: they open as a new spreadsheet.
+        // The file is gone, but edits made to it here never reached WanDesk: they open as a new spreadsheet.
         forgetRecent(path);
         history.replaceState(null, '', '#/new');
         toast(t('app.fileGoneDraftOpened'), { icon: 'info', duration: 6000 });
@@ -323,7 +323,7 @@ async function route({ reload = false, file = null, draftKey = null } = {}) {
 
 /**
  * Nobody has to sign in to work: the app opens straight into the editor.
- * Puter is asked for a sign-in at the first action that needs the cloud.
+ * WanDesk is asked for a sign-in at the first action that needs the cloud.
  */
 async function start() {
   // The interface language comes first: every screen after this one is drawn in it.
@@ -331,7 +331,7 @@ async function start() {
   document.title = t('common.spreadsheet');
   setRelauncher(relaunch);
   if (!P.hasSDK()) {
-    show(errorView(t('app.noPuter.title'), t('app.noPuter.message'), () => location.reload()));
+    show(errorView(t('app.noWandesk.title'), t('app.noWandesk.message'), () => location.reload()));
     return;
   }
   setupFileDrop();

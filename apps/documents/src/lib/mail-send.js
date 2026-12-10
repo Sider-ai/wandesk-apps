@@ -1,5 +1,5 @@
 /**
- * Mail from the user's own Puter address (`<username>@wandesk.email`), as the
+ * Mail from the user's own WanDesk address (`<username>@wandesk.email`), as the
  * Calendar app in this repository sends replies: `wandesk.email.send` resolves
  * the service's answer instead of throwing on a refusal, so every outcome is
  * read from that answer. A first 'forbidden' asks for the mail permission once

@@ -1,19 +1,19 @@
 /**
- * The room service: what the owner's Puter worker runs for shared documents.
+ * The room service: what the owner's WanDesk worker runs for shared documents.
  * It keeps each room's Yjs edit log, memberships, invitations, presence and
  * the document the room started from in the owner's key-value store and
  * files, and checks every request: membership, and role (viewers cannot
  * commit; commenters can change only comments).
  *
  * The design follows the Whiteboard and Photo Studio room workers in this
- * repository; the service takes its Puter (`me.puter` in the worker, a fake in
+ * repository; the service takes its WanDesk (`me.wandesk` in the worker, a fake in
  * tests and in the dev server) as a parameter.
  *
  * KV layout (room = a random id):
  *   doc:<room>:meta                 owner, name, created, closed?, base file, schema
  *   doc:<room>:member:<uuid>        { uuid, username, role, joined }
  *   doc:<room>:invite:<sha256>      invitation link: { role, expires, createdBy }
- *   doc:<room>:named:<username>     invitation by Puter username: { role, expires }
+ *   doc:<room>:named:<username>     invitation by WanDesk username: { role, expires }
  *   doc:<room>:seq, doc:<room>:log:<n>   numbered accepted updates
  *   doc:<room>:cp                   checkpoint { seq, path } every 100 updates
  *   doc:<room>:presence:<session>   presence entry (expires)
@@ -38,10 +38,10 @@ const ROOMS = new Map();
 const LOCKS = new WeakMap();
 
 export class RoomService {
-  constructor(puter, { now = Date.now, rooms = ROOMS } = {}) {
-    this.puter = puter; this.kv = puter.kv; this.fs = puter.fs; this.now = now; this.rooms = rooms;
+  constructor(wandesk, { now = Date.now, rooms = ROOMS } = {}) {
+    this.wandesk = wandesk; this.kv = wandesk.kv; this.fs = wandesk.fs; this.now = now; this.rooms = rooms;
   }
-  owner() { return (this.accountOwner ||= this.puter.auth.getUser()); }
+  owner() { return (this.accountOwner ||= this.wandesk.auth.getUser()); }
   path(room, name) { return `documents-collab/${room}/${name}`; }
   async readText(path) { return (await this.fs.read(path)).text(); }
   async writeText(path, text) { await this.fs.write(path, text, { overwrite: true, dedupeName: false, createMissingParents: true }); }
@@ -257,7 +257,7 @@ export class RoomService {
     }
     if (input.op === 'invite-user') {
       const name = typeof input.username === 'string' ? input.username.trim().replace(/^@/, '') : '';
-      if (!/^[A-Za-z0-9._-]{1,64}$/.test(name)) fail(400, 'Enter a Puter username.');
+      if (!/^[A-Za-z0-9._-]{1,64}$/.test(name)) fail(400, 'Enter a WanDesk username.');
       const role = input.role ?? 'editor';
       if (!INVITE_ROLES.includes(role)) fail(400, 'Choose a role an invitation can give.');
       const expires = this.now() + days * DAY;

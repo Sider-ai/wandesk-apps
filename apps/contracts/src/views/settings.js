@@ -29,7 +29,7 @@ export async function confirmSignOut() {
 
 export function settingsView() {
   const root = el('div.view');
-  // Inside a Puter app the platform owns the session — no sign-out.
+  // Inside a WanDesk app the platform owns the session — no sign-out.
   const isApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
 
   root.append(
@@ -42,7 +42,7 @@ export function settingsView() {
   );
 
   /* --- Account --- */
-  const username = store.user?.username || 'Puter user';
+  const username = store.user?.username || 'WanDesk user';
   root.append(group('Account',
     el('div.user-chip', {},
       avatar(username),
@@ -311,7 +311,7 @@ export function settingsView() {
       // takeable back, and somewhere they can find it.
       store.settings.ocrConsent
         ? settingRow('sparkle', 'Ask before AI reads a scan',
-          'Scanned documents with no text in them are currently read by Puter\'s AI without asking each time.', async () => {
+          'Scanned documents with no text in them are currently read by WanDesk\'s AI without asking each time.', async () => {
             try {
               await store.updateSettings({ ocrConsent: false });
               toast('You will be asked again next time');

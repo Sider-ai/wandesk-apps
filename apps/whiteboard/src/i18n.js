@@ -219,7 +219,7 @@ const pairs = {
   "Align and distribute": "Aligner et répartir",
   "Share this board?": "Partager ce tableau ?",
   "Sharing moves this board into your Wandesk account, so the people you invite can open it and work on it with you. It stays a shared board from then on; Duplicate still makes a personal copy.":
-    "Le partage place ce tableau dans votre compte Puter, pour que les personnes invitées puissent l’ouvrir et y travailler avec vous. Il reste ensuite un tableau partagé ; Dupliquer en fait toujours une copie personnelle.",
+    "Le partage place ce tableau dans votre compte WanDesk, pour que les personnes invitées puissent l’ouvrir et y travailler avec vous. Il reste ensuite un tableau partagé ; Dupliquer en fait toujours une copie personnelle.",
   "Clear search": "Effacer la recherche",
   "Vertical alignment": "Alignement vertical",
   "Align text top": "Aligner le texte en haut",
@@ -863,7 +863,7 @@ const pairs = {
   "Board link": "Lien du tableau",
   "Join board": "Rejoindre le tableau",
   "Sign in with Wandesk to join this board.":
-    "Connectez-vous à Puter pour rejoindre ce tableau.",
+    "Connectez-vous à WanDesk pour rejoindre ce tableau.",
   "Paste the link you were given to open the board.":
     "Collez le lien que vous avez reçu pour ouvrir le tableau.",
   "You were invited to a shared board. Choose Join board to open it.":
@@ -908,7 +908,7 @@ const pairs = {
   "Starting collaboration…": "Démarrage de la collaboration…",
   "Sharing failed · try again": "Échec du partage · réessayez",
   "Shared, but the copy in Wandesk could not be updated.":
-    "Partagé, mais la copie dans Puter n’a pas pu être mise à jour.",
+    "Partagé, mais la copie dans WanDesk n’a pas pu être mise à jour.",
   "The collaboration server bundle could not load.":
     "Le module du serveur de collaboration n’a pas pu être chargé.",
   "Invalid collaboration server bundle.":
@@ -984,7 +984,7 @@ const pairs = {
   "The collaboration server is still starting. Try Share again shortly.":
     "Le serveur de collaboration démarre encore. Réessayez Partager dans un instant.",
   "Your Wandesk account changed. Reopen the shared board.":
-    "Votre compte Puter a changé. Rouvrez le tableau partagé.",
+    "Votre compte WanDesk a changé. Rouvrez le tableau partagé.",
   "Could not synchronize this board.": "Impossible de synchroniser ce tableau.",
   "Could not reach the shared board. Check your connection and try again.":
     "Impossible de joindre le tableau partagé. Vérifiez votre connexion et réessayez.",
@@ -1203,7 +1203,7 @@ const pairs = {
   System: "Système",
   Light: "Clair",
   Dark: "Sombre",
-  "Powered by Wandesk": "Propulsé par Puter",
+  "Powered by Wandesk": "Propulsé par WanDesk",
   Workspace: "Espace de travail",
   "Keyboard shortcuts": "Raccourcis clavier",
   "Start with a little inspiration": "Un peu d’inspiration pour commencer",
@@ -1243,15 +1243,15 @@ const pairs = {
   "Back to boards": "Retour aux tableaux",
   "Board name": "Nom du tableau",
   "Saved on this device": "Enregistré sur cet appareil",
-  "Save to Wandesk": "Enregistrer sur Puter",
+  "Save to Wandesk": "Enregistrer sur WanDesk",
   "Saved to Wandesk · Save again":
-    "Enregistré sur Puter · Enregistrer de nouveau",
+    "Enregistré sur WanDesk · Enregistrer de nouveau",
   "Save shared changes now":
     "Enregistrer les modifications partagées maintenant",
   "On this device": "Sur cet appareil",
   "Boards stay in this browser until you sign in.":
     "Les tableaux restent dans ce navigateur tant que vous n’êtes pas connecté.",
-  "Open from Wandesk": "Ouvrir depuis Puter",
+  "Open from Wandesk": "Ouvrir depuis WanDesk",
   "Not on this device yet": "Pas encore sur cet appareil",
   "Export board": "Exporter le tableau",
   "Drawing tools": "Outils de création",
@@ -1352,7 +1352,7 @@ const pairs = {
   "Boards in the trash can be restored from there.":
     "Les tableaux dans la corbeille peuvent être restaurés à partir de là.",
   "The copy saved in Wandesk is kept.":
-    "La copie enregistrée sur Puter est conservée.",
+    "La copie enregistrée sur WanDesk est conservée.",
   Duplicate: "Dupliquer",
   "Save name": "Enregistrer le nom",
   "Board name saved. You changed it while saving. Save again to update the name.":
@@ -1368,20 +1368,20 @@ const pairs = {
   "Saving…": "Enregistrement…",
   "Saved locally": "Enregistré localement",
   "Storage full": "Stockage plein",
-  "Saving to Wandesk…": "Enregistrement sur Puter…",
-  "Saved to Wandesk": "Enregistré sur Puter",
+  "Saving to Wandesk…": "Enregistrement sur WanDesk…",
+  "Saved to Wandesk": "Enregistré sur WanDesk",
   "Cloud save failed": "Échec de l’enregistrement dans le nuage",
-  "Newer copy in Wandesk": "Copie plus récente sur Puter",
+  "Newer copy in Wandesk": "Copie plus récente sur WanDesk",
   "A newer copy of this board is saved in Wandesk.":
-    "Une copie plus récente de ce tableau est enregistrée sur Puter.",
+    "Une copie plus récente de ce tableau est enregistrée sur WanDesk.",
   "Open newer copy": "Ouvrir la copie plus récente",
   "copy on this device": "copie sur cet appareil",
   "Opened the copy from Wandesk. The edits made on this device are kept as their own board.":
-    "La copie de Puter est ouverte. Les modifications faites sur cet appareil sont conservées dans un tableau à part.",
+    "La copie de WanDesk est ouverte. Les modifications faites sur cet appareil sont conservées dans un tableau à part.",
   "Could not open the copy in Wandesk.":
-    "Impossible d’ouvrir la copie sur Puter.",
+    "Impossible d’ouvrir la copie sur WanDesk.",
   "The cloud board index is invalid. Your files remain in Wandesk.":
-    "L’index des tableaux dans le nuage est invalide. Vos fichiers restent dans Puter.",
+    "L’index des tableaux dans le nuage est invalide. Vos fichiers restent dans WanDesk.",
   "Invalid board identifier.": "Identifiant de tableau invalide.",
   "The AI request failed.": "La demande à l’IA a échoué.",
   "Could not move this board to the trash.":
@@ -1396,7 +1396,7 @@ const pairs = {
   "Could not save locally. Export your board to keep a copy.":
     "Enregistrement local impossible. Exportez votre tableau pour en conserver une copie.",
   "Cloud save failed. Your local copy is safe. Use Save to Wandesk to retry.":
-    "Échec de l’enregistrement sur Puter. Votre copie locale est conservée. Réessayez avec Enregistrer sur Puter.",
+    "Échec de l’enregistrement sur WanDesk. Votre copie locale est conservée. Réessayez avec Enregistrer sur WanDesk.",
   "Board imported.": "Tableau importé.",
   "A newer local copy was kept.":
     "La copie locale plus récente a été conservée.",
@@ -1721,9 +1721,9 @@ const pairs = {
   "Could not import this file.": "Impossible d’importer ce fichier.",
   "Could not open cloud board.":
     "Impossible d’ouvrir le tableau dans le nuage.",
-  "Puter could not load. Check your connection and try again.":
-    "Puter n’a pas pu être chargé. Vérifiez votre connexion et réessayez.",
-  "Could not connect to Wandesk.": "Connexion à Puter impossible.",
+  "WanDesk could not load. Check your connection and try again.":
+    "WanDesk n’a pas pu être chargé. Vérifiez votre connexion et réessayez.",
+  "Could not connect to Wandesk.": "Connexion à WanDesk impossible.",
   "Could not connect. Please try again.":
     "Connexion impossible. Veuillez réessayer.",
   "Export failed. Please try again.":

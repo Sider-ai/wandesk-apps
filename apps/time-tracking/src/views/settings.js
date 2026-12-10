@@ -13,7 +13,7 @@ import { offline } from '../lib/offline.js';
 import { openOnboarding } from '../ui/onboarding.js';
 import { openImporter } from '../ui/importer.js';
 import { logoURL, prepareLogo } from '../ui/logo.js';
-import { isPuterApp } from '../lib/env.js';
+import { isWandeskApp } from '../lib/env.js';
 import {
   CURRENCIES, ROUNDINGS, TERM_DAYS, roundingLabel, termsLabel,
   parseAmount, downloadFile, debounce,
@@ -65,7 +65,7 @@ export function settingsView() {
   );
 
   /* --- Account --- */
-  const username = store.user?.username || 'Puter user';
+  const username = store.user?.username || 'WanDesk user';
   root.append(group('Account',
     el('div.user-chip', {},
       el('span.user-avatar', {}, username.charAt(0).toUpperCase()),
@@ -73,8 +73,8 @@ export function settingsView() {
         el('div.title', {}, username),
         el('div.sub', {}, 'Synced with your Wandesk cloud')
       ),
-      // Inside Puter, the platform owns the session; no sign-out offered.
-      !isPuterApp() && el('button.btn.btn-ghost', { onclick: confirmSignOut }, 'Sign out')
+      // Inside WanDesk, the platform owns the session; no sign-out offered.
+      !isWandeskApp() && el('button.btn.btn-ghost', { onclick: confirmSignOut }, 'Sign out')
     )
   ));
 
@@ -252,7 +252,7 @@ export function settingsView() {
     placeholder: 'IBAN or account number, BIC\nA PayPal, Wise, or Stripe link\nReference to quote',
   }, store.settings.paymentDetails || ''));
 
-  /* Logo: picked here, stored in the user's own Puter files, and
+  /* Logo: picked here, stored in the user's own WanDesk files, and
      snapshotted onto each invoice, so replacing it never touches an
      invoice already issued. Removing it only stops future invoices from
      carrying one, which is why the hint says so out loud. */
@@ -371,7 +371,7 @@ export function settingsView() {
       el('span.field-label', {}, 'Logo'),
       logoBox,
       el('p.field-hint', {},
-        'Stored in your own Puter files and printed in the invoice header at a fixed height. Replacing or removing it leaves invoices you already issued exactly as they were.')
+        'Stored in your own WanDesk files and printed in the invoice header at a fixed height. Replacing or removing it leaves invoices you already issued exactly as they were.')
     ),
     logoInput
   ));

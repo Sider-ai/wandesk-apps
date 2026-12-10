@@ -72,7 +72,7 @@ export const ALL_META_FIELDS = [
   { id: 'xmpDate', label: 'Date', kind: 'date' },
   { id: 'identifier', label: 'Identifier' },
   { id: 'relation', label: 'Relation' },
-  // Not shown in the Metadata panel: the Puter path of the session a mixdown came from.
+  // Not shown in the Metadata panel: the WanDesk path of the session a mixdown came from.
   { id: 'editOriginal', label: 'Original Session', hidden: true },
 ];
 

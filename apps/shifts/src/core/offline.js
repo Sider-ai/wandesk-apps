@@ -1,9 +1,9 @@
 /**
- * Offline layer: a per-user localStorage mirror of the Puter KV data plus
+ * Offline layer: a per-user localStorage mirror of the WanDesk KV data plus
  * a queue of writes made while unreachable. Modeled on the Accountant
  * app's offline module.
  *
- * The mirror stores the same raw JSON strings Puter holds:
+ * The mirror stores the same raw JSON strings WanDesk holds:
  *   shifts:cache:v1:user               { uuid, username }
  *   shifts:cache:v1:<uuid>:kv:<name>   raw collection JSON ('null' = known-missing)
  *   shifts:cache:v1:<uuid>:dirty       ["employees", "shifts", ...]
@@ -151,12 +151,12 @@ export const offline = {
   },
 
   /**
-   * When the Puter SDK itself couldn't load (offline, uncached), install a
+   * When the WanDesk SDK itself couldn't load (offline, uncached), install a
    * stand-in whose network calls all fail. The backend's cache fallbacks
    * and write queue then serve the whole app from local data.
    */
   installStub() {
-    const fail = () => Promise.reject(new TypeError('Offline: Puter is unreachable'));
+    const fail = () => Promise.reject(new TypeError('Offline: WanDesk is unreachable'));
     const meta = getMeta();
     globalThis.wandesk = {
       auth: {

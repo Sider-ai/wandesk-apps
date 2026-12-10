@@ -31,13 +31,13 @@ function showError(title, message, onRetry) {
 
 async function start() {
   // Dev-only mock harness: http://localhost:5173/?mock=1 runs the whole app
-  // (including the sign worker) against an in-memory Puter.
+  // (including the sign worker) against an in-memory WanDesk.
   if (import.meta.env?.DEV && new URLSearchParams(location.search).has('mock')) {
-    const { installMockPuter } = await import('../dev/puter-mock.js');
-    installMockPuter();
+    const { installMockWandesk } = await import('../dev/wandesk-mock.js');
+    installMockWandesk();
   }
   if (typeof wandesk === 'undefined') {
-    showError('Could not reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload());
+    showError('Could not reach WanDesk', 'The WanDesk SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
   }
 

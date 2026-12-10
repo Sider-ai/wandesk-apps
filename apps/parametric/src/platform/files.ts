@@ -1,11 +1,11 @@
 // Part files. Every open document has a location:
-//   { type: 'cloud', path }  a .parametric file in the user's Puter storage
+//   { type: 'cloud', path }  a .parametric file in the user's WanDesk storage
 //   { type: 'local', id }    a file in this browser's private storage (OPFS)
 // Signed-in users save to the cloud by default; anyone can work signed out
 // with browser storage and import or download files at any time.
 // Files never go into the key-value store.
 
-import { cloudAvailable, isMissing, puter, toMs } from './puter';
+import { cloudAvailable, isMissing, wandesk, toMs } from './sdk';
 
 export const EXT = '.parametric';
 /** Files that open as an imported body rather than as a part document. */
@@ -197,11 +197,11 @@ async function localDelete(id: string) {
   writeIndex(readIndex().filter((p) => p.id !== id));
 }
 
-// ---- Cloud (Puter FS) ----
+// ---- Cloud (WanDesk FS) ----
 
 async function cloudWrite(path: string, text: string, isNew: boolean) {
-  const fs = puter()?.fs;
-  if (!fs) throw new Error('Puter storage is not available.');
+  const fs = wandesk()?.fs;
+  if (!fs) throw new Error('WanDesk storage is not available.');
   // Signed out (in another tab, say): writing would open Wandesk's sign-in instead.
   if (!cloudAvailable()) throw new Error('Sign in to Wandesk to save this part to your cloud, or use Save As to keep it in this browser.');
   const data = new Blob([text], { type: 'application/json' });
@@ -233,7 +233,7 @@ export async function cloudVersion(path: string): Promise<FileVersion | null | u
  * and current version; null when it no longer exists, undefined when it could not be checked.
  */
 export async function cloudEntry(path: string): Promise<{ path: string; version: FileVersion | null } | null | undefined> {
-  const fs = puter()?.fs;
+  const fs = wandesk()?.fs;
   if (!fs?.stat || !cloudAvailable()) return undefined;
   try {
     const item = await fs.stat(path);
@@ -244,8 +244,8 @@ export async function cloudEntry(path: string): Promise<{ path: string; version:
 }
 
 async function cloudRead(path: string): Promise<string> {
-  const p = puter();
-  if (!p?.fs) throw new Error('Puter is not available right now. Check your connection and try again.');
+  const p = wandesk();
+  if (!p?.fs) throw new Error('WanDesk is not available right now. Check your connection and try again.');
   if (!cloudAvailable()) throw new Error('Sign in to Wandesk to open parts saved in your cloud.');
   const blob = await p.fs.read(path);
   return blob.text();
@@ -253,7 +253,7 @@ async function cloudRead(path: string): Promise<string> {
 
 /** A free path for a new cloud part named `name`. */
 export async function uniqueCloudPath(name: string): Promise<string> {
-  const fs = puter()!.fs;
+  const fs = wandesk()!.fs;
   const base = safeName(name);
   let existing = new Set<string>();
   try {
@@ -378,13 +378,13 @@ export async function loadPart(location: Location): Promise<{ text: string; vers
 }
 
 /**
- * Moves a cloud part to the user's Puter Trash, where it can be restored from
- * (delete would remove it for good). Puter records where it came from.
+ * Moves a cloud part to the user's WanDesk Trash, where it can be restored from
+ * (delete would remove it for good). WanDesk records where it came from.
  */
 async function trashCloud(path: string) {
-  const fs = puter()!.fs;
+  const fs = wandesk()!.fs;
   if (typeof fs.move !== 'function') return fs.delete(path);
-  // A name given skips the SDK's check of the destination. Puter gives a part
+  // A name given skips the SDK's check of the destination. WanDesk gives a part
   // whose name is in the Trash already a free one ("Bracket (1).parametric")
   // and records where it came from, as for the desktop's own Delete.
   try {
@@ -395,7 +395,7 @@ async function trashCloud(path: string) {
     // missing, and the part stays rather than being deleted for good.
     const left = await cloudEntry(path);
     if (left === null) return;
-    throw new Error('The part was not deleted: your Puter Trash could not be found.');
+    throw new Error('The part was not deleted: your WanDesk Trash could not be found.');
   }
 }
 
@@ -430,7 +430,7 @@ export async function renameCloud(location: Location & { type: 'cloud' }, newNam
 /** Renames a cloud part's file; returns its new location and version. */
 export async function renameCloudPart(location: Location & { type: 'cloud' }, newName: string): Promise<{ location: Location; version: FileVersion | null }> {
   if (!cloudAvailable()) throw new Error('Sign in to Wandesk to rename parts saved in your cloud.');
-  const item = await puter()!.fs.rename(location.path, `${safeName(newName)}${EXT}`);
+  const item = await wandesk()!.fs.rename(location.path, `${safeName(newName)}${EXT}`);
   const renamed: Location = { type: 'cloud', path: item?.path || location.path.replace(/[^/]+$/, `${safeName(newName)}${EXT}`) };
   partsChanged();
   // Another tab with the part open would otherwise save it under its old name again.
@@ -451,7 +451,7 @@ export async function listParts(onCloudError?: (err: unknown) => void): Promise<
   const out: FileEntry[] = [];
   if (cloudAvailable()) {
     try {
-      const items = await puter()!.fs.readdir(CLOUD_DIR);
+      const items = await wandesk()!.fs.readdir(CLOUD_DIR);
       for (const it of items) {
         // Renamed on the desktop, a part's extension can be in capitals.
         if (it.is_dir || it.isDir || !isPartFile(it.name)) continue;
@@ -547,7 +547,7 @@ export const locationLabel = (loc?: Location | null) =>
 
 /** Opens a file chosen from Wandesk storage: a part, or a STEP, IGES or SolidWorks file to import. */
 export async function pickCloudFile(): Promise<{ blob: Blob; fileName: string; location: Location; name: string; version: FileVersion | null } | null> {
-  const p = puter();
+  const p = wandesk();
   if (!p?.ui?.showOpenFilePicker) return null;
   const pick = p.ui.showOpenFilePicker({ accept: [EXT, '.json', ...IMPORT_EXTS], path: `%appdata%/${CLOUD_DIR}` });
   const item = await (pick?.undefinedOnCancel ?? pick);
@@ -557,9 +557,9 @@ export async function pickCloudFile(): Promise<{ blob: Blob; fileName: string; l
   return { blob, fileName: file.name, location: { type: 'cloud', path: file.path }, name: file.name.replace(/\.(parametric|json)$/i, ''), version: versionOf(file) };
 }
 
-/** Save As into a user-chosen Puter folder. */
+/** Save As into a user-chosen WanDesk folder. */
 export async function pickCloudSave(text: string, name: string): Promise<{ location: Location & { type: 'cloud' }; version: FileVersion | null } | null> {
-  const p = puter();
+  const p = wandesk();
   if (!p?.ui?.showSaveFilePicker) return null;
   const pick = p.ui.showSaveFilePicker(new Blob([text], { type: 'application/json' }), `${safeName(name)}${EXT}`);
   const item = await (pick?.undefinedOnCancel ?? pick);

@@ -11,7 +11,7 @@ customHeaders:
       - key: 'Cache-Control'
         value: 'no-cache, max-age=0, s-maxage=0, must-revalidate'
 
-  # Revalidate the service worker and unversioned Puter worker bundle.
+  # Revalidate the service worker and unversioned WanDesk worker bundle.
   - pattern: '/sw.js'
     headers:
       - key: 'Cache-Control'

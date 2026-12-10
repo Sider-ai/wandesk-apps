@@ -1,6 +1,6 @@
 /**
  * The public job page: a single self-contained HTML document published to
- * the user's own Puter site. Pure string generation so it is fully
+ * the user's own WanDesk site. Pure string generation so it is fully
  * testable; every job field is user-entered and therefore escaped.
  */
 

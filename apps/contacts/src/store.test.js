@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { store } from './store.js'
 import { createContact, contactKey } from './model.js'
 
-function stubPuter() {
+function stubWandesk() {
   const kv = new Map()
   window.wandesk = {
     kv: {
@@ -24,7 +24,7 @@ function stubPuter() {
 
 describe('store', () => {
   beforeEach(() => {
-    stubPuter()
+    stubWandesk()
     store.contacts.clear()
     store.exitSelectMode()
     store.ui.selectedId = null
@@ -41,7 +41,7 @@ describe('store', () => {
   })
 
   it('asks the cloud for its own keys only, and still filters what comes back', async () => {
-    const kv = stubPuter()
+    const kv = stubWandesk()
     kv.set('pref:sort', 'last') // something that is not a contact
     await store.save(createContact({ firstName: 'Ada' }))
     const calls = []

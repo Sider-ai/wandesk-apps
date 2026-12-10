@@ -12,7 +12,7 @@
  * never fails the save.
  */
 
-import * as P from './puter.js';
+import * as P from './cloud.js';
 import { clipText } from '../core/text.js';
 import { documentRoot } from './document-paths.js';
 
@@ -40,7 +40,7 @@ export function versionsFolder(path) {
 }
 
 /**
- * Puter listings return absolute paths; verify their app folder before sharing a history. A .docx elsewhere on
+ * WanDesk listings return absolute paths; verify their app folder before sharing a history. A .docx elsewhere on
  * the drive has a history by its id (`uid`, when known); without one it has none.
  */
 export async function resolveVersionsFolder(path, uid = null) {

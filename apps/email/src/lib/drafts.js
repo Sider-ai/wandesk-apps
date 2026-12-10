@@ -52,7 +52,7 @@ const clean = (draft) => {
 };
 
 export function createDraftStore(scope, storage = window.localStorage, now = () => Date.now()) {
-  const key = `puter-mail:drafts:${scope}`;
+  const key = `wandesk-mail:drafts:${scope}`;
   const files = createDraftFileStore(scope);
 
   const load = () => {

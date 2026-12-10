@@ -21,7 +21,7 @@ import { formatDate, diffDays, formatTime } from '../core/dates.js';
 import { billStatus, trustBalance } from '../core/finance.js';
 import { APP_NAME, allowUnload, hasUnsavedEdits } from './viewhost.js';
 
-export const REPO_URL = 'https://github.com/heyputer/everything';
+export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/legal';
 const RAIL_KEY = 'legal.rail';
 
 export const NAV = [

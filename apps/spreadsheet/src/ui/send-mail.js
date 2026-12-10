@@ -12,7 +12,7 @@ import { icon } from './icons.js';
 import { openModal, fieldAlert } from './modal.js';
 import { toast } from './toast.js';
 import { SHARE_MODES } from './share.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { fileLink } from '../lib/links.js';
 import { invitationLink } from '../collab/session.js';
 import { rangeName } from '../core/cell.js';
@@ -205,7 +205,7 @@ export function openSendLinkDialog({ doc, mailer, user = null, onClose = null, l
 
   async function linkFor(access) {
     if (roomOwner) return invitationLink(client, access === 'write' ? 'editor' : 'viewer');
-    return (await P.puterShareLink(doc.path)) || (doc.uid ? fileLink(where, doc.uid) : null);
+    return (await P.wandeskShareLink(doc.path)) || (doc.uid ? fileLink(where, doc.uid) : null);
   }
 
   async function send(e) {

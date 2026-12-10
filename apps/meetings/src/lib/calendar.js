@@ -1,7 +1,7 @@
 /**
  * The user's meetings, borrowed from the Calendar app (calendar.wandesk.ai).
  *
- * The Calendar attaches Puter Meetings links to events; this is where those
+ * The Calendar attaches WanDesk Meetings links to events; this is where those
  * links come back to us, so the home screen can show the day's meetings with
  * a Join button instead of sending people to dig the link out of an email.
  *
@@ -65,11 +65,11 @@ export class CalendarApiError extends Error {
 
 /**
  * @param {object} [options]
- * @param {() => object|undefined} [options.getPuter]
+ * @param {() => object|undefined} [options.getWandesk]
  * @param {() => number} [options.now]
  */
 export function createCalendar({
-  getPuter = () => (typeof window !== 'undefined' ? window.wandesk : undefined),
+  getWandesk = () => (typeof window !== 'undefined' ? window.wandesk : undefined),
   appName = APP_NAME,
   now = () => Date.now(),
   idleCloseMs = IDLE_CLOSE_MS,
@@ -90,7 +90,7 @@ export function createCalendar({
 
   /** Can we talk to other apps at all? Only true inside the Wandesk desktop. */
   function supported() {
-    const p = getPuter();
+    const p = getWandesk();
     return Boolean(p && p.env === 'app' && p.ui && typeof p.ui.launchApp === 'function');
   }
 
@@ -196,7 +196,7 @@ export function createCalendar({
     if (connecting) return connecting;
     if (!available()) return Promise.reject(new Error('Calendar is not available here'));
 
-    const p = getPuter();
+    const p = getWandesk();
     const gen = generation;
     connecting = new Promise((resolve, reject) => {
       let settled = false;

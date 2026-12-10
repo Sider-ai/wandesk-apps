@@ -198,7 +198,7 @@ export class Home {
     this.nav = h('nav.home-nav', { 'aria-label': 'Home sections' });
     this.usageEl = h('p.storage-usage');
     const backend = this.library.backend.kind;
-    const where = backend === 'puter'
+    const where = backend === 'wandesk'
       ? [icon('cloudCheck', 16), 'Saved to your Wandesk cloud']
       : backend === 'local'
         ? [icon('drive', 16), 'Saved in this browser only']
@@ -207,7 +207,7 @@ export class Home {
     const signIn = !user && this.account?.onSignIn
       ? h('button.btn.small.primary.block', { type: 'button', onclick: () => this.account.onSignIn() }, icon('cloud', 14), 'Sign in to save to Wandesk')
       : null;
-    // Where puter.js has <puter-user-menu>, it holds the account at the top of the page, after Settings
+    // Where wandesk.js has <wandesk-user-menu>, it holds the account at the top of the page, after Settings
     // for the theme; the sidebar's account row stands down.
     const sdkMenu = userMenu(this.account || {});
     const accountBar = sdkMenu ? h('div.home-account', settingsButton(themeMenuItems), sdkMenu) : null;
@@ -696,7 +696,7 @@ export class Home {
 
   /** Download the file, or offer to save it to Wandesk when signed in. */
   deliver({ blob, fileName }) {
-    const canSave = this.library.backend.kind === 'puter' && typeof wandesk !== 'undefined';
+    const canSave = this.library.backend.kind === 'wandesk' && typeof wandesk !== 'undefined';
     if (!canSave) {
       downloadBlob(blob, fileName);
       toast(`Downloaded ${fileName}`, { kind: 'success' });
@@ -723,7 +723,7 @@ export class Home {
           const user = this.account?.user || (await wandesk.auth.getUser());
           item = await wandesk.fs.write(`/${user.username}/Documents/${fileName}`, blob, { dedupeName: true, createMissingParents: true, overwrite: false });
         }
-        toast(`Saved to ${item?.path || item?.name || 'Puter'}`, { kind: 'success' });
+        toast(`Saved to ${item?.path || item?.name || 'WanDesk'}`, { kind: 'success' });
         d.close();
       } catch (err) {
         toast(`Could not save to Wandesk: ${err?.message || err}`, { kind: 'error' });

@@ -10,7 +10,7 @@ import {
   pickCloudFile, pickCloudSave, pickDeviceFile, claimRecovery, orphanRecoveries, removeRecovery, safeName, writeRecovery, writeRecoveryOnUnload, type FileEntry, deletePart, forgetRecent, rememberRecent,
   newLocalLocation, localPartNames, onPartDeleted, onRenamedElsewhere, recentParts, onSavedElsewhere, sameLocation, acceptList, type FileVersion, cloudEntry, cloudVersion, loadPart, partFileName, readIndexEntry, renameCloudPart, savePart, versionChanged, versionOf,
 } from '../platform/files';
-import { type PuterFSItem, cloudAvailable, env, isMissing, isNetworkError, isPermissionError, puter, signIn, storageError } from '../platform/puter';
+import { type WandeskFSItem, cloudAvailable, env, isMissing, isNetworkError, isPermissionError, wandesk, signIn, storageError } from '../platform/sdk';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { confirmDialog, dialogOpen, promptDialog, showDialog, toast } from '../ui/overlay';
@@ -111,7 +111,7 @@ export class FileOps {
   }
 
   /**
-   * Files dropped on the app open as a part. Files dragged in from a Puter
+   * Files dropped on the app open as a part. Files dragged in from a WanDesk
    * folder window arrive as a drop event the SDK dispatches, with the drive
    * entries in its detail and no dataTransfer.
    */
@@ -151,7 +151,7 @@ export class FileOps {
    * files Parametric does not open are not read.
    */
   async openDriveItems(given: unknown) {
-    const all = (Array.isArray(given) ? given : [given]).filter((it): it is PuterFSItem => !!it && typeof it === 'object');
+    const all = (Array.isArray(given) ? given : [given]).filter((it): it is WandeskFSItem => !!it && typeof it === 'object');
     const files = all.filter((it) => typeof it.path === 'string' && !!it.path && !isDriveFolder(it));
     if (!files.length) {
       if (all.some(isDriveFolder)) toast({ message: 'Folders cannot be opened. Open a part inside the folder instead.' });
@@ -178,7 +178,7 @@ export class FileOps {
       const given = versionOf(it);
       const entry = given && !it.path.startsWith('~') ? Promise.resolve({ path: it.path, version: given }) : cloudEntry(it.path);
       // Launch items can read themselves; dropped entries are plain records.
-      const blob = it.read ? await it.read() : await puter()!.fs.read(it.path);
+      const blob = it.read ? await it.read() : await wandesk()!.fs.read(it.path);
       const found = await entry;
       const loc: Location = { type: 'cloud', path: found?.path ?? it.path };
       if (signal.aborted || (loc.path !== it.path && isOpen(loc.path))) return;
@@ -386,7 +386,7 @@ export class FileOps {
     const app = this.app;
     const documentVersion = this.documentVersion;
     // Wandesk's save dialog asks for the name itself, starting from the part's.
-    const picker = cloudAvailable() && !!puter()?.ui?.showSaveFilePicker;
+    const picker = cloudAvailable() && !!wandesk()?.ui?.showSaveFilePicker;
     const name = picker ? app.store.doc.name : await promptDialog('Save As', 'Part name', app.store.doc.name, (v) => (v.trim() ? null : 'Enter a name'), app.documentSignal);
     if (name == null || documentVersion !== this.documentVersion) return;
     return this.fileOperation(async () => {
@@ -456,7 +456,7 @@ export class FileOps {
       // A part kept in this browser whose file is gone leaves the parts lists too.
       if (missing && loc.type === 'local') void deletePart(loc).catch(() => {});
       // A recent cloud part chosen while signed out opens after signing in.
-      const signInFirst = loc.type === 'cloud' && !cloudAvailable() && !!puter();
+      const signInFirst = loc.type === 'cloud' && !cloudAvailable() && !!wandesk();
       toast({
         kind: 'error', title: 'Could not open the part', message: missing ? `"${name || 'The part'}" no longer exists. It may have been moved or deleted.` : storageError(e),
         actions: signInFirst ? [{ label: 'Sign in', primary: true, run: () => void doSignIn(this.app).then((ok) => { if (ok) void this.openLocation(loc, name); }) }] : undefined,
@@ -524,7 +524,7 @@ export class FileOps {
       const del = h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Delete ${e.name}`, title: 'Delete' }, icon('trash', 16));
       const row = h('div', { class: 'file-row', role: 'listitem' }, b, del);
       const remove = async () => {
-        if (!(await confirmDialog('Delete part', `Delete "${e.name}"? ${e.location.type === 'cloud' ? 'It will be moved to your Puter Trash.' : 'This cannot be undone.'}`, 'Delete', true))) return;
+        if (!(await confirmDialog('Delete part', `Delete "${e.name}"? ${e.location.type === 'cloud' ? 'It will be moved to your WanDesk Trash.' : 'This cannot be undone.'}`, 'Delete', true))) return;
         try {
           await deletePart(e.location);
           row.remove();
@@ -566,7 +566,7 @@ export class FileOps {
       });
     }
     const buttons: { label: string; value: string; primary?: boolean; left?: boolean }[] = [{ label: 'From device...', value: 'device', left: true }];
-    if (cloudAvailable() && puter()?.ui?.showOpenFilePicker) buttons.push({ label: 'Browse Puter...', value: 'browse', left: true });
+    if (cloudAvailable() && wandesk()?.ui?.showOpenFilePicker) buttons.push({ label: 'Browse WanDesk...', value: 'browse', left: true });
     buttons.push({ label: 'Cancel', value: 'cancel' });
     const v = await showDialog({ title: 'Open', signal, body, buttons, wide: true, onReady: (c) => { close = c; } });
     if (signal.aborted) return;
@@ -954,7 +954,7 @@ export class FileOps {
    * asking about unsaved changes.
    */
   handleWindowClose() {
-    const p = puter();
+    const p = wandesk();
     if (env() !== 'app' || !p?.ui?.onWindowClose || typeof p.exit !== 'function') return;
     let asking = false;
     p.ui.onWindowClose(async () => {
@@ -970,7 +970,7 @@ export class FileOps {
 
   /** Files opened from the Wandesk desktop (double click or Open with), in a desktop window or a browser tab it opened. */
   handleLaunchItems() {
-    const ui = puter()?.ui;
+    const ui = wandesk()?.ui;
     if (!ui?.onLaunchedWithItems) return;
     try {
       ui.onLaunchedWithItems((items) => this.openDriveItems(items));
@@ -1028,8 +1028,8 @@ export function igesWarning(r: { skipped: number; solids: number; sheets: number
 const OPENS = [EXT, '.json', ...IMPORT_EXTS];
 /** A file Parametric opens: a part, or a STEP, IGES or SolidWorks model. */
 const canOpen = (name: string) => OPENS.some((ext) => name.toLowerCase().endsWith(ext));
-const isDriveFolder = (it: PuterFSItem) => {
-  const d = it as PuterFSItem & { isDirectory?: boolean; fsentry_is_dir?: boolean };
+const isDriveFolder = (it: WandeskFSItem) => {
+  const d = it as WandeskFSItem & { isDirectory?: boolean; fsentry_is_dir?: boolean };
   return !!(d.is_dir || d.isDir || d.isDirectory || d.fsentry_is_dir);
 };
 
@@ -1062,7 +1062,7 @@ const iconDevice = () => h('span', { 'aria-hidden': 'true', style: { color: 'var
 
 let nudged = false;
 function maybeNudgeSignIn() {
-  if (nudged || !puter()) return;
+  if (nudged || !wandesk()) return;
   nudged = true;
   toast({
     message: 'Saved in this browser only. Sign in to Wandesk to keep your parts in the cloud and open them anywhere.',

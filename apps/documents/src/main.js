@@ -5,7 +5,7 @@ import { announce, toast } from './ui/toast.js';
 import { closeAllModals, confirmDialog, openModal } from './ui/modal.js';
 import { closeMenu } from './ui/menu.js';
 import { session } from './lib/session.js';
-import * as P from './lib/puter.js';
+import * as P from './lib/cloud.js';
 import { Doc, needsUnloadWarning, autosaveEnabled } from './lib/doc.js';
 import { errorView, signInView } from './views/gate.js';
 import { homeView } from './views/home.js';
@@ -430,11 +430,11 @@ async function openInvitation(link, requestedHash) {
 
 /**
  * Nobody has to sign in to write: the app opens straight into the editor.
- * Puter is asked for a sign-in at the first action that needs the cloud.
+ * WanDesk is asked for a sign-in at the first action that needs the cloud.
  */
 async function start() {
   if (!P.hasSDK()) {
-    appRoot.replaceChildren(errorView('Could not reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload()));
+    appRoot.replaceChildren(errorView('Could not reach WanDesk', 'The WanDesk SDK failed to load. Check your connection and try again.', () => location.reload()));
     return;
   }
   P.onLaunchedWithItems((items) => {

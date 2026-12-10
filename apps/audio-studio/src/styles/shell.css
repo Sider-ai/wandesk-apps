@@ -88,33 +88,33 @@
   height: 22px;
 }
 
-/* <puter-user-menu> (puter.js; src/ui/user-menu.js): when the loaded puter.js has it, it holds
+/* <wandesk-user-menu> (wandesk.js; src/ui/user-menu.js): when the loaded wandesk.js has it, it holds
    the Apps launcher and the account in place of the Sign in and account buttons. Its parts
    take the app bar's button and avatar looks, its panels the menus'. */
-puter-user-menu {
+wandesk-user-menu {
   flex: none;
 }
 
-puter-user-menu::part(apps-button) {
+wandesk-user-menu::part(apps-button) {
   width: var(--control);
   height: var(--control);
   border-radius: var(--radius-sm);
   color: var(--text);
 }
 
-puter-user-menu::part(apps-button):hover {
+wandesk-user-menu::part(apps-button):hover {
   background: var(--bg-hover);
   color: var(--text-strong);
 }
 
-puter-user-menu::part(avatar) {
+wandesk-user-menu::part(avatar) {
   width: 22px;
   height: 22px;
   line-height: 22px;
   font-size: 11px;
 }
 
-puter-user-menu::part(sign-in) {
+wandesk-user-menu::part(sign-in) {
   height: 22px;
   padding: 0 10px;
   border: 1px solid var(--accent-fill);
@@ -125,13 +125,13 @@ puter-user-menu::part(sign-in) {
   white-space: nowrap;
 }
 
-puter-user-menu::part(sign-in):hover {
+wandesk-user-menu::part(sign-in):hover {
   border-color: var(--accent-fill-hover);
   background: var(--accent-fill-hover);
 }
 
-puter-user-menu::part(menu),
-puter-user-menu::part(apps-panel) {
+wandesk-user-menu::part(menu),
+wandesk-user-menu::part(apps-panel) {
   box-shadow: var(--shadow-pop);
   background: var(--bg-raised);
   border-color: var(--border);

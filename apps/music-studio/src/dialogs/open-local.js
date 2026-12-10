@@ -5,7 +5,7 @@
 import { h, announce } from '../lib/dom.js';
 import { openDialog, confirmDialog } from '../ui/dialog.js';
 import { icon } from '../ui/icons.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 
 /** "Today 14:05", "Yesterday", "3 Oct" (pure, `now` injectable). */
 export function formatWhen(ms, now = Date.now()) {
@@ -106,7 +106,7 @@ export async function openLocalProjects(app) {
   });
   render();
 
-  const canSignIn = Boolean(puter.sdk()) && puter.env() !== 'app' && !puter.isSignedIn();
+  const canSignIn = Boolean(wandesk.sdk()) && wandesk.env() !== 'app' && !wandesk.isSignedIn();
   const body = h(
     'div.local-projects',
     list,

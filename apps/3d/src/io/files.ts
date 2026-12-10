@@ -6,7 +6,7 @@ import { encodeDocument, decodeDocument, isNativeFile, saveRecovery, download, p
 import { importLegacyScene } from './legacy';
 import type { MenuItem } from '../ui/menu';
 import { openMenu } from '../ui/menu';
-import { canOpenFromPuter, opensFromPuter, pickFromPuter, saveToPuter, savesToPuter } from './puterfiles';
+import { canOpenFromWandesk, opensFromWandesk, pickFromWandesk, saveToWandesk, savesToWandesk } from './desktop-files';
 import { writeBlend } from './blend/write/writer';
 
 export interface FormatHandler {
@@ -211,7 +211,7 @@ export function saveFile(name = app.filename, copy = false, ask = false) {
     );
     return;
   }
-  if (saveToPuter(bytes, name, copy)) return;
+  if (saveToWandesk(bytes, name, copy)) return;
   download(bytes, name);
   if (!copy) {
     app.filename = name;
@@ -262,8 +262,8 @@ registerOperators([
         void fileEvents.openRecent?.(String(p.filepath));
         return 'CANCELLED';
       }
-      if (p.source === 'PUTER' ? canOpenFromPuter() : !p.source && opensFromPuter()) {
-        void pickFromPuter('open');
+      if (p.source === 'WANDESK' ? canOpenFromWandesk() : !p.source && opensFromWandesk()) {
+        void pickFromWandesk('open');
         return 'CANCELLED';
       }
       void pickFile([...new Set(['.blend', '.p3d', '.json', ...formats.flatMap((f) => (f.import ? f.extensions : []))])].join(',')).then((f) => f && openFile(f));
@@ -298,7 +298,7 @@ registerOperators([
       const copy = !!p.copy;
       const suggest = copy ? `${stripFileExtension(app.filename)}_copy.blend` : projectFileName(app.filename);
       // inside the Wandesk desktop Wandesk's Save dialog asks for the name and the folder
-      if (savesToPuter()) {
+      if (savesToWandesk()) {
         saveFile(suggest, copy, true);
         return 'CANCELLED';
       }
@@ -337,8 +337,8 @@ registerOperators([
       if (p.filepath) return operators.get('wm.import')!.exec!(_ctx, p);
       if (f?.importOp) return app.run(f.importOp, {}, { invoke: true });
       const accept = f ? f.extensions.join(',') : formats.flatMap((x) => (x.import ? x.extensions : [])).join(',');
-      if (p.source === 'PUTER' ? canOpenFromPuter() : !p.source && opensFromPuter()) {
-        void pickFromPuter('import', accept.split(','));
+      if (p.source === 'WANDESK' ? canOpenFromWandesk() : !p.source && opensFromWandesk()) {
+        void pickFromWandesk('import', accept.split(','));
         return 'CANCELLED';
       }
       void pickFile(accept).then((file) => file && openFile(file, 'import'));
@@ -380,11 +380,11 @@ const ordered = () => {
 };
 
 export function importMenu(): MenuItem[] {
-  // the other place files come from: this device inside the Wandesk desktop, else Puter (when it is there)
-  const other: MenuItem[] = opensFromPuter()
+  // the other place files come from: this device inside the Wandesk desktop, else WanDesk (when it is there)
+  const other: MenuItem[] = opensFromWandesk()
     ? [{ label: 'From This Device…', icon: 'file_folder', description: 'Import a file from this device with the format that reads it', op: 'wm.import', props: { source: 'DEVICE' } }, { separator: true }]
-    : canOpenFromPuter()
-      ? [{ label: 'From Puter…', icon: 'file_folder', description: 'Import a file from your Wandesk Drive with the format that reads it', op: 'wm.import', props: { source: 'PUTER' } }, { separator: true }]
+    : canOpenFromWandesk()
+      ? [{ label: 'From WanDesk…', icon: 'file_folder', description: 'Import a file from your Wandesk Drive with the format that reads it', op: 'wm.import', props: { source: 'WANDESK' } }, { separator: true }]
       : [];
   return [...other, ...ordered().filter((f) => f.import || f.importOp).map((f) => (f.importOp ? { label: f.label, description: f.description, op: f.importOp } : { label: f.label, description: f.description, op: 'wm.import', props: { format: f.id } }))];
 }

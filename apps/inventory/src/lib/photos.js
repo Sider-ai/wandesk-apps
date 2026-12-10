@@ -13,7 +13,7 @@
 
 const DIR = 'inventory/images';
 
-/** The Puter filesystem, or null when it isn't available. */
+/** The WanDesk filesystem, or null when it isn't available. */
 const fs = () => (typeof wandesk !== 'undefined' && wandesk?.fs ? wandesk.fs : null);
 
 export const photosSupported = () => !!fs();

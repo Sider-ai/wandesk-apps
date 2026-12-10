@@ -1,12 +1,12 @@
 /**
  * DocService: the collaboration server for shared Vector Studio documents,
- * running as a Puter worker in the owner's account. Everything is stored
- * with the owner's resources (`me.puter`): KV for small records and files
+ * running as a WanDesk worker in the owner's account. Everything is stored
+ * with the owner's resources (`me.wandesk`): KV for small records and files
  * for document snapshots and large edits.
  *
  *   vs:<room>:meta              owner, name, room signing keys, closed time
  *   vs:<room>:member:<uuid>     role (owner, editor, commenter, viewer, removed)
- *   vs:<room>:named:<username>  role for a Puter user invited by name
+ *   vs:<room>:named:<username>  role for a WanDesk user invited by name
  *   vs:<room>:invite:<hash>     link invitation: role, review link, expiry
  *   vs:<room>:seq               the last edit's sequence number (atomic counter)
  *   vs:<room>:log:<seq>         one edit batch, or a file reference when large
@@ -52,33 +52,33 @@ const usernameKey = (v) => {
   const s = String(v || '')
     .trim()
     .replace(/^@/, '');
-  if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/.test(s)) fail(400, 'Enter a Puter username.');
+  if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/.test(s)) fail(400, 'Enter a WanDesk username.');
   return s.toLowerCase();
 };
 
 const bytes = (value) => new TextEncoder().encode(typeof value === 'string' ? value : JSON.stringify(value)).length;
 
 export class DocService {
-  constructor(puter, { now = () => Date.now() } = {}) {
-    this.puter = puter;
-    this.kv = puter.kv;
+  constructor(wandesk, { now = () => Date.now() } = {}) {
+    this.wandesk = wandesk;
+    this.kv = wandesk.kv;
     this.now = now;
   }
 
   async owner() {
-    if (!this.ownerPromise) this.ownerPromise = this.puter.auth.getUser();
+    if (!this.ownerPromise) this.ownerPromise = this.wandesk.auth.getUser();
     return this.ownerPromise;
   }
 
   async readFile(path) {
-    return (await this.puter.fs.read(path)).text();
+    return (await this.wandesk.fs.read(path)).text();
   }
 
   async writeFile(path, text) {
-    await this.puter.fs.write(path, text, { overwrite: true, dedupeName: false, createMissingParents: true });
+    await this.wandesk.fs.write(path, text, { overwrite: true, dedupeName: false, createMissingParents: true });
   }
 
-  /** Several keys in one request, as Puter counts them. */
+  /** Several keys in one request, as WanDesk counts them. */
   async getMany(keys) {
     if (!keys.length) return [];
     if (keys.length === 1) return [await this.kv.get(keys[0])];

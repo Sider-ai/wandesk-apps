@@ -32,7 +32,7 @@ export function settingsView({ navigate } = {}) {
   const user = store.user;
   // Inside the Wandesk desktop the platform owns the session; the app never
   // offers its own sign-out there.
-  const inPuterApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
+  const inWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
 
   /* Profile */
   const nameId = fieldId('name');
@@ -57,7 +57,7 @@ export function settingsView({ navigate } = {}) {
       el('span.avatar.c1', { style: { width: '42px', height: '42px', fontSize: '15px' } },
         initialsOf(store.settings.fullName || user?.username || '?')),
       el('div.grow', {},
-        el('div', { style: { fontWeight: 650 } }, user?.username || 'Puter user'),
+        el('div', { style: { fontWeight: 650 } }, user?.username || 'WanDesk user'),
         user?.email && el('div.small.faint', {}, user.email))),
     el('div.field', {},
       el('label', { for: nameId }, 'Name shown to signers'),
@@ -265,19 +265,19 @@ export function settingsView({ navigate } = {}) {
   const aboutCard = el('div.card', {},
     el('div.card-title', {}, 'About'),
     el('div.settings-list', {},
-      el('a.settings-row', { href: 'https://github.com/HeyPuter/signatures', target: '_blank', rel: 'noopener' },
+      el('a.settings-row', { href: 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/signatures', target: '_blank', rel: 'noopener' },
         el('span', { html: icon('externalLink', 19), style: { color: 'var(--ink-3)' } }),
         el('div.grow', {},
           el('div.title', {}, 'Signatures on GitHub'),
-          el('div.sub', {}, 'Send documents for signature, powered by Puter'))),
+          el('div.sub', {}, 'Send documents for signature, powered by WanDesk'))),
       el('a.settings-row', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' },
         el('span', { html: icon('cloud', 19), style: { color: 'var(--ink-3)' } }),
         el('div.grow', {},
           el('div.title', {}, 'Wandesk'),
           el('div.sub', {}, 'Your documents live in your own Wandesk cloud')))),
-    // Hidden on the desktop layout while puter.js's account menu is at the
+    // Hidden on the desktop layout while wandesk.js's account menu is at the
     // head of the view (shell.css): Sign out is there.
-    !inPuterApp && el('button.btn.btn-danger.btn-block.settings-signout', {
+    !inWandeskApp && el('button.btn.btn-danger.btn-block.settings-signout', {
       type: 'button', style: { marginTop: '14px' }, html: icon('logout', 15, 2),
       onclick: confirmSignOut,
     }, ' Sign out')

@@ -6,7 +6,7 @@
  * server/email.js). Notification emails set Reply-To to this address, so
  * customer replies come back the same way.
  */
-import { sdk, currentUser } from './puter.js';
+import { sdk, currentUser } from './sdk.js';
 
 const CHECK_EVERY = 2 * 60 * 1000;
 const MAX_PER_RUN = 40;
@@ -137,7 +137,7 @@ async function runImport(app, { onProgress } = {}) {
       continue;
     }
     // Your own notification copies and mail from no sender are not requests.
-    if (!message.from?.address || /@apps\.puter\.email$/i.test(message.from.address)) {
+    if (!message.from?.address || /@apps\.wandesk\.email$/i.test(message.from.address)) {
       summary.skipped++;
       done(item);
       continue;
@@ -156,7 +156,7 @@ async function runImport(app, { onProgress } = {}) {
     try {
       const res = await api.post('/email/import', {
         messages: [{
-          messageId: message.messageId || `${item.id}@puter-mailbox`,
+          messageId: message.messageId || `${item.id}@wandesk-mailbox`,
           from: message.from,
           cc: message.cc || [],
           subject: message.subject || item.subject,

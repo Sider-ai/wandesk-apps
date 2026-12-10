@@ -19,7 +19,7 @@ import { controlsFor } from './layout.js';
 import { runTimePitch } from './defs/time-pitch.js';
 import { withProgress } from './progress.js';
 import { isAbort } from './apply.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { decodeAudio } from '../audio/decode.js';
 import { dsp } from '../audio/dsp.js';
 import { UserError } from '../lib/errors.js';
@@ -416,8 +416,8 @@ export function speechOptions(voiceChoice, language, neural) {
   return { provider: 'aws-polly', voice, language, engine: neural ? 'neural' : 'standard' };
 }
 
-/** Readable message from a Puter error (objects, strings or Errors). */
-export function puterErrorMessage(err) {
+/** Readable message from a WanDesk error (objects, strings or Errors). */
+export function wandeskErrorMessage(err) {
   if (!err) return 'Unknown error.';
   if (typeof err === 'string') return err;
   return err.message || err.error?.message || err.error || (err.code ? `Error ${err.code}` : 'Unknown error.');
@@ -541,7 +541,7 @@ export async function synthesizeSpeech(sdk, s, targetRate, signal) {
     try {
       el = await sdk.ai.txt2speech(s.text.trim(), speechOptions(s.voice, s.language, s.neural));
     } catch (err) {
-      throw new UserError(`Speech could not be generated: ${puterErrorMessage(err)}`);
+      throw new UserError(`Speech could not be generated: ${wandeskErrorMessage(err)}`);
     }
     const decoded = await decodeSpeech(el, signal);
     raw = decoded.channels;
@@ -574,18 +574,18 @@ async function decodeSpeech(el, signal) {
 }
 
 export async function generateSpeechCommand(app) {
-  const sdk = puter.sdk();
+  const sdk = wandesk.sdk();
   if (!sdk?.ai?.txt2speech) {
-    app.notify('Speech generation needs Puter, which is not available. Check your connection and reload.', { error: true });
+    app.notify('Speech generation needs WanDesk, which is not available. Check your connection and reload.', { error: true });
     return null;
   }
-  if (!puter.isSignedIn()) {
+  if (!wandesk.isSignedIn()) {
     const ok = await confirmDialog({ title: 'Sign In to Generate Speech', message: 'Generating speech uses Wandesk AI and needs a free Wandesk account. Sign in now?', confirm: 'Sign In' });
     if (!ok) return null;
     try {
-      if (!(await puter.signIn())) return null;
+      if (!(await wandesk.signIn())) return null;
     } catch (err) {
-      app.notify(`Sign-in did not complete: ${puterErrorMessage(err)}`, { error: true });
+      app.notify(`Sign-in did not complete: ${wandeskErrorMessage(err)}`, { error: true });
       return null;
     }
   }

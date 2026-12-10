@@ -134,7 +134,7 @@ function messageText(res) {
 }
 
 /**
- * Run OCR on a receipt image. `sdk` is the puter object (injected for tests).
+ * Run OCR on a receipt image. `sdk` is the wandesk object (injected for tests).
  * Resolves to { result, source, rawText } where source is 'vision' or 'ocr'.
  */
 export async function runReceiptOcr(file, { categories, baseCurrency, model = DEFAULT_OCR_MODEL, sdk = globalThis.wandesk, now = new Date() } = {}) {

@@ -237,7 +237,7 @@ export async function mount(container, route, app) {
   async function exportSurvey(sid) {
     try {
       const doc = await repo.loadSurvey(sid);
-      downloadText(`${slugify(doc.title)}.survey.json`, JSON.stringify({ format: 'puter-survey', version: 1, survey: doc }, null, 2), 'application/json');
+      downloadText(`${slugify(doc.title)}.survey.json`, JSON.stringify({ format: 'wandesk-survey', version: 1, survey: doc }, null, 2), 'application/json');
     } catch {
       toastError('Could not export the survey.');
     }

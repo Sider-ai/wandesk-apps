@@ -354,7 +354,7 @@ const decodeBody = (body, headers) => {
 };
 
 // Walk the MIME tree for the first text/plain part. HTML-only messages are
-// flattened to text rather than rendered: this page holds the Puter auth
+// flattened to text rather than rendered: this page holds the WanDesk auth
 // token, and mail bodies are attacker-supplied.
 const extractText = (body, headers, depth = 0) => {
     const { type, attrs } = parseContentType(headers.get('content-type') || 'text/plain');
@@ -575,8 +575,8 @@ const loadInbox = async () => {
 // -- permission -------------------------------------------------------------
 
 const requestPermission = (permission) =>
-    puter.perms?.request
-        ? puter.perms.request(permission)
+    wandesk.perms?.request
+        ? wandesk.perms.request(permission)
         : wandesk.ui.requestPermission({ permission });
 
 const canRead = async (path) => {

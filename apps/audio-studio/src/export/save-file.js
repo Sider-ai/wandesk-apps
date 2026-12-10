@@ -1,11 +1,11 @@
 // Saving a small file the app makes (a marker list, the application settings):
-// signed in to Wandesk, a dialog asks for the name and a Puter folder (or This
+// signed in to Wandesk, a dialog asks for the name and a WanDesk folder (or This
 // device); otherwise the file downloads at once.
 
 import { h } from '../lib/dom.js';
 import { icon } from '../ui/icons.js';
 import { openDialog, confirmDialog } from '../ui/dialog.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { downloadBlob } from '../storage/files.js';
 import { sanitizeFileName } from './formats.js';
 
@@ -16,31 +16,31 @@ export function withFileExtension(name, ext) {
 }
 
 /**
- * Saves `blob` as `fileName`. Resolves { type: 'puter', path } | { type: 'download', name } | null
+ * Saves `blob` as `fileName`. Resolves { type: 'wandesk', path } | { type: 'download', name } | null
  * (cancelled). `pref` names the preference that remembers the folder.
  */
 export async function saveSmallFile(app, blob, fileName, { title = 'Save', ext = '', pref = 'smallFileFolder' } = {}) {
-  if (!(puter.sdk() && puter.isSignedIn())) {
+  if (!(wandesk.sdk() && wandesk.isSignedIn())) {
     downloadBlob(blob, fileName);
     return { type: 'download', name: fileName };
   }
   const extension = ext || (/\.[a-z0-9]+$/i.exec(fileName)?.[0] ?? '');
   let dir = app.prefs.get(pref) || '';
   const nameInput = h('input.input.io-name', { type: 'text', value: fileName, 'aria-label': 'File name', spellcheck: 'false', autocomplete: 'off' });
-  const locSelect = h('select.select', { 'aria-label': 'Location' }, h('option', { value: 'puter' }, 'Puter folder'), h('option', { value: 'download' }, 'This device (download)'));
-  locSelect.value = app.prefs.get(`${pref}Location`) === 'download' ? 'download' : 'puter';
+  const locSelect = h('select.select', { 'aria-label': 'Location' }, h('option', { value: 'wandesk' }, 'WanDesk folder'), h('option', { value: 'download' }, 'This device (download)'));
+  locSelect.value = app.prefs.get(`${pref}Location`) === 'download' ? 'download' : 'wandesk';
   const dirText = h('span.io-path');
   const browse = h('button.btn', { type: 'button' }, 'Browse...');
   const pathRow = h('div.io-loc-path', icon('folder', 14), dirText, browse);
   const error = h('div.io-error', { role: 'alert' });
   const show = () => {
-    pathRow.hidden = locSelect.value !== 'puter';
-    dirText.textContent = dir || `~/${puter.APP_DIR}`;
+    pathRow.hidden = locSelect.value !== 'wandesk';
+    dirText.textContent = dir || `~/${wandesk.APP_DIR}`;
   };
   locSelect.addEventListener('change', show);
   browse.addEventListener('click', async () => {
     try {
-      const item = await puter.pickDirectory();
+      const item = await wandesk.pickDirectory();
       if (item?.path) {
         dir = item.path;
         show();
@@ -70,10 +70,10 @@ export async function saveSmallFile(app, blob, fileName, { title = 'Save', ext =
         target = { type: 'download', name };
         return true;
       }
-      const folder = dir || (await puter.appDir());
-      const path = puter.joinPath(folder, name);
-      if ((await puter.exists(path)) && !(await confirmDialog({ title: 'Replace File?', message: `"${name}" already exists in ${folder}. Do you want to replace it?`, confirm: 'Replace', danger: true }))) return false;
-      target = { type: 'puter', path, dir: folder, name };
+      const folder = dir || (await wandesk.appDir());
+      const path = wandesk.joinPath(folder, name);
+      if ((await wandesk.exists(path)) && !(await confirmDialog({ title: 'Replace File?', message: `"${name}" already exists in ${folder}. Do you want to replace it?`, confirm: 'Replace', danger: true }))) return false;
+      target = { type: 'wandesk', path, dir: folder, name };
       return true;
     },
   });
@@ -84,6 +84,6 @@ export async function saveSmallFile(app, blob, fileName, { title = 'Save', ext =
     return { type: 'download', name: target.name };
   }
   app.prefs.set(pref, target.dir);
-  await puter.writeFile(target.path, blob);
-  return { type: 'puter', path: target.path };
+  await wandesk.writeFile(target.path, blob);
+  return { type: 'wandesk', path: target.path };
 }

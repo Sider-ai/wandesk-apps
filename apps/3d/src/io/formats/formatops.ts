@@ -9,7 +9,7 @@
 import { app, registerOperators, type PropDef, type OpResult } from '../../app/app';
 import type { DocumentData } from '../../data/types';
 import { registerFormat } from '../files';
-import { opensFromPuter, pickFilesFromPuter } from '../puterfiles';
+import { opensFromWandesk, pickFilesFromWandesk } from '../desktop-files';
 import { download } from '../native';
 import { scriptState, ensureEvaluated } from '../../scripting/rna';
 import { imageCanvas, imageReady } from '../../render/images';
@@ -166,7 +166,7 @@ export const isTempPath = (p: string) => TEMP_DIRS.test(normPath(p)) || /\/temp\
 
 function pickFiles(accept: string, multiple: boolean): Promise<File[]> {
   // inside the Wandesk desktop the files come from Wandesk's Open dialog (File ▸ Import ▸ From This Device for others)
-  if (opensFromPuter()) return pickFilesFromPuter(accept, multiple);
+  if (opensFromWandesk()) return pickFilesFromWandesk(accept, multiple);
   return new Promise((res) => {
     const input = document.createElement('input');
     input.type = 'file';

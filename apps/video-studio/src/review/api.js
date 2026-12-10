@@ -20,23 +20,23 @@ const unreachable = () => new Error('Could not reach the review server. Check yo
  * Call an operation on a review worker. Errors carry .status from the
  * worker (401, 403, 404, 409, 429...).
  */
-export async function call(puter, server, input, { timeout = 30_000 } = {}) {
+export async function call(wandesk, server, input, { timeout = 30_000 } = {}) {
   server = workerURL(server);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const body = JSON.stringify(input);
-    let headers = await authorize(puter, server, body);
+    let headers = await authorize(wandesk, server, body);
     const send = async () => {
       try {
-        return await puter.workers.exec(`${server}/api`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body, signal: controller.signal, redirect: 'error' });
+        return await wandesk.workers.exec(`${server}/api`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body, signal: controller.signal, redirect: 'error' });
       } catch {
         throw unreachable();
       }
     };
     let res = await send();
-    if (res.status === 401 && refuseCredential(puter, headers)) {
-      headers = await authorize(puter, server, body);
+    if (res.status === 401 && refuseCredential(wandesk, headers)) {
+      headers = await authorize(wandesk, server, body);
       res = await send();
     }
     const data = await res.json().catch(() => null);
@@ -52,8 +52,8 @@ export async function call(puter, server, input, { timeout = 30_000 } = {}) {
 }
 
 /** The recorded worker address for this account, or null. */
-export async function ownWorker(puter) {
-  const config = await puter.kv.get(WORKER_KEY);
+export async function ownWorker(wandesk) {
+  const config = await wandesk.kv.get(WORKER_KEY);
   try {
     return config?.server ? workerURL(config.server) : null;
   } catch {
@@ -76,35 +76,35 @@ async function bundle(fetcher) {
  * build; returns its origin. Deploys it on first use. progress(text) gets
  * short status lines for the dialog.
  */
-export async function deploy(puter, { progress = () => {}, fetcher = (...a) => fetch(...a), wait = (ms) => new Promise((r) => setTimeout(r, ms)), attempts = 20 } = {}) {
-  const account = puter.authToken;
+export async function deploy(wandesk, { progress = () => {}, fetcher = (...a) => fetch(...a), wait = (ms) => new Promise((r) => setTimeout(r, ms)), attempts = 20 } = {}) {
+  const account = wandesk.authToken;
   const sameAccount = () => {
-    if (puter.authToken !== account) throw new Error('Your Wandesk account changed. Reload the page.');
+    if (wandesk.authToken !== account) throw new Error('Your Wandesk account changed. Reload the page.');
   };
-  let config = await puter.kv.get(WORKER_KEY);
+  let config = await wandesk.kv.get(WORKER_KEY);
   progress('Preparing the review server...');
   const { source, build, builtAt } = await bundle(fetcher);
   sameAccount();
   if (!config) {
     const name = `video-review-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
-    const file = await puter.fs.write('video-studio/worker/review-worker.js', source, { overwrite: true, dedupeName: false, createMissingParents: true });
+    const file = await wandesk.fs.write('video-studio/worker/review-worker.js', source, { overwrite: true, dedupeName: false, createMissingParents: true });
     sameAccount();
-    const created = await puter.workers.create(name, file.path);
+    const created = await wandesk.workers.create(name, file.path);
     sameAccount();
     config = { name, server: workerURL(created?.url || `https://next.wandesk.ai`), path: file.path, build, builtAt };
-    await puter.kv.set(WORKER_KEY, config);
+    await wandesk.kv.set(WORKER_KEY, config);
   } else if (config.build !== build && !(config.builtAt > builtAt)) {
     // Updates only move forward, so an old cached copy of the app never rolls a worker back.
-    await puter.fs.write(config.path, source, { overwrite: true, dedupeName: false });
+    await wandesk.fs.write(config.path, source, { overwrite: true, dedupeName: false });
     sameAccount();
     config = { ...config, build, builtAt };
-    await puter.kv.set(WORKER_KEY, config);
+    await wandesk.kv.set(WORKER_KEY, config);
   }
   progress('Starting the review server...');
   const server = workerURL(config.server);
   for (let i = 0; i < attempts; i++) {
     try {
-      const res = await puter.workers.exec(`${server}/health`, { headers: { 'x-puter-no-auth': '1' }, redirect: 'error' });
+      const res = await wandesk.workers.exec(`${server}/health`, { headers: { 'x-wandesk-no-auth': '1' }, redirect: 'error' });
       if (res.ok) {
         const h = await res.json();
         if (h.build === config.build || (config.builtAt && h.builtAt > config.builtAt)) return server;
@@ -119,13 +119,13 @@ export async function deploy(puter, { progress = () => {}, fetcher = (...a) => f
 }
 
 /** deploy() once per page and account; later calls reuse the result. */
-export function ensureWorker(puter, opts) {
-  let entry = deployments.get(puter);
-  if (!entry || entry.account !== puter.authToken) {
-    entry = { account: puter.authToken, pending: deploy(puter, opts) };
-    deployments.set(puter, entry);
+export function ensureWorker(wandesk, opts) {
+  let entry = deployments.get(wandesk);
+  if (!entry || entry.account !== wandesk.authToken) {
+    entry = { account: wandesk.authToken, pending: deploy(wandesk, opts) };
+    deployments.set(wandesk, entry);
     entry.pending.catch(() => {
-      if (deployments.get(puter) === entry) deployments.delete(puter);
+      if (deployments.get(wandesk) === entry) deployments.delete(wandesk);
     });
   }
   return entry.pending;

@@ -2,7 +2,7 @@ import { el } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
 export function authView({ onSignedIn, pendingInvite = null }) {
-  // One press at a time while Puter answers, said with aria-busy rather than
+  // One press at a time while WanDesk answers, said with aria-busy rather than
   // by disabling the button (as pressOnce in dom.js has it): a focused
   // button that is disabled hands its focus to the page body, so a sign-in
   // given up (its window closed) came back with the button live and nobody

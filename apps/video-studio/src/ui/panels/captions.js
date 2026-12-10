@@ -1,5 +1,5 @@
 /**
- * Captions tab: captions generated from speech (Puter speech to text),
+ * Captions tab: captions generated from speech (WanDesk speech to text),
  * lyrics from a song, an editable list of the project's captions, and
  * .srt / .vtt import and .srt export. Captions are text clips marked
  * caption: true.

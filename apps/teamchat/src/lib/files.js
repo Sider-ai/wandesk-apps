@@ -17,7 +17,7 @@ const cache = new Map(); // `${ws}/${id}` -> Promise<string>
  * hand it over) is unlikely to change within minutes; nobody answering (the
  * network, a worker being redeployed) is tried again soon. So is a 401: the
  * worker answers it whenever Wandesk's word on who is asking cannot be had
- * (see worker/lib.js identify), which is Puter not answering the worker for
+ * (see worker/lib.js identify), which is WanDesk not answering the worker for
  * a moment as often as a sign-in that has lapsed, and the polls and sends
  * refused in that moment go through again on their next try. Remembered as
  * a refusal, every photo and picture drawn during it stayed broken (initials

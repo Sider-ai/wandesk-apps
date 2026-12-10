@@ -1,6 +1,6 @@
 // Library storage and sync. The browser keeps the working copy (IndexedDB:
 // the index, queued edits and asset blobs); when the user is signed in to
-// Puter, the app's own Puter folder holds the shared copy (one JSON index and
+// WanDesk, the app's own WanDesk folder holds the shared copy (one JSON index and
 // content-addressed asset files) and every sync replays the queued edits on
 // the newest index there, writes it with a new revision and reads it back to
 // confirm no other writer got in between (retrying when one did). Writes are
@@ -35,7 +35,7 @@ export interface LocalLibraryStore {
   getAsset(hash: string): Promise<Blob | undefined>;
   putAsset(hash: string, blob: Blob): Promise<void>;
 }
-/** The shared copy (Puter). Reads of a missing index resolve undefined. */
+/** The shared copy (WanDesk). Reads of a missing index resolve undefined. */
 export interface CloudLibraryStore {
   readIndex(): Promise<LibraryIndex | undefined>;
   writeIndex(index: LibraryIndex): Promise<void>;
@@ -148,12 +148,12 @@ export class IndexedDbLibraryStore implements LocalLibraryStore {
   }
 }
 
-// ----- Puter -----
-type PuterFs = {
+// ----- WanDesk -----
+type WandeskFs = {
   read(path: string): Promise<Blob>;
   write(path: string, data: Blob | string, options?: Record<string, unknown>): Promise<unknown>;
 };
-/** Puter calls never settle in some failure modes (and in tests); give up after a while. */
+/** WanDesk calls never settle in some failure modes (and in tests); give up after a while. */
 export function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const t = setTimeout(() => reject(new Error(`${what} timed out.`)), ms);
@@ -173,11 +173,11 @@ const notFound = (e: unknown) => {
   const x = e as { code?: string; message?: string } | undefined;
   return x?.code === 'subject_does_not_exist' || /does not exist|not found|no such/i.test(String(x?.message ?? e));
 };
-/** The cloud copy in the app's own Puter folder: relative paths resolve to
+/** The cloud copy in the app's own WanDesk folder: relative paths resolve to
  * the app's data directory. */
-export class PuterLibraryCloud implements CloudLibraryStore {
+export class WandeskLibraryCloud implements CloudLibraryStore {
   constructor(
-    private fs: PuterFs,
+    private fs: WandeskFs,
     private root = 'libraries',
     private timeout = 20_000,
   ) {}

@@ -1,5 +1,5 @@
 /**
- * Published Puter events handler for `fs:~/.mail/objects/**:add`. Runs on the
+ * Published WanDesk events handler for `fs:~/.mail/objects/**:add`. Runs on the
  * app's events worker and, in-page, as the foreground/rescan path via
  * mailbox.js's `new Function` instantiation of this same source — one
  * implementation, one hash.
@@ -8,7 +8,7 @@
  * no statement before or after it (a leading comment is fine). Everything it
  * needs is declared INSIDE the function — it cannot close over anything, and
  * the publish-time free-variable scan refuses any global outside a fixed
- * allowlist (fetch/crypto/atob/TextDecoder/… — no `puter`, no `me`).
+ * allowlist (fetch/crypto/atob/TextDecoder/… — no `wandesk`, no `me`).
  *
  * It only ever extracts, records and notifies; it never writes `cal:evt:` —
  * every calendar mutation happens in-app (mail-intake.js), where contacts,
@@ -421,7 +421,7 @@ async function calendarMailHandler({ event, ctx, user, fetch, ack }) {
     if (!(auth.internal || auth.dkimAligned) || !from || !uid) return;
     const selfEmail = String((ctx && ctx.self) || '').toLowerCase();
     const username = String((ctx && ctx.user) || '').toLowerCase();
-    const own = [selfEmail, username && username + '@wandesk.email', username && username + '@puterstaging.email'].filter(Boolean);
+    const own = [selfEmail, username && username + '@wandesk.email', username && username + '@wandeskstaging.email'].filter(Boolean);
     if (own.includes(from)) return;
 
     const method = filtered.method || (filtered.organizer && filtered.attendees.length ? 'REQUEST' : '');
@@ -609,7 +609,7 @@ async function calendarMailHandler({ event, ctx, user, fetch, ack }) {
     // trust decision. Sender: is kept for display only.
     const fromEmail = normalizeEmail(msg.from && msg.from.address);
     const fromDomain = domainOf(fromEmail);
-    const isPuterDomain = fromDomain === 'wandesk.email' || fromDomain === 'puterstaging.email';
+    const isWandeskDomain = fromDomain === 'wandesk.email' || fromDomain === 'wandeskstaging.email';
     const authResults = parseAuthResults(authHeader && authHeader.value);
 
     const from = { email: fromEmail, name: sanitizeText(msg.from && msg.from.name, 100) };
@@ -618,7 +618,7 @@ async function calendarMailHandler({ event, ctx, user, fetch, ack }) {
     const subject = sanitizeText(msg.subject, 200);
     const date = parseDateMs(msg.date);
     const auth = {
-      internal: isPuterDomain && !received && !hasAuthResults,
+      internal: isWandeskDomain && !received && !hasAuthResults,
       dkim: authResults.dkim,
       dkimAligned: authResults.dkim === 'pass' && domainMatches(authResults.dkimDomain, fromDomain),
       spf: authResults.spf,

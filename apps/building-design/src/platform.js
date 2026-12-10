@@ -1,26 +1,26 @@
 ﻿/**
- * Everything that touches Puter directly for identity: environment, sign-in
+ * Everything that touches WanDesk directly for identity: environment, sign-in
  * state, user and profile picture. The app works without signing in; cloud
  * files and settings sync need an account.
  */
 const PIC_KEY = 'bd.profilePicture';
 
-export function puterAvailable() {
+export function wandeskAvailable() {
   return typeof globalThis.wandesk !== 'undefined';
 }
 
 let ready = null;
 
 /**
- * Resolves true once the Puter SDK has loaded (it loads asynchronously so a
+ * Resolves true once the WanDesk SDK has loaded (it loads asynchronously so a
  * slow network never blocks drawing), or false if it fails to load.
  */
-export function whenPuter(timeoutMs = 20000) {
-  if (puterAvailable()) return Promise.resolve(true);
+export function whenWandesk(timeoutMs = 20000) {
+  if (wandeskAvailable()) return Promise.resolve(true);
   if (ready) return ready;
   ready = new Promise((resolve) => {
-    const script = document.getElementById('puter-sdk');
-    const done = () => resolve(puterAvailable());
+    const script = document.getElementById('wandesk-sdk');
+    const done = () => resolve(wandeskAvailable());
     if (!script) return done();
     script.addEventListener('load', done, { once: true });
     script.addEventListener('error', done, { once: true });
@@ -29,7 +29,7 @@ export function whenPuter(timeoutMs = 20000) {
   return ready;
 }
 
-export function puterEnv() {
+export function wandeskEnv() {
   try {
     return globalThis.wandesk?.env || 'web';
   } catch {
@@ -39,11 +39,11 @@ export function puterEnv() {
 
 /** Inside the Wandesk desktop the user is always signed in and cannot sign out. */
 export function canSignOut() {
-  return puterEnv() !== 'app';
+  return wandeskEnv() !== 'app';
 }
 
 export async function isSignedIn() {
-  if (!puterAvailable()) return false;
+  if (!wandeskAvailable()) return false;
   try {
     return (await Promise.resolve(wandesk.auth.isSignedIn())) === true;
   } catch {

@@ -7,7 +7,7 @@ import { toast, toastError } from '../ui/toast.js';
 import { store } from '../lib/store.js';
 import { ACCOUNT_TYPES } from '../lib/accounts.js';
 import { formatMoney, parseQty } from '../lib/money.js';
-import { sdk } from '../lib/puter.js';
+import { sdk } from '../lib/sdk.js';
 import { openContactForm, quickContact } from './contact.js';
 import { openItemForm } from './item.js';
 import { openAccountForm } from './account.js';

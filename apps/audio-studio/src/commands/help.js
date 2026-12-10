@@ -5,7 +5,7 @@ import { h } from '../lib/dom.js';
 import { icon } from '../ui/icons.js';
 import { openDialog } from '../ui/dialog.js';
 
-const REPO = 'https://github.com/HeyPuter/everything';
+const REPO = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/audio-studio';
 export const SOURCE_URL = `${REPO}/tree/main/src/audio-studio`;
 export const ISSUES_URL = `${REPO}/issues/new?labels=audio-studio&title=${encodeURIComponent('Audio Studio: ')}`;
 

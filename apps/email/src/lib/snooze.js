@@ -36,7 +36,7 @@ export const snoozeTime = (until) => new Date(until).toLocaleString(undefined, {
 
 /** One KV entry per message: a worker never overwrites another message's state. */
 export function createSnooze({ fs, mailPath, scope, storage, kv = null, events = null, perms = null }) {
-  const localKey = `puter-mail:snooze:${scope}`;
+  const localKey = `wandesk-mail:snooze:${scope}`;
   let records = {};
   let woken = {};
   let declined = false;

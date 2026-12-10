@@ -1,7 +1,7 @@
 // Audio export: the song or the current pattern to a WAV file, or one WAV
 // per mixer insert (stems) in a ZIP. Renders offline through
 // app.engine.render with a progress bar; closing the dialog cancels.
-// When signed in, a copy can also go to Exports in the app's Puter folder.
+// When signed in, a copy can also go to Exports in the app's WanDesk folder.
 
 import { h } from '../lib/dom.js';
 import { openDialog } from '../ui/dialog.js';
@@ -11,7 +11,7 @@ import { downloadBlob, safeFileName } from '../io/download.js';
 import { songLength, patternLength, patternById } from '../model/project.js';
 import { formatTime } from '../model/time.js';
 import { tempoMap } from '../engine/compile.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 
 export const EXPORT_RATES = [44100, 48000, 88200, 96000];
 /** Longest effect tail rendered after the end, in seconds (long reverbs decay up to 20 s). */
@@ -76,7 +76,7 @@ export async function openExportDialog(app, { stems = false } = {}) {
   const bits = h('select.select', { id: bitsId }, EXPORT_BITS.map((b) => h('option', { value: String(b.bits), selected: b.bits === fmt.bits }, b.label)));
   const tailId = id('tail');
   const tail = h('input', { type: 'checkbox', id: tailId, checked: fmt.tail !== false });
-  const signedIn = puter.isSignedIn();
+  const signedIn = wandesk.isSignedIn();
   const cloudId = id('cloud');
   const cloud = h('input', { type: 'checkbox', id: cloudId, checked: Boolean(fmt.cloudCopy) });
 
@@ -235,16 +235,16 @@ async function runExport(app, { mode, rate, bits, tail, stems, signal, cloudCopy
   }
   setProgress(1);
   downloadBlob(blob, filename);
-  if (cloudCopy && puter.isSignedIn()) {
+  if (cloudCopy && wandesk.isSignedIn()) {
     setStatus('Saving a copy to Wandesk...');
     try {
-      const directory = await puter.appSubdir('Exports');
+      const directory = await wandesk.appSubdir('Exports');
       if (signal.aborted) return true;
-      const item = await puter.writeNew(puter.joinPath(directory, filename), blob);
+      const item = await wandesk.writeNew(wandesk.joinPath(directory, filename), blob);
       app.notify(`Exported ${filename} (a copy is in Exports in your Wandesk cloud as ${item?.name || filename})`);
     } catch (err) {
       if (signal.aborted) return true;
-      app.notify(`Downloaded ${filename}, but the Puter copy failed: ${puter.errorMessage(err)}`, { error: true });
+      app.notify(`Downloaded ${filename}, but the WanDesk copy failed: ${wandesk.errorMessage(err)}`, { error: true });
     }
   } else {
     app.notify(`Exported ${filename}`);

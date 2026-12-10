@@ -162,7 +162,7 @@ export function practiceFile(app, name, make) {
   // Save As keeps a copy.
   doc.practice = true;
   const off = doc.on('change', (e) => {
-    if (e.kind === 'saved' || doc.source?.type === 'puter' || doc.source?.type === 'download') {
+    if (e.kind === 'saved' || doc.source?.type === 'wandesk' || doc.source?.type === 'download') {
       doc.practice = false;
       off();
     }

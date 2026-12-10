@@ -1,7 +1,7 @@
 // Edit → AI Recompose…: pick an object (the selection, a cut-out layer, the
 // main subject or one clicked in the preview), then move, scale, rotate,
 // flip or remove it on a live preview. Its old place is filled at once with
-// the offline Context Fill; an optional generative pass through Puter blends
+// the offline Context Fill; an optional generative pass through WanDesk blends
 // the seams, shadow and lighting, with variations to choose from. The result
 // is added as new layers (the fill or blend patch, and the moved object) in
 // one undo step, so the original stays untouched underneath.
@@ -9,7 +9,7 @@ import type { Editor } from '../../editor';
 import { newPixelLayer } from '../../model/pixel-layer';
 import { gridFromImage, readRGBA } from '../../model/tiles';
 import { canvasRect } from '../../model/selection';
-import { aiFill } from '../../imaging/ai/puter-ai';
+import { aiFill } from '../../imaging/ai/desktop-ai';
 import { boundingBox } from '../../imaging/segment/mask-ops';
 import { mask8, type IRect, type Mask8, type RGBA8 } from '../../imaging/types';
 import type { DetectedObject } from '../../imaging/segment/objects';

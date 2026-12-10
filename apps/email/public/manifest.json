@@ -1,7 +1,7 @@
 {
-  "name": "Puter Mail",
-  "short_name": "Puter Mail",
-  "description": "A fast, private email client for your Puter account.",
+  "name": "WanDesk Mail",
+  "short_name": "WanDesk Mail",
+  "description": "A fast, private email client for your WanDesk account.",
   "lang": "en",
   "dir": "ltr",
   "categories": ["productivity", "utilities"],

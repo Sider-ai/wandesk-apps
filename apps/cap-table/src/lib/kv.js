@@ -132,7 +132,7 @@ export async function readKV(key) {
  */
 export async function compareAndSetKV(key, expected, raw, { revision = crypto.randomUUID() } = {}) {
   if (typeof wandesk.kv.add !== 'function') {
-    throw Object.assign(new Error('This Puter SDK does not support safe concurrent saves. Reload to update it.'), { refused: true });
+    throw Object.assign(new Error('This WanDesk SDK does not support safe concurrent saves. Reload to update it.'), { refused: true });
   }
   if (!revisionId(revision)) throw new TypeError('Invalid publication revision');
   const deleted = absent(raw);
@@ -158,7 +158,7 @@ export async function compareAndSetKV(key, expected, raw, { revision = crypto.ra
      is the same missing capability as no append at all - said as such,
      rather than as a read failure the forms report as a connection problem. */
   if (!Array.isArray(candidates)) {
-    throw Object.assign(new Error('This Puter SDK does not support safe concurrent saves. Reload to update it.'), { refused: true });
+    throw Object.assign(new Error('This WanDesk SDK does not support safe concurrent saves. Reload to update it.'), { refused: true });
   }
   if (!candidates.length) throw new KVReadError(key);
   const winner = pointer(candidates[0], key);

@@ -182,7 +182,7 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
   const defineHelper = ref => {
     if (helperNames.has(ref)) return helperNames.get(ref);
     let name;
-    do { name = `_PuterCF${++helperIndex}`; } while (usedNames.has(name.toUpperCase()));
+    do { name = `_WandeskCF${++helperIndex}`; } while (usedNames.has(name.toUpperCase()));
     usedNames.add(name.toUpperCase()); helperNames.set(ref, name);
     helpers.push(xmlTag('definedName', { name, hidden: 1 }, xmlText(toFileFormula(ref))));
     return name;
@@ -201,12 +201,12 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
   const richValues = richValueWriter({ get, set, binary: put, contentType });
   const persons = createPersonList();
   // A colour filter kept from a file names its colour as a format of this file's own (see writeXlsxFilter).
-  const filterColorFormats = (xml) => xml.replace(/\bdxfId="puter-(fill|ink)-([\da-f]{6})"/g,
+  const filterColorFormats = (xml) => xml.replace(/\bdxfId="wandesk-(fill|ink)-([\da-f]{6})"/g,
     (m, kind, hex) => `dxfId="${styles.differential(kind === 'fill' ? { bg: `#${hex}` } : { color: `#${hex}` })}"`);
   // What each sheet's part says of the settings the private record also holds, so that an edit made to them in another
   // program is told from this save's own projection when the file is opened again (xlsx-native-state.js).
   const noteNativeState = (sheet, xml) => {
-    const record = book.PuterExportMeta?.data.sheets[sheet.name];
+    const record = book.WandeskExportMeta?.data.sheets[sheet.name];
     if (!record) return;
     const validations = nativeValidationsSignature(xml);
     record.nativeState = { ...nativeSheetState(xml), validations, versions: NATIVE_STATE_VERSIONS };
@@ -226,11 +226,11 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
       const properties = sheet.color ? xmlTag('sheetPr', {}, xmlTag('tabColor', { rgb: `FF${sheet.color.slice(1).toUpperCase()}` })) : '';
       const protection = sheet.protected ? xmlTag('sheetProtection', { content: 1, objects: 1 }) : '';
       const chartXml = writeXlsxPrint(HEADER + xmlTag('chartsheet', { xmlns: MAIN, 'xmlns:r': REL.slice(0, -1) },
-        properties + views + protection + xmlTag('drawing', { 'r:id': 'puterDrawing' })), sheet.printSettings);
+        properties + views + protection + xmlTag('drawing', { 'r:id': 'wandeskDrawing' })), sheet.printSettings);
       set(chartPath, chartXml);
       noteNativeState(sheet, chartXml);
       set(`/xl/chartsheets/_rels/sheet${i + 1}.xml.rels`, HEADER + xmlTag('Relationships', { xmlns: 'http://schemas.openxmlformats.org/package/2006/relationships' },
-        xmlTag('Relationship', { Id: 'puterDrawing', Type: `${REL}drawing`, Target: drawing })));
+        xmlTag('Relationship', { Id: 'wandeskDrawing', Type: `${REL}drawing`, Target: drawing })));
       // SheetJS supplies the workbook's sheet IDs and order. Change only this
       // relationship's part and type; hidden states and local names keep those IDs.
       set('/xl/_rels/workbook.xml.rels', get('/xl/_rels/workbook.xml.rels').replace(/<Relationship\b[^>]*\/>/g, rel =>
@@ -329,13 +329,13 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
       const parts = [];
       const drawing = await exportDrawings(X, wb, sheet, i + 1, { set, binary: put, contentType, recordDrawing, recordGroup, slicers });
       if (drawing) {
-        rels = rels.replace('</Relationships>', xmlTag('Relationship', { Id: 'puterDrawing', Type: `${REL}drawing`, Target: drawing }) + '</Relationships>');
+        rels = rels.replace('</Relationships>', xmlTag('Relationship', { Id: 'wandeskDrawing', Type: `${REL}drawing`, Target: drawing }) + '</Relationships>');
         // A DrawingML drawing precedes the VML drawing used by cell comments.
-        const tag = xmlTag('drawing', { 'r:id': 'puterDrawing' });
+        const tag = xmlTag('drawing', { 'r:id': 'wandeskDrawing' });
         xml = xml.replace(/(<legacyDrawing\b|<\/worksheet>)/, `${tag}$1`);
       }
       for (const t of sheet.tables) {
-        const id = ++tableId, target = `/xl/tables/table${id}.xml`, relId = `puterTable${id}`;
+        const id = ++tableId, target = `/xl/tables/table${id}.xml`, relId = `wandeskTable${id}`;
         const ref = X.utils.encode_range({ s: { r: t.range.r1, c: t.range.c1 }, e: { r: t.range.r2, c: t.range.c2 } });
         let columns = '';
         const columnNames = wb.tableColumns(sheet.id, t);
@@ -346,7 +346,7 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
           columns += xmlTag('tableColumn', { id: offset + 1, name: encodeXlsxAttribute(columnNames[offset]), ...total.attrs }, (formula || '') + total.formula || null);
         }
         // A table still in the Excel style its file named is written in that style, which Excel draws as its own.
-        const name = t.nativeStyle && !t.customStyle && t.style !== 'none' ? t.nativeStyle : `PuterTableStyle${id}`;
+        const name = t.nativeStyle && !t.customStyle && t.style !== 'none' ? t.nativeStyle : `WandeskTableStyle${id}`;
         const appearance = name === t.nativeStyle ? null : tableStyleParts(t, wb);
         if (appearance) styles.tableStyle(name, appearance);
         const filterRef = X.utils.encode_range({ s: { r: t.range.r1, c: t.range.c1 }, e: { r: t.range.r2 - Number(t.totalsRow), c: t.range.c2 } });
@@ -413,7 +413,7 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
     ...windowView, firstSheet: firstSheet >= 0 ? firstSheet : null, activeTab,
   }));
   // The sheet the file opens on, as written, so that another sheet opened in Excel since is told from it on reopening.
-  if (book.PuterExportMeta) book.PuterExportMeta.data.nativeActiveTab = activeTab;
+  if (book.WandeskExportMeta) book.WandeskExportMeta.data.nativeActiveTab = activeTab;
   workbook = /<bookViews\b/.test(workbook) ? workbook.replace(/<bookViews\b[^>]*>[\s\S]*?<\/bookViews>/, views) : workbook.replace('<sheets>', `${views}<sheets>`);
   // Protect Workbook: the structure lock sits just before the views, where the schema has it; no password is set.
   workbook = workbook.replace(/<workbookProtection\b[^>]*\/>/g, '');
@@ -443,7 +443,7 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
   workbook = writeXlsxWorkbookCustomViews(workbook, wb.customViews || [], wb);
   set('/xl/workbook.xml', workbook);
   set('/xl/styles.xml', styles.xml());
-  if (book.PuterExportMeta && conditionalRecords.size) {
+  if (book.WandeskExportMeta && conditionalRecords.size) {
     const theme = effectiveColorPalette(wb.colorPalette).theme;
     const nativeStyles = readXlsxStyles({ files: { 'xl/styles.xml': { content: encoder.encode(styles.xml()) } },
       Themes: { themeElements: { clrScheme: theme.map(rgb => ({ rgb: rgb.slice(1) })) } } });
@@ -459,7 +459,7 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
         signatures: priorities.flatMap(priority => byPriority.get(priority) || []) }));
       // Do not treat a native projection the reader cannot understand as a
       // deleted app rule. Such records remain privately owned until supported.
-      book.PuterExportMeta.data.sheets[name].nativeConditionalFormats = { version: 3, entries: baseline.filter(entry => entry.signatures.length) };
+      book.WandeskExportMeta.data.sheets[name].nativeConditionalFormats = { version: 3, entries: baseline.filter(entry => entry.signatures.length) };
     }
   }
   writeXlsxSlicers(wb, slicers, { get, set, contentType });
@@ -467,8 +467,8 @@ export async function completeXlsx(X, wb, book, bytes, { sourceWorkbook = null, 
   richValues.finish();
   set('/[Content_Types].xml', types);
   if (drawingRecords.size) await updateDrawingMetadata(X, zip, book, wb, drawingRecords, { get, set, groups: groupRecords });
-  if (book.PuterExportMeta) {
-    book.PuterExportMeta.data.nativeFillBaseline = styles.fillBaseline();
+  if (book.WandeskExportMeta) {
+    book.WandeskExportMeta.data.nativeFillBaseline = styles.fillBaseline();
     writeExportMetadata(X, book, { get, set });
   }
   return X.CFB.write(zip, { type: 'array', fileType: 'zip', compression: true });

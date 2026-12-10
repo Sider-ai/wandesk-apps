@@ -91,7 +91,7 @@ function sessionDocument(update) {
 
 export class CollaborationSession {
   constructor({
-    puter,
+    wandesk,
     server,
     room,
     user,
@@ -107,7 +107,7 @@ export class CollaborationSession {
     store = local,
   }) {
     Object.assign(this, {
-      puter,
+      wandesk,
       server,
       room,
       user,
@@ -192,9 +192,9 @@ export class CollaborationSession {
         : "comment";
   }
   async connectPeers() {
-    if (!this.puter.peer?.serve || this.peers || this.closed) return;
+    if (!this.wandesk.peer?.serve || this.peers || this.closed) return;
     const peers = (this.peers = new PeerNetwork({
-      puter: this.puter,
+      wandesk: this.wandesk,
       room: this.room,
       session: this.session,
       keys: this.keys,
@@ -220,7 +220,7 @@ export class CollaborationSession {
   }
   async request(op, data = {}) {
     const started = performance.now();
-    const result = await call(this.puter, this.server, {
+    const result = await call(this.wandesk, this.server, {
       op,
       room: this.room,
       ...data,
@@ -459,7 +459,7 @@ export class CollaborationSession {
       this.closed ||
       this.subscription ||
       !this.eventDescriptor ||
-      !this.puter.events?.onLocal ||
+      !this.wandesk.events?.onLocal ||
       // Large rooms relay live changes over peers; clients without a peer
       // network, or whose links have not connected, still need events.
       this.relayed()
@@ -474,7 +474,7 @@ export class CollaborationSession {
       let sub,
         failed = false;
       try {
-        sub = await this.puter.events.onLocal(
+        sub = await this.wandesk.events.onLocal(
           subject,
           (payload) => {
             if (this.closed || failed || (sub && this.subscription !== sub))

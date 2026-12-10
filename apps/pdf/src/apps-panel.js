@@ -1,8 +1,8 @@
 /**
  * The Apps launcher: a 3×3 grid button just left of Settings that opens a panel showing the
- * person's Puter apps (wandesk.ai/embed/apps) in an iframe, under a caret pointing at the button.
- * Left out in a Wandesk desktop window, which has its own launcher, and where puter.js has
- * <puter-user-menu>, which has its own Apps button (user-menu.js). A tab Puter opened from the
+ * person's WanDesk apps (wandesk.ai/embed/apps) in an iframe, under a caret pointing at the button.
+ * Left out in a Wandesk desktop window, which has its own launcher, and where wandesk.js has
+ * <wandesk-user-menu>, which has its own Apps button (user-menu.js). A tab WanDesk opened from the
  * dashboard is a plain browser tab with no launcher, so it keeps the button.
  *
  * The panel lives on <body>, so the library and the editor share it and a view change cannot
@@ -13,7 +13,7 @@
 import './apps-panel.css';
 import { el, icon, iconButton } from './lib/ui.js';
 import { closeMenu } from './lib/menu.js';
-import * as P from './lib/puter.js';
+import * as P from './lib/cloud.js';
 import { hasUserMenu } from './user-menu.js';
 
 export const APPS_EMBED_URL = 'https://next.wandesk.ai';
@@ -61,14 +61,14 @@ function onDesktop() {
   if (globalThis.wandesk) return false;
   try {
     return (
-      window.parent !== window && new URLSearchParams(location.search).has('puter.app_instance_id')
+      window.parent !== window && new URLSearchParams(location.search).has('wandesk.app_instance_id')
     );
   } catch {
     return false;
   }
 }
 
-/** Whether the button stands down: on the Wandesk desktop, and for <puter-user-menu>'s own. */
+/** Whether the button stands down: on the Wandesk desktop, and for <wandesk-user-menu>'s own. */
 const standsDown = () => onDesktop() || hasUserMenu();
 
 /** The title bar button. Hidden where it stands down; refreshAppsButtons() follows the SDK. */
@@ -145,7 +145,7 @@ function build() {
   );
   frame = el('iframe', {
     class: 'apps-frame',
-    title: 'Your Puter apps',
+    title: 'Your WanDesk apps',
     referrerpolicy: 'strict-origin-when-cross-origin',
     allow: 'clipboard-read; clipboard-write',
   });

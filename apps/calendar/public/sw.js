@@ -1,7 +1,7 @@
 /**
  * Calendar service worker — makes the app installable and lets the static shell
  * load offline. It is deliberately conservative: it caches ONLY the static app
- * shell (own-origin build output) plus the Puter SDK script, and NEVER touches
+ * shell (own-origin build output) plus the WanDesk SDK script, and NEVER touches
  * Wandesk's data/auth API. That boundary is what keeps offline support from ever
  * creating sync issues — no user data ever passes through this cache.
  *
@@ -32,7 +32,7 @@
 const CACHE = 'cal-shell-v2';
 const SDK_ORIGIN = 'https://next.wandesk.ai';
 
-// Puter push notifications (see src/js/push.js). It only adds push, message
+// WanDesk push notifications (see src/js/push.js). It only adds push, message
 // and notificationclick listeners, and ignores pushes that aren't Wandesk's.
 importScripts(`${SDK_ORIGIN}/push-sw.js`);
 

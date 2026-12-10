@@ -1,4 +1,4 @@
-/* teamchat-worker build=0d8f5aa7d216 at=1796725463784 */
+/* teamchat-worker build=b9fdfeb6ea83 at=1796887703802 */
 (function() {
 	/**
 	* Past this a block takes no write that grows it by more than a few bytes
@@ -69,7 +69,7 @@
 		evRegion: (wsId) => `tc:ws:${wsId}:ev:`,
 		/**
 		* One shard of the signal region: `tc:ws:{wsId}:ev:s{n}`, exactly five
-		* `:`-segments. A Puter Events subscription anchors on an exact key only
+		* `:`-segments. A WanDesk Events subscription anchors on an exact key only
 		* while it is within six segments; past that the anchor falls back to the
 		* first six and the whole key becomes a filter, which — in a naming where
 		* the shard index sat beyond that point — would put every shard on one
@@ -535,7 +535,7 @@
 	/**
 	* Small helpers for the worker: error shape, JSON responses, caller identity,
 	* and the atomic block append. `me` is the worker runtime's global for the
-	* owner's Puter resources; everything shared lives in `me.puter.kv`.
+	* owner's WanDesk resources; everything shared lives in `me.wandesk.kv`.
 	*/
 	var HttpError = class extends Error {
 		constructor(status, code, message, headers = null) {
@@ -545,26 +545,26 @@
 			if (headers) this.headers = headers;
 		}
 	};
-	var kv = () => me.puter.kv;
-	var fs = () => me.puter.fs;
+	var kv = () => me.wandesk.kv;
+	var fs = () => me.wandesk.fs;
 	/**
 	* Build id of this bundle, compiled in by vite.worker.config.js from a hash
 	* of the worker's source. The app compares it with the id in the bundle it
 	* ships to know when an owner's deployed worker needs refreshing. Running
 	* from source (tests, mock.html) reports 'dev'.
 	*/
-	var WORKER_BUILD = "0d8f5aa7d216";
+	var WORKER_BUILD = "b9fdfeb6ea83";
 	/** When the bundle was built, so two builds can be ordered (0 from source). */
-	var WORKER_BUILT_AT = 1796725463784;
-	/** The puter.js build the platform baked into this deploy (its preamble's first
+	var WORKER_BUILT_AT = 1796887703802;
+	/** The wandesk.js build the platform baked into this deploy (its preamble's first
 	*  line); read on each call because the preamble exists only once deployed.
 	*  Null from source (tests, mock.html). */
-	var workerRuntime = () => typeof __PUTER_PREAMBLE_VERSION__ === "string" ? __PUTER_PREAMBLE_VERSION__ : null;
+	var workerRuntime = () => typeof __WANDESK_PREAMBLE_VERSION__ === "string" ? __WANDESK_PREAMBLE_VERSION__ : null;
 	/**
 	* Whose account this worker runs in. Each workspace owner deploys their own
 	* copy, so only that account may create workspaces here: anyone else could
 	* otherwise store data in the owner's KV at the owner's expense. The owner is
-	* asked from the runtime (`me.puter.auth.getUser()`) and remembered in
+	* asked from the runtime (`me.wandesk.auth.getUser()`) and remembered in
 	* `tc:config`; if the runtime cannot say, the first account to create a
 	* workspace claims the worker (the deploy flow does so within seconds of
 	* creating it). `tc:config.open` lets an owner run a shared worker anyone
@@ -576,7 +576,7 @@
 		if (configCache) return configCache;
 		const cfg = await kv().get("tc:config") || {};
 		if (!cfg.owner) try {
-			const info = me.puter.auth && typeof me.puter.auth.getUser === "function" ? await me.puter.auth.getUser() : null;
+			const info = me.wandesk.auth && typeof me.wandesk.auth.getUser === "function" ? await me.wandesk.auth.getUser() : null;
 			if (info && info.uuid) {
 				cfg.owner = String(info.uuid);
 				await kv().update(CONFIG_KEY, { owner: cfg.owner }).catch(() => {});
@@ -618,7 +618,7 @@
 		throw new HttpError(status, code, message, headers);
 	}
 	/**
-	* Let the runtime finish `deferred` after the answer has gone out. A Puter
+	* Let the runtime finish `deferred` after the answer has gone out. A WanDesk
 	* worker's event carries `waitUntil` (the service-worker method): the
 	* promise keeps the isolate alive without holding the response, which is
 	* what lets the search index, the pushes and the change signal ride behind
@@ -636,7 +636,7 @@
 		await all;
 	}
 	/**
-	* Say how long the answer took, and how much of that was spent asking Puter
+	* Say how long the answer took, and how much of that was spent asking WanDesk
 	* who the caller is (`auth`, and 0 where a cached identity answered it —
 	* see IDENTITY_TTL_MS). The rest is the store, which is round trips in a
 	* row, so `total - auth` divided by the calls a route makes is what one
@@ -664,7 +664,7 @@
 	var workerHost = null;
 	/**
 	* Wrap a route handler: thrown HttpErrors become JSON error responses with
-	* the same { error, code, message } shape Puter itself uses; anything else
+	* the same { error, code, message } shape WanDesk itself uses; anything else
 	* is a 500 that says so without leaking a stack. The handler is also given
 	* `ctx.defer(work)` for anything the answer does not depend on (see
 	* settleDeferred).
@@ -713,7 +713,7 @@
 	* So an answer is kept for this long, against a hash of the token that
 	* earned it. The cost is that a session ended elsewhere — signed out,
 	* revoked — goes on being accepted by an already-running isolate for up to
-	* this long. Half a minute is short against how long a Puter session lives
+	* this long. Half a minute is short against how long a WanDesk session lives
 	* and close to the poll interval the app already runs on, and it is the
 	* whole of the exposure: nothing is cached across isolates, nothing is
 	* written down, and a token that was never valid is never cached at all.
@@ -725,7 +725,7 @@
 	var identityCache = /* @__PURE__ */ new Map();
 	/**
 	* Who is calling. wandesk.workers.exec() forwards the caller's token, and the
-	* runtime hands it to us as `user.puter`; asking Puter who that token belongs
+	* runtime hands it to us as `user.wandesk`; asking WanDesk who that token belongs
 	* to is the only trustworthy identity, so nothing in a request body is ever
 	* believed about who sent it. The answer is then reused for a short while
 	* (see IDENTITY_TTL_MS), which is the only way this call comes off the front
@@ -738,11 +738,11 @@
 	var authMs = /* @__PURE__ */ new WeakMap();
 	/** The cache key a caller's token falls under, or null where nothing may be cached for them. */
 	async function identityKey(user) {
-		const token = typeof user?.puter?.authToken === "string" ? user.puter.authToken : null;
+		const token = typeof user?.wandesk?.authToken === "string" ? user.wandesk.authToken : null;
 		return token && true ? sha256(token) : null;
 	}
 	/**
-	* Who the caller is, if that is already known — without asking Puter, and
+	* Who the caller is, if that is already known — without asking WanDesk, and
 	* without refusing anyone: null means "not known yet", never "not allowed".
 	*
 	* This is what lets a request make one read instead of two. Every key a
@@ -752,7 +752,7 @@
 	* identity call and the caller's document after it. Costs a hash, no I/O.
 	*/
 	async function peekIdentity(user) {
-		if (!user || !user.puter) return null;
+		if (!user || !user.wandesk) return null;
 		const key = await identityKey(user);
 		if (!key) return null;
 		const hit = identityCache.get(key);
@@ -764,7 +764,7 @@
 		return null;
 	}
 	async function identify(user) {
-		if (!user || !user.puter) fail(401, "unauthorized", "Sign in with Wandesk to continue");
+		if (!user || !user.wandesk) fail(401, "unauthorized", "Sign in with Wandesk to continue");
 		const key = await identityKey(user);
 		if (key) {
 			const hit = identityCache.get(key);
@@ -777,13 +777,13 @@
 		const started = Date.now();
 		let info = null;
 		try {
-			const p = user.puter;
+			const p = user.wandesk;
 			info = p.auth && typeof p.auth.getUser === "function" ? await p.auth.getUser() : await p.getUser();
 		} catch {
 			info = null;
 		}
 		authMs.set(user, Date.now() - started);
-		if (!info || !info.uuid) fail(401, "unauthorized", "Your Puter session is not valid");
+		if (!info || !info.uuid) fail(401, "unauthorized", "Your WanDesk session is not valid");
 		const id = {
 			uuid: String(info.uuid),
 			username: String(info.username || "").toLowerCase()
@@ -2576,7 +2576,7 @@
 					signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, left)),
 					headers: {
 						Accept: accept,
-						"User-Agent": "Teamchat link preview (+https://github.com/HeyPuter/teamchat)"
+						"User-Agent": "Teamchat link preview (+https://github.com/Sider-ai/wandesk-apps/tree/main/apps/teamchat)"
 					}
 				});
 			} catch {
@@ -3237,7 +3237,7 @@
 		return fnv1a32(String(uuid)) % 8;
 	}
 	/**
-	* The Puter `group` for a banner tag: a newer notification in the same group
+	* The WanDesk `group` for a banner tag: a newer notification in the same group
 	* replaces the one showing. A digest keeps long workspace and conversation tags within the group limit.
 	*/
 	function pushGroup(tag) {
@@ -3259,14 +3259,14 @@
 		return `app-${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 	}
 	/**
-	* The app uid a Puter auth token carries, or null: no token, a user-scoped
+	* The app uid a WanDesk auth token carries, or null: no token, a user-scoped
 	* session with no app claim at all, or anything that will not parse. Both
 	* the worker and the client decode it themselves, and from both claim
 	* forms, because a v2 token — the only kind the platform has signed for
 	* years — never carries `app_uid` at all: signing compresses the payload,
 	* and the auth scope's table maps `app_uid` to `au`, whose value is the uuid
 	* with its `app-` prefix stripped, its dashes removed and its hex packed
-	* into base64. Reading `app_uid` alone, on the reasoning that puter.js's own
+	* into base64. Reading `app_uid` alone, on the reasoning that wandesk.js's own
 	* getAppIDFromAuthToken is undocumented and should not be depended on, found
 	* nothing in any token the platform actually signs: every worker read as
 	* user-scoped, every bootstrap left the `events` block out, and the whole
@@ -3311,7 +3311,7 @@
 	*/
 	function workerAppUid() {
 		try {
-			return appUidFromToken(me?.puter?.authToken);
+			return appUidFromToken(me?.wandesk?.authToken);
 		} catch {
 			return null;
 		}
@@ -3322,7 +3322,7 @@
 	*/
 	function callerAppUid(user) {
 		try {
-			return appUidFromToken(user?.puter?.authToken);
+			return appUidFromToken(user?.wandesk?.authToken);
 		} catch {
 			return null;
 		}
@@ -3338,7 +3338,7 @@
 	* worker anyway, so six hours costs nothing real. Consent
 	* (events_kv_handle_not_delegated) is different: it is the one code a
 	* person can flip from outside the app entirely, at any moment, with
-	* nothing telling the worker — granted from the Puter GUI, another device,
+	* nothing telling the worker — granted from the WanDesk GUI, another device,
 	* or a session long since closed, none of which touches this worker's
 	* cached verdict. An owner's own tab open at the time heals that at once
 	* (see shell.js's healEventsVerdict); this thirty minutes covers the owner
@@ -3404,7 +3404,7 @@
 			clearTimeout(timer);
 		}
 	}
-	/** A workspace name as a share label: what Puter refuses in one taken out, and cut well inside its 128 characters and 512 bytes. */
+	/** A workspace name as a share label: what WanDesk refuses in one taken out, and cut well inside its 128 characters and 512 bytes. */
 	function shareLabel(name) {
 		const clean = String(name || "").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").replace(/(\p{M}{3})\p{M}+/gu, "$1").trim();
 		return Array.from(clean).slice(0, 120).join("").trim() || null;
@@ -3421,7 +3421,7 @@
 			why: "This worker is not running as an app"
 		};
 		const label = shareLabel(name);
-		const res = await shareCall(() => me.puter.kv.share({
+		const res = await shareCall(() => me.wandesk.kv.share({
 			prefix: evRegion(wsId),
 			recipient: { uid: granteeUuid },
 			access: "watch",
@@ -3451,7 +3451,7 @@
 			code: "no_app_uid",
 			why: "This worker is not running as an app"
 		};
-		const res = await shareCall(() => me.puter.kv.unshare(handle), "The share could not be stopped");
+		const res = await shareCall(() => me.wandesk.kv.unshare(handle), "The share could not be stopped");
 		if (res.ok || res.code === "subject_does_not_exist") return { ok: true };
 		return res;
 	}
@@ -3593,7 +3593,7 @@
 	* releaseHandle is the only other place a handle is given back, and it reads
 	* `ev.h`, which this is about to overwrite, so a handle abandoned here would
 	* sit on one of the owner's live-handle slots (10,000 per app, 2,000 on free)
-	* until cleared by hand from a Puter session. Revoking is idempotent and
+	* until cleared by hand from a WanDesk session. Revoking is idempotent and
 	* already answers ok on a 404/subject_does_not_exist, so the ordinary case
 	* here — a handle that is already gone, which is why this was called at all
 	* — costs one wasted round trip, while the uncommon one (an app binding
@@ -3993,7 +3993,7 @@
 	* vouches for its own people: when the two workspaces are connected they
 	* come to share a secret, and the partner's worker signs a short-lived
 	* token naming one of its members. The host checks the signature against
-	* the connection's secret and the named uuid against the Puter identity
+	* the connection's secret and the named uuid against the WanDesk identity
 	* of whoever presents the token, so a token is only ever good for the
 	* person it names, and only for a few minutes.
 	*
@@ -4086,7 +4086,7 @@
 	var SECRET_RE = /^[a-z0-9]{32}$/;
 	/** A workspace reference as the client writes it: `{wsId}@{server}`. */
 	var REF_RE = /^[a-z0-9]{6,20}@[a-z0-9][a-z0-9._:-]{0,120}$/;
-	/** An invite code from puter.peer.serve() (`NJ-7F3A9C`), or a room name; nothing else is written. */
+	/** An invite code from wandesk.peer.serve() (`NJ-7F3A9C`), or a room name; nothing else is written. */
 	var INVITE_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/;
 	/** A tab's session id for its seat, made by the client; nothing else is written. */
 	var SESSION_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -4155,13 +4155,13 @@
 	//#endregion
 	//#region worker/index.js
 	/**
-	* Teamchat API: a Puter Serverless Worker.
+	* Teamchat API: a WanDesk Serverless Worker.
 	*
-	* Every workspace owner runs a copy of this worker in their own Puter
+	* Every workspace owner runs a copy of this worker in their own WanDesk
 	* account (the app deploys it for them), so a workspace's data lives in its
-	* owner's key-value store (me.puter.kv), which is what lets every member
+	* owner's key-value store (me.wandesk.kv), which is what lets every member
 	* read and write the same channels, and the owner pays for it. Callers are
-	* identified by the Puter session that wandesk.workers.exec() forwards;
+	* identified by the WanDesk session that wandesk.workers.exec() forwards;
 	* nothing about identity is trusted from request bodies. Only the owner may
 	* create workspaces here (see assertMayCreate); members of other people's
 	* workspaces only ever touch data inside those workspaces.
@@ -4180,7 +4180,7 @@
 	*                             partner side { ws, ch, ref, rch, secret } (see worker/connect.js)
 	*   tc:conv:{conv}:seq        message counter (kv.incr)
 	*   tc:conv:{conv}:b:{n}      message block n: { m: [...], x: {overlays} }
-	*   tc:file:{id}              attachment metadata (bytes live in me.puter.fs)
+	*   tc:file:{id}              attachment metadata (bytes live in me.wandesk.fs)
 	*   tc:ws:{ws}:pins:{conv}    pinned messages: { items: [{ seq, by, ts }] }
 	*   tc:ws:{ws}:u:{uuid}:inbox   activity inbox ring: { items: [{ k, c, s, by, ts }] }
 	*   tc:ws:{ws}:u:{uuid}:threads followed threads: { t: { [threadId]: { c, s, at } } }
@@ -4786,7 +4786,7 @@
 	* of them go in a single batched read: the workspace, the caller's document,
 	* and whatever else the route asked for (`also`, answered as `extra`).
 	*
-	* Where it is not, asking Puter is an HTTP call of its own, so it runs
+	* Where it is not, asking WanDesk is an HTTP call of its own, so it runs
 	* beside the workspace read rather than in front of it, and only the
 	* caller's own keys wait on it. Done one after another, as it used to be,
 	* every request here began with three round trips before it looked at
@@ -4816,7 +4816,7 @@
 				...want
 			]);
 		} else {
-			const [idRes, wsRes] = await Promise.allSettled([identify(who), who?.puter ? kv().get(KEYS.ws(wsId)) : null]);
+			const [idRes, wsRes] = await Promise.allSettled([identify(who), who?.wandesk ? kv().get(KEYS.ws(wsId)) : null]);
 			if (idRes.status === "rejected") throw idRes.reason;
 			if (wsRes.status === "rejected") throw wsRes.reason;
 			id = idRes.value;
@@ -5668,7 +5668,7 @@
 	/** Notify opted-in members; legacy devices still receive Web Push. Never fails a post. */
 	async function sendPushes(ws, uuids, n, readDocs = null) {
 		const docs = readDocs ? await readDocs(uuids) : await getMany(uuids.map((u) => KEYS.member(ws.id, u)));
-		const server = (workerHost || "server").replace(/\.puter\.work$/, "");
+		const server = (workerHost || "server").replace(/\.wandesk\.ai$/, "");
 		const ref = `${ws.id}@${server}`;
 		const route = n.threadRoot ? `#/ws/${ref}/c/${n.threadRoot.conv}/t/${n.threadRoot.seq}/m/${n.seq}` : `#/ws/${ref}/c/${n.conv}/m/${n.seq}`;
 		const notifying = !!workerAppUid();
@@ -5698,7 +5698,7 @@
 					return;
 				}
 				try {
-					await me.puter.notifications.notify({
+					await me.wandesk.notifications.notify({
 						title: n.title.slice(0, 120),
 						text: (n.body || quiet).slice(0, 240),
 						channel: "chat",
@@ -7523,7 +7523,7 @@
 		await kv().remove(KEYS.member(params.ws, id.uuid), `push.${sid}`).catch(() => {});
 		return { ok: true };
 	}));
-	/** Puter notification opt-in and quiet hours, shared across the member's devices. */
+	/** WanDesk notification opt-in and quiet hours, shared across the member's devices. */
 	router.post("/api/ws/:ws/pn", route(async ({ params, request, user }) => {
 		const { id, ws, doc } = await requireMembership(params.ws, user);
 		const body = await readJson(request);
@@ -7630,7 +7630,7 @@
 	/**
 	* "I am in the huddle here": start one, join the one in progress, or, sent
 	* again every HUDDLE_HEARTBEAT_MS, stay in it. The body carries the invite
-	* code of the caller's own Puter Peer server, which is what the others dial;
+	* code of the caller's own WanDesk Peer server, which is what the others dial;
 	* the roster that comes back is what the caller dials. Threads have no
 	* huddles of their own (the conversation's is theirs), and a channel has to
 	* be joined, not merely previewed.
@@ -7812,7 +7812,7 @@
 	* that opens, replaces it. Sent keepalive from pagehide; one write.
 	*/
 	router.delete("/api/ws/:ws/presence", route(async ({ params, user }) => {
-		const [id, ws] = await Promise.all([identify(user), user?.puter ? kv().get(KEYS.ws(params.ws)) : null]);
+		const [id, ws] = await Promise.all([identify(user), user?.wandesk ? kv().get(KEYS.ws(params.ws)) : null]);
 		if (!ws || !ws.members?.[id.uuid]) fail(403, "forbidden", "You are not a member of this workspace");
 		await recordPresence(params.ws, id.uuid, {}, "off");
 		return { ok: true };
@@ -7833,7 +7833,7 @@
 			...counter
 		]);
 		else {
-			const [idRes, readRes] = await Promise.allSettled([identify(user), user?.puter && named ? getMany([
+			const [idRes, readRes] = await Promise.allSettled([identify(user), user?.wandesk && named ? getMany([
 				KEYS.ws(params.ws),
 				KEYS.activity(params.ws),
 				...counter
@@ -10735,7 +10735,7 @@
 	* the id makes the record a direct get, the secret is stored only as a
 	* SHA-256 hash and compared in constant time, and the token is shown to the
 	* admin exactly once. These are the only routes besides /health that take
-	* no Puter session, so they are rate-limited per token and reject oversized
+	* no WanDesk session, so they are rate-limited per token and reject oversized
 	* bodies before touching storage.
 	*/
 	var TOKEN_RE = /^(tch|tcb)_([a-z0-9]{10})_([a-z0-9]{32})$/;
@@ -12401,7 +12401,7 @@
 		const body = await readJson(request);
 		const to = String(body.to || "");
 		if (!/^[a-z0-9]{6,20}@[a-z0-9][a-z0-9._:-]{0,120}$/.test(to)) fail(400, "invalid", "Bad workspace reference");
-		const serverKey = (host) => String(host || "").toLowerCase().replace(/\.puter\.work$/, "");
+		const serverKey = (host) => String(host || "").toLowerCase().replace(/\.wandesk\.ai$/, "");
 		const at = to.indexOf("@");
 		if (to.slice(0, at) === ws.id && workerHost && serverKey(to.slice(at + 1)) === serverKey(workerHost)) fail(400, "invalid", "A workspace cannot be moved to itself");
 		await kv().update(KEYS.ws(ws.id), {
@@ -12528,7 +12528,7 @@
 		let readValues;
 		if (ready) readValues = await getMany([KEYS.ws(wsId), ...want]);
 		else {
-			const readable = validWsId(wsId) && who?.puter;
+			const readable = validWsId(wsId) && who?.wandesk;
 			const [idRes, readRes] = await Promise.allSettled([identify(who), readable ? getMany([KEYS.ws(wsId), ...want]) : [null]]);
 			if (idRes.status === "rejected") throw idRes.reason;
 			if (readRes.status === "rejected") throw readRes.reason;

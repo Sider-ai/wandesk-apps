@@ -1,5 +1,5 @@
 /**
- * Email delivery: the app's one shared, app-owned Puter worker (deployed to
+ * Email delivery: the app's one shared, app-owned WanDesk worker (deployed to
  * https://next.wandesk.ai; see src/lib/emailer.js for the
  * calling side).
  *
@@ -7,7 +7,7 @@
  * one is deployed ONCE, by the app owner: outbound mail has to be authorized
  * by a worker's own token, so the sending capability lives somewhere the app
  * controls. The cost does not: the app calls this worker with
- * wandesk.workers.exec(), which forwards the signed-in user's Puter token, and
+ * wandesk.workers.exec(), which forwards the signed-in user's WanDesk token, and
  * each message is sent with that token in hand, so every send is billed to,
  * and rate-limited as, the user who asked for it, never the app owner.
  *
@@ -18,7 +18,7 @@
  *
  * An app-owned relay that forwarded whatever it was handed would be a spam
  * cannon wearing the app's sending reputation, so it never does:
- *   - no Puter session, no send. `user` is only populated for callers that
+ *   - no WanDesk session, no send. `user` is only populated for callers that
  *     come through wandesk.workers.exec(); everyone else gets 401.
  *   - the sender's address (Reply-To, the "From" line) is read from their
  *     session, never from the request: whoami's senderEmail, which for a team
@@ -78,7 +78,7 @@ function callerOf(ctx) {
  * A stable id for the caller: it keys the already-sent and daily-cap records,
  * so it has to be the same tomorrow as it is today, and different for every
  * user. The live platform has handed over callers whose documented `uuid` was
- * absent, so try the known names, then the ones nested under their Puter
+ * absent, so try the known names, then the ones nested under their WanDesk
  * handle, then getUser(). '' means "could not tell", which is refused rather
  * than guessed at: a shared id would let one user's dedupe record suppress
  * another's mail.
@@ -87,7 +87,7 @@ async function callerIdOf(caller) {
   if (!caller) return '';
   const own = caller.uuid || caller.uid || caller.user_uuid || caller.username;
   if (typeof own === 'string' && own) return own;
-  const p = caller.puter;
+  const p = caller.wandesk;
   const nested = p && (p.uuid || p.uid || p.username);
   if (typeof nested === 'string' && nested) return nested;
   try {
@@ -106,7 +106,7 @@ async function callerIdOf(caller) {
  * else `sender`. '' names no address.
  */
 async function addressesOf(caller) {
-  const p = caller && caller.puter;
+  const p = caller && caller.wandesk;
   try {
     const who = p && p.auth && typeof p.auth.getUser === 'function' ? await p.auth.getUser() : null;
     if (!who) return { sender: '', inbox: '' };
@@ -119,7 +119,7 @@ async function addressesOf(caller) {
 }
 
 function kvOf(ctx) {
-  return ownerOf(ctx).puter.kv;
+  return ownerOf(ctx).wandesk.kv;
 }
 
 /** wandesk.kv values may come back as parsed objects or JSON strings. */
@@ -187,7 +187,7 @@ function escapeBlock(v) {
 
 /**
  * A signer's link, or '': the ONLY link this worker will put in a mail. It
- * must be a capability URL on the Puter workers domain: https, a *.wandesk.ai
+ * must be a capability URL on the WanDesk workers domain: https, a *.wandesk.ai
  * host, and the exact /sign/<40 hex> path the sign worker mints. Query and
  * fragment are dropped rather than trusted.
  */
@@ -200,7 +200,7 @@ function signUrl(value) {
     return '';
   }
   if (url.protocol !== 'https:') return '';
-  if (!/^[a-z0-9-]+\.puter\.work$/i.test(url.hostname)) return '';
+  if (!/^[a-z0-9-]+\.wandesk\.ai$/i.test(url.hostname)) return '';
   if (!/^\/sign\/[0-9a-f]{40}$/.test(url.pathname)) return '';
   return `https://${url.hostname.toLowerCase()}${url.pathname}`;
 }
@@ -422,8 +422,8 @@ function htmlBody(req, signer) {
  * A send has two halves, who pays (the app user) and what authorizes it (this
  * worker), and the platform accepts them in either arrangement:
  *
- *   me.puter.email.send({ ..., requesterToken: user.puter.authToken })
- *   user.puter.email.send({ ..., emailAccessToken: me.puter.authToken })
+ *   me.wandesk.email.send({ ..., requesterToken: user.wandesk.authToken })
+ *   user.wandesk.email.send({ ..., emailAccessToken: me.wandesk.authToken })
  *
  * Both bill the app user; which name a given runtime knows has moved, so try
  * the first, fall back to the second, and remember which one answered. The
@@ -441,9 +441,9 @@ function sendForms(ctx) {
   const caller = callerOf(ctx);
   return [
     (message) =>
-      owner.puter.email.send({ ...message, requesterToken: caller.puter.authToken }),
+      owner.wandesk.email.send({ ...message, requesterToken: caller.wandesk.authToken }),
     (message) =>
-      caller.puter.email.send({ ...message, emailAccessToken: owner.puter.authToken }),
+      caller.wandesk.email.send({ ...message, emailAccessToken: owner.wandesk.authToken }),
   ];
 }
 
@@ -512,33 +512,33 @@ router.get('/health', async () => json({ ok: true, version: WORKER_VERSION, kind
  */
 router.get('/whoami', async (ctx) => {
   const caller = callerOf(ctx);
-  const p = caller && caller.puter;
+  const p = caller && caller.wandesk;
   return json({
     ok: true,
     version: WORKER_VERSION,
-    sawAuthHeader: Boolean(ctx.request.headers.get('puter-auth')),
+    sawAuthHeader: Boolean(ctx.request.headers.get('wandesk-auth')),
     boundAs: ctx.user ? 'user' : ctx.requestor ? 'requestor' : null,
     callerKeys: caller ? Object.keys(caller).sort() : [],
     has: {
-      puter: Boolean(p),
+      wandesk: Boolean(p),
       authToken: Boolean(p && p.authToken),
       email: Boolean(p && p.email && typeof p.email.send === 'function'),
       auth: Boolean(p && p.auth && typeof p.auth.getUser === 'function'),
     },
     identified: Boolean(await callerIdOf(caller)),
     owner: {
-      email: Boolean(ownerOf(ctx) && ownerOf(ctx).puter && ownerOf(ctx).puter.email),
-      authToken: Boolean(ownerOf(ctx) && ownerOf(ctx).puter && ownerOf(ctx).puter.authToken),
+      email: Boolean(ownerOf(ctx) && ownerOf(ctx).wandesk && ownerOf(ctx).wandesk.email),
+      authToken: Boolean(ownerOf(ctx) && ownerOf(ctx).wandesk && ownerOf(ctx).wandesk.authToken),
     },
   });
 });
 
 router.post('/send', async (ctx) => {
   // A caller context exists only for requests that came through
-  // wandesk.workers.exec(), which forwards their Puter session. No session, no
+  // wandesk.workers.exec(), which forwards their WanDesk session. No session, no
   // send, and no way to bill anyone for one either.
   const caller = callerOf(ctx);
-  if (!caller || !caller.puter) {
+  if (!caller || !caller.wandesk) {
     return json({ error: 'sign_in_required', detail: 'no_caller' }, 401);
   }
   const callerId = await callerIdOf(caller);

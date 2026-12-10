@@ -183,7 +183,7 @@ async function printout(app, file, range) {
   }
 }
 
-/** Inserts pictures or attachments picked from the user's Puter files. */
+/** Inserts pictures or attachments picked from the user's WanDesk files. */
 export async function pickFromCloud(app, { accept = '*/*', attach = false } = {}) {
   const picker = app.cloudPicker();
   if (!picker) return;
@@ -1209,7 +1209,7 @@ export async function importFileList(app, files) {
   return count;
 }
 
-// ------------------------------------------------------------ Puter files
+// ------------------------------------------------------------ WanDesk files
 
 const isDriveDir = (it) => Boolean(it.is_dir || it.isDir || it.isDirectory || it.fsentry_is_dir);
 const driveName = (it) => it.name || it.path.replace(/\/+$/, '').split('/').pop();
@@ -1238,7 +1238,7 @@ export async function readDriveFile(it, name = driveName(it)) {
 const readError = (err) => err?.message || err?.error?.message || 'the file could not be read';
 
 /**
- * Opens Puter files in Notes: double-click, Open with, Import > From Puter
+ * Opens WanDesk files in Notes: double-click, Open with, Import > From WanDesk
  * and a drop outside the page. Notes keeps its notebooks itself, so a file
  * is imported as File > Import does it.
  */
@@ -1260,7 +1260,7 @@ export async function openDriveItems(app, given) {
 }
 
 /**
- * The files Notes was launched with. Inside Puter the launch stays in the
+ * The files Notes was launched with. Inside WanDesk the launch stays in the
  * window's address, so a reload hands the same files over again: those were
  * imported already, and are not imported twice.
  */
@@ -1282,7 +1282,7 @@ export async function openLaunchItems(app, given) {
   return items.length ? openDriveItems(app, items) : 0;
 }
 
-/** Import > From Puter: Wandesk's Open dialog. */
+/** Import > From WanDesk: Wandesk's Open dialog. */
 export async function importFromCloud(app) {
   const picker = app.cloudPicker();
   if (!picker) return 0;
@@ -1295,7 +1295,7 @@ export async function importFromCloud(app) {
   return openDriveItems(app, picked);
 }
 
-/** Puter files dropped on the page go into it as files dropped from this device do: pictures shown, other files attached. */
+/** WanDesk files dropped on the page go into it as files dropped from this device do: pictures shown, other files attached. */
 export async function dropDriveItems(app, given, point) {
   const page = app.editor.page;
   const files = [];

@@ -1,7 +1,7 @@
 /**
  * The Apps launcher: a 3×3 grid button just left of the account button that opens a panel showing the person's
- * Puter apps (wandesk.ai/embed/apps) in an iframe, under a caret pointing at the button. Offered on the web only:
- * inside a Puter app window the desktop already has its own launcher.
+ * WanDesk apps (wandesk.ai/embed/apps) in an iframe, under a caret pointing at the button. Offered on the web only:
+ * inside a WanDesk app window the desktop already has its own launcher.
  *
  * The panel lives on <body>, so the home screen and the editor share it and a view change can't tear it down.
  * It is built on first open and then only hidden, so reopening is instant and keeps the embed's scroll and
@@ -14,7 +14,7 @@ import { icon } from './icons.js';
 import { closeMenu } from './menu.js';
 import { isDark } from './theme.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { hasUserMenu } from './user-menu.js';
 import { t } from '../i18n/index.js';
 
@@ -33,7 +33,7 @@ let listening = false;
 
 const accountKey = () => (session.signedOut ? '' : session.user?.uuid || session.username || '');
 
-/** The toolbar button, or null inside a Puter app window and where <puter-user-menu> has its own. */
+/** The toolbar button, or null inside a WanDesk app window and where <wandesk-user-menu> has its own. */
 export function appsButton() {
   if (P.isApp() || hasUserMenu()) return null;
   return el('button.icon-btn.apps-btn', {

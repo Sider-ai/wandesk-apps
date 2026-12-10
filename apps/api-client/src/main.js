@@ -36,8 +36,8 @@ function splash(text) {
   );
 }
 
-/** Waits briefly for the Puter script (loaded with defer); the app works without it. */
-async function waitForPuter(ms = 4000) {
+/** Waits briefly for the WanDesk script (loaded with defer); the app works without it. */
+async function waitForWandesk(ms = 4000) {
   const start = Date.now();
   while (typeof window.wandesk === 'undefined' && Date.now() - start < ms) await new Promise((r) => setTimeout(r, 50));
   return typeof window.wandesk === 'undefined' ? null : window.wandesk;
@@ -51,30 +51,30 @@ function readLastUser() {
   }
 }
 
-async function session(puter) {
-  if (!puter) return { puter: null, env: 'web', signedIn: false, user: null };
-  const env = puter.env || 'web';
-  const signedIn = env === 'app' || !!puter.auth?.isSignedIn?.();
-  if (!signedIn) return { puter, env, signedIn: false, user: null };
+async function session(wandesk) {
+  if (!wandesk) return { wandesk: null, env: 'web', signedIn: false, user: null };
+  const env = wandesk.env || 'web';
+  const signedIn = env === 'app' || !!wandesk.auth?.isSignedIn?.();
+  if (!signedIn) return { wandesk, env, signedIn: false, user: null };
   try {
-    const user = await puter.auth.getUser();
+    const user = await wandesk.auth.getUser();
     const slim = { uuid: user.uuid, username: user.username, isTemp: !!user.is_temp };
     try {
       localStorage.setItem(LAST_USER, JSON.stringify(slim));
     } catch {}
-    return { puter, env, signedIn: true, user: slim };
+    return { wandesk, env, signedIn: true, user: slim };
   } catch {
     // Offline or the token expired: open the last account's local copy if we know it.
     const last = readLastUser();
-    return last ? { puter, env, signedIn: true, user: last, offline: true } : { puter, env, signedIn: false, user: null };
+    return last ? { wandesk, env, signedIn: true, user: last, offline: true } : { wandesk, env, signedIn: false, user: null };
   }
 }
 
 async function boot() {
   splash('Opening API Client...');
   loadEditor().catch(() => {}); // warm the editor chunk while we load data
-  const puter = await waitForPuter();
-  const s = await session(puter);
+  const wandesk = await waitForWandesk();
+  const s = await session(wandesk);
   const dbName = s.signedIn ? `api-client-u-${s.user.uuid}` : GUEST_DB;
   let db;
   try {
@@ -102,18 +102,18 @@ async function boot() {
     });
   }
 
-  const sync = s.signedIn && puter ? new CloudSync({ ws, db, fs: puter.fs }) : null;
+  const sync = s.signedIn && wandesk ? new CloudSync({ ws, db, fs: wandesk.fs }) : null;
   // Sync was not listening while guest work moved in; merge these on the first pull.
   if (sync && moved.globals) await sync.forget('globals', 'globals');
   if (sync && moved.history) await sync.forget('history', null);
-  const shared = s.signedIn && puter ? new SharedCollections({ ws, fs: puter.fs, sync, self: s.user.username }) : null;
+  const shared = s.signedIn && wandesk ? new SharedCollections({ ws, fs: wandesk.fs, sync, self: s.user.username }) : null;
   const app = new App(root, {
     ws,
     sync,
     shared,
     session: s,
     onSignIn: async () => {
-      await puter.auth.signIn();
+      await wandesk.auth.signIn();
       try {
         localStorage.setItem(MIGRATE_FLAG, '1');
       } catch {}
@@ -122,7 +122,7 @@ async function boot() {
     onSignOut: async () => {
       await sync?.flush();
       await shared?.flush();
-      puter.auth.signOut();
+      wandesk.auth.signOut();
       try {
         localStorage.removeItem(LAST_USER);
       } catch {}

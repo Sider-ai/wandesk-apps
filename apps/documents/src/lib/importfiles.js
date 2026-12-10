@@ -8,7 +8,7 @@
 import { el } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { openModal } from '../ui/modal.js';
-import * as P from './puter.js';
+import * as P from './cloud.js';
 import { session } from './session.js';
 import { HANWORD_IMPORTABLE, importHanword } from './importers.js';
 import { importKind } from './importers.js';

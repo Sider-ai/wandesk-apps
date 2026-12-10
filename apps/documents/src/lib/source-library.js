@@ -6,7 +6,7 @@
  */
 import { accountKey } from './account-key.js';
 import { localStore } from './storage.js';
-import { kvGet, kvSet } from './puter.js';
+import { kvGet, kvSet } from './cloud.js';
 
 const KEY = 'documents.bibliography.master';
 const STYLE_KEY = 'documents.bibliography.style';

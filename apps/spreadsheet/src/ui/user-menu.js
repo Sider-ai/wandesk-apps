@@ -1,23 +1,23 @@
 /**
- * puter.js's <puter-user-menu>, as in Builder: when the loaded SDK defines it, it holds the Apps launcher and the
- * account (Sign in, or the picture with Manage account, Usage, Open Puter, Send feedback and Sign out) on the web,
+ * wandesk.js's <wandesk-user-menu>, as in Builder: when the loaded SDK defines it, it holds the Apps launcher and the
+ * account (Sign in, or the picture with Manage account, Usage, Open WanDesk, Send feedback and Sign out) on the web,
  * and the app's own Apps button (apps-panel.js) and account button (appmenu.js) stand down. What the account menu
  * held besides the account moves to a Settings button beside it (see accountControls in appmenu.js).
  *
- * The element follows the sign-in through puter.js by itself. The app keeps it in its language and on its theme,
+ * The element follows the sign-in through wandesk.js by itself. The app keeps it in its language and on its theme,
  * follows its Sign in, and takes its Sign out over: the element would sign out at once and only then say so,
  * and the app saves the open spreadsheet first (confirmSignOut).
  *
- * Without the element (an SDK that predates it, the dev mock) and inside a Puter app window, where it renders
+ * Without the element (an SDK that predates it, the dev mock) and inside a WanDesk app window, where it renders
  * nothing and the desktop has its own launcher, the app's own controls stay.
  */
 
 import { currentTheme } from './theme.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { t } from '../i18n/index.js';
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
 // The element's labels, each from the catalog.
 const LABELS = {
@@ -28,17 +28,17 @@ const LABELS = {
   'account-label': 'appmenu.account',
   'manage-account-label': 'userMenu.manageAccount',
   'usage-label': 'userMenu.usage',
-  'open-puter-label': 'userMenu.openPuter',
+  'open-wandesk-label': 'userMenu.openWandesk',
   'feedback-label': 'userMenu.feedback',
 };
 
-/** Whether <puter-user-menu> stands in for the app's own Apps button and account button. */
+/** Whether <wandesk-user-menu> stands in for the app's own Apps button and account button. */
 export function hasUserMenu() {
   return P.hasSDK() && P.env() === 'web' && typeof customElements !== 'undefined' && !!customElements.get(USER_MENU_TAG);
 }
 
 /**
- * A <puter-user-menu> for a header, or null where the app's own controls stay. `onSignOut` runs in place of
+ * A <wandesk-user-menu> for a header, or null where the app's own controls stay. `onSignOut` runs in place of
  * the element's own Sign out.
  */
 export function userMenu({ onSignOut = null } = {}) {
@@ -47,7 +47,7 @@ export function userMenu({ onSignOut = null } = {}) {
   for (const [attribute, key] of Object.entries(LABELS)) menu.setAttribute(attribute, t(key));
   syncTheme(menu);
   watchTheme();
-  // Caught on the way down to the item, before the element's own handler. Should a later puter.js name the
+  // Caught on the way down to the item, before the element's own handler. Should a later wandesk.js name the
   // item otherwise, the element signs out by itself and the app follows its `signout` below.
   if (onSignOut) menu.addEventListener('click', (e) => {
     const path = e.composedPath();

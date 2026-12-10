@@ -28,16 +28,16 @@ const fits = (transform, clips) =>
     ),
   );
 
-/** The kinds of path the PuterPath hint names; a signature or stamp placed here is marked as one. */
+/** The kinds of path the WandeskPath hint names; a signature or stamp placed here is marked as one. */
 const PATH_KINDS = { Shape: 'shape', Drawing: 'drawing', Signature: 'signature', Stamp: 'stamp' };
-/** The PuterPath hint that marks a path of the given kind and fill rule. */
+/** The WandeskPath hint that marks a path of the given kind and fill rule. */
 const pathHintTag = (kind, fillRule = 'nonzero') =>
-  `/PuterPath << /V 1 /Kind /${Object.keys(PATH_KINDS).find((key) => PATH_KINDS[key] === kind) || 'Drawing'} /Rule /${fillRule === 'evenodd' ? 'EvenOdd' : 'NonZero'} >> BDC`;
+  `/WandeskPath << /V 1 /Kind /${Object.keys(PATH_KINDS).find((key) => PATH_KINDS[key] === kind) || 'Drawing'} /Rule /${fillRule === 'evenodd' ? 'EvenOdd' : 'NonZero'} >> BDC`;
 
 // Only our explicit hint makes an unpainted path an editable object. Ordinary PDF
 // end-path and clipping commands must not become selectable objects.
 function pathHint(args) {
-  if (args[0]?.value !== 'PuterPath' || args[1]?.type !== 'dict') return null;
+  if (args[0]?.value !== 'WandeskPath' || args[1]?.type !== 'dict') return null;
   const tokens = args[1].value,
     data = Object.create(null);
   if (tokens.length !== 6) return null;
@@ -199,8 +199,8 @@ export function inspectPaths(doc, index) {
             textDecoration: state.textDecoration,
           });
           state.optional ||= a[0] === 'OC';
-          state.textDecoration ||= a[0] === 'PuterTextDecoration';
-          if (a[0] === 'PuterPath') state.ownPath = pathHint(command.args);
+          state.textDecoration ||= a[0] === 'WandeskTextDecoration';
+          if (a[0] === 'WandeskPath') state.ownPath = pathHint(command.args);
         } else if (op === 'EMC') {
           const previous = marked.pop();
           state.optional = previous?.optional ?? false;

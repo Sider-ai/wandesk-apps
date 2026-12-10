@@ -5,7 +5,7 @@
  * - Page loads: network first, falling back to the cached shell offline.
  * - Hashed build assets: cache first (their names change with every build).
  * - Other same-origin files (icons, manifest): stale while revalidate.
- * - The Puter SDK: network first, with a copy for starting offline.
+ * - The WanDesk SDK: network first, with a copy for starting offline.
  * - Other cross-origin requests (Wandesk's API) are never touched, and
  *   neither is the team worker source, which owners deploy from here.
  */

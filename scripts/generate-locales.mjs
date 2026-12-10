@@ -245,7 +245,9 @@ async function main() {
       for (const str of bag) {
         if (masterDict[str]) appDict[str] = masterDict[str];
       }
-      fs.writeFileSync(path.join(locDir, `${target.code}.json`), JSON.stringify(appDict, null, 2) + "\n");
+      const output = path.join(locDir, `${target.code}.json`);
+      const existing = fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, "utf8")) : {};
+      fs.writeFileSync(output, JSON.stringify({ ...appDict, ...existing }, null, 2) + "\n");
     }
   }
   console.log(`✓ Generated 9-language locales for all ${apps.length} apps!`);

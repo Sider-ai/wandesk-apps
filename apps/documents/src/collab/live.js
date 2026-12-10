@@ -7,7 +7,7 @@
  * The DOCX file stays the saved artifact. The room holds the document as it
  * was shared (its base file) and every change since; one tab saves the file:
  * the owner's, the one with the lowest session id when the owner has several
- * open. Everyone else's edits reach the file through it. A room on a Puter
+ * open. Everyone else's edits reach the file through it. A room on a WanDesk
  * worker keeps changes while the owner is away; the owner's next visit saves
  * them.
  */
@@ -269,7 +269,7 @@ export class LiveSession extends EventTarget {
 
 /**
  * Start sharing the open document: a new room holding it (on the owner's
- * Puter worker, or between this browser's tabs for a local document).
+ * WanDesk worker, or between this browser's tabs for a local document).
  */
 export async function shareDocument({ engine, doc, user, name, baseBytes, local, progress = () => {} }) {
   const room = randomId(10);
@@ -279,7 +279,7 @@ export async function shareDocument({ engine, doc, user, name, baseBytes, local,
     link = { local: true, room };
   } else {
     const owner = sdk();
-    if (!owner) throw new Error('Sharing needs Puter.');
+    if (!owner) throw new Error('Sharing needs WanDesk.');
     const server = await deploy(owner, progress);
     link = { server, room };
   }

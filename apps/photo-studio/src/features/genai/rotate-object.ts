@@ -9,7 +9,7 @@ import type { Editor } from '../../editor';
 import { newPixelLayer } from '../../model/pixel-layer';
 import { canvasRect } from '../../model/selection';
 import { gridFromImage, readRGBA } from '../../model/tiles';
-import { EDIT_MAX_SIDE, instructedEdits } from '../../imaging/ai/puter-ai';
+import { EDIT_MAX_SIDE, instructedEdits } from '../../imaging/ai/desktop-ai';
 import { boundingBox } from '../../imaging/segment/mask-ops';
 import type { DetectedObject } from '../../imaging/segment/objects';
 import type { IRect, Mask8, RGBA8 } from '../../imaging/types';

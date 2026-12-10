@@ -9,7 +9,7 @@ import { h } from './lib/dom.js';
 import { icon } from './lib/icons.js';
 import { applyTheme } from './ui/prefs.js';
 import { Workspace } from './data/workspace.js';
-import { puterBackend, puterKv, indexedDbBackend, localKv } from './data/backend.js';
+import { wandeskBackend, wandeskKv, indexedDbBackend, localKv } from './data/backend.js';
 import { indexedDbCache, memoryCache } from './data/cache.js';
 import { App } from './ui/app.js';
 import { call, deploy, refreshDeployment } from './collab/api.js';
@@ -90,7 +90,7 @@ async function start({ backend, kv, cache, user, env, collab, onSignOut, picture
     errorScreen('Could not open your wiki', 'Check your connection and try again.', () => location.reload());
     return;
   }
-  const app = new App(root, { ws, user, env, onSignOut, picture: null, puter: typeof wandesk === 'undefined' ? null : wandesk });
+  const app = new App(root, { ws, user, env, onSignOut, picture: null, wandesk: typeof wandesk === 'undefined' ? null : wandesk });
   window.wikiApp = app;
   await app.start();
   window.wandesk?.app?.expose?.({
@@ -131,7 +131,7 @@ async function boot() {
     return;
   }
   if (typeof wandesk === 'undefined') {
-    errorScreen('Could not reach Puter', 'Wiki keeps your pages in your Wandesk cloud. Check your connection and try again.', () => location.reload());
+    errorScreen('Could not reach WanDesk', 'Wiki keeps your pages in your Wandesk cloud. Check your connection and try again.', () => location.reload());
     return;
   }
   const env = wandesk.env;
@@ -151,8 +151,8 @@ async function boot() {
       grantEvents: (space) => grantEvents(wandesk, space),
     };
     start({
-      backend: puterBackend(wandesk),
-      kv: puterKv(wandesk),
+      backend: wandeskBackend(wandesk),
+      kv: wandeskKv(wandesk),
       cache: await indexedDbCache(),
       user,
       env,

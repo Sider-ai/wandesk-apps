@@ -69,7 +69,7 @@ export function createMailbox({
   kv,
   store,
   user,
-  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
+  getWandesk = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   blocked = isBlocked,
   source = handlerSource,
   now = () => Date.now(),
@@ -101,7 +101,7 @@ export function createMailbox({
   }
 
   function available() {
-    const p = getPuter();
+    const p = getWandesk();
     return Boolean(
       p && p.events && typeof p.events.onPersistent === 'function' && p.perms && !blocked(),
     );
@@ -155,7 +155,7 @@ export function createMailbox({
   /* ---- connect / subscribe --------------------------------------------- */
 
   async function requestMailAndBackgroundPerms({ push = false } = {}) {
-    const p = getPuter();
+    const p = getWandesk();
     return p.perms.request([
       { resource: 'permission', permission: `fs:/${username()}/.mail:read`, create: true },
       { resource: 'permission', permission: 'events:background' },
@@ -166,7 +166,7 @@ export function createMailbox({
   /** Adopt a live subscription on our subject+handlerName if one already
    *  exists (never duplicate), else create it. */
   async function adoptOrSubscribe() {
-    const p = getPuter();
+    const p = getWandesk();
     let existing = null;
     try {
       const list = await p.events.list();
@@ -221,7 +221,7 @@ export function createMailbox({
     // Pushes are asked for in the same click, unless the user turned them off
     // here. enable() goes first: the browser's prompt needs the gesture, and
     // the perms batch falls back to an in-page dialog without one.
-    const notifications = getPuter().notifications;
+    const notifications = getWandesk().notifications;
     const askPush = Boolean(notifications) && !pushOffHere();
     let pushError = null;
     const pushing = askPush
@@ -247,7 +247,7 @@ export function createMailbox({
         }).catch((err) => console.warn('[calendar] reminder setting', err));
       }
       if (!mailRead) {
-        lastError = 'Calendar needs access to your Puter mailbox to detect invitations.';
+        lastError = 'Calendar needs access to your WanDesk mailbox to detect invitations.';
         state = 'off';
         await saveCfg({ mode: 'off' });
         return status();
@@ -257,7 +257,7 @@ export function createMailbox({
     } catch (err) {
       const code = errorCode(err);
       if (code === 'events_disabled') {
-        lastError = 'Not available on this Puter server.';
+        lastError = 'Not available on this WanDesk server.';
         state = 'off';
         await saveCfg({ mode: 'off' });
         return status();
@@ -270,7 +270,7 @@ export function createMailbox({
       }
       if (code === 'events_background_consent_required') {
         try {
-          await getPuter().perms.request({ resource: 'permission', permission: 'events:background' });
+          await getWandesk().perms.request({ resource: 'permission', permission: 'events:background' });
         } catch {
           return enterForeground('Background permission was declined.');
         }
@@ -284,7 +284,7 @@ export function createMailbox({
 
     // Without an app there is no events worker to run the handler, and the
     // server accepts the subscription anyway, so check here.
-    if (!getPuter().appID) return enterForeground('No app identity is available here.');
+    if (!getWandesk().appID) return enterForeground('No app identity is available here.');
 
     try {
       return await subscribeAndScan();
@@ -292,7 +292,7 @@ export function createMailbox({
       const code = errorCode(err);
       if (code === 'subject_does_not_exist') {
         try {
-          await getPuter().perms.request({
+          await getWandesk().perms.request({
             resource: 'permission',
             permission: `fs:/${username()}/.mail:read`,
             create: true,
@@ -337,7 +337,7 @@ export function createMailbox({
   }
 
   async function disconnect() {
-    const p = getPuter();
+    const p = getWandesk();
     const subId = cfg && cfg.subId;
     if (subId && p && p.events && typeof p.events.unsubscribe === 'function') {
       try {
@@ -375,7 +375,7 @@ export function createMailbox({
       return status();
     }
     try {
-      const p = getPuter();
+      const p = getWandesk();
       const list = await p.events.list();
       const row = (Array.isArray(list) ? list : []).find((s) => (s.id || s.subId) === cfg.subId);
       if (row && row.suspendedAt) {
@@ -418,7 +418,7 @@ export function createMailbox({
    * and is cleared once the pass finishes.
    */
   async function doRescan(handler) {
-    const p = getPuter();
+    const p = getWandesk();
     const emailApi = p && p.email;
     if (!emailApi || typeof emailApi.list !== 'function') return;
     lastScanAt = now();

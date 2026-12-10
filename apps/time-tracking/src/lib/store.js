@@ -1,5 +1,5 @@
 /**
- * Data layer on top of Puter.
+ * Data layer on top of WanDesk.
  *
  * Storage design, chosen for cost/scale characteristics:
  *
@@ -383,12 +383,12 @@ export const DEFAULT_SETTINGS = {
   paymentTermsDays: null, // net days used to date invoices; null = no due date
   taxRate: 0, // default tax percentage prefilled on new invoices
   paymentDetails: '', // how to pay: account or IBAN, BIC, a payment link
-  businessLogo: '', // path of the logo file in the user's own Puter files
+  businessLogo: '', // path of the logo file in the user's own WanDesk files
 };
 
 /**
  * True when an fs read failed because the file doesn't exist rather than a
- * transport/API failure. Puter rejects missing paths with
+ * transport/API failure. WanDesk rejects missing paths with
  * { code: 'subject_does_not_exist' }; the message match covers other SDK
  * builds and the dev mock.
  */

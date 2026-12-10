@@ -5,8 +5,8 @@ import { resolvedTheme, onThemeChange } from './prefs.js';
 
 /*
  * The Apps launcher: a 3×3 grid button at the right of the title bar that
- * opens a panel showing the person's Puter apps (wandesk.ai/embed/apps) in an
- * iframe, under a caret pointing at the button. Web only: inside a Puter app
+ * opens a panel showing the person's WanDesk apps (wandesk.ai/embed/apps) in an
+ * iframe, under a caret pointing at the button. Web only: inside a WanDesk app
  * window the desktop has its own launcher.
  *
  * The panel lives on <body>. It is built on first open and then only hidden,
@@ -26,7 +26,7 @@ let trigger = null;
 let isOpen = false;
 let disposers = [];
 
-/** The title bar button, or null inside a Puter app window. */
+/** The title bar button, or null inside a WanDesk app window. */
 export function appsButton({ env = 'web' } = {}) {
   if (env === 'app') return null;
   return h('button.icon-btn.apps-btn', {
@@ -90,7 +90,7 @@ function build() {
     href: APPS_NEWTAB_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open apps in a new tab', 'data-tip': 'Open in new tab',
   }, icon('external', 16));
   frame = h('iframe.apps-frame', {
-    title: 'Your Puter apps', referrerpolicy: 'strict-origin-when-cross-origin', allow: 'clipboard-read; clipboard-write',
+    title: 'Your WanDesk apps', referrerpolicy: 'strict-origin-when-cross-origin', allow: 'clipboard-read; clipboard-write',
   });
   const body = h('div.apps-panel-body.is-loading',
     h('div.apps-panel-loading', { role: 'status', 'aria-label': 'Loading apps' }, h('div.spinner')),

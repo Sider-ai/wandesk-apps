@@ -1,7 +1,7 @@
 {
   "name": "signatures",
   "version": "1.0.0",
-  "description": "Send documents for signature and manage them, powered by Puter",
+  "description": "Send documents for signature and manage them, powered by WanDesk",
   "type": "module",
   "private": true,
   "scripts": {
@@ -10,14 +10,13 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
-    "deploy:email-worker": "puter worker deploy src/workers/email-worker.js signatures-email"
+    "coverage": "vitest run --coverage"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HeyPuter/signatures.git"
+    "url": "git+https://github.com/Sider-ai/wandesk-apps.git"
   },
-  "homepage": "https://github.com/HeyPuter/signatures#readme",
+  "homepage": "https://github.com/Sider-ai/wandesk-apps/tree/main/apps/signatures",
   "dependencies": {
     "lucide": "^1.28.0",
     "pdf-lib": "^1.17.1",

@@ -12,7 +12,7 @@
 import { el } from '../ui/dom.js';
 import { confirmDialog, promptDialog } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { engineApi } from '../lib/engine-api.js';
 import { listVersions, readVersionMeta, writeVersionMeta } from '../lib/versions.js';
 import { sidePane, hint } from './review-ui.js';

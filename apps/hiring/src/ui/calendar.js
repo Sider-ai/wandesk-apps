@@ -2,7 +2,7 @@
  * Sharing the interview calendar: a link a calendar app can subscribe to,
  * so interviews reach the day's real schedule without a file per event.
  *
- * The honest version of this feature is public-but-unlisted — Puter offers
+ * The honest version of this feature is public-but-unlisted — WanDesk offers
  * no way to authenticate a calendar client — so the dialog says so, keeps
  * the payload minimal, and makes revocation a single button.
  */

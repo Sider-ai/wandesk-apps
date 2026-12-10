@@ -145,7 +145,7 @@ export async function openCompose(doc, {
 
   /* ---- Sending from here ------------------------------------------------ */
 
-  // Delivery needs the worker bridge (it carries the user's Puter session) and
+  // Delivery needs the worker bridge (it carries the user's WanDesk session) and
   // a network to reach it. Read-only means this device is offline: the mail
   // app and the clipboard still work, so the sheet keeps them and simply does
   // not offer what it cannot do.

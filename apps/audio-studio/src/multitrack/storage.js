@@ -1,5 +1,5 @@
-// Saving and opening multitrack sessions. On Puter a session is a .asesx JSON
-// file plus a "<Name>_Media" folder of WAV files next to it. Without Puter
+// Saving and opening multitrack sessions. On WanDesk a session is a .asesx JSON
+// file plus a "<Name>_Media" folder of WAV files next to it. Without WanDesk
 // (or for a local copy) the session and its media download as one ZIP, which
 // File > Open accepts again.
 
@@ -12,7 +12,7 @@ import { audioFileFromBlob, downloadBlob, rememberRecent, OPENERS, EXTRA_ACCEPT 
 import { channelsAtRate, linkSource } from './insert.js';
 import { dsp } from '../audio/dsp.js';
 import { zipStore, unzipStore } from '../lib/zip.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { saveSessionVideo, videoZipEntry, loadSessionVideo } from '../video/session-media.js';
 import { sessionSaveDialog } from './save-dialog.js';
 import { captureSavedSession, savedSessionSnapshot } from '../model/session-snapshot.js';
@@ -71,13 +71,13 @@ function orderedDestination(app, path, work) {
     resolve: (p) => normalizePath(home && homeRelative(p) ? `${home}${p.slice(1)}` : p),
     async ensureHome() {
       if (home) return;
-      const found = await puter.homeDir();
-      if (!found.startsWith('/')) throw new Error('Could not resolve the Puter home folder. Try saving this session again.');
+      const found = await wandesk.homeDir();
+      if (!found.startsWith('/')) throw new Error('Could not resolve the WanDesk home folder. Try saving this session again.');
       home = found;
     },
     prepareMatches(writtenPath) {
       // A completed write's absolute path already identifies absolute views.
-      if (!home && (app.documents || []).some((d) => d.kind === 'session' && d.source?.type === 'puter' && d.source.path && (!writtenPath || !d.source.path.startsWith('/')) && couldAlias(normalizePath(d.source.path), key))) return paths.ensureHome();
+      if (!home && (app.documents || []).some((d) => d.kind === 'session' && d.source?.type === 'wandesk' && d.source.path && (!writtenPath || !d.source.path.startsWith('/')) && couldAlias(normalizePath(d.source.path), key))) return paths.ensureHome();
     },
   };
   const pending = (async () => {
@@ -133,18 +133,18 @@ export async function encodeMedia(m, { format = 'wav', bitDepth = 32, rate = m.s
 }
 
 /**
- * Saves a session: to its Puter path, or after asking where (Save As / first
- * save). Without Puter it downloads a ZIP. Returns true when saved.
+ * Saves a session: to its WanDesk path, or after asking where (Save As / first
+ * save). Without WanDesk it downloads a ZIP. Returns true when saved.
  */
 export function saveSession(app, doc, options = {}) {
-  if (!puter.sdk() || !puter.isSignedIn()) return saveSessionNow(app, doc, options);
+  if (!wandesk.sdk() || !wandesk.isSignedIn()) return saveSessionNow(app, doc, options);
   // Finish one save before the next updates its manifest or cached revisions.
   return orderedSave(cloudSaves, doc, () => saveSessionNow(app, doc, options));
 }
 
 async function saveSessionNow(app, doc, { saveAs = false, copy = false, media = null } = {}) {
-  if (puter.sdk() && puter.isSignedIn()) {
-    let path = !saveAs && !copy && doc.source?.type === 'puter' && /\.asesx$/i.test(doc.source.path || '') ? doc.source.path : null;
+  if (wandesk.sdk() && wandesk.isSignedIn()) {
+    let path = !saveAs && !copy && doc.source?.type === 'wandesk' && /\.asesx$/i.test(doc.source.path || '') ? doc.source.path : null;
     let name = withExt(doc.name);
     if (!path) {
       const item = await sessionSaveDialog(app, doc, { copy });
@@ -209,7 +209,7 @@ async function writeCloudSession(app, doc, { path, name, copy, paths, media: con
       return src.channels?.length ? mediaRevision(file) : file;
     },
     // A replacement may have the same name as a video still used by Undo or
-    // the saved manifest. Existing Puter paths remain references, not uploads.
+    // the saved manifest. Existing WanDesk paths remain references, not uploads.
     videoPath: (_id, src, file) => src.blob ? mediaRevision(file) : file,
   });
   const snapshot = captureSavedSession(doc, saved, media, video, paths.resolve(dir));
@@ -220,11 +220,11 @@ async function writeCloudSession(app, doc, { path, name, copy, paths, media: con
     if (!m.channels?.length) continue;
     if (!converted && onDisk.get(m.id)?.file === m.file) continue;
     app.setStatus(`Saving media ${++written}...`);
-    await puter.writeFile(target, converted ? await encodeMedia(m, convert) : mediaBlob(m));
+    await wandesk.writeFile(target, converted ? await encodeMedia(m, convert) : mediaBlob(m));
     // A completed upload is reusable even if the following manifest write fails.
     if (!converted) onDisk.set(m.id, m);
   }
-  const item = await puter.writeFile(path, new Blob([text], { type: 'application/json' }));
+  const item = await wandesk.writeFile(path, new Blob([text], { type: 'application/json' }));
   const writtenPath = typeof item?.path === 'string' && item.path.startsWith('/') ? normalizePath(item.path) : null;
   // A tab may have opened or moved to an alias during the upload.
   // Failure here cannot undo the committed write or invalidate known matches.
@@ -238,19 +238,19 @@ async function writeCloudSession(app, doc, { path, name, copy, paths, media: con
   let invalidated = false;
   const invalidate = (other) => { other.invalidateSaved(); invalidated = true; };
   if (!copy) {
-    doc.source = { type: 'puter', path };
+    doc.source = { type: 'wandesk', path };
     if (doc.name !== name) doc.rename(name);
     doc.markSaved(saved, snapshot);
     rememberRecent(app, { name, path });
-  } else if (doc.source?.type === 'puter' && doc.source.path && matches(doc.source.path)) {
+  } else if (doc.source?.type === 'wandesk' && doc.source.path && matches(doc.source.path)) {
     // Replacing the associated file changes what Undo must compare against,
     // even when the user chose Save a Copy rather than Save.
     doc.markSaved(saved, snapshot);
-  } else if (doc.source?.type === 'puter' && doc.source.path && uncertain(doc.source.path)) {
+  } else if (doc.source?.type === 'wandesk' && doc.source.path && uncertain(doc.source.path)) {
     invalidate(doc);
   }
   for (const other of app.documents || []) {
-    if (other === doc || other.kind !== 'session' || other.source?.type !== 'puter' || !other.source.path) continue;
+    if (other === doc || other.kind !== 'session' || other.source?.type !== 'wandesk' || !other.source.path) continue;
     if (!matches(other.source.path)) {
       if (uncertain(other.source.path)) invalidate(other);
       continue;
@@ -386,7 +386,7 @@ export async function sessionFromText(app, text, name, source, loadMedia) {
   const missing = [];
   for (const src of parsed.sources) {
     const fileName = src.file.split('/').pop();
-    const mediaSource = source.type === 'puter' ? { type: 'puter', path: normalizePath(`${dirOf(source.path)}/${src.file}`) } : { type: 'local' };
+    const mediaSource = source.type === 'wandesk' ? { type: 'wandesk', path: normalizePath(`${dirOf(source.path)}/${src.file}`) } : { type: 'local' };
     const addOffline = () => session.addSource({
       id: src.id, name: src.name, channels: [], offline: true,
       file: src.file, path: mediaSource.path || null,
@@ -427,7 +427,7 @@ export async function sessionFromText(app, text, name, source, loadMedia) {
 async function openSessionFile(app, blob, name, source, context) {
   const text = await blob.text();
   return sessionFromText(app, text, name, source, async (src, fileName) => {
-    if (source.type === 'puter' && source.path) return puter.readFile(normalizePath(`${dirOf(source.path)}/${src.file}`));
+    if (source.type === 'wandesk' && source.path) return wandesk.readFile(normalizePath(`${dirOf(source.path)}/${src.file}`));
     // Local: media picked together with the session, matched by file name.
     const item = context.items.find((it) => it.name === fileName);
     if (item) {

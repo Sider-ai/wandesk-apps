@@ -288,7 +288,7 @@ export class Editor {
     return true;
   }
   /** Save a document that is about to close; resolves whether it was saved.
-   * A first save asks where in a Puter picker that never answers when it is
+   * A first save asks where in a WanDesk picker that never answers when it is
    * dismissed, so anything else done in the workspace meanwhile gives up on
    * closing (the document stays open). */
   private async saveBeforeClose(s: DocumentSession) {
@@ -473,7 +473,7 @@ export class Editor {
     }
   }
   /** Let the user work while a task waits on something that may never answer
-   * (a Puter picker that was dismissed); later steps run through `run` again. */
+   * (a WanDesk picker that was dismissed); later steps run through `run` again. */
   release() {
     if (!this.busy) return;
     this.busy = false;
@@ -1032,8 +1032,8 @@ export class Editor {
   private optionsTab?: { id: string; back: boolean };
   private keyDown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
-    // puter.js's user menu takes its own keys (they arrive from the element).
-    if (target.closest('puter-user-menu')) return;
+    // wandesk.js's user menu takes its own keys (they arrive from the element).
+    if (target.closest('wandesk-user-menu')) return;
     if (this.menubar?.isOpen && target.closest('.menubar')) return;
     if (this.transform.active && target.matches('#transform-proportions,#transform-snap') && ['Enter', 'Escape'].includes(e.key)) {
       e.preventDefault();

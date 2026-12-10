@@ -12,7 +12,7 @@
   "includesByExample": "Style includes (taken from the active cell)",
   "joinNames": "{list}, {item}",
   "merge.added": "{n} added",
-  "merge.browsePuter": "Browse Puter…",
+  "merge.browseWandesk": "Browse WanDesk…",
   "merge.choose": "Choose the spreadsheet whose styles to copy into this one.",
   "merge.clash": "This spreadsheet already has styles named {names}. Replace them with the ones from {name}?",
   "merge.done": "Styles from {name}: {parts}",

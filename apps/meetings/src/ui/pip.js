@@ -253,14 +253,14 @@ export class PictureInPicture extends Emitter {
   // ---- hosted document picture-in-picture (Wandesk desktop) ----
 
   async #openHosted(epoch) {
-    const puter = window.wandesk;
+    const wandesk = window.wandesk;
     const token = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
     installHostedAttachHook();
     const arrival = new Promise((resolve) => hostedArrivals.set(token, resolve));
 
     try {
       try {
-        await puter.ui.requestPictureInPicture({
+        await wandesk.ui.requestPictureInPicture({
           // Next to the app's page, wherever that is served from.
           url: new URL(`pip.html?token=${encodeURIComponent(token)}`, window.location.href).href,
           width: WINDOW_SIZE.width,
@@ -293,13 +293,13 @@ export class PictureInPicture extends Emitter {
         .finally(() => clearTimeout(timer))
         .catch((err) => {
           // A window is up with nothing in it — take it down before failing.
-          puter.ui.exitPictureInPicture?.()?.catch?.(() => {});
+          wandesk.ui.exitPictureInPicture?.()?.catch?.(() => {});
           throw err;
         });
 
       if (epoch !== this.#epoch) {
         // The meeting view is gone; see #openWindow.
-        puter.ui.exitPictureInPicture?.()?.catch?.(() => {});
+        wandesk.ui.exitPictureInPicture?.()?.catch?.(() => {});
         return;
       }
       this.#hosted = true;

@@ -1,5 +1,5 @@
 /**
- * Data layer on top of Puter.
+ * Data layer on top of WanDesk.
  *
  * Storage design (mirrors the Accountant app's cost/scale reasoning):
  *

@@ -2,24 +2,24 @@ import { h } from '../lib/dom.js';
 import { openDialog, confirmDialog } from '../ui/dialog.js';
 import { sanitizeFileName } from '../export/formats.js';
 import { sessionBaseName } from '../model/session-io.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 
 let nextDialog = 0;
 
 /** Selects and confirms a session destination without writing a draft file. */
 export async function sessionSaveDialog(app, doc, { copy = false } = {}) {
-  const ownDir = doc.source?.type === 'puter' ? puter.dirname(doc.source.path) : null;
-  const dir = ownDir || app.prefs.get('sessionSaveFolder') || await puter.appDir();
+  const ownDir = doc.source?.type === 'wandesk' ? wandesk.dirname(doc.source.path) : null;
+  const dir = ownDir || app.prefs.get('sessionSaveFolder') || await wandesk.appDir();
   const id = `session-save-${++nextDialog}`;
   const name = h('input.input.io-name', { id: `${id}-name`, 'aria-label': 'File name', value: `${sessionBaseName(doc.name)}.asesx`, spellcheck: false });
-  const folder = h('input.input.io-name', { id: `${id}-folder`, 'aria-label': 'Puter folder', value: dir, spellcheck: false });
+  const folder = h('input.input.io-name', { id: `${id}-folder`, 'aria-label': 'WanDesk folder', value: dir, spellcheck: false });
   const browse = h('button.btn', { type: 'button' }, 'Browse...');
   const includeOpen = h('input', { type: 'checkbox', checked: Boolean(app.prefs.get('sessionIncludeOpenFiles')) });
   const error = h('p.io-error', { role: 'alert' });
   const body = h('div.io-export-wrap.io-export',
     h('div.form-grid',
       h('label', { for: name.id }, 'File name:'), name,
-      h('label', { for: folder.id }, 'Puter folder:'), h('div.io-loc-path', folder, browse)),
+      h('label', { for: folder.id }, 'WanDesk folder:'), h('div.io-loc-path', folder, browse)),
     h('label.check', includeOpen, 'Include all open audio files (they reopen with the session)'),
     h('p.muted', 'The session and its media will be saved in this folder.'), error);
   let active = true;
@@ -34,7 +34,7 @@ export async function sessionSaveDialog(app, doc, { copy = false } = {}) {
     saveButton.disabled = true;
     error.textContent = '';
     try {
-      const item = await puter.pickDirectory();
+      const item = await wandesk.pickDirectory();
       if (active && item?.path) folder.value = item.path;
     } catch (err) {
       if (active) error.textContent = err?.message || 'The folder could not be chosen.';
@@ -58,18 +58,18 @@ export async function sessionSaveDialog(app, doc, { copy = false } = {}) {
       if (!stem) { error.textContent = 'Enter a file name.'; name.focus(); return false; }
       const directory = folder.value.trim();
       if (!/^(\/|~(?:\/|$))/.test(directory) || /[\\\x00-\x1f]/.test(directory)) {
-        error.textContent = 'Enter a Puter folder path, or choose Browse.';
+        error.textContent = 'Enter a WanDesk folder path, or choose Browse.';
         folder.focus();
         return false;
       }
       const fileName = `${stem}.asesx`;
-      const path = puter.joinPath(directory, fileName);
+      const path = wandesk.joinPath(directory, fileName);
       checking = true;
       name.disabled = folder.disabled = browse.disabled = true;
       saveButton.disabled = true;
       saveButton.textContent = 'Checking...';
       try {
-        const exists = await puter.exists(path);
+        const exists = await wandesk.exists(path);
         if (!active) return false;
         if (exists && !(await confirmDialog({ title: 'Replace Session?', message: `"${fileName}" already exists in ${directory}. Do you want to replace it?`, confirm: 'Replace', danger: true }))) return false;
         if (!active) return false;

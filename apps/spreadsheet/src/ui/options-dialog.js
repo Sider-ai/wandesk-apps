@@ -326,7 +326,7 @@ export function openOptionsDialog(ctx, { section = 'general' } = {}) {
 
     save() {
       return [
-        group('optionsDialog.save.savingToPuter',
+        group('optionsDialog.save.savingToWandesk',
           check('autoSave', 'optionsDialog.save.autoSave', 'optionsDialog.save.autoSaveHint', { onChange: (on) => ctx.setAutoSave?.(on) })),
         group('optionsDialog.save.recovery',
           choose('draftDelay', 'optionsDialog.save.draftDelay', 'optionsDialog.save.draftDelayHint')),

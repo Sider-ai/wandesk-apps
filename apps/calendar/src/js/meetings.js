@@ -1,5 +1,5 @@
 /**
- * Meeting links for the Puter Meetings app (meetings.wandesk.ai).
+ * Meeting links for the WanDesk Meetings app (meetings.wandesk.ai).
  *
  * Meetings publishes a stateless recipe for other apps ("Minting links from
  * other apps" in its README): an *open room code* is 12 crypto-random
@@ -32,7 +32,7 @@ const CODE_LETTERS = 12;
 const GROUP_LETTERS = 4; // abcd-efgh-ijkl
 
 /**
- * True when `value` is exactly a Puter Meetings room link — nothing more.
+ * True when `value` is exactly a WanDesk Meetings room link — nothing more.
  * Meeting URLs reach the calendar from outside too (ICS import, the booking
  * worker's pull), and several surfaces render or mail whatever they're given
  * as a clickable "Join" link; each of those holds the URL to this shape so a
@@ -42,7 +42,7 @@ const GROUP_LETTERS = 4; // abcd-efgh-ijkl
  */
 export function isMeetingUrl(value) {
   if (typeof value !== 'string' || value.length > 100) return false;
-  return /^https:\/\/meetings\.puter\.com\/#\/m\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z]{4}-[a-z]{4}-[a-z]{4})$/.test(
+  return /^https:\/\/next\.wandesk\.ai\/#\/m\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z]{4}-[a-z]{4}-[a-z]{4})$/.test(
     value,
   );
 }

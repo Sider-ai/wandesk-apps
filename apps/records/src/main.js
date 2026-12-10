@@ -7,7 +7,7 @@ import { h } from './lib/dom.js';
 import { icon } from './lib/icons.js';
 import { applyTheme } from './ui/prefs.js';
 import { Store } from './data/store.js';
-import { puterBackend, puterKv, indexedDbBackend, localKv } from './data/backend.js';
+import { wandeskBackend, wandeskKv, indexedDbBackend, localKv } from './data/backend.js';
 import { indexedDbJournal, journalName } from './data/journal.js';
 import { App } from './ui/app.js';
 
@@ -142,8 +142,8 @@ async function boot() {
       /* the avatar falls back to initials */
     }
     start({
-      backend: puterBackend(wandesk),
-      kv: puterKv(wandesk),
+      backend: wandeskBackend(wandesk),
+      kv: wandeskKv(wandesk),
       journal: await indexedDbJournal(journalName(user)),
       user,
       env,

@@ -1,6 +1,6 @@
 /**
  * Public share pages. Each shared document becomes one static, unlisted
- * HTML file in the user's own cloud, served through a Puter-hosted
+ * HTML file in the user's own cloud, served through a WanDesk-hosted
  * subdomain created once per account. The URL carries a random token, so
  * only people given the link can find it; un-sharing deletes the file.
  */

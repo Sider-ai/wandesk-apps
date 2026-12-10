@@ -1,5 +1,5 @@
 /**
- * Full-screen stand-ins for the app: the Puter SDK did not load, or the URL
+ * Full-screen stand-ins for the app: the WanDesk SDK did not load, or the URL
  * points at a cloud document and there is no session yet to read it with.
  * Writing itself needs neither; a new document opens straight away.
  */

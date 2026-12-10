@@ -105,7 +105,7 @@ input:disabled + .ed-switch { opacity: .5; }
 
 /* Narrower windows give the menus one button, then shorten the pills. */
 /* Below 1620px the document's name wins over a wide search box and the Share label. Each step starts where the name
-   would otherwise be cut short (at 1521px the name lost half its width); measured signed in, with puter.js's Apps
+   would otherwise be cut short (at 1521px the name lost half its width); measured signed in, with wandesk.js's Apps
    button and its Upgrade button as an icon (views.css). */
 @media (max-width: 1620px) { .ed-header .ed-search { width: 150px; } .ed-share .ed-pill-label { display: none; } .ed-header .ed-menubar .menu-btn { padding: 0 5px; } }
 /* It wins over the routine save labels too (the cloud icon still shows the state). Each edit runs through unsaved, saving

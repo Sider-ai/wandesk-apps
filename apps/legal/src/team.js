@@ -1,6 +1,6 @@
 /**
- * Shared firms. Puter KV and files are private to each account, so a firm
- * shared by several people runs through a Puter worker in the firm owner's
+ * Shared firms. WanDesk KV and files are private to each account, so a firm
+ * shared by several people runs through a WanDesk worker in the firm owner's
  * own account. When the owner turns team sign-in on, the app writes the
  * worker (public/worker/legal-team-worker.js) to their drive, deploys it with
  * wandesk.workers.create, and copies the firm's records and files into it.
@@ -32,7 +32,7 @@ export class TeamError extends Error {
 export function isTrustedWorkerUrl(url) {
   try {
     const u = new URL(url);
-    return u.protocol === 'https:' && /^[a-z0-9-]+\.puter\.work$/i.test(u.hostname) && (u.pathname === '/' || u.pathname === '');
+    return u.protocol === 'https:' && /^[a-z0-9-]+\.wandesk\.ai$/i.test(u.hostname) && (u.pathname === '/' || u.pathname === '');
   } catch {
     return false;
   }
@@ -43,9 +43,9 @@ export function normalizeWorkerUrl(url) {
 }
 
 /** One API call to a team worker. Throws TeamError with a readable message. */
-export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter = () => globalThis.wandesk } = {}) {
-  const p = getPuter();
-  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Team access needs Puter. Reload and try again.');
+export async function call(url, op, payload = {}, { timeoutMs = 30000, getWandesk = () => globalThis.wandesk } = {}) {
+  const p = getWandesk();
+  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Team access needs WanDesk. Reload and try again.');
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   let res;
@@ -309,7 +309,7 @@ export async function updateWorkerIfNeeded(own) {
 
 export function inviteLink(workerUrl, token) {
   const base = location.href.split('#')[0].split('?')[0];
-  const w = new URL(workerUrl).hostname.replace(/\.puter\.work$/i, '');
+  const w = new URL(workerUrl).hostname.replace(/\.wandesk\.ai$/i, '');
   return `${base}#/join?w=${encodeURIComponent(w)}&t=${encodeURIComponent(token)}`;
 }
 

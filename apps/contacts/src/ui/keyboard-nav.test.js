@@ -8,7 +8,7 @@ import { store } from '../store.js'
 import { mountApp } from './app.js'
 import { contactKey } from '../model.js'
 
-function stubPuter() {
+function stubWandesk() {
   const kv = new Map()
   window.wandesk = {
     env: 'web',
@@ -39,7 +39,7 @@ function shiftClick(el) {
 }
 
 async function boot() {
-  const kv = stubPuter()
+  const kv = stubWandesk()
   // Sorted first-name order is Ann, Bea, Cal.
   kv.set(contactKey('a'), { id: 'a', firstName: 'Ann' })
   kv.set(contactKey('b'), { id: 'b', firstName: 'Bea' })

@@ -49,7 +49,7 @@ export function commandEntries({
   frames = [],
   // Whether sticky notes on a shared board show who added them.
   authorsShown = false,
-  // Whether Puter can show its dialog for feedback to the app's makers.
+  // Whether WanDesk can show its dialog for feedback to the app's makers.
   feedback = false,
 }) {
   const entries = [];

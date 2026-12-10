@@ -150,8 +150,8 @@ export class RequestView {
       { label: 'Send', icon: 'sendH', kbd: shortcut('Mod+Enter'), run: () => this.app.sendTab(this.tab) },
       { label: 'Send from the browser', icon: 'globe', run: () => this.app.sendTab(this.tab, { transport: 'browser' }) },
       this.app.session.signedIn
-        ? { label: 'Send through Puter relay', icon: 'server', run: () => this.app.sendTab(this.tab, { transport: 'relay' }) }
-        : { label: 'Sign in and send through Puter relay', icon: 'server', disabled: !this.app.session.puter, run: () => this.app.signInAndSend(this.tab, 'relay') },
+        ? { label: 'Send through WanDesk relay', icon: 'server', run: () => this.app.sendTab(this.tab, { transport: 'relay' }) }
+        : { label: 'Sign in and send through WanDesk relay', icon: 'server', disabled: !this.app.session.wandesk, run: () => this.app.signInAndSend(this.tab, 'relay') },
       '-',
       { label: 'Copy as cURL', icon: 'terminal', run: () => this.copyAs('curl') },
       { label: 'Show code snippet', icon: 'code', run: () => this.app.toggleRightPanel('code', true) },
@@ -746,7 +746,7 @@ export class RequestView {
     const transport = h(
       'select.select',
       { id: transportId, 'aria-labelledby': `${transportId}-l`, onchange: (e) => { s.transport = e.target.value; this.changed(); } },
-      [['auto', 'App default'], ['browser', 'Browser'], ['relay', 'Puter relay']].map(([v, l]) => h('option', { value: v, selected: s.transport === v }, l)),
+      [['auto', 'App default'], ['browser', 'Browser'], ['relay', 'WanDesk relay']].map(([v, l]) => h('option', { value: v, selected: s.transport === v }, l)),
     );
     fill(
       panel,

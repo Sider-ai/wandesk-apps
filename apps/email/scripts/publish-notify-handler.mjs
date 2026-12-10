@@ -3,8 +3,8 @@
  * Publishes the new-mail and snooze handlers under the
  * app, as its owner. See README, "Publishing the notification handler".
  *
- *   PUTER_TOKEN=<token> PUTER_APP_UID=<app uid> npm run publish:notify-handler
- *   optional: PUTER_API_ORIGIN (default https://next.wandesk.ai), --replace
+ *   WANDESK_TOKEN=<token> WANDESK_APP_UID=<app uid> npm run publish:notify-handler
+ *   optional: WANDESK_API_ORIGIN (default https://next.wandesk.ai), --replace
  *
  * Plain Node against the Events REST API, as `wandesk.events.handlers` calls it:
  *   GET  {origin}/events/handlers/list?appUid=<uid> -> { handlers: [{ name, hash }] }
@@ -42,12 +42,12 @@ function readSource(path) {
 }
 
 async function main() {
-  const token = process.env.PUTER_TOKEN;
-  const appUid = process.env.PUTER_APP_UID;
-  const origin = process.env.PUTER_API_ORIGIN || 'https://next.wandesk.ai';
+  const token = process.env.WANDESK_TOKEN;
+  const appUid = process.env.WANDESK_APP_UID;
+  const origin = process.env.WANDESK_API_ORIGIN || 'https://next.wandesk.ai';
   const replace = process.argv.includes('--replace');
-  if (!token) fail('PUTER_TOKEN is required: a token for the account that owns the app.');
-  if (!appUid) fail('PUTER_APP_UID is required: the uid of the app to publish under.');
+  if (!token) fail('WANDESK_TOKEN is required: a token for the account that owns the app.');
+  if (!appUid) fail('WANDESK_APP_UID is required: the uid of the app to publish under.');
 
   const sources = HANDLERS.map(([name, path]) => ({ name, source: readSource(path) }));
   const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };

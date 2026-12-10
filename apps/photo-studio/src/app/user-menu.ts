@@ -1,27 +1,27 @@
-// puter.js's <puter-user-menu>, as in Builder: when the loaded SDK defines it,
+// wandesk.js's <wandesk-user-menu>, as in Builder: when the loaded SDK defines it,
 // it follows Export in the top bar and holds the Apps launcher and the account
-// (Sign in, or the picture with Manage account, Usage, Open Puter, Send
+// (Sign in, or the picture with Manage account, Usage, Open WanDesk, Send
 // feedback and Sign out) on the web. The app's own account button stands down.
 //
-// The element signs in and out through puter.js by itself, then says so; the
+// The element signs in and out through wandesk.js by itself, then says so; the
 // editor follows as it does for its own account dialog, and keeps the element
 // on its theme.
 //
-// Without it (an SDK that predates it, or none) and inside a Puter app window,
+// Without it (an SDK that predates it, or none) and inside a WanDesk app window,
 // where it renders nothing and the desktop has its own launcher, the account
 // button stays.
 import type { Editor } from '../editor';
-import { signedOut } from '../persistence/puter';
+import { signedOut } from '../persistence/cloud';
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
-/** Whether <puter-user-menu> stands in for the account button. */
+/** Whether <wandesk-user-menu> stands in for the account button. */
 export function hasUserMenu() {
   const env = (globalThis as { wandesk?: { env?: string } }).wandesk?.env;
   return env === 'web' && !!globalThis.customElements?.get(USER_MENU_TAG);
 }
 
-/** Puts the element after the account button, which it replaces. puter.js is
+/** Puts the element after the account button, which it replaces. wandesk.js is
  * loaded (deferred) before the app's module, so it is there from the first paint. */
 export function installUserMenu(e: Editor) {
   if (!hasUserMenu()) return;

@@ -14,7 +14,7 @@ import { personName } from '../core/format.js';
 import { accessCard } from './access.js';
 import { sha256Hex } from './kiosk.js';
 
-const REPO_URL = 'https://github.com/heyputer/everything';
+const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/childcare';
 
 const SECTIONS = [
   { id: 'school', label: 'School', icon: 'school', manager: true },

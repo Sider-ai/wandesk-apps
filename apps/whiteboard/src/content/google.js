@@ -40,10 +40,10 @@ export async function defaultFetcher(url, init) {
   try {
     return await fetch(url, init);
   } catch (error) {
-    const puter = typeof window !== "undefined" ? window.wandesk : null;
+    const wandesk = typeof window !== "undefined" ? window.wandesk : null;
     if (init?.signal?.aborted) throw error;
-    if (puter?.net?.fetch && puter.auth?.isSignedIn?.())
-      return puter.net.fetch(url, init);
+    if (wandesk?.net?.fetch && wandesk.auth?.isSignedIn?.())
+      return wandesk.net.fetch(url, init);
     if (typeof navigator !== "undefined" && navigator.onLine === false)
       throw error;
     throw Object.assign(Error(ACCESS_ERROR), { access: true, cause: error });

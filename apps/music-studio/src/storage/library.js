@@ -3,16 +3,16 @@
 //   This device (IndexedDB, works signed out): projects saved with Save while
 //   signed out, the bytes of every imported sample, and the autosaved session.
 //   Wandesk cloud (signed in only): Projects/<name>.msproj and
-//   Samples/<storage key>.<ext> in the app's own Puter folder (~/AppData/<app id>) (each sample is uploaded once, the
+//   Samples/<storage key>.<ext> in the app's own WanDesk folder (~/AppData/<app id>) (each sample is uploaded once, the
 //   first time a project using it is saved to the cloud).
 //
 // Every cloud method checks the sign-in state first and throws a friendly
-// error instead of letting Puter pop up a sign-in prompt.
+// error instead of letting WanDesk pop up a sign-in prompt.
 //
 // A project downloaded with "Save to your device" is the same JSON with the
 // samples embedded (base64 under `embedded`), so it opens anywhere.
 
-import * as puterApi from './puter.js';
+import * as wandeskApi from './cloud.js';
 import { serializeProject, parseProject } from '../model/serialize.js';
 import { decodeAudio } from '../audio/samples.js';
 import { audioExtension } from '../io/wav.js';
@@ -49,11 +49,11 @@ export class Library {
   /**
    * @param {object} o
    * @param {Promise|object} o.db  storage adapter from idb.js (or a promise of one)
-   * @param {object} o.puter       the Puter wrapper (storage/puter.js); injectable for tests
+   * @param {object} o.wandesk       the WanDesk wrapper (storage/wandesk.js); injectable for tests
    */
-  constructor({ db, puter = puterApi, decode = decodeAudio, now = () => Date.now() }) {
+  constructor({ db, wandesk = wandeskApi, decode = decodeAudio, now = () => Date.now() }) {
     this.dbReady = Promise.resolve(db);
-    this.puter = puter;
+    this.wandesk = wandesk;
     this.decode = decode;
     this.now = now;
     this.pendingSampleIds = new Set(); // new imports whose storage writes have not settled
@@ -187,16 +187,16 @@ export class Library {
 
   /**
    * The encoded bytes of a sample: this device first (no download cost),
-   * then the Puter copy when signed in (cached here afterwards). Null if missing.
+   * then the WanDesk copy when signed in (cached here afterwards). Null if missing.
    */
   async sampleBytes(ref, { bypassLocal = false } = {}) {
     const temporary = this.temporarySamples;
     // An unreadable local cache must not prevent recovery from another copy.
     const rec = bypassLocal ? null : (await this.sampleRecord(ref.local || ref.id).catch(() => null)) || (ref.local && ref.local !== ref.id && !isEmbeddedKey(ref.local) ? await this.sampleRecord(ref.id).catch(() => null) : null);
     if (rec?.data) return rec.data;
-    if (!ref.path || !this.puter.isSignedIn()) return null;
+    if (!ref.path || !this.wandesk.isSignedIn()) return null;
     try {
-      const blob = await this.puter.readFile(ref.path);
+      const blob = await this.wandesk.readFile(ref.path);
       const data = await blob.arrayBuffer();
       const key = isEmbeddedKey(ref.local) ? ref.local : ref.id;
       if (isHashedKey(key)) {
@@ -257,20 +257,20 @@ export class Library {
   // ---------------------------------------------------------------- cloud
 
   async cloudProjectsDir() {
-    return this.puter.appSubdir('Projects');
+    return this.wandesk.appSubdir('Projects');
   }
 
   async cloudPathFor(name) {
-    return this.puter.joinPath(await this.cloudProjectsDir(), `${safeFileName(name)}${FILE_EXT}`);
+    return this.wandesk.joinPath(await this.cloudProjectsDir(), `${safeFileName(name)}${FILE_EXT}`);
   }
 
   /**
-   * Uploads samples that have no Puter copy yet (each once; the path is
+   * Uploads samples that have no WanDesk copy yet (each once; the path is
    * remembered with the bytes). Resolves the project's samples with paths
    * filled in, and the names of samples whose bytes are not on this device.
    */
   async uploadSamples(project) {
-    this.puter.requireSignedIn();
+    this.wandesk.requireSignedIn();
     const temporary = this.temporarySamples;
     const samples = { ...project.samples };
     const missing = [];
@@ -287,11 +287,11 @@ export class Library {
         missing.push(ref.name);
         continue;
       }
-      dir ??= await this.puter.appSubdir('Samples');
+      dir ??= await this.wandesk.appSubdir('Samples');
       // Embedded files may reuse a project sample ID for different audio.
       const fileId = isEmbeddedKey(key) ? key : ref.id;
-      const path = this.puter.joinPath(dir, `${fileId}.${audioExtension(rec.name, rec.data)}`);
-      const item = await this.puter.writeFile(path, new Blob([rec.data], { type: rec.type || 'application/octet-stream' }));
+      const path = this.wandesk.joinPath(dir, `${fileId}.${audioExtension(rec.name, rec.data)}`);
+      const item = await this.wandesk.writeFile(path, new Blob([rec.data], { type: rec.type || 'application/octet-stream' }));
       const saved = item?.path || path;
       await this.putSample(key, { ...rec, path: saved }, { temporary }).catch(() => {});
       samples[ref.id] = { ...ref, path: saved };
@@ -299,18 +299,18 @@ export class Library {
     return { samples, missing };
   }
 
-  /** Saves to a Puter path (uploading new samples first). Resolves { path, missing }. */
+  /** Saves to a WanDesk path (uploading new samples first). Resolves { path, missing }. */
   async saveCloud(project, view, { path }) {
-    this.puter.requireSignedIn();
+    this.wandesk.requireSignedIn();
     const { samples, missing } = await this.uploadSamples(project);
     const json = serializeProject({ ...project, samples }, view);
-    const item = await this.puter.writeFile(path, new Blob([json], { type: 'application/json' }));
+    const item = await this.wandesk.writeFile(path, new Blob([json], { type: 'application/json' }));
     return { path: item?.path || path, missing, samples };
   }
 
   async loadCloud(path) {
-    this.puter.requireSignedIn();
-    const blob = await this.puter.readFile(path);
+    this.wandesk.requireSignedIn();
+    const blob = await this.wandesk.readFile(path);
     return this.readProjectText(await blob.text());
   }
 

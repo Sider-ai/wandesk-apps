@@ -1,6 +1,6 @@
 /**
- * Key-value helpers for the backend. They wrap the Puter KV API the backend
- * is handed (the worker owner's `me.puter.kv`, or the signed-in user's
+ * Key-value helpers for the backend. They wrap the WanDesk KV API the backend
+ * is handed (the worker owner's `me.wandesk.kv`, or the signed-in user's
  * `wandesk.kv` when the desk runs in the browser) with the access patterns the
  * help desk needs: batched reads, paged prefix scans, and the commit that
  * writes records together with a numbered change feed entry.

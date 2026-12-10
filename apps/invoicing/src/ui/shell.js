@@ -227,7 +227,7 @@ export function mountShell(appRoot) {
   }
 
   /* Sidebar (desktop) */
-  const isPuterApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
+  const isWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
   const sidebarNav = el('div.side-nav');
   const sidebarFoot = el('div.side-foot');
   const avatar = el('span.user-avatar', { 'aria-hidden': 'true' });
@@ -247,7 +247,7 @@ export function mountShell(appRoot) {
    */
   let drawnUser = null;
   function renderUser() {
-    const user = store.user?.username || 'Puter user';
+    const user = store.user?.username || 'WanDesk user';
     const business = (store.settings.business?.name || '').trim();
     const key = `${business}|${user}`;
     if (key === drawnUser) return;
@@ -377,7 +377,7 @@ export function mountShell(appRoot) {
     // Below the rule: the shell's own settings, and the way out of it.
     for (const r of ROUTES.filter((x) => x.foot)) sidebarFoot.append(navItem(r));
     // Inside the Wandesk desktop, sessions belong to the OS shell, not the app.
-    if (!isPuterApp) {
+    if (!isWandeskApp) {
       sidebarFoot.append(el('button.nav-item', {
         type: 'button',
         html: icon('logout', 17, 1.7),

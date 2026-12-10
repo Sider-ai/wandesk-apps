@@ -32,7 +32,7 @@ export class TeamError extends Error {
 export function isTrustedWorkerUrl(url) {
   try {
     const u = new URL(url);
-    return u.protocol === 'https:' && /^[a-z0-9-]+\.puter\.work$/i.test(u.hostname) && (u.pathname === '/' || u.pathname === '');
+    return u.protocol === 'https:' && /^[a-z0-9-]+\.wandesk\.ai$/i.test(u.hostname) && (u.pathname === '/' || u.pathname === '');
   } catch {
     return false;
   }
@@ -44,9 +44,9 @@ export function normalizeWorkerUrl(url) {
 }
 
 /** One API call to a team worker. Throws TeamError with a readable message. */
-export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter = () => globalThis.wandesk } = {}) {
-  const p = getPuter();
-  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Team access needs Puter. Reload and try again.');
+export async function call(url, op, payload = {}, { timeoutMs = 30000, getWandesk = () => globalThis.wandesk } = {}) {
+  const p = getWandesk();
+  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Team access needs WanDesk. Reload and try again.');
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   let res;
@@ -300,7 +300,7 @@ export async function updateWorkerIfNeeded(own) {
 
 export function inviteLink(workerUrl, token) {
   const base = location.href.split('#')[0].split('?')[0];
-  const w = new URL(workerUrl).hostname.replace(/\.puter\.work$/i, '');
+  const w = new URL(workerUrl).hostname.replace(/\.wandesk\.ai$/i, '');
   return `${base}#/join?w=${encodeURIComponent(w)}&t=${encodeURIComponent(token)}`;
 }
 

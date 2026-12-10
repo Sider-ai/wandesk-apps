@@ -1,7 +1,7 @@
 /**
  * Leaving with work not saved yet: the one question asked before edits or
  * media files that couldn't be stored are dropped (leaving the editor,
- * closing the page or the Puter window, signing out).
+ * closing the page or the WanDesk window, signing out).
  */
 import { confirmDialog, toast } from './dialog.js';
 

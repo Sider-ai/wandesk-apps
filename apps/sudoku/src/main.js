@@ -65,7 +65,7 @@ import {
   syncSavedGame,
   syncStats,
 } from './game/persistence.js';
-import * as account from './net/puter.js';
+import * as account from './net/cloud.js';
 import { createBoardView } from './ui/boardView.js';
 import { createKeypad } from './ui/keypad.js';
 import { inUserMenu, mountUserMenu, setUserMenuTheme } from './ui/userMenu.js';
@@ -181,7 +181,7 @@ const state = {
 
 let boardView;
 let keypad;
-/** puter.js's <puter-user-menu>, where it stands in for the account button. */
+/** wandesk.js's <wandesk-user-menu>, where it stands in for the account button. */
 let userMenu = null;
 
 /** True while the board is behind the veil: paused, or a puzzle is being built. */
@@ -975,7 +975,7 @@ function openSettings() {
 /* ------------------------------------------------------------------ */
 
 function renderAccount() {
-  // With puter.js's <puter-user-menu> in the top bar, that is the account
+  // With wandesk.js's <wandesk-user-menu> in the top bar, that is the account
   // button, and this one stands down.
   if (!account.isAvailable() || userMenu) {
     el.accountBtn.hidden = true;
@@ -993,7 +993,7 @@ function renderAccount() {
   }
 
   el.accountName.textContent = state.accountName ?? 'Signed in';
-  // Inside a Puter app the session belongs to the shell around us, so there is
+  // Inside a WanDesk app the session belongs to the shell around us, so there is
   // no sign-out to offer: the button becomes a label saying who is signed in.
   // https://next.wandesk.ai
   el.accountBtn.disabled = hosted;
@@ -1020,7 +1020,7 @@ async function onAccountClick() {
 }
 
 /**
- * A session has just begun, from this app's button or from <puter-user-menu>:
+ * A session has just begun, from this app's button or from <wandesk-user-menu>:
  * reconcile with the account and say what happened.
  */
 async function followSignIn() {
@@ -1036,7 +1036,7 @@ async function followSignIn() {
 
 /**
  * Sign out, once the player has confirmed it. Also what a click on Sign out in
- * <puter-user-menu> runs, in place of the element's own immediate sign-out.
+ * <wandesk-user-menu> runs, in place of the element's own immediate sign-out.
  */
 async function requestSignOut() {
   const ok = await confirmAction({
@@ -1056,7 +1056,7 @@ async function requestSignOut() {
   followSignOut();
 }
 
-/** The session has ended, here or in <puter-user-menu>. */
+/** The session has ended, here or in <wandesk-user-menu>. */
 function followSignOut() {
   state.signedIn = false;
   state.accountName = null;
@@ -1065,7 +1065,7 @@ function followSignOut() {
 }
 
 /**
- * Where the loaded puter.js has <puter-user-menu>, it takes the account
+ * Where the loaded wandesk.js has <wandesk-user-menu>, it takes the account
  * button's place at the end of the top bar (see ui/userMenu.js).
  */
 function mountAccountMenu() {

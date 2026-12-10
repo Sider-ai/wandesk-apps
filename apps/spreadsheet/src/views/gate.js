@@ -1,5 +1,5 @@
 /**
- * Full-screen stand-ins for the app: the Puter SDK did not load, or the URL
+ * Full-screen stand-ins for the app: the WanDesk SDK did not load, or the URL
  * points at a cloud file and there is no session yet to read it with.
  * Working itself needs neither; a new sheet opens straight away.
  */
@@ -37,7 +37,7 @@ export function signInView({ title, message, onSignIn, onSkip }) {
       waiting = true;
       cta.setAttribute('aria-disabled', 'true');
       cta.setAttribute('aria-busy', 'true');
-      status.textContent = t('gate.waitingForPuter');
+      status.textContent = t('gate.waitingForWandesk');
       try { await onSignIn(); }
       finally {
         waiting = false;

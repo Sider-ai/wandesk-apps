@@ -171,7 +171,7 @@ function enableCard() {
   btn.addEventListener('click', async () => {
     const ok = await confirmDialog({
       title: 'Turn on staff and family access?',
-      message: 'A small server (a Puter worker) is created in your own Wandesk account to share this school with people you invite. Your records and photos are copied to it and stay in your account. This can take a minute.',
+      message: 'A small server (a WanDesk worker) is created in your own Wandesk account to share this school with people you invite. Your records and photos are copied to it and stay in your account. This can take a minute.',
       confirmLabel: 'Turn on',
     });
     if (!ok) return;

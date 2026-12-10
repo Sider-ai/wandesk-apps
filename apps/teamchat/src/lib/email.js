@@ -2,7 +2,7 @@
  * Emailing invitations — the calling side of worker/email.js, the one shared
  * worker the app's developer deploys (workspace workers cannot send mail).
  * The call goes through wandesk.workers.exec(), which forwards the signed-in
- * user's Puter token: that is what lets the worker send at all, and what
+ * user's WanDesk token: that is what lets the worker send at all, and what
  * makes each send bill the sender rather than the app owner.
  *
  * Nothing here sends on its own. Every message is one a person typed

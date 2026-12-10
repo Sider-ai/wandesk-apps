@@ -1,5 +1,5 @@
-// puter.js's <puter-user-menu>: the account button (Sign in, or the player's
-// picture with Manage account, Usage, Open Puter, Send feedback and Sign out)
+// wandesk.js's <wandesk-user-menu>: the account button (Sign in, or the player's
+// picture with Manage account, Usage, Open WanDesk, Send feedback and Sign out)
 // and, on a *.wandesk.ai page, the Apps launcher. It goes at the far end of
 // the header, after New.
 //
@@ -9,10 +9,10 @@
 // sends after signing in or out through the SDK.
 //
 // Where there is nothing to add, the header stays as it was: an SDK that
-// predates the element, no SDK at all (offline), and a Puter app window,
+// predates the element, no SDK at all (offline), and a WanDesk app window,
 // where the element renders nothing and the desktop has its own account menu.
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
 /** Whether the loaded SDK has the element and this page is where it shows. */
 export function hasUserMenu() {

@@ -1,6 +1,6 @@
 /**
  * Editor title bar: app menu, autosave status, project name, and the
- * account and Export buttons (or puter.js's <puter-user-menu> after Export,
+ * account and Export buttons (or wandesk.js's <wandesk-user-menu> after Export,
  * see user-menu.js).
  */
 import { h } from '../lib/dom.js';
@@ -28,7 +28,7 @@ export const LAYOUTS = [
   { id: 'vertical', label: 'Vertical video', icon: 'rect', leftW: 420, rightW: 400, upperH: 0.68 },
 ];
 
-/** Avatar button with the user's Puter profile picture when available. */
+/** Avatar button with the user's WanDesk profile picture when available. */
 export function accountButton({ user, picture, env, onSignOut, onSignIn, extraItems = [] }) {
   const img = picture ? h('img.avatar-img', { src: picture, alt: '' }) : null;
   const initial = user?.username ? user.username[0].toUpperCase() : null;
@@ -239,7 +239,7 @@ export function createTopbar(ctx) {
   const shortcutsBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Keyboard shortcuts', 'data-tip': 'Keyboard shortcuts' }, icon('keyboard', 18));
   shortcutsBtn.addEventListener('click', () => ctx.openShortcuts());
 
-  // Where puter.js has <puter-user-menu> it ends the bar and holds the account; the theme, which the
+  // Where wandesk.js has <wandesk-user-menu> it ends the bar and holds the account; the theme, which the
   // account menu also has, is in the View menu and the app menu.
   const sdkMenu = userMenu(ctx.account);
   const account = sdkMenu ? null : accountButton(ctx.account);
@@ -250,7 +250,7 @@ export function createTopbar(ctx) {
   );
 
   const fmt = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  // A full browser storage (QuotaExceededError) or Puter storage won't take the save however often it is retried.
+  // A full browser storage (QuotaExceededError) or WanDesk storage won't take the save however often it is retried.
   const storageFull = (err) => err?.name === 'QuotaExceededError' || /storage_limit|quota|not enough (storage|space)|storage (is )?full|capacity/i.test(`${err?.code || ''} ${err?.message || ''}`);
   const setStatus = ({ status: s, at, error }) => {
     const full = s === 'error' && storageFull(error);

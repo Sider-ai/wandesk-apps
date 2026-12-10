@@ -1,8 +1,8 @@
 // Entry point: gate on Wandesk auth, then mount the app and load contacts.
-// One exception: when another Puter app launches us as its contacts API (see
+// One exception: when another WanDesk app launches us as its contacts API (see
 // src/api/), there is no UI to mount — see bootService() at the bottom.
 import './styles.css'
-import { hasPuter, isPuterApp, isSignedIn } from './env.js'
+import { hasWandesk, isWandeskApp, isSignedIn } from './env.js'
 import { store } from './store.js'
 import { mountApp } from './ui/app.js'
 import { readLaunchContext } from './api/protocol.js'
@@ -11,7 +11,7 @@ import { startApiServer } from './api/server.js'
 import { createSampleDataPopulator } from './demo.js'
 
 window.contacts = { populateSampleData: createSampleDataPopulator(() =>
-  !launch.serviceMode && (isPuterApp() || isSignedIn()) ? store : null,
+  !launch.serviceMode && (isWandeskApp() || isSignedIn()) ? store : null,
 ) }
 
 // The browser HTTP cache can otherwise hand back stale KV responses right after
@@ -21,7 +21,7 @@ const nativeFetch = window.fetch.bind(window)
 window.fetch = function (input, init) {
   try {
     const url = typeof input === 'string' ? input : (input && input.url) || ''
-    if (/\/\/([^/]*\.)?puter\.(com|local)/i.test(url) && !url.includes('js.wandesk.ai')) {
+    if (/\/\/([^/]*\.)?wandesk\.(com|local)/i.test(url) && !url.includes('js.wandesk.ai')) {
       init = Object.assign({}, init, { cache: 'no-store' })
     }
   } catch (_e) {
@@ -49,7 +49,7 @@ function showSignIn() {
   root.innerHTML = `
     <div class="gate">
       <div class="gate__card">
-        <img class="gate__mark" src="/icon.svg" width="76" height="76" alt="" />
+        <img class="gate__mark" src="./icon.svg" width="76" height="76" alt="" />
         <h1 class="gate__title">Contacts</h1>
         <p class="gate__lead">Your private address book, synced to your Wandesk cloud. Free, no ads — your data stays in your account.</p>
         <button class="btn btn--primary btn--lg" data-signin>Sign in</button>
@@ -77,7 +77,7 @@ function showSignIn() {
 
 // Who (if anyone) launched us, and how — resolved once at startup, before any
 // sign-in flow, so a boot after signing in still knows its caller.
-let launch = { callerApp: '', serviceMode: false, inPuterApp: false }
+let launch = { callerApp: '', serviceMode: false, inWandeskApp: false }
 
 async function boot() {
   let email = ''
@@ -195,7 +195,7 @@ function renderServicePanel(callerApp, allowed) {
   root.innerHTML = `
     <div class="gate">
       <div class="gate__card">
-        <img class="gate__mark" src="/icon.svg" width="76" height="76" alt="" />
+        <img class="gate__mark" src="./icon.svg" width="76" height="76" alt="" />
         <h1 class="gate__title">Contacts</h1>
         <p class="gate__lead" data-service-lead></p>
       </div>
@@ -236,8 +236,8 @@ function exit() {
 }
 
 function init() {
-  if (!hasPuter) {
-    fatal('Connection problem', 'Could not reach Puter. Check your connection and reload.')
+  if (!hasWandesk) {
+    fatal('Connection problem', 'Could not reach WanDesk. Check your connection and reload.')
     return
   }
   launch = readLaunchContext(window)
@@ -245,7 +245,7 @@ function init() {
     bootService()
     return
   }
-  if (!isPuterApp() && !isSignedIn()) {
+  if (!isWandeskApp() && !isSignedIn()) {
     showSignIn()
     return
   }
@@ -253,11 +253,11 @@ function init() {
 }
 
 // Register the offline app-shell service worker on the open web. It only caches
-// same-origin static assets (never Puter API/SDK traffic), so it cannot affect
+// same-origin static assets (never WanDesk API/SDK traffic), so it cannot affect
 // cloud data or auth. Skipped in dev, inside the Wandesk desktop shell, and where
 // service workers are unavailable; failures are non-fatal (progressive
 // enhancement only).
-if (import.meta.env.PROD && 'serviceWorker' in navigator && !isPuterApp()) {
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !isWandeskApp()) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {})
   })

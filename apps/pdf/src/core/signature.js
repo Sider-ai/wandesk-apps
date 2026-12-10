@@ -282,7 +282,7 @@ export function fitSignature(box, target) {
  */
 export const markPath = (doc, kind) =>
   PDFOperator.of('BDC', [
-    PDFName.of('PuterPath'),
+    PDFName.of('WandeskPath'),
     doc.context.obj({ V: 1, Kind: kind, Rule: 'NonZero' }),
   ]);
 export async function drawSignature(

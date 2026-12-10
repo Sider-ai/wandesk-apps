@@ -1,1 +1,22 @@
-{}
+{
+  "Cancel": "取消",
+  "Sign out": "退出登录",
+  "Online": "在线",
+  "Undo": "撤销",
+  "Computer": "电脑",
+  "Player vs. Computer": "玩家对电脑",
+  "New game": "新游戏",
+  "Rematch": "再来一局",
+  "Resign": "认输",
+  "Copy invite code": "复制邀请码",
+  "Game over": "游戏结束",
+  "Checkers": "西洋跳棋",
+  "Crown": "升王",
+  "Passed turn": "已跳过回合",
+  "Play Checkers Online — vs the Computer or a Friend": "西洋跳棋",
+  "— play the computer or a friend, free in your browser": "— 与电脑或好友对弈",
+  "Pass & Play": "轮流对弈",
+  "Playing Black": "执黑",
+  "Color and clock take effect when a new game starts.": "执方和棋钟设置在下一局生效。",
+  "New game. You play Black.": "新的一局。你执黑。"
+}

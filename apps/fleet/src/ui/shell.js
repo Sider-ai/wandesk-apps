@@ -17,7 +17,7 @@ import { canSignOut, signOut, clearProfilePicture } from '../platform.js';
 import { clearUserCaches } from '../core/cache.js';
 import { computeAlerts } from '../views/alerts.js';
 
-export const REPO_URL = 'https://github.com/heyputer/everything';
+export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/fleet';
 const RAIL_KEY = 'fleet.rail';
 const OPEN_KEY = 'fleet.navOpen';
 

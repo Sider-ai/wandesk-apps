@@ -1,4 +1,4 @@
-// Saving and loading a session's video file. On Puter a video that is already
+// Saving and loading a session's video file. On WanDesk a video that is already
 // stored there is referenced by its path; one opened from this device is
 // written into the session's media folder on first save and referenced from
 // then on. ZIP packages always carry the video. A video that cannot be found
@@ -6,7 +6,7 @@
 
 import { addVideoSource, videoPool } from '../model/session-video.js';
 import { videoInfo } from './media.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 
 const dirOf = (path) => path.slice(0, path.lastIndexOf('/'));
 
@@ -15,7 +15,7 @@ export async function saveSessionVideo(app, session, video, dir, { copy = false 
   if (!video?.blob) return;
   const target = `${dir}/${video.file}`;
   app.setStatus('Saving video...');
-  await puter.writeFile(target, video.blob);
+  await wandesk.writeFile(target, video.blob);
   // From now on the session refers to the copy on Wandesk instead of writing it again.
   if (!copy) {
     const src = videoPool(session).get(video.id);
@@ -43,17 +43,17 @@ export function videoZipEntry(video, bytes = bytesCache) {
 
 /**
  * Adds the video of a parsed session ("video" entry) to its video pool,
- * reading it by Puter path or through `loadMedia(entry, fileName)` like the
+ * reading it by WanDesk path or through `loadMedia(entry, fileName)` like the
  * session's audio. Returns true when found, false when it is offline.
  */
 export async function loadSessionVideo(session, entry, { source, loadMedia }) {
   let blob = null;
   let path = entry.path || null;
   try {
-    if (entry.path && puter.sdk()) blob = await puter.readFile(entry.path);
+    if (entry.path && wandesk.sdk()) blob = await wandesk.readFile(entry.path);
     else if (entry.file) {
       blob = await loadMedia(entry, entry.file.split('/').pop());
-      if (blob && source?.type === 'puter' && source.path) path = `${dirOf(source.path)}/${entry.file}`;
+      if (blob && source?.type === 'wandesk' && source.path) path = `${dirOf(source.path)}/${entry.file}`;
     }
   } catch {
     blob = null;

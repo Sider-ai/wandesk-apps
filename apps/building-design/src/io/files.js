@@ -20,12 +20,12 @@ import {
   recentFiles as recent,
   addRecent,
   removeRecent,
-  usePuterPickers,
-  puterOpenPicker,
-  puterSavePicker,
+  useWandeskPickers,
+  wandeskOpenPicker,
+  wandeskSavePicker,
   CLOUD_DIR,
 } from './storage.js';
-import { isSignedIn, puterAvailable, whenPuter } from '../platform.js';
+import { isSignedIn, wandeskAvailable, whenWandesk } from '../platform.js';
 import { scheduleRows, scheduleColumns, toCSV } from '../core/schedule.js';
 import { PLAN_VIEW_KINDS } from '../core/doc.js';
 
@@ -142,10 +142,10 @@ export async function handleLaunchItems(app) {
 }
 
 export async function openDialog(app, tab = null) {
-  if (usePuterPickers() && !tab) {
+  if (useWandeskPickers() && !tab) {
     if (!(await confirmDiscard(app))) return;
     try {
-      const f = await puterOpenPicker();
+      const f = await wandeskOpenPicker();
       if (f) await loadBuffer(app, f.buffer, { name: baseName(f.name), path: f.path, source: 'cloud' });
     } catch (err) {
       if (err) toast(`Could not open: ${err.message || err}`, { kind: 'error' });
@@ -177,8 +177,8 @@ export async function openDialog(app, tab = null) {
       return;
     }
     panel.append(status, list);
-    if (!puterAvailable() || !(await whenPuter(4000))) {
-      status.append(h('p', 'Puter could not be reached. Check your connection.'));
+    if (!wandeskAvailable() || !(await whenWandesk(4000))) {
+      status.append(h('p', 'WanDesk could not be reached. Check your connection.'));
       return;
     }
     if (!(await isSignedIn())) {
@@ -204,7 +204,7 @@ export async function openDialog(app, tab = null) {
     }
   };
   for (const [id, label, ic] of [
-    ['cloud', 'Puter', 'cloud'],
+    ['cloud', 'WanDesk', 'cloud'],
     ['shared', 'Shared with me', 'users'],
     ['device', 'This device', 'device'],
     ['recent', 'Recent', 'history'],
@@ -213,7 +213,7 @@ export async function openDialog(app, tab = null) {
   const body = h('div', tabs, panel);
   const p = modal({ title: 'Open Project', body, size: 'md', actions: [{ label: 'Cancel', value: null }], onClose: () => (close = null) });
   close = () => document.querySelector('dialog[open]')?._close?.(null);
-  const signed = puterAvailable() && (await isSignedIn().catch(() => false));
+  const signed = wandeskAvailable() && (await isSignedIn().catch(() => false));
   show(tab || (signed ? 'cloud' : 'device'));
   return p;
 }
@@ -282,13 +282,13 @@ async function writeDevice(app, name, handle) {
 export async function saveAs(app) {
   if (!app.doc) return false;
   const name0 = app.file?.name || app.doc.project.name || 'Untitled';
-  if (usePuterPickers()) {
+  if (useWandeskPickers()) {
     try {
       const doc = app.doc;
       const rev = doc.revision;
       const snapshot = new Map(doc.items);
       const blob = await encodeProject(doc);
-      const r = await puterSavePicker(blob, `${safeFileName(name0)}${NATIVE_EXT}`);
+      const r = await wandeskSavePicker(blob, `${safeFileName(name0)}${NATIVE_EXT}`);
       if (!r) return false;
       doc.markSaved(rev);
       if (doc !== app.doc) return true;
@@ -304,13 +304,13 @@ export async function saveAs(app) {
       return false;
     }
   }
-  const signed = puterAvailable() && (await isSignedIn().catch(() => false));
+  const signed = wandeskAvailable() && (await isSignedIn().catch(() => false));
   const choice = await modal({
     title: 'Save Project',
     size: 'sm',
     body: h(
       'div.open-sources',
-      h('button.btn.big', { type: 'button', onClick: () => document.querySelector('dialog[open]')._close('cloud') }, icon('cloud', 22), h('span', h('strong', 'Wandesk cloud'), h('small', signed ? 'Keep it in your Puter storage, open it anywhere and share it.' : 'Sign in to keep it in your Puter storage and share it.'))),
+      h('button.btn.big', { type: 'button', onClick: () => document.querySelector('dialog[open]')._close('cloud') }, icon('cloud', 22), h('span', h('strong', 'Wandesk cloud'), h('small', signed ? 'Keep it in your WanDesk storage, open it anywhere and share it.' : 'Sign in to keep it in your WanDesk storage and share it.'))),
       h('button.btn.big', { type: 'button', onClick: () => document.querySelector('dialog[open]')._close('device') }, icon('device', 22), h('span', h('strong', 'This device'), h('small', 'Save a .bdp file on this computer or phone.'))),
     ),
     actions: [{ label: 'Cancel', value: null }],

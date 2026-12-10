@@ -6,7 +6,7 @@ import { h } from '../ui/dom.js';
 import { openMenu } from '../ui/popover.js';
 import { toast, toastError } from '../ui/toast.js';
 import { escapeHtml, textToHtml } from '../shared/html.js';
-import { sdk } from '../client/puter.js';
+import { sdk } from '../client/sdk.js';
 
 function textOf(res) {
   if (typeof res === 'string') return res;

@@ -1,5 +1,5 @@
 /**
- * Data layer on top of Puter.
+ * Data layer on top of WanDesk.
  *
  * Storage design:
  *
@@ -222,7 +222,7 @@ export class Store extends EventTarget {
   /** True once a call failed for want of a connection; cleared by the next
    *  one that succeeds. Views read it; nothing else should. */
   offline = false;
-  /** Projects whose local copy has not reached Puter yet. */
+  /** Projects whose local copy has not reached WanDesk yet. */
   #outbox = new Set();
   #writes = new Map();       // projectId → the save that is in flight
 
@@ -247,7 +247,7 @@ export class Store extends EventTarget {
       this.#mirrorMeta();
     } catch (err) {
       // No connection: boot from what this device already knows rather than
-      // showing the "could not reach Puter" wall.
+      // showing the "could not reach WanDesk" wall.
       const cached = await mirror.get(MIRROR_META);
       if (!cached) throw err;
       console.error(err);
@@ -305,7 +305,7 @@ export class Store extends EventTarget {
     }
   }
 
-  /** Documents this device holds that Puter has not accepted yet. */
+  /** Documents this device holds that WanDesk has not accepted yet. */
   async #loadOutbox() {
     if (!mirror.available()) return;
     for (const key of await mirror.keys()) {
@@ -325,7 +325,7 @@ export class Store extends EventTarget {
   }
 
   /**
-   * Replay whatever never reached Puter. Each replay is a normal write, so
+   * Replay whatever never reached WanDesk. Each replay is a normal write, so
    * it goes through the same stale-file check — a document that moved on
    * elsewhere while this one was offline raises a conflict instead of
    * overwriting it.
@@ -866,7 +866,7 @@ export class Store extends EventTarget {
       this.#conflicts.delete(projectId);
       this.#setOffline(false);
       // A mutation that raced the write is not in what just landed, so this
-      // device is still ahead of Puter — and the mirror has to say so, or a
+      // device is still ahead of WanDesk — and the mirror has to say so, or a
       // tab that dies inside the next debounce window would leave a copy
       // marked "sent" that nothing ever replays. Its own timer is already
       // armed; this only stops the record from lying in the meantime.

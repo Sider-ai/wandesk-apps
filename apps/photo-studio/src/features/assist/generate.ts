@@ -10,7 +10,7 @@ import { findLayer, insertLayerAt, type GeneratedInfo, type Layer } from '../../
 import { newPixelLayer } from '../../model/pixel-layer';
 import { applySelection, canvasRect, selectionBounds, selectionGrid } from '../../model/selection';
 import { anyVisible, emptyGrid, gridDocBounds, gridFromImage, readMask, readRGBA, writeRect } from '../../model/tiles';
-import { EDIT_MAX_SIDE, editImage, generateImages, requestSize, toAIError } from '../../imaging/ai/puter-ai';
+import { EDIT_MAX_SIDE, editImage, generateImages, requestSize, toAIError } from '../../imaging/ai/desktop-ai';
 import type { IRect, Mask8, RGBA8 } from '../../imaging/types';
 import { ensureSignedIn } from '../retouch/ai';
 import { mergedImage } from '../retouch/source';
@@ -94,7 +94,7 @@ async function studio(s: Session) {
     'ai-workspace assist-studio',
     `<form class="as-body" novalidate>
   <div class="as-form">
-    <div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(sentNote)} This requires a Wandesk account (you may be asked to sign in), and each variation is a separate request that can use credits from your Puter balance. Nothing is sent until you press Generate.</p></div>
+    <div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(sentNote)} This requires a Wandesk account (you may be asked to sign in), and each variation is a separate request that can use credits from your WanDesk balance. Nothing is sent until you press Generate.</p></div>
     ${field(gen ? 'Prompt' : 'Instruction', `<textarea id="as-prompt" rows="3" placeholder="${gen ? 'Describe the image, e.g. “a red kite over green hills”' : 'Describe the change, e.g. “turn the sky into a sunset”'}"></textarea>`)}
     ${gen ? `<div class="as-row">${field('Style', options('as-style', remembered.style, STYLES.map((x) => [x.id, x.label])))}${field('Aspect', options('as-aspect', remembered.aspect, ASPECTS.map((a) => [a.id, a.label])))}</div>` : ''}
     <div class="as-row">${field('Model', options('as-model', MODELS[mode].some(([v]) => v === remembered.model) ? remembered.model : '', MODELS[mode]))}${field('Quality', options('as-quality', remembered.quality, [['draft', 'Draft'], ['standard', 'Standard'], ['high', 'High']]))}</div>

@@ -1,7 +1,7 @@
 /**
  * Home screen additions: the recent list hooks (app.recentFiles,
  * app.openRecent, app.removeRecent) and a "Your files" section listing the
- * .ai, .vstudio and .svg files in the default Puter folder.
+ * .ai, .vstudio and .svg files in the default WanDesk folder.
  */
 import { h } from '../../lib/dom.js';
 import { icon } from '../../ui/icons.js';
@@ -13,9 +13,9 @@ export function installHomeFiles(app, files) {
   app.recentFiles = async () => {
     const entries = files.recent.list();
     // Check cloud entries in the background; re-render if any disappeared.
-    if (files.cloud && app.puter?.fs?.stat) {
+    if (files.cloud && app.wandesk?.fs?.stat) {
       files.recent
-        .validate((p) => app.puter.fs.stat(p))
+        .validate((p) => app.wandesk.fs.stat(p))
         .then((removed) => {
           if (removed.length && !app.home.hidden) app.renderHome(app.home);
         })
@@ -70,8 +70,8 @@ function yourFilesSection(app, files, host) {
   const section = h('section.files-home', { 'aria-labelledby': 'files-home-title' }, h('div.files-home-head', h('h2#files-home-title.home-h2', 'Your files'), refresh), list);
   let generation = 0;
   const load = async () => {
-    const request = ++generation, user = app.user, puter = app.puter;
-    const current = () => request === generation && host.contains(section) && files.cloud && app.user === user && app.puter === puter;
+    const request = ++generation, user = app.user, wandesk = app.wandesk;
+    const current = () => request === generation && host.contains(section) && files.cloud && app.user === user && app.wandesk === wandesk;
     setItems(false);
     if (!files.cloud) {
       list.replaceChildren(
@@ -133,13 +133,13 @@ async function loadThumb(app, files, it, current) {
   const key = `${it.path}|${it.modified}`;
   // A save may share the server's previous modified timestamp. Prefer its
   // fresh preview without adding disk reads to unchanged Home refreshes.
-  const latest = files.recent.peekThumb?.({ kind: 'puter', path: it.path });
+  const latest = files.recent.peekThumb?.({ kind: 'wandesk', path: it.path });
   if (latest) {
     thumbCache.set(key, latest);
     return latest;
   }
   if (thumbCache.has(key)) return thumbCache.get(key);
-  const recent = await files.recent.thumb({ kind: 'puter', path: it.path });
+  const recent = await files.recent.thumb({ kind: 'wandesk', path: it.path });
   if (!current()) return null;
   if (recent) {
     thumbCache.set(key, recent);
@@ -162,7 +162,7 @@ async function loadThumb(app, files, it, current) {
   try {
     const thumb = await limited(async () => {
       if (!current()) return null;
-      const data = await app.puter.fs.read(it.path);
+      const data = await app.wandesk.fs.read(it.path);
       return current() ? readThumbnail(data) : null;
     });
     if (!current()) return null;

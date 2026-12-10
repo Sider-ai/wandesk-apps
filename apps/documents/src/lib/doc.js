@@ -9,16 +9,16 @@
  * is ever only in memory for long. Inside the Wandesk desktop it waits for the
  * first Save instead, which asks where the file goes (Wandesk's Save dialog,
  * which writes it); autosaves and retries never ask. Files opened from
- * outside the app folder (the Puter file picker, "Open with") save back to
+ * outside the app folder (the WanDesk file picker, "Open with") save back to
  * where they came from.
  *
- * Without a Puter session there is nowhere to write: autosaves wait, and an
+ * Without a WanDesk session there is nowhere to write: autosaves wait, and an
  * explicit save fails with SIGN_IN_TO_SAVE so the view can ask for a sign-in.
  *
  * status: 'saved' | 'unsaved' | 'saving' | 'error' | 'offline'
  */
 
-import * as P from './puter.js';
+import * as P from './cloud.js';
 import { session } from './session.js';
 import { snapshotIfDue, saveVersion, renameVersions, deleteVersions, clearStaleVersions } from './versions.js';
 import { movePublication, unpublishAt } from './publish.js';

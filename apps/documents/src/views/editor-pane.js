@@ -4,7 +4,7 @@
  * scores computed on this device. Corrections are ordinary edits, one undo step each.
  */
 import { el, listItem, listboxKeys } from '../ui/dom.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { engineApi } from '../lib/engine-api.js';
 import { textStatistics, easeLabel } from '../lib/readability.js';
 import { checkGrammar, SUGGESTION_KINDS } from '../lib/proofing-ai.js';
@@ -86,7 +86,7 @@ export function createEditorPane({ editor, pkg, proofing, error, onState = () =>
     aiBody.hidden = !aiToggle.checked;
     const available = P.canUseAi();
     aiRun.disabled = !available || !!aiBusy;
-    if (!available) aiStatus.textContent = 'AI suggestions need Puter. Open this document in Wandesk to use them.';
+    if (!available) aiStatus.textContent = 'AI suggestions need WanDesk. Open this document in Wandesk to use them.';
     const visible = aiSuggestions.filter(s => !ignoredSuggestions.has(key(s)) && !(pkg()?.reviewSettings?.hideGrammaticalErrors));
     aiList.replaceChildren(...visible.map(s => el('div.rv-item.rv-ai-item', { role: 'listitem' },
       el('button.rv-ai-target', { type: 'button', onclick: () => reveal(editor(), s.start, s.end) }, el('span.rv-ai-kind', {}, SUGGESTION_KINDS[s.kind]), el('span.rv-ai-change', {}, el('del', {}, s.original), ' → ', el('ins', {}, s.suggestion))),

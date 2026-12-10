@@ -428,12 +428,12 @@ export function createToolbar(ctx, { ribbon = false, ribbonExtras = {} } = {}) {
       anchor: e.currentTarget, label: t('toolbar.insertImage'),
       items: [
         { label: t('toolbar.image.fromDevice'), icon: 'image', onSelect: () => ctx.run('insertImage') },
-        ctx.flags?.()?.pick && { label: t('toolbar.image.fromPuter'), icon: 'folderOpen', onSelect: () => ctx.run('insertImagePuter') },
+        ctx.flags?.()?.pick && { label: t('toolbar.image.fromWandesk'), icon: 'folderOpen', onSelect: () => ctx.run('insertImageWandesk') },
         { label: t('toolbar.image.fromUrl'), icon: 'external', onSelect: () => ctx.run('insertImageUrl') },
         { separator: true },
         { label: t('toolbar.image.placeInCell'), icon: 'placeInCell', submenu: [
           { label: t('toolbar.image.fromDevice'), icon: 'image', onSelect: () => ctx.run('insertImage', 'cell') },
-          ctx.flags?.()?.pick && { label: t('toolbar.image.fromPuter'), icon: 'folderOpen', onSelect: () => ctx.run('insertImagePuter', 'cell') },
+          ctx.flags?.()?.pick && { label: t('toolbar.image.fromWandesk'), icon: 'folderOpen', onSelect: () => ctx.run('insertImageWandesk', 'cell') },
           { label: t('toolbar.image.fromUrl'), icon: 'external', onSelect: () => ctx.run('insertImageUrl', 'cell') },
         ].filter(Boolean) },
       ],

@@ -23,7 +23,7 @@ import { deserialize, serialize } from '../model/serialization';
 import { Assets, escapeXML } from '../model/assets';
 import { readRGBA } from '../model/tiles';
 import { PsdPreviewEditError, readOriginalPsd, saveOriginalPsd } from '../model/psd-original';
-import { download, puter, canSignOut, signedOut } from '../persistence/puter';
+import { download, wandesk, canSignOut, signedOut } from '../persistence/cloud';
 import { formDialog, information } from './dialog';
 export async function importFile(e: Editor, blob: Blob, name: string) {
   e.transform.apply();
@@ -328,7 +328,7 @@ export async function performAction(e: Editor, action: string): Promise<void> {
       break;
     }
     case 'account': {
-      const p = puter();
+      const p = wandesk();
       if (!p.auth.isSignedIn()) {
         await p.auth.signIn();
         e.message('Connected to Wandesk');

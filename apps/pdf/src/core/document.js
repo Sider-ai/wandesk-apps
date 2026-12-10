@@ -1045,7 +1045,7 @@ export async function addText(
     page.pushOperators(
       pushGraphicsState(),
       PDFOperator.of('BDC', [
-        PDFName.of('PuterParagraph'),
+        PDFName.of('WandeskParagraph'),
         doc.context.obj({
           V: 1,
           Frame: [0, 0, width * c, width * s, -leading * s, leading * c],
@@ -1066,7 +1066,7 @@ export async function addText(
   });
   if (decorated) {
     page.pushOperators(
-      PDFOperator.of('BMC', [PDFName.of('PuterTextDecoration')]),
+      PDFOperator.of('BMC', [PDFName.of('WandeskTextDecoration')]),
       pushGraphicsState(),
       setFillingColor(color(hex)),
     );

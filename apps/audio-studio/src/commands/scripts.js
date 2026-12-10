@@ -1,13 +1,13 @@
 // File > Browse and Run Script: a dialog with a script editor, a library of
 // example scripts and a Browse button that loads a JavaScript file (from
-// Puter when signed in, else from this device). The script body runs as an
+// WanDesk when signed in, else from this device). The script body runs as an
 // async function with these arguments (SCRIPT_API below documents them in
 // the dialog):
 //
 //   app       the application (documents, active, commands, prefs, ...)
 //   run       (commandId, args?) => Promise, same as app.commands.run
 //   log       (...values) => void, shown under the editor
-//   files     { open(blobs), puter(path) } to open Files/Blobs or a Puter file
+//   files     { open(blobs), wandesk(path) } to open Files/Blobs or a WanDesk file
 //   effect    (id, values?) => Promise<boolean>: applies an effect, unset values at their defaults
 //   exportFile (doc, { format, name, folder, ... }) => Promise<{ path } | { download }>
 //   seconds   (n, doc?) => frames of n seconds in doc (default: the active file)
@@ -20,7 +20,7 @@ import { h } from '../lib/dom.js';
 import { icon } from '../ui/icons.js';
 import { openDialog } from '../ui/dialog.js';
 import { pickLocalFiles, openFiles, downloadBlob } from '../storage/files.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { getEffect, defaults, EFFECTS } from '../effects/registry.js';
 import { createMarker, sortMarkers } from '../model/markers.js';
 import { encodeDoc } from '../export/save.js';
@@ -36,8 +36,8 @@ export function scriptHelpers(app, log) {
     log,
     files: {
       open: (blobs) => openFiles(app, Array.isArray(blobs) ? blobs : [blobs]),
-      puter: async (path) => {
-        const blob = await puter.readFile(path);
+      wandesk: async (path) => {
+        const blob = await wandesk.readFile(path);
         return openFiles(app, [Object.assign(new File([blob], path.split('/').pop()), { path })]);
       },
     },
@@ -58,9 +58,9 @@ export function scriptHelpers(app, log) {
       const options = conformOptions(format, { ...base, ...o, format, settings: { ...base.settings, ...(o.settings || {}) } }).options;
       const name = withExtension(sanitizeFileName(o.name || stripExtension(doc.name)) || 'Untitled', format);
       const blob = await encodeDoc(doc, options);
-      if (o.folder && puter.isSignedIn()) {
-        const path = puter.joinPath(o.folder, name);
-        await puter.writeFile(path, blob);
+      if (o.folder && wandesk.isSignedIn()) {
+        const path = wandesk.joinPath(o.folder, name);
+        await wandesk.writeFile(path, blob);
         return { path };
       }
       downloadBlob(blob, name);
@@ -106,8 +106,8 @@ export const SCRIPT_API = [
   ['run(id, args?)', 'Runs a command by id, as a menu item or shortcut does (Keyboard Shortcuts lists the ids by name).'],
   ['effect(id, values?)', 'Applies an effect to the selection, or the whole active file; settings left out keep their defaults.'],
   ['effects()', 'Lists the effects with their setting ids, defaults and ranges.'],
-  ['exportFile(doc, { format, name, folder, sampleRate, channels, bitDepth, settings })', 'Writes a file: to a Puter folder when signed in and folder is given, else as a download.'],
-  ['files.open(blobs) / files.puter(path)', 'Opens File objects, or a Puter file by its path.'],
+  ['exportFile(doc, { format, name, folder, sampleRate, channels, bitDepth, settings })', 'Writes a file: to a WanDesk folder when signed in and folder is given, else as a download.'],
+  ['files.open(blobs) / files.wandesk(path)', 'Opens File objects, or a WanDesk file by its path.'],
   ['seconds(n, doc?)', 'Frames in n seconds of a file (selections and the playhead are in frames).'],
   ['marker(at, { name, duration, type, doc })', 'Adds a marker at a frame (a range marker with a duration).'],
   ['log(...values)', 'Writes a line to the output below.'],
@@ -171,10 +171,10 @@ log('Markers:', doc.state.markers.length);`,
 ];
 
 async function pickScript() {
-  if (puter.sdk() && puter.isSignedIn()) {
-    const [item] = await puter.pickFiles({ multiple: false, accept: '.js,.mjs' });
+  if (wandesk.sdk() && wandesk.isSignedIn()) {
+    const [item] = await wandesk.pickFiles({ multiple: false, accept: '.js,.mjs' });
     if (!item) return null;
-    const blob = typeof item.read === 'function' ? await item.read() : await puter.readFile(item.path);
+    const blob = typeof item.read === 'function' ? await item.read() : await wandesk.readFile(item.path);
     return { name: item.name || blob.name || 'script.js', source: await blob.text() };
   }
   const [file] = await pickLocalFiles({ accept: '.js,.mjs,text/javascript', multiple: false });

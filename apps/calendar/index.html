@@ -48,9 +48,9 @@
     />
     <meta
       name="keywords"
-      content="calendar, web calendar, calendar app, scheduling, events, recurring events, reminders, agenda, ical, ics, puter"
+      content="calendar, web calendar, calendar app, scheduling, events, recurring events, reminders, agenda, ical, ics, wandesk"
     />
-    <meta name="author" content="Puter" />
+    <meta name="author" content="WanDesk" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e0f13" media="(prefers-color-scheme: dark)" />
@@ -113,10 +113,10 @@
     />
     <meta name="twitter:image:alt" content="The Calendar app showing a colorful month view." />
 
-    <!-- Puter.js: the only backend dependency (auth, key-value storage, context menu). -->
+    <!-- WanDesk SDK: the only backend dependency (auth, key-value storage, context menu). -->
     <script src="/apps/wandesk-sdk.js"></script>
 
-    <!-- When another Puter app launches the calendar as its headless API (see
+    <!-- When another WanDesk app launches the calendar as its headless API (see
          src/js/api/protocol.js) there is nothing to show. The Wandesk desktop
          creates and shows an app's window before the app itself loads, so hide
          it here — the earliest moment the SDK exists — rather than waiting for
@@ -125,7 +125,7 @@
     <script>
       (function () {
         try {
-          var raw = new URLSearchParams(location.search).get('puter.args') || '';
+          var raw = new URLSearchParams(location.search).get('wandesk.args') || '';
           // Keep in step with SERVICE_ARGS in src/js/api/protocol.js.
           if (!/"service"\s*:\s*"calendar-api"/.test(raw)) return;
           if (window.wandesk && wandesk.ui && typeof wandesk.ui.hideWindow === 'function') {

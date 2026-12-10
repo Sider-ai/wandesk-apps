@@ -860,7 +860,7 @@ export function settingsView({ navigate }) {
       }, ' Export payments as CSV')));
 
   /* ----- Data ----- */
-  const isPuterApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
+  const isWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
 
   const restoreFile = el('input', {
     type: 'file', accept: 'application/json,.json', hidden: true,
@@ -1040,7 +1040,7 @@ export function settingsView({ navigate }) {
       }, ' Download backup'),
       restoreBtn,
       restoreFile,
-      !isPuterApp && el('button.btn.btn-danger', {
+      !isWandeskApp && el('button.btn.btn-danger', {
         html: icon('logout', 15, 1.6),
         onclick: confirmSignOut,
       }, ' Sign out')));

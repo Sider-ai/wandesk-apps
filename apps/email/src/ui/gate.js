@@ -8,7 +8,7 @@ import { MAIL_DIR } from '../lib/mailbox.js';
 const screen = (root, ...children) => {
   // The inbox puts its unread count in the title; a screen without an inbox
   // behind it must not keep it.
-  document.title = 'Puter Mail';
+  document.title = 'WanDesk Mail';
   clear(root).append(el('div.gate', {}, el('div.gate-inner', {}, ...children)));
 };
 
@@ -32,7 +32,7 @@ export function renderIntro(root, { onSignIn }) {
 
   screen(root,
     brandMark(),
-    el('h1.gate-title', {}, 'Puter Mail'),
+    el('h1.gate-title', {}, 'WanDesk Mail'),
     el('p.gate-tagline', {}, 'A fast, private email client for your Wandesk account.'),
     el('ul.gate-features', {},
       feature('shield', 'Private by design', `Your mail lives as files in the ${MAIL_DIR} folder of your account. Nothing is copied anywhere else.`),
@@ -106,7 +106,7 @@ export function renderPermission(root, { mailPath, requestAccess, onGranted, onS
     brandMark(),
     el('h1.gate-title', {}, 'One quick permission'),
     el('p.gate-tagline', {},
-      `Puter Mail reads the messages stored in ${mailPath}. Sending asks separately for write access to the same folder, on your first send.`),
+      `WanDesk Mail reads the messages stored in ${mailPath}. Sending asks separately for write access to the same folder, on your first send.`),
     grantBtn,
     note,
     onSignOut && el('button.btn.btn-link', { type: 'button', onclick: onSignOut }, 'Sign out'),

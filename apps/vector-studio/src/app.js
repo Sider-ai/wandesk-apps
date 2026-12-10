@@ -188,7 +188,7 @@ export class App extends Emitter {
   renderAccount() {
     const el = this.accountEl;
     if (!el) return;
-    // Where puter.js has <puter-user-menu> it holds the account and keeps itself current
+    // Where wandesk.js has <wandesk-user-menu> it holds the account and keeps itself current
     // (see ui/user-menu.js); it stays in place across sign-ins.
     this.userMenu ??= userMenu({ onSessionChange: () => this.onSessionChange?.() });
     if (this.userMenu) {
@@ -609,8 +609,8 @@ export class App extends Emitter {
 
   #keydown(e) {
     if (e.defaultPrevented) return;
-    // puter.js's user menu takes its own keys (they arrive from the element).
-    if (e.target?.closest?.('puter-user-menu')) return;
+    // wandesk.js's user menu takes its own keys (they arrive from the element).
+    if (e.target?.closest?.('wandesk-user-menu')) return;
     if (document.querySelector('dialog[open]')) return;
     const typing = this.#isTyping(e);
     const ed = this.editor;

@@ -7,7 +7,7 @@ import { mintRoomCode } from '../lib/rooms.js';
 import { copyText } from './panels.js';
 import { formatClock, formatDay } from '../lib/time.js';
 import { accountAvatar, loadAccountAvatar } from './account-avatar.js';
-import { hasPuter } from '../lib/env.js';
+import { hasWandesk } from '../lib/env.js';
 import { mountAgenda } from './agenda.js';
 import { clearAgendaCaches } from '../lib/agenda.js';
 import { brandLockup } from './brand.js';
@@ -41,7 +41,7 @@ export function mountHome(root, ctx) {
   );
 
   const userSlot = el('div', { class: 'home-user' });
-  // puter.js's <puter-user-menu> where the SDK has it (src/ui/user-menu.js):
+  // wandesk.js's <wandesk-user-menu> where the SDK has it (src/ui/user-menu.js):
   // made once, since it loads the account each time it joins the page.
   const accountMenu = userMenu({ onSignOut: signOut, onSignIn: onSignedIn, onSignedOut });
   let closeSettings = null;
@@ -107,7 +107,7 @@ export function mountHome(root, ctx) {
           feature('Links never expire'),
           feature('No account needed to join')
         ),
-        hasPuter() && !ctx.calendar?.supported()
+        hasWandesk() && !ctx.calendar?.supported()
           ? el(
               'p',
               { class: 'home-art-hint' },
@@ -369,11 +369,11 @@ export function mountHome(root, ctx) {
 
   /** The signed-in Wandesk user, or null. */
   async function fetchUser() {
-    if (!hasPuter()) return null;
+    if (!hasWandesk()) return null;
     try {
-      const puter = window.wandesk;
-      if (!puter.auth?.isSignedIn?.()) return null;
-      return (await puter.auth.getUser()) ?? null;
+      const wandesk = window.wandesk;
+      if (!wandesk.auth?.isSignedIn?.()) return null;
+      return (await wandesk.auth.getUser()) ?? null;
     } catch {
       return null;
     }
@@ -414,10 +414,10 @@ export function mountHome(root, ctx) {
       return;
     }
     clear(userSlot);
-    if (!hasPuter()) return;
-    const puter = window.wandesk;
+    if (!hasWandesk()) return;
+    const wandesk = window.wandesk;
     try {
-      if (puter.auth?.isSignedIn?.()) {
+      if (wandesk.auth?.isSignedIn?.()) {
         const avatar = accountAvatar();
         userSlot.append(avatar);
         const user = await currentUser();
@@ -436,7 +436,7 @@ export function mountHome(root, ctx) {
             icon('logout')
           )
         );
-        void loadAccountAvatar(avatar, user, puter.auth);
+        void loadAccountAvatar(avatar, user, wandesk.auth);
         // The account username is only a fallback — never clobber a
         // display name the user chose earlier.
         if (!ctx.getUserName?.()) ctx.setUserName?.(name);
@@ -448,7 +448,7 @@ export function mountHome(root, ctx) {
               class: 'btn btn-outline home-signin',
               onclick: async () => {
                 try {
-                  await puter.auth.signIn();
+                  await wandesk.auth.signIn();
                   onSignedIn();
                 } catch {
                   /* user dismissed */

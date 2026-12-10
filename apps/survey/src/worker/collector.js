@@ -1,5 +1,5 @@
 /**
- * Response collector: a Puter serverless worker deployed into the survey
+ * Response collector: a WanDesk serverless worker deployed into the survey
  * creator's own account (see src/data/collector-client.js for deployment).
  *
  * Respondents have no Wandesk account and cannot reach the creator's storage,
@@ -65,7 +65,7 @@ const KEY_RE = /^[a-z0-9]{6,40}$/i;
 
 function kvOf(ctx) {
   const owner = (ctx && ctx.me) || (typeof me !== 'undefined' ? me : null);
-  return owner.puter.kv;
+  return owner.wandesk.kv;
 }
 
 /** wandesk.kv values may come back parsed or as JSON strings. */
@@ -419,7 +419,7 @@ router.post('/api/c/:cid/responses', guarded(async (ctx) => {
 /* ---- Admin API ----------------------------------------------------------- */
 
 router.get('/admin/ping', admin(async () => {
-  const runtime = typeof __PUTER_PREAMBLE_VERSION__ === 'string' ? __PUTER_PREAMBLE_VERSION__ : null;
+  const runtime = typeof __WANDESK_PREAMBLE_VERSION__ === 'string' ? __WANDESK_PREAMBLE_VERSION__ : null;
   return json({ ok: true, version: WORKER_VERSION, runtime });
 }));
 

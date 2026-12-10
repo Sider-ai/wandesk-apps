@@ -19,7 +19,7 @@
  * when signed in, else in this browser's private storage, so they follow
  * the user across devices whenever possible.
  */
-import { puterBackend, opfsBackend, opfsAvailable, memoryBackend } from '../files/backends.js';
+import { wandeskBackend, opfsBackend, opfsAvailable, memoryBackend } from '../files/backends.js';
 import { uid } from '../../lib/ids.js';
 import { repairNode } from '../files/format.js';
 
@@ -196,12 +196,12 @@ export class LibraryStore {
 
   get backend() {
     if (this.fixed) return this.fixed;
-    const puter = this.app.puter;
-    const cloud = Boolean(puter?.fs && (this.app.env === 'app' || this.app.user));
+    const wandesk = this.app.wandesk;
+    const cloud = Boolean(wandesk?.fs && (this.app.env === 'app' || this.app.user));
     const key = cloud ? 'cloud' : opfsAvailable() ? 'local' : 'memory';
     if (key !== this.backendKey) {
       this.backendKey = key;
-      this.cachedBackend = key === 'cloud' ? puterBackend(puter, 'libraries') : key === 'local' ? opfsBackend('vector-studio-libraries') : memoryBackend();
+      this.cachedBackend = key === 'cloud' ? wandeskBackend(wandesk, 'libraries') : key === 'local' ? opfsBackend('vector-studio-libraries') : memoryBackend();
       this.loaded = false;
     }
     return this.cachedBackend;

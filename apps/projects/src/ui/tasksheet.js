@@ -14,7 +14,7 @@ import { safeHref } from '../lib/markdown.js';
 import { RECURRENCE_FREQS, normalizeRecurrence, describeRecurrence } from '../lib/recurrence.js';
 import { REMINDER_OFFSETS, hasReminder, reminderDate } from '../lib/reminders.js';
 import { parseRoute, taskHash } from '../lib/routes.js';
-import { canPickFiles, pickFiles } from '../lib/puterui.js';
+import { canPickFiles, pickFiles } from '../lib/desktop-ui.js';
 
 /**
  * Open a task by navigating: the sheet lives in the route (see routes.js),
@@ -349,7 +349,7 @@ export function mountTaskSheet(projectId, taskId, { onClose } = {}) {
    * Only render-safe types open in a tab. Blob URLs run with this app's
    * origin, so anything the browser executes when opened inline — an HTML
    * file, or an SVG carrying an inline <script> — would run against the
-   * user's Puter session. Preview a strict allowlist of inert types
+   * user's WanDesk session. Preview a strict allowlist of inert types
    * (raster images, PDF, plain text); everything else is downloaded.
    */
   function canPreview(att) {

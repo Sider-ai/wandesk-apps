@@ -367,7 +367,7 @@ export function openMergeStylesDialog(ctx, io) {
   const browse = io.pickFile && el('button.btn.btn-ghost', { type: 'button', onclick: async () => {
     const picked = await io.pickFile();
     if (picked) mergeFrom({ path: picked.path, name: picked.name });
-  } }, t('cellstylesUi.merge.browsePuter'));
+  } }, t('cellstylesUi.merge.browseWandesk'));
   const deviceInput = el('input', { type: 'file', accept: '.xlsx,.xlsm,.ods', hidden: true, onchange: async () => {
     const file = deviceInput.files?.[0];
     if (file) mergeFrom({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });

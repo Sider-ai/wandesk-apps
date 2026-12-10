@@ -23,14 +23,14 @@ const root = document.getElementById('app');
 
 // The SDK loads with `defer` ahead of this module; the poll only covers a
 // slow network still fetching it.
-const waitForPuter = () => new Promise((resolve) => {
+const waitForWandesk = () => new Promise((resolve) => {
   if (window.wandesk) return resolve(true);
   // A script that failed to load has already said so (index.html marks it):
   // waiting out the poll only kept a skeleton up for ten more seconds.
-  if (window.puterSdkFailed) return resolve(false);
+  if (window.wandeskSdkFailed) return resolve(false);
   let tries = 0;
   const timer = setInterval(() => {
-    if (window.wandesk || window.puterSdkFailed || ++tries > 100) {
+    if (window.wandesk || window.wandeskSdkFailed || ++tries > 100) {
       clearInterval(timer);
       resolve(Boolean(window.wandesk));
     }
@@ -41,14 +41,14 @@ const waitForPuter = () => new Promise((resolve) => {
  * The account-scoped key-value store behind read and starred state, so flags
  * follow the account across devices instead of belonging to one browser. No
  * filesystem permission is involved, so this costs no prompt. Absent on a
- * Puter without kv, in which case the flag stores stay local.
+ * WanDesk without kv, in which case the flag stores stay local.
  */
 const accountStore = () => (window.wandesk?.kv ? {
   get: (key) => wandesk.kv.get(key),
   set: (key, value) => wandesk.kv.set(key, value),
 } : null);
 
-// Puter apps have their own session chrome; a logout option inside the app
+// WanDesk apps have their own session chrome; a logout option inside the app
 // would fight it, so it only exists in the web environment.
 const canSignOut = () => window.wandesk && wandesk.env !== 'app';
 
@@ -81,7 +81,7 @@ const signOut = async () => {
   start();
 };
 
-// A sign-in or a sign-out <puter-user-menu> did by itself (src/ui/usermenu.js):
+// A sign-in or a sign-out <wandesk-user-menu> did by itself (src/ui/usermenu.js):
 // the session has already changed, so what is open cannot be asked about
 // first. The composers are closed as far as they will go, which keeps their
 // drafts, and start-up runs again for whoever is here now.
@@ -155,7 +155,7 @@ async function start() {
     kv: wandesk.kv ?? null,
     notifications: wandesk.notifications ?? null,
     perms: wandesk.perms ?? null,
-    // The Events API, where this Puter has it: the shell watches `.mail` over
+    // The Events API, where this WanDesk has it: the shell watches `.mail` over
     // it instead of polling, so mail shows up as it lands and a change made
     // on another device shows up here. Without it the shell falls back to a
     // timed check.
@@ -176,7 +176,7 @@ async function start() {
     }),
     // An attachment can be saved into the user's own files as well as
     // downloaded to the device. The OS's save dialog writes the bytes itself.
-    saveToPuter: wandesk.ui?.showSaveFilePicker
+    saveToWandesk: wandesk.ui?.showSaveFilePicker
       ? (blob, name) => wandesk.ui.showSaveFilePicker(blob, name)
       : null,
     onSignOut: canSignOut() ? signOut : null,
@@ -211,7 +211,7 @@ async function start() {
   }
 }
 
-waitForPuter().then(() => {
+waitForWandesk().then(() => {
   window.wandesk?.notifications?.on?.('click', onNotificationClick);
   return start();
 }).catch((e) => {

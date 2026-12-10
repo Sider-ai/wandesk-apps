@@ -5,7 +5,7 @@
  *
  * The provider's address for the clip is temporary and may not allow the
  * browser to read it, so the clip is written into the app's own folder in
- * Puter first (puter_output_path), read from there and the copy removed;
+ * WanDesk first (wandesk_output_path), read from there and the copy removed;
  * where that is refused, the address is read directly.
  *
  * txt2vid, the file system and fetch are injectable for tests.
@@ -202,7 +202,7 @@ export function txt2vidOptions({ prompt, model = DEFAULT_VIDEO_MODEL, seconds, a
   if (typeof sound === 'boolean') out.generate_audio = sound;
   const neg = String(negativePrompt || '').trim().slice(0, 500);
   if (neg) out.negative_prompt = neg;
-  if (outputPath) out.puter_output_path = outputPath;
+  if (outputPath) out.wandesk_output_path = outputPath;
   if (testMode) out.test_mode = true;
   return out;
 }
@@ -212,7 +212,7 @@ export function videoErrorMessage(err) {
   const code = String(err?.code || err?.error?.code || '');
   const why = String(err?.errorCode || err?.error?.errorCode || '');
   if (why === 'moderation_flagged' || code === 'moderation_flagged') return 'The request was declined by the content filter. Try a different description or picture.';
-  if (code === 'insufficient_funds') return 'Your Puter balance is too low to make this video. A shorter clip may fit.';
+  if (code === 'insufficient_funds') return 'Your WanDesk balance is too low to make this video. A shorter clip may fit.';
   if (code === 'upstream_timeout') return 'The video took too long to make. Try again, or ask for a shorter clip.';
   if (code === 'upstream_failed') return 'The video service could not make this clip. Try again.';
   if (code === 'prompt_required') return 'Describe the video first.';
@@ -286,7 +286,7 @@ const tempsInUse = new Set();
 export const TEMP_MAX_AGE = 24 * 60 * 60 * 1000;
 
 /**
- * Delete the copies Puter wrote for generations that never collected them (the page closed while a clip was being
+ * Delete the copies WanDesk wrote for generations that never collected them (the page closed while a clip was being
  * made): each is a whole paid-for video left in video-studio/.ai-temp. Only copies older than maxAge go, never one a
  * generation in this tab is still waiting on. backend is the library's (paths under video-studio/). Returns how many
  * were deleted.
@@ -297,7 +297,7 @@ export async function cleanAiTemp(backend, { now = Date.now(), maxAge = TEMP_MAX
     if (item.isDir || tempsInUse.has(`video-studio/${TEMP_DIR}/${item.name}`)) continue;
     const named = /^([0-9a-z]+)-[0-9a-z]+\.[a-z0-9]+$/.exec(item.name);
     const started = named ? parseInt(named[1], 36) : NaN;
-    // Puter gives times in seconds.
+    // WanDesk gives times in seconds.
     const modified = Number(item.modified) > 0 ? (item.modified < 1e12 ? item.modified * 1000 : item.modified) : NaN;
     const at = Number.isFinite(started) && started > 0 ? started : modified;
     if (!Number.isFinite(at) || now - at <= maxAge) continue;
@@ -307,7 +307,7 @@ export async function cleanAiTemp(backend, { now = Date.now(), maxAge = TEMP_MAX
 }
 
 const defaultTxt2vid = (options) => {
-  if (typeof wandesk === 'undefined' || !wandesk.ai?.txt2vid) throw new Error('Video generation needs Puter.');
+  if (typeof wandesk === 'undefined' || !wandesk.ai?.txt2vid) throw new Error('Video generation needs WanDesk.');
   return wandesk.ai.txt2vid(options);
 };
 const defaultFs = () => (typeof wandesk !== 'undefined' ? wandesk.fs : null);
@@ -340,7 +340,7 @@ export async function generateVideo(opts = {}, { txt2vid = defaultTxt2vid, fs = 
         throw new Error(videoErrorMessage(again), { cause: again });
       }
     }
-    const blob = await videoBlobFrom(result, { savedPath: options.puter_output_path || null, fs, fetchFn });
+    const blob = await videoBlobFrom(result, { savedPath: options.wandesk_output_path || null, fs, fetchFn });
     return { blob, prompt, options };
   } finally {
     if (savedPath) tempsInUse.delete(savedPath);

@@ -9,7 +9,7 @@
  * ({ mime: ICC_MIME, data: data URL, name }), so they open with it on any
  * device; those register as 'embedded' profiles.
  */
-import { puterBackend, opfsBackend, opfsAvailable, memoryBackend } from '../files/backends.js';
+import { wandeskBackend, opfsBackend, opfsAvailable, memoryBackend } from '../files/backends.js';
 import { registerIccProfile, unregisterProfile, profileEntry, profileBytes, listProfiles, registryEvents } from './profiles.js';
 
 export const ICC_MIME = 'application/vnd.iccprofile';
@@ -24,12 +24,12 @@ export class ProfileStore {
 
   get backend() {
     if (this.fixed) return this.fixed;
-    const puter = this.app.puter;
-    const cloud = Boolean(puter?.fs && (this.app.env === 'app' || this.app.user));
+    const wandesk = this.app.wandesk;
+    const cloud = Boolean(wandesk?.fs && (this.app.env === 'app' || this.app.user));
     const key = cloud ? 'cloud' : opfsAvailable() ? 'local' : 'memory';
     if (key !== this.backendKey) {
       this.backendKey = key;
-      this.cachedBackend = key === 'cloud' ? puterBackend(puter, 'profiles') : key === 'local' ? opfsBackend('vector-studio-profiles') : memoryBackend();
+      this.cachedBackend = key === 'cloud' ? wandeskBackend(wandesk, 'profiles') : key === 'local' ? opfsBackend('vector-studio-profiles') : memoryBackend();
       this.loaded = false;
     }
     return this.cachedBackend;

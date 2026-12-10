@@ -1,10 +1,10 @@
 /**
- * Puts the help desk server (a Puter worker) into the owner's own account.
+ * Puts the help desk server (a WanDesk worker) into the owner's own account.
  * The bundle ships with the app at worker/help-desk-worker.js; it is written
  * to the owner's drive and deployed with wandesk.workers.create(). Updating is
  * rewriting the same file, which redeploys at the same URL.
  */
-import { sdk } from './puter.js';
+import { sdk } from './sdk.js';
 import { serverApi } from './api.js';
 import { randomId } from '../shared/ids.js';
 

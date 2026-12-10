@@ -32,7 +32,7 @@ export function buildManifest(doc, { session, key, now = Date.now() }) {
     format: doc.info?.format || 'wav',
     exportOptions: doc.info?.exportOptions || null,
     wavChunks: packChunks(wavChunksOf(doc)),
-    source: doc.source?.type === 'puter' ? { type: 'puter', path: doc.source.path, uid: doc.source.uid } : { type: doc.source?.type || 'new' },
+    source: doc.source?.type === 'wandesk' ? { type: 'wandesk', path: doc.source.path, uid: doc.source.uid } : { type: doc.source?.type || 'new' },
     markers: doc.state.markers.map(({ id, ...m }) => m),
     meta: doc.state.meta || {},
     savedAt: now,

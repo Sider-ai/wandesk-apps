@@ -39,7 +39,7 @@ export function organizationLink(server, token, base = location.href) {
   return url.href;
 }
 export function createOrganization({
-  puter,
+  wandesk,
   call,
   deploy,
   refreshDeployment = async () => {},
@@ -51,7 +51,7 @@ export function createOrganization({
   const listeners = new Set();
   const changed = () => listeners.forEach((fn) => fn(info));
   const prepare = (address) =>
-    refreshDeployment(puter(), address).catch(() => {
+    refreshDeployment(wandesk(), address).catch(() => {
       // An unavailable update must not prevent use of a healthy worker.
     });
   async function site() {
@@ -81,8 +81,8 @@ export function createOrganization({
     async discover(href = location.href) {
       const link = readOrganizationLink(href);
       if (link) return link;
-      const saved = puter().auth?.isSignedIn?.()
-        ? await puter()
+      const saved = wandesk().auth?.isSignedIn?.()
+        ? await wandesk()
             .kv.get(ORG_KEY)
             .catch(() => null)
         : null;
@@ -98,16 +98,16 @@ export function createOrganization({
       await prepare(next);
       return {
         server: next,
-        info: await call(puter(), next, { op: "org.info" }),
+        info: await call(wandesk(), next, { op: "org.info" }),
       };
     },
     async use(address) {
       const next = workerURL(address);
       await prepare(next);
-      const nextInfo = await call(puter(), next, { op: "org.info" });
+      const nextInfo = await call(wandesk(), next, { op: "org.info" });
       server = next;
       info = nextInfo;
-      await puter().kv.set(ORG_KEY, { server });
+      await wandesk().kv.set(ORG_KEY, { server });
       changed();
       return info;
     },
@@ -123,9 +123,9 @@ export function createOrganization({
     async restore(previous) {
       server = previous?.server || null;
       info = previous?.info || null;
-      if (server) await puter().kv.set(ORG_KEY, { server });
+      if (server) await wandesk().kv.set(ORG_KEY, { server });
       else
-        await puter()
+        await wandesk()
           .kv.del?.(ORG_KEY)
           ?.catch?.(() => {});
       changed();
@@ -134,7 +134,7 @@ export function createOrganization({
       if (!server) throw Error("Join an organization first.");
       const address = server;
       await prepare(address);
-      return call(puter(), address, { op, ...data });
+      return call(wandesk(), address, { op, ...data });
     },
     async refresh() {
       if (!server) return null;
@@ -145,15 +145,15 @@ export function createOrganization({
     async setup(name, domains = [], progress = () => {}) {
       // Switch only once the new organization is set up, so a refused name
       // or domain keeps the current organization in use and remembered.
-      const next = workerURL(await deploy(puter(), progress));
-      const nextInfo = await call(puter(), next, {
+      const next = workerURL(await deploy(wandesk(), progress));
+      const nextInfo = await call(wandesk(), next, {
         op: "org.setup",
         name,
         domains,
       });
       server = next;
       info = nextInfo;
-      await puter().kv.set(ORG_KEY, { server });
+      await wandesk().kv.set(ORG_KEY, { server });
       changed();
       return info;
     },
@@ -166,7 +166,7 @@ export function createOrganization({
     async leave() {
       server = null;
       info = null;
-      await puter()
+      await wandesk()
         .kv.del?.(ORG_KEY)
         .catch?.(() => {});
       changed();

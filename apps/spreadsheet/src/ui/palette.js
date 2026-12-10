@@ -45,7 +45,7 @@ export function paletteCommands(flags = {}) {
   const list = [
     c('palette.cmd.newSpreadsheet', 'File', 'filePlus', 'new'),
     flags.templates && c('palette.cmd.newFromTemplate', 'File', 'sparkle', 'newFromTemplate'),
-    flags.pick && c('palette.cmd.openFromPuter', 'File', 'folderOpen', 'open', null, { shortcut: `${M}+O` }),
+    flags.pick && c('palette.cmd.openFromWandesk', 'File', 'folderOpen', 'open', null, { shortcut: `${M}+O` }),
     c('palette.cmd.importFromDevice', 'File', 'upload', 'import', null, { keywords: 'xlsx csv ods upload file' }),
     c('palette.cmd.importIntoThisSpreadsheet', 'File', 'sheet', 'importSheets', null, { keywords: 'add sheets from file' }),
     c('palette.cmd.importFromURL', 'File', 'external', 'importUrl', null, { keywords: 'web address fetch csv xlsx download link' }),
@@ -164,7 +164,7 @@ export function paletteCommands(flags = {}) {
     flags.hasNote && c('palette.cmd.deleteNote', 'Insert', 'trash', 'deleteNote', null, { keywords: 'comment remove' }),
     c('palette.cmd.chart', 'Insert', 'chartColumn', 'insertChart', null, { keywords: 'graph bar line pie' }),
     c('palette.cmd.image', 'Insert', 'image', 'insertImage', null, { keywords: 'picture upload' }),
-    flags.pick && c('palette.cmd.imageFromPuter', 'Insert', 'folderOpen', 'insertImagePuter', null, { keywords: 'picture cloud storage drive logo' }),
+    flags.pick && c('palette.cmd.imageFromWandesk', 'Insert', 'folderOpen', 'insertImageWandesk', null, { keywords: 'picture cloud storage drive logo' }),
     c('palette.cmd.imageFromURL', 'Insert', 'external', 'insertImageUrl', null, { keywords: 'picture web address link logo' }),
     c('palette.cmd.placePictureInCell', 'Insert', 'placeInCell', 'insertImage', 'cell', { keywords: 'image in cell value photo logo' }),
     flags.cellPicture && c('palette.cmd.placeTheCellPictureOverCells', 'Insert', 'placeOverCells', 'placeOverCells', null, { keywords: 'image float picture' }),

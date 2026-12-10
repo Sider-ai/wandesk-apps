@@ -30,11 +30,11 @@
         s.src = '/apps/wandesk-sdk.js';
         s.async = true;
         s.onerror = function () {
-          window.__puterFailed = true;
+          window.__wandeskFailed = true;
         };
         // arriving after the app started: the top bar adds the account menu (src/ui/shell.ts)
         s.onload = function () {
-          dispatchEvent(new Event('puter-loaded'));
+          dispatchEvent(new Event('wandesk-loaded'));
         };
         document.head.appendChild(s);
 

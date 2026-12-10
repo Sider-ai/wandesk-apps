@@ -3,8 +3,8 @@
  *
  * aiClient(app) is { txt2img(prompt, options), chat(prompt, image?) }: the
  * client set on app.generativeAI (tests and embedders inject one there),
- * else the Puter SDK's wandesk.ai reached through app.puter. aiStatus(app)
- * says whether generative features can run now (online, Puter present,
+ * else the WanDesk SDK's wandesk.ai reached through app.wandesk. aiStatus(app)
+ * says whether generative features can run now (online, WanDesk present,
  * signed in) and requireAI(app) asks the user to sign in when needed.
  *
  * Every request can be cancelled with an AbortSignal: the SDK calls cannot
@@ -25,7 +25,7 @@ export function aiStatus(app) {
     return { ok: false, reason: 'offline', message: 'You are offline. Generative features need an internet connection.' };
   }
   if (app.generativeAI) return { ok: true };
-  const ai = app.puter?.ai;
+  const ai = app.wandesk?.ai;
   if (!ai || typeof ai.chat !== 'function') {
     return { ok: false, reason: 'unavailable', message: 'Generative features run on Wandesk AI. Open Vector Studio from Wandesk to use them.' };
   }
@@ -36,7 +36,7 @@ export function aiStatus(app) {
 /** The AI client: { txt2img, chat }. */
 export function aiClient(app) {
   if (app.generativeAI) return app.generativeAI;
-  const ai = app.puter?.ai;
+  const ai = app.wandesk?.ai;
   if (!ai) return null;
   return {
     txt2img: (prompt, options) => ai.txt2img(prompt, options),
@@ -101,7 +101,7 @@ export function aiErrorMessage(err, fallback = 'The request did not go through. 
   if (code === 'moderation_flagged' || /moderat|content policy|safety/i.test(err.message || '')) return 'The request was declined by the content filter. Try a different description.';
   if (code === 'insufficient_funds') return 'Your Wandesk AI balance is too low for this request.';
   if (code === 'network_error' || code === 'request_timeout' || err instanceof TypeError) return 'Wandesk AI could not be reached. Check your connection and try again.';
-  if (code === 'unauthorized' || code === 'token_auth_failed') return 'Your Puter session expired. Sign in again and retry.';
+  if (code === 'unauthorized' || code === 'token_auth_failed') return 'Your WanDesk session expired. Sign in again and retry.';
   return err.error?.message || err.message || (typeof err.error === 'string' ? err.error : '') || fallback;
 }
 

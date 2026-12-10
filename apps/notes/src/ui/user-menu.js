@@ -1,31 +1,31 @@
 import { getTheme, onThemeChange } from './prefs.js';
 
 /*
- * puter.js's <puter-user-menu>, as in the other apps: when the loaded SDK
+ * wandesk.js's <wandesk-user-menu>, as in the other apps: when the loaded SDK
  * defines it, it holds the Apps launcher and the account (Sign in, or the
- * picture with Manage account, Usage, Open Puter, Send feedback and Sign out)
+ * picture with Manage account, Usage, Open WanDesk, Send feedback and Sign out)
  * at the end of the title bar, and the app's own Apps button (apps-panel.js)
  * and the rail's account button stand down.
  *
- * The element follows the sign-in through puter.js by itself. The app keeps
+ * The element follows the sign-in through wandesk.js by itself. The app keeps
  * it on its theme, follows a sign-in or sign-out it did, and takes its Sign
  * out over: the element would sign out at once and only then say so, and the
  * app saves the open page first.
  *
  * Without the element (an SDK that predates it, the tests' and ?local's lack
- * of one) and inside a Puter app window, where it renders nothing and the
+ * of one) and inside a WanDesk app window, where it renders nothing and the
  * desktop has its own launcher, the app's own controls stay.
  */
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
-/** Whether <puter-user-menu> stands in for the app's Apps button and account button. */
+/** Whether <wandesk-user-menu> stands in for the app's Apps button and account button. */
 export function hasUserMenu(env = 'web') {
   return env === 'web' && globalThis.wandesk?.env === 'web' && !!globalThis.customElements?.get(USER_MENU_TAG);
 }
 
 /**
- * A <puter-user-menu> for the title bar, or null where the app's own controls
+ * A <wandesk-user-menu> for the title bar, or null where the app's own controls
  * stay. `onSignOut` runs in place of the element's own Sign out;
  * `onSessionChange` after it signed in or out by itself. `dispose` on the
  * result stops it following the theme.
@@ -42,7 +42,7 @@ export function userMenu({ env = 'web', onSignOut = null, onSessionChange = null
   syncTheme();
   menu.dispose = onThemeChange(syncTheme);
   // Caught on the way down to the item, before the element's own handler.
-  // Should a later puter.js name the item otherwise, the element signs out by
+  // Should a later wandesk.js name the item otherwise, the element signs out by
   // itself and the app follows its `signout` below.
   if (onSignOut) {
     menu.addEventListener('click', (e) => {

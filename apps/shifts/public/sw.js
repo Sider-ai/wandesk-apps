@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== location.origin) return; // Puter SDK and APIs pass through
+  if (url.origin !== location.origin) return; // WanDesk SDK and APIs pass through
 
   event.respondWith(
     fetch(request)

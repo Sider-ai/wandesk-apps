@@ -107,7 +107,7 @@ export function workerURL(value) {
   const url = new URL(value);
   if (
     url.protocol !== "https:" ||
-    !/^[a-z0-9-]+\.puter\.work$/.test(url.hostname) ||
+    !/^[a-z0-9-]+\.wandesk\.ai$/.test(url.hostname) ||
     url.port ||
     url.username ||
     url.password ||

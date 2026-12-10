@@ -15,7 +15,7 @@ import { createActions } from '../views/create.js';
 import { canSignOut, signOut } from '../platform.js';
 import { jobStatus, invoiceStatus, requestStatus } from '../core/status.js';
 
-const REPO_URL = 'https://github.com/heyputer/everything';
+const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/field-service';
 const RAIL_KEY = 'fieldservice.rail';
 
 export const NAV = [

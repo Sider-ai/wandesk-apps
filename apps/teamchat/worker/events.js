@@ -30,7 +30,7 @@ export const REVOKE_BATCH_MAX = 20;
  */
 export function workerAppUid() {
   try {
-    return appUidFromToken(me?.puter?.authToken);
+    return appUidFromToken(me?.wandesk?.authToken);
   } catch {
     return null;
   }
@@ -42,7 +42,7 @@ export function workerAppUid() {
  */
 export function callerAppUid(user) {
   try {
-    return appUidFromToken(user?.puter?.authToken);
+    return appUidFromToken(user?.wandesk?.authToken);
   } catch {
     return null;
   }
@@ -59,7 +59,7 @@ export function callerAppUid(user) {
  * worker anyway, so six hours costs nothing real. Consent
  * (events_kv_handle_not_delegated) is different: it is the one code a
  * person can flip from outside the app entirely, at any moment, with
- * nothing telling the worker — granted from the Puter GUI, another device,
+ * nothing telling the worker — granted from the WanDesk GUI, another device,
  * or a session long since closed, none of which touches this worker's
  * cached verdict. An owner's own tab open at the time heals that at once
  * (see shell.js's healEventsVerdict); this thirty minutes covers the owner
@@ -120,7 +120,7 @@ async function shareCall(run, failed) {
   }
 }
 
-/** A workspace name as a share label: what Puter refuses in one taken out, and cut well inside its 128 characters and 512 bytes. */
+/** A workspace name as a share label: what WanDesk refuses in one taken out, and cut well inside its 128 characters and 512 bytes. */
 export function shareLabel(name) {
   const clean = String(name || '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').trim();
   return Array.from(clean).slice(0, 120).join('').trim() || null;
@@ -135,7 +135,7 @@ export async function mintHandle(wsId, granteeUuid, name = null) {
   if (!workerAppUid()) return { ok: false, code: 'no_app_uid', why: 'This worker is not running as an app' };
   const label = shareLabel(name);
   const res = await shareCall(
-    () => me.puter.kv.share({ prefix: evRegion(wsId), recipient: { uid: granteeUuid }, access: 'watch', notify: true, ...(label ? { label } : {}) }),
+    () => me.wandesk.kv.share({ prefix: evRegion(wsId), recipient: { uid: granteeUuid }, access: 'watch', notify: true, ...(label ? { label } : {}) }),
     'The share could not be made',
   );
   if (!res.ok) return res;
@@ -151,7 +151,7 @@ export async function mintHandle(wsId, granteeUuid, name = null) {
  */
 export async function revokeHandle(handle) {
   if (!workerAppUid()) return { ok: false, code: 'no_app_uid', why: 'This worker is not running as an app' };
-  const res = await shareCall(() => me.puter.kv.unshare(handle), 'The share could not be stopped');
+  const res = await shareCall(() => me.wandesk.kv.unshare(handle), 'The share could not be stopped');
   if (res.ok || res.code === 'subject_does_not_exist') return { ok: true };
   return res;
 }
@@ -277,7 +277,7 @@ export async function eventsBlock(ws, uuid, doc = null, user = null) {
  * releaseHandle is the only other place a handle is given back, and it reads
  * `ev.h`, which this is about to overwrite, so a handle abandoned here would
  * sit on one of the owner's live-handle slots (10,000 per app, 2,000 on free)
- * until cleared by hand from a Puter session. Revoking is idempotent and
+ * until cleared by hand from a WanDesk session. Revoking is idempotent and
  * already answers ok on a 404/subject_does_not_exist, so the ordinary case
  * here — a handle that is already gone, which is why this was called at all
  * — costs one wasted round trip, while the uncommon one (an app binding

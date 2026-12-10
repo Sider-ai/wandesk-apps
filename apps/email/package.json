@@ -1,7 +1,7 @@
 {
-  "name": "puter-mail",
+  "name": "wandesk-mail",
   "version": "1.0.0",
-  "description": "A fast, private email client for your Puter account",
+  "description": "A fast, private email client for your WanDesk account",
   "type": "module",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -18,7 +18,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HeyPuter/email.git"
+    "url": "git+https://github.com/Sider-ai/wandesk-apps.git"
   },
   "dependencies": {
     "lucide": "^1.28.0"

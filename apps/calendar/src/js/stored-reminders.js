@@ -54,7 +54,7 @@ function content(item, hour12) {
 }
 
 export function createStoredReminders({
-  store, kv, getPuter = () => typeof wandesk !== 'undefined' ? wandesk : null,
+  store, kv, getWandesk = () => typeof wandesk !== 'undefined' ? wandesk : null,
   signedIn = isSignedIn, now = () => Date.now(),
   refresh = () => store.load(),
   locks = typeof navigator !== 'undefined' ? navigator.locks : null,
@@ -72,7 +72,7 @@ export function createStoredReminders({
   const recent = new Map();
 
   function usable() {
-    const p = getPuter();
+    const p = getWandesk();
     return signedIn() && p && ['web', 'app'].includes(p.env) && p.notifications && !unavailable;
   }
 
@@ -92,7 +92,7 @@ export function createStoredReminders({
 
   async function remove(row) {
     try {
-      await getPuter().notifications.cancel(row.scheduleId);
+      await getWandesk().notifications.cancel(row.scheduleId);
     } catch (err) {
       if (!CANCELLED.has(err && err.code)) throw err;
     }
@@ -107,7 +107,7 @@ export function createStoredReminders({
    */
   async function retext(row, item) {
     try {
-      await getPuter().events.updateSchedule(row.scheduleId, { title: item.title, text: item.text });
+      await getWandesk().events.updateSchedule(row.scheduleId, { title: item.title, text: item.text });
     } catch (err) {
       if (CANCELLED.has(err && err.code)) return false;
       throw err;
@@ -173,7 +173,7 @@ export function createStoredReminders({
       created++;
       let result;
       try {
-        result = await getPuter().notifications.notify({
+        result = await getWandesk().notifications.notify({
           title: item.title, text: item.text, target, data: { eventId: item.id },
           channel: PUSH_CHANNEL, group: reminderGroup(key), sendAt: item.fireAt,
         });
@@ -187,7 +187,7 @@ export function createStoredReminders({
         const row = { key, scheduleId: result.scheduleId, sendAt: result.sendAt, hash: item.hash };
         try { await kv.set(storageKey, row); }
         catch (err) {
-          await getPuter().notifications.cancel(result.scheduleId).catch(failed);
+          await getWandesk().notifications.cancel(result.scheduleId).catch(failed);
           await kv.del(claim).catch(() => {});
           throw err;
         }
@@ -244,7 +244,7 @@ export function createStoredReminders({
     if (!usable() || stopped || store.getSettings().storedReminders !== true) return false;
     if (document.visibilityState === 'visible' && document.hasFocus()) return false;
     try {
-      if (await getPuter().notifications.status(PUSH_OPTIONS) !== 'on') return false;
+      if (await getWandesk().notifications.status(PUSH_OPTIONS) !== 'on') return false;
       if (recent.has(key)) return true;
       const rows = await kv.list(`${PREFIX}${hash(key)}:*`, true);
       return rows.some((row) => parse(row.value)?.key === key);

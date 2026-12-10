@@ -29,10 +29,10 @@ export function mediaTypeOf(doc) {
   return doc.video || doc.state?.video ? 'Audio with Video' : 'Audio';
 }
 
-/** Where a document lives: its Puter folder, this device, or not saved yet. */
+/** Where a document lives: its WanDesk folder, this device, or not saved yet. */
 export function locationOf(doc) {
   const src = doc.source || {};
-  if (src.type === 'puter' && src.path) {
+  if (src.type === 'wandesk' && src.path) {
     const i = src.path.lastIndexOf('/');
     return i > 0 ? src.path.slice(0, i) : '/';
   }
@@ -88,7 +88,7 @@ export function fileStatus(doc) {
   if (doc.dirty) return { id: 'modified', label: 'Modified', icon: 'circle-dot', title: 'Unsaved changes' };
   if (doc.kind === 'audio' && (!doc.source || doc.source.type === 'new')) return { id: 'new', label: 'New', icon: 'file-plus', title: 'This file has not been saved yet' };
   const ext = String(doc.source?.path || '').split('.').pop().toLowerCase();
-  if (doc.kind === 'audio' && doc.source?.type === 'puter' && /^(mp4|mov|m4v|webm|mkv|avi|aac)$/.test(ext)) return { id: 'readonly', label: 'Save As', icon: 'lock', title: 'Save writes a new file: this one cannot be overwritten with audio' };
+  if (doc.kind === 'audio' && doc.source?.type === 'wandesk' && /^(mp4|mov|m4v|webm|mkv|avi|aac)$/.test(ext)) return { id: 'readonly', label: 'Save As', icon: 'lock', title: 'Save writes a new file: this one cannot be overwritten with audio' };
   return null;
 }
 
@@ -287,7 +287,7 @@ export function filesPanel(app) {
       { type: 'cmd', label: 'Save As...', enabled: Boolean(one), run: () => onDoc(one, 'file.saveAs') },
     );
     if (app.commands.commands.has('file.revealInMedia')) {
-      items.push({ type: 'cmd', label: 'Reveal in Media Browser', enabled: Boolean(one && one.source?.type === 'puter' && one.source.path && app.panels.has('media')), run: () => onDoc(one, 'file.revealInMedia') });
+      items.push({ type: 'cmd', label: 'Reveal in Media Browser', enabled: Boolean(one && one.source?.type === 'wandesk' && one.source.path && app.panels.has('media')), run: () => onDoc(one, 'file.revealInMedia') });
     }
     if (one?.state?.markers?.length) {
       items.push({ type: 'cmd', label: expanded.has(one.id) ? 'Hide Markers' : 'Show Markers', enabled: true, run: () => toggle(one) });

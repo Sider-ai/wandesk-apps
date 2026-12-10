@@ -341,7 +341,7 @@ function renderJobDetail(ctx, jobId) {
           'p',
           { class: 'muted small publish-note' },
           job.status === 'open'
-            ? 'Publish this posting as a public page on your own Puter site, with an apply-by-email button.'
+            ? 'Publish this posting as a public page on your own WanDesk site, with an apply-by-email button.'
             : 'Only open jobs can be published. Open the job first.'
         ),
     el(
@@ -550,7 +550,7 @@ function openPublishDialog(ctx, job) {
       el(
         'p',
         { class: 'confirm-message' },
-        'The posting becomes a public page on your own Puter site, with an apply-by-email button. Republishing happens automatically when you edit the job; closing it takes the page down.'
+        'The posting becomes a public page on your own WanDesk site, with an apply-by-email button. Republishing happens automatically when you edit the job; closing it takes the page down.'
       ),
       field('Applications go to', email, 'pub-email'),
     ],

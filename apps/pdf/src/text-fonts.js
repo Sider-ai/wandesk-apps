@@ -3,7 +3,7 @@ import { CjkFace, cjkRegions } from './core/cjk-fonts.js';
 import { fallbackFace, fallbackVariant, originalGlyphs } from './core/text-edit.js';
 
 /** The family a draft of CJK text is previewed in: the face its regions will be embedded with. */
-const cjkFamily = (text) => `Puter CJK ${cjkRegions(text)[0].toUpperCase()}`;
+const cjkFamily = (text) => `WanDesk CJK ${cjkRegions(text)[0].toUpperCase()}`;
 
 /**
  * Match the CJK replacement face when the source subset cannot spell the draft. `context`, the

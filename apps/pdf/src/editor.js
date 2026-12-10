@@ -136,7 +136,7 @@ import {
   contrastInk,
   fieldEditingKey,
 } from './lib/ui.js';
-import * as P from './lib/puter.js';
+import * as P from './lib/cloud.js';
 import { waitFor } from './lib/abort.js';
 import {
   safeName,
@@ -2686,8 +2686,8 @@ export function createEditor({
             safe(() => downloadPdf()),
             {
               class: 'icon-btn download-btn',
-              // When Puter opened the app the shortcut saves to another folder instead.
-              ...(!P.launchedByPuter() && { title: withShortcut('Download', 'Mod+Shift+S') }),
+              // When WanDesk opened the app the shortcut saves to another folder instead.
+              ...(!P.launchedByWandesk() && { title: withShortcut('Download', 'Mod+Shift+S') }),
             },
           ),
           iconButton(
@@ -3930,7 +3930,7 @@ export function createEditor({
     !textEdit &&
     !noteEdit &&
     !e.target.isContentEditable &&
-    !/input|textarea|select|button|puter-user-menu/i.test(e.target.tagName) &&
+    !/input|textarea|select|button|wandesk-user-menu/i.test(e.target.tagName) &&
     !document.querySelector('dialog[open]');
   const onSpace = (e) => {
     if (e.code !== 'Space') return;
@@ -7794,7 +7794,7 @@ export function createEditor({
   function saveFailure(error) {
     if (error instanceof Error || P.isSignInCancelled(error)) return error;
     const reason = reasonOf(error);
-    return new Error(`Puter could not save ${name}${reason ? `: ${reason}` : ''}.`);
+    return new Error(`WanDesk could not save ${name}${reason ? `: ${reason}` : ''}.`);
   }
   /** After a failed write to an existing file: whether to keep the changes as a new file. */
   async function offerCopy(error) {
@@ -7802,7 +7802,7 @@ export function createEditor({
     return (
       (await choose(
         'This PDF could not be saved',
-        `Puter could not save ${name}${reason ? ` (${reason})` : ''}. Your changes are still here. Save them as a new file in your PDF Editor folder instead?`,
+        `WanDesk could not save ${name}${reason ? ` (${reason})` : ''}. Your changes are still here. Save them as a new file in your PDF Editor folder instead?`,
         [
           ['Keep editing', 'cancel'],
           ['Save as a new file', 'copy', 'btn primary'],
@@ -7936,7 +7936,7 @@ export function createEditor({
       if (destroyed) return;
       download(bytes, name);
       downloadedRevision = revision;
-      // For a file kept in Wandesk a download is a copy: the Puter file still lacks the changes.
+      // For a file kept in Wandesk a download is a copy: the WanDesk file still lacks the changes.
       if (!path) {
         session.markSaved(revision);
         if (protection === savedProtection) protectionDirty = false;
@@ -8012,7 +8012,7 @@ export function createEditor({
     const revision = session.revision,
       savedProtection = protection;
     let size = 0;
-    // A cancelled Puter save picker can remain pending. Never lock the editor on it.
+    // A cancelled WanDesk save picker can remain pending. Never lock the editor on it.
     exportBytes()
       .then(async (bytes) => {
         // Encryption can finish after a rename, replacement, or newer save. Do not open
@@ -8268,7 +8268,7 @@ export function createEditor({
                 onSelect: () => onOpen(),
               },
               onOpenCloud && {
-                label: 'From Puter…',
+                label: 'From WanDesk…',
                 glyph: 'Cloud',
                 onSelect: () => onOpenCloud(),
               },
@@ -9107,10 +9107,10 @@ export function createEditor({
   // Menus are built as they open, so every disabled and checked state is current.
   function fileItems(folded) {
     const cloud = saving || busy;
-    // When Puter opened the app (a desktop window, or a tab from the dashboard) the shortcuts
-    // belong to the cloud, where its files are: Open browses Puter and Save As chooses a Puter
+    // When WanDesk opened the app (a desktop window, or a tab from the dashboard) the shortcuts
+    // belong to the cloud, where its files are: Open browses WanDesk and Save As chooses a WanDesk
     // folder. Elsewhere they use this device.
-    const desktop = P.launchedByPuter() && !!onOpenCloud;
+    const desktop = P.launchedByWandesk() && !!onOpenCloud;
     return [
       { label: 'New blank PDF', icon: 'FilePlus2', onSelect: onNew },
       desktop
@@ -9134,7 +9134,7 @@ export function createEditor({
         onSelect: safe(() => save(true)),
       },
       {
-        label: 'Save to another Puter folder…',
+        label: 'Save to another WanDesk folder…',
         icon: 'FolderInput',
         ...(desktop && { shortcut: 'Mod+Shift+S' }),
         disabled: cloud,
@@ -14490,8 +14490,8 @@ export function createEditor({
   function onKey(e) {
     // Native dialogs own the keyboard while open, including Escape.
     if (e.isComposing || document.querySelector('dialog[open]')) return;
-    // So does puter.js's user menu: keys from its shadow root arrive as the element's.
-    if (e.target.closest?.('puter-user-menu')) return;
+    // So does wandesk.js's user menu: keys from its shadow root arrive as the element's.
+    if (e.target.closest?.('wandesk-user-menu')) return;
     // On a Mac ⌃D, ⌃F, ⌃P and the like edit the text in a field (ui.js); they used to open
     // Document details, the Find bar, and Print over it.
     if (fieldEditingKey(e)) return;
@@ -14580,8 +14580,8 @@ export function createEditor({
         ));
     if (modifier && key === 's') {
       e.preventDefault();
-      // When Puter opened the app, Save As chooses a folder in the cloud; elsewhere it downloads.
-      if (e.shiftKey) safe(P.launchedByPuter() ? saveAs : downloadPdf)();
+      // When WanDesk opened the app, Save As chooses a folder in the cloud; elsewhere it downloads.
+      if (e.shiftKey) safe(P.launchedByWandesk() ? saveAs : downloadPdf)();
       else safe(() => save())();
     } else if (modifier && key === 'f') {
       // While comparing, the browser's own Find searches the comparison and its list of

@@ -87,7 +87,7 @@ async function boot() {
 
   // Saves are debounced, so a close inside that window still has to land —
   // but it no longer needs to interrupt anyone: flushAll() writes the local
-  // mirror first, and whatever does not reach Puter goes out from there on
+  // mirror first, and whatever does not reach WanDesk goes out from there on
   // the next visit.
   window.addEventListener('beforeunload', () => {
     if (store.dirty) store.flushAll();
@@ -95,7 +95,7 @@ async function boot() {
 }
 
 /**
- * The shell — this app's HTML, JS, CSS and the Puter SDK — is cached so the
+ * The shell — this app's HTML, JS, CSS and the WanDesk SDK — is cached so the
  * app can start with no connection. Data never is (see public/sw.js).
  * Registered after load so it never competes with the first paint, and only
  * in a real build: in dev it would sit between Vite and the browser.

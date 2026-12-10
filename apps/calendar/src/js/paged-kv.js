@@ -24,12 +24,12 @@ export function isCompleteListing(result) {
   return Array.isArray(result) && complete.has(result);
 }
 
-export function createPagedKv(puterKv) {
+export function createPagedKv(wandeskKv) {
   async function list(pattern, returnValues) {
     const items = [];
     let cursor;
     for (let page = 0; page < MAX_PAGES; page++) {
-      const res = await puterKv.list({
+      const res = await wandeskKv.list({
         pattern,
         returnValues: Boolean(returnValues),
         limit: PAGE_LIMIT,
@@ -50,7 +50,7 @@ export function createPagedKv(puterKv) {
 
   const kv = { list };
   for (const name of PASSTHROUGH) {
-    if (typeof puterKv[name] === 'function') kv[name] = puterKv[name].bind(puterKv);
+    if (typeof wandeskKv[name] === 'function') kv[name] = wandeskKv[name].bind(wandeskKv);
   }
   return kv;
 }

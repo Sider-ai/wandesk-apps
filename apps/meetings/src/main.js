@@ -23,12 +23,12 @@ import { RoomSession } from './net/session.js';
 import { LocalMedia } from './net/media.js';
 import { LinkHealth } from './lib/link-health.js';
 import { getPref, prefsReady, syncPrefsFromCloud } from './lib/prefs.js';
-import { hasPuter } from './lib/env.js';
+import { hasWandesk } from './lib/env.js';
 import { silenceClosedPeerConnectionNoise } from './lib/webrtc-noise.js';
 import { createCalendar } from './lib/calendar.js';
 
 initTheme();
-// Quiet the one benign uncaught rejection puter.js's peer layer throws when a
+// Quiet the one benign uncaught rejection wandesk.js's peer layer throws when a
 // connection is torn down mid-handshake (the host self-probe does, every 15 s).
 silenceClosedPeerConnectionNoise();
 
@@ -369,7 +369,7 @@ function onGrantFailed(call, inForce) {
   if (call !== activeCall || !call.session.isHost || inForce) return;
   notifyOnce('grant-failed', LINK_TROUBLE_TOAST_EVERY_MS, () => {
     call.grantAlerted = true;
-    toast('Guests without a Wandesk account may not be able to connect until Puter can be reached again.', {
+    toast('Guests without a Wandesk account may not be able to connect until WanDesk can be reached again.', {
       icon: 'info',
     });
   });
@@ -379,7 +379,7 @@ function onGrantRestored(call) {
   lastNotified.delete('grant-failed'); // the next failure is news again
   if (call !== activeCall || !call.grantAlerted) return;
   call.grantAlerted = false;
-  toast('Puter can be reached again — guests without an account can connect.', { icon: 'info' });
+  toast('WanDesk can be reached again — guests without an account can connect.', { icon: 'info' });
 }
 
 /** A heartbeat did not land: the entry is ageing towards gone while the meeting hums along. */
@@ -665,7 +665,7 @@ window.addEventListener('hashchange', route);
 
 // Boot: start the cloud pref pull (best-effort; views that prefill from a
 // preference await it through prefsReady), then route.
-if (hasPuter()) void syncPrefsFromCloud();
+if (hasWandesk()) void syncPrefsFromCloud();
 route();
 window.wandesk?.app?.expose?.({
   startInstantMeeting: () => appCtx.startInstantMeeting(),

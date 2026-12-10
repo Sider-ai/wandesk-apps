@@ -1,5 +1,5 @@
 /**
- * Email invitations — the calendar's one shared, app-owned Puter worker
+ * Email invitations — the calendar's one shared, app-owned WanDesk worker
  * (deployed to https://next.wandesk.ai; see src/js/invites.js for
  * the calling side).
  *
@@ -7,7 +7,7 @@
  * account — this one is deployed ONCE, by the app owner: outbound mail has to
  * be authorized by a worker's own token, so the sending capability lives
  * somewhere the app controls. The cost does not: the app calls this worker
- * with puter.workers.exec(), which forwards the signed-in user's Puter token,
+ * with wandesk.workers.exec(), which forwards the signed-in user's WanDesk token,
  * and each message is sent with that token in hand — so every send is billed
  * to, and rate-limited as, the host who asked for it, never the app owner.
  *
@@ -25,8 +25,8 @@
  *
  * An app-owned relay that forwarded whatever it was handed would be a spam
  * cannon wearing the calendar's sending reputation, so it never does:
- *   - no Puter session, no send. `user` is only populated for callers that
- *     come through puter.workers.exec(); everyone else gets 401.
+ *   - no WanDesk session, no send. `user` is only populated for callers that
+ *     come through wandesk.workers.exec(); everyone else gets 401.
  *   - no real account, no send. A temporary account, or one whose email is
  *     still unconfirmed, gets 403 account_not_verified (accountProblemOf).
  *   - the caller supplies an EVENT, not an email. Subject and body are
@@ -41,7 +41,7 @@
  *     description stays plain text a mail client may auto-detect and make
  *     clickable (in the text/plain part especially). The guard against a rogue
  *     host is therefore not that its text can't be linkified, but that every
- *     send needs the host's own Puter session and is billed to and
+ *     send needs the host's own WanDesk session and is billed to and
  *     rate-limited as that host (below).
  *   - recipients are capped per request (MAX_RECIPIENTS) and per user per day
  *     (DAILY_LIMIT), and an invitation a guest already received is skipped
@@ -55,7 +55,7 @@
  *   mail:sent:<sha256(callerId|eventId|email)>  -> { v, at }  (expires: SENT_TTL)
  *   mail:rate:<sha256(callerId)>:<YYYY-MM-DD>   -> count      (expires: RATE_TTL)
  *
- * Deploy with:  puter worker deploy src/workers/email-worker.js calendar-email
+ * Deploy with:  wandesk worker deploy src/workers/email-worker.js calendar-email
  */
 
 // '2': .ics attachments carry their METHOD in the MIME type (method=REQUEST),
@@ -72,19 +72,19 @@
 //      relayed. A request that would send nothing is no longer answered 429.
 // '8': attendee-removal cancellation copy distinguishes an invitation from the event.
 // '9': event cancellations include a deduplicated, quota-counted host receipt.
-// '10': redeployed to pick up the current worker runtime (puter.js with
+// '10': redeployed to pick up the current worker runtime (wandesk.js with
 //      email.sendTransactional); /health and /whoami now report it as runtime.
 // '11': POST /replies — an iTIP REPLY to an invitation the calendar received
-//      by mail, for when the user's own puter.email.send cannot carry it.
-// '12': the sender's identity comes from their Puter session alone. Reply-To
-//      is always the caller's own <username>@puter.email, never an address
+//      by mail, for when the user's own wandesk.email.send cannot carry it.
+// '12': the sender's identity comes from their WanDesk session alone. Reply-To
+//      is always the caller's own <username>@wandesk.email, never an address
 //      from the request; the organizer (and, on /replies, the attendee) must
 //      be one of the caller's own addresses; and a session that cannot be
 //      pinned to a username is refused instead of being taken at its word.
 // '13': a session is not enough to send: the account must be a permanent one
 //      whose email is not awaiting confirmation (403 account_not_verified).
 //      A temporary account takes no signup, so anyone could mint one and mail.
-// '14': the caller's whoami senderEmail (a team account's own puter.email
+// '14': the caller's whoami senderEmail (a team account's own wandesk.email
 //      address) counts as theirs; organizer_mismatch / attendee_mismatch carry
 //      detail 'email_unconfirmed' for the caller's own unconfirmed email. A
 //      REPLY's .ics must name the authorized attendee as its ATTENDEE.
@@ -106,10 +106,10 @@ function ownerOf(ctx) {
   return (ctx && ctx.me) || (typeof me !== 'undefined' ? me : null);
 }
 
-/** The puter.js build the platform baked into this deploy (its preamble's
+/** The wandesk.js build the platform baked into this deploy (its preamble's
  *  first line). Null under the test harness, which has no preamble. */
 function workerRuntime() {
-  return typeof __PUTER_PREAMBLE_VERSION__ === 'string' ? __PUTER_PREAMBLE_VERSION__ : null;
+  return typeof __WANDESK_PREAMBLE_VERSION__ === 'string' ? __WANDESK_PREAMBLE_VERSION__ : null;
 }
 
 /** The signed-in caller. The runtime has called this both `user` and
@@ -123,10 +123,10 @@ function callerOf(ctx) {
  * A stable id for the caller — it keys the already-sent and daily-cap records,
  * so it has to be the same tomorrow as it is today, and different for every
  * user. Do NOT assume it is sitting on the caller object: the live platform
- * (2026-08) hands over a caller whose only own property is `puter`, so the
- * documented `user.uuid` is absent and asking their own Puter is the path that
+ * (2026-08) hands over a caller whose only own property is `wandesk`, so the
+ * documented `user.uuid` is absent and asking their own WanDesk is the path that
  * actually answers. Try the known names first anyway, then the ones nested
- * under their Puter handle, then getUser(). '' means "could not tell", which
+ * under their WanDesk handle, then getUser(). '' means "could not tell", which
  * is refused rather than guessed at: a shared id would let one user's dedupe
  * record suppress another's invitation.
  */
@@ -134,7 +134,7 @@ async function callerIdOf(caller) {
   if (!caller) return '';
   const own = caller.uuid || caller.uid || caller.user_uuid || caller.username;
   if (typeof own === 'string' && own) return own;
-  const p = caller.puter;
+  const p = caller.wandesk;
   const nested = p && (p.uuid || p.uid || p.username);
   if (typeof nested === 'string' && nested) return nested;
   try {
@@ -146,7 +146,7 @@ async function callerIdOf(caller) {
   }
 }
 
-/** A Puter username, lowercased, if it is one an address can be built from. */
+/** A WanDesk username, lowercased, if it is one an address can be built from. */
 function usernameOf(value) {
   const name = typeof value === 'string' ? value.trim().toLowerCase() : '';
   return /^[a-z0-9][a-z0-9._-]{0,63}$/.test(name) ? name : '';
@@ -154,24 +154,24 @@ function usernameOf(value) {
 
 /**
  * Who the caller is, in the addresses a mail may speak for them as — read
- * from their Puter session and NEVER from the request body:
+ * from their WanDesk session and NEVER from the request body:
  *
- *   mailbox  `<username>@puter.email`, the address Puter itself gives the
+ *   mailbox  `<username>@wandesk.email`, the address WanDesk itself gives the
  *            account. It is every mail's Reply-To: derived here, so no request
  *            can aim a guest's reply at an address of the sender's choosing.
  *   email    the account's own email, when the platform shares it (it is
  *            withheld until the user lets the app read it) and has not marked
  *            it unconfirmed — an address nobody proved they own names nobody.
- *   sender   whoami's senderEmail: the address Puter says mail for the account
- *            should use (a team account's is its own puter.email address).
+ *   sender   whoami's senderEmail: the address WanDesk says mail for the account
+ *            should use (a team account's is its own wandesk.email address).
  *
  * Like the id (callerIdOf), the username is usually not sitting on the caller
- * object, so the caller's own Puter is asked. No username means no mailbox,
+ * object, so the caller's own WanDesk is asked. No username means no mailbox,
  * and the routes refuse to send rather than fall back to what the body says.
  */
 async function callerAddressesOf(caller) {
   if (!caller) return { mailbox: '', email: '', sender: '', unconfirmed: '' };
-  const p = caller.puter;
+  const p = caller.wandesk;
   let username = '';
   let email = '';
   // The account email when the platform marks it unconfirmed. Never vouched
@@ -189,7 +189,7 @@ async function callerAddressesOf(caller) {
   } catch {
     /* an unreachable /whoami names nobody */
   }
-  return { mailbox: username ? `${username}@puter.email` : '', email, sender, unconfirmed };
+  return { mailbox: username ? `${username}@wandesk.email` : '', email, sender, unconfirmed };
 }
 
 /** Is `address` one of the caller's own (see callerAddressesOf)? */
@@ -206,14 +206,14 @@ function addressRefusal(error, self, address) {
 }
 
 /**
- * Why this account may not send — '' when it may. Any Puter session reaches
+ * Why this account may not send — '' when it may. Any WanDesk session reaches
  * this worker, and a temporary account is handed out with no signup at all, so
  * a session alone is not a person. The account must be permanent, and its email
  * must not be awaiting confirmation (the platform's own verified-account rule).
- * Asked of the caller's own Puter; one that does not answer vouches for nobody.
+ * Asked of the caller's own WanDesk; one that does not answer vouches for nobody.
  */
 async function accountProblemOf(caller) {
-  const p = caller && caller.puter;
+  const p = caller && caller.wandesk;
   let who = null;
   try {
     who = p && p.auth && typeof p.auth.getUser === 'function' ? await p.auth.getUser() : null;
@@ -234,10 +234,10 @@ function accountRefusal(problem) {
 }
 
 function kvOf(ctx) {
-  return ownerOf(ctx).puter.kv;
+  return ownerOf(ctx).wandesk.kv;
 }
 
-/** puter.kv values may come back as parsed objects or JSON strings. */
+/** wandesk.kv values may come back as parsed objects or JSON strings. */
 function coerce(value) {
   if (value == null) return null;
   if (typeof value === 'string') {
@@ -323,7 +323,7 @@ function base64Utf8(value) {
 
 /**
  * A guest's RSVP link, or '' — the ONLY link this worker will put in a mail.
- * It must be an RSVP capability URL on the Puter workers domain: https, a
+ * It must be an RSVP capability URL on the WanDesk workers domain: https, a
  * *.wandesk.ai host, and the exact /rsvp/<40 hex> path the RSVP worker mints.
  * Query and fragment are dropped rather than trusted.
  */
@@ -336,21 +336,21 @@ function rsvpUrl(value) {
     return '';
   }
   if (url.protocol !== 'https:') return '';
-  if (!/^[a-z0-9-]+\.puter\.work$/i.test(url.hostname)) return '';
+  if (!/^[a-z0-9-]+\.wandesk\.ai$/i.test(url.hostname)) return '';
   if (!/^\/rsvp\/[0-9a-f]{40}$/.test(url.pathname)) return '';
   return `https://${url.hostname.toLowerCase()}${url.pathname}`;
 }
 
 /**
  * The event's meeting link, or '' — the only other link this worker will put
- * in a mail. Held to the exact shape of a Puter Meetings room link
+ * in a mail. Held to the exact shape of a WanDesk Meetings room link
  * (https://next.wandesk.ai<room code>), because meeting URLs reach
  * the calendar from outside too (ICS import), and this worker must not
  * become a way to mail guests an arbitrary URL under the calendar's name.
  */
 function meetingUrl(value) {
   if (typeof value !== 'string' || value.length > 100) return '';
-  return /^https:\/\/meetings\.puter\.com\/#\/m\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z]{4}-[a-z]{4}-[a-z]{4})$/.test(value)
+  return /^https:\/\/next\.wandesk\.ai\/#\/m\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z]{4}-[a-z]{4}-[a-z]{4})$/.test(value)
     ? value
     : '';
 }
@@ -636,8 +636,8 @@ function attachmentsFor(req) {
  * A send has two halves — who pays (the calendar user) and what authorizes it
  * (this worker) — and the platform accepts them in either arrangement:
  *
- *   me.puter.email.sendTransactional({ …, requesterToken: user.puter.authToken })
- *   user.puter.email.sendTransactional({ …, emailAccessToken: me.puter.authToken })
+ *   me.wandesk.email.sendTransactional({ …, requesterToken: user.wandesk.authToken })
+ *   user.wandesk.email.sendTransactional({ …, emailAccessToken: me.wandesk.authToken })
  *
  * Both bill the calendar user; which name a given runtime knows has moved, and
  * a worker that only spoke one of them would silently stop sending. So try the
@@ -653,8 +653,8 @@ function attachmentsFor(req) {
  */
 let preferredForm = 0;
 
-function mailerOf(puter) {
-  const email = puter && puter.email;
+function mailerOf(wandesk) {
+  const email = wandesk && wandesk.email;
   if (email && typeof email.sendTransactional === 'function') {
     return (message) => email.sendTransactional(message);
   }
@@ -663,8 +663,8 @@ function mailerOf(puter) {
   return (message) => email.send(message);
 }
 
-function hasMailer(puter) {
-  const email = puter && puter.email;
+function hasMailer(wandesk) {
+  const email = wandesk && wandesk.email;
   return Boolean(
     email && (typeof email.sendTransactional === 'function' || typeof email.send === 'function'),
   );
@@ -678,9 +678,9 @@ function sendForms(ctx) {
   const caller = callerOf(ctx);
   return [
     (message) =>
-      mailerOf(owner.puter)({ ...message, requesterToken: caller.puter.authToken }),
+      mailerOf(owner.wandesk)({ ...message, requesterToken: caller.wandesk.authToken }),
     (message) =>
-      mailerOf(caller.puter)({ ...message, emailAccessToken: owner.puter.authToken }),
+      mailerOf(caller.wandesk)({ ...message, emailAccessToken: owner.wandesk.authToken }),
   ];
 }
 
@@ -787,18 +787,18 @@ router.get('/health', async () => json({ ok: true, version: WORKER_VERSION, runt
  */
 router.get('/whoami', async (ctx) => {
   const caller = callerOf(ctx);
-  const p = caller && caller.puter;
+  const p = caller && caller.wandesk;
   return json({
     ok: true,
     version: WORKER_VERSION,
     runtime: workerRuntime(),
-    // Did the session even reach us? puter.workers.exec() sends this header.
-    sawAuthHeader: Boolean(ctx.request.headers.get('puter-auth')),
+    // Did the session even reach us? wandesk.workers.exec() sends this header.
+    sawAuthHeader: Boolean(ctx.request.headers.get('wandesk-auth')),
     boundAs: ctx.user ? 'user' : ctx.requestor ? 'requestor' : null,
     callerKeys: caller ? Object.keys(caller).sort() : [],
-    puterKeys: p ? Object.keys(p).sort() : [],
+    wandeskKeys: p ? Object.keys(p).sort() : [],
     has: {
-      puter: Boolean(p),
+      wandesk: Boolean(p),
       authToken: Boolean(p && p.authToken),
       email: hasMailer(p),
       auth: Boolean(p && p.auth && typeof p.auth.getUser === 'function'),
@@ -809,8 +809,8 @@ router.get('/whoami', async (ctx) => {
     // '' when this account may send, else why not (see accountProblemOf).
     accountProblem: caller ? await accountProblemOf(caller) : 'no_caller',
     owner: {
-      email: Boolean(ownerOf(ctx) && ownerOf(ctx).puter && ownerOf(ctx).puter.email),
-      authToken: Boolean(ownerOf(ctx) && ownerOf(ctx).puter && ownerOf(ctx).puter.authToken),
+      email: Boolean(ownerOf(ctx) && ownerOf(ctx).wandesk && ownerOf(ctx).wandesk.email),
+      authToken: Boolean(ownerOf(ctx) && ownerOf(ctx).wandesk && ownerOf(ctx).wandesk.authToken),
     },
   });
 });
@@ -827,12 +827,12 @@ router.get('/whoami', async (ctx) => {
  */
 async function deliver(ctx, forcedKind = '') {
   // A caller context exists only for requests that came through
-  // puter.workers.exec(), which forwards their Puter session. No session, no
+  // wandesk.workers.exec(), which forwards their WanDesk session. No session, no
   // send — and no way to bill anyone for one either. `detail` separates "no
   // session arrived" from "a session arrived that we could not pin to a
   // person"; GET /whoami reports the same picture in full.
   const caller = callerOf(ctx);
-  if (!caller || !caller.puter) {
+  if (!caller || !caller.wandesk) {
     return json({ error: 'sign_in_required', detail: 'no_caller' }, 401);
   }
   const callerId = await callerIdOf(caller);
@@ -986,7 +986,7 @@ async function deliver(ctx, forcedKind = '') {
 router.post('/invites', (ctx) => deliver(ctx));
 router.post('/cancellations', (ctx) => deliver(ctx, 'cancel'));
 
-/* ---- Replies (fallback for src/js/mail-reply.js's puter.email.send) ------- */
+/* ---- Replies (fallback for src/js/mail-reply.js's wandesk.email.send) ------- */
 
 const PARTSTAT_LABEL = { accepted: 'Accepted', declined: 'Declined', tentative: 'Tentative' };
 const PARTSTAT_VERB = {
@@ -1090,13 +1090,13 @@ function attachmentsForReply(req) {
  *
  * `attendee.email` must be the caller answering for THEMSELVES: one of the two
  * addresses callerAddressesOf reads from their session — the account email, or
- * the `<username>@puter.email` mailbox a mail-received invitation was actually
+ * the `<username>@wandesk.email` mailbox a mail-received invitation was actually
  * made out to. Anything else is refused, including when the platform shares no
  * account email to compare against.
  */
 async function deliverReply(ctx) {
   const caller = callerOf(ctx);
-  if (!caller || !caller.puter) {
+  if (!caller || !caller.wandesk) {
     return json({ error: 'sign_in_required', detail: 'no_caller' }, 401);
   }
   const callerId = await callerIdOf(caller);

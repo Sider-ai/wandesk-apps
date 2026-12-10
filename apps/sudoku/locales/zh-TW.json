@@ -1,1 +1,21 @@
-{}
+{
+  "Cancel": "取消",
+  "Done": "完成",
+  "Reset": "重設",
+  "Sign in": "登入",
+  "Sign out": "登出",
+  "Account": "帳戶",
+  "Sign in with Wandesk": "使用 WanDesk 登入",
+  "Powered by Wandesk": "由 WanDesk 提供支援",
+  "Undo": "復原",
+  "Redo": "重做",
+  "Sudoku": "數獨",
+  "Pencil marks": "候選數字",
+  "Check puzzle": "檢查答案",
+  "Match system theme": "跟隨系統主題",
+  "Hint": "提示",
+  "NEXT PUZZLE": "下一題",
+  "Expert": "專家",
+  "New puzzle": "新題目",
+  "Still singles, but far fewer clues. Expect to scan.": "仍可用唯一候選數解題，但已知數字較少。"
+}

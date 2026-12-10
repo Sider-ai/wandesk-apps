@@ -1,11 +1,11 @@
 // Account control in the app bar: a sign-in button when signed out, the
 // user's profile picture with a menu when signed in. Sign-out is hidden when
-// running inside the Wandesk desktop (puter.env === 'app'). Where the loaded
-// puter.js has <puter-user-menu> (user-menu.js), that element is the control.
+// running inside the Wandesk desktop (wandesk.env === 'app'). Where the loaded
+// wandesk.js has <wandesk-user-menu> (user-menu.js), that element is the control.
 
 import { h } from '../lib/dom.js';
 import { icon } from './icons.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { userMenu } from './user-menu.js';
 
 export function createAccount(app) {
@@ -14,7 +14,7 @@ export function createAccount(app) {
   let picture = null;
   let refreshRequest = 0;
 
-  // puter.js's own menu keeps itself current; the app only follows its sign-ins and sign-outs.
+  // wandesk.js's own menu keeps itself current; the app only follows its sign-ins and sign-outs.
   const sdkMenu = userMenu({
     onSessionChange: () => {
       user = null;
@@ -29,8 +29,8 @@ export function createAccount(app) {
       return;
     }
     el.replaceChildren();
-    if (!puter.sdk()) return;
-    if (!puter.isSignedIn()) {
+    if (!wandesk.sdk()) return;
+    if (!wandesk.isSignedIn()) {
       el.append(
         h(
           'button.btn.account-signin',
@@ -39,9 +39,9 @@ export function createAccount(app) {
             title: 'Sign in to Wandesk to save projects to your cloud',
             onclick: async () => {
               try {
-                if (await puter.signIn()) await refresh();
+                if (await wandesk.signIn()) await refresh();
               } catch (err) {
-                // Puter rejects with { error, msg }; closing the popup is not a failure.
+                // WanDesk rejects with { error, msg }; closing the popup is not a failure.
                 if (err?.error !== 'auth_window_closed') app.notify(err?.msg || err?.message || 'Sign in failed.', { error: true });
               }
             },
@@ -62,7 +62,7 @@ export function createAccount(app) {
     btn.addEventListener('click', () => {
       const r = btn.getBoundingClientRect();
       const items = [{ type: 'cmd', label: `Signed in as ${name}`, enabled: false }];
-      if (puter.canSignOut()) {
+      if (wandesk.canSignOut()) {
         items.push({ type: 'sep' });
         items.push({
           type: 'cmd',
@@ -70,7 +70,7 @@ export function createAccount(app) {
           enabled: true,
           run: async () => {
             try {
-              await puter.signOut();
+              await wandesk.signOut();
               await refresh();
             } catch (err) {
               app.notify(err?.msg || err?.message || 'Sign out failed. Please try again.', { error: true });
@@ -89,8 +89,8 @@ export function createAccount(app) {
     picture = null;
     render();
     app.emit('account');
-    if (puter.isSignedIn()) {
-      const details = await Promise.all([puter.getUser(), puter.getProfilePicture()]);
+    if (wandesk.isSignedIn()) {
+      const details = await Promise.all([wandesk.getUser(), wandesk.getProfilePicture()]);
       if (request !== refreshRequest) return;
       [user, picture] = details;
     }

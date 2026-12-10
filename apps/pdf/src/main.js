@@ -22,7 +22,7 @@ import {
   formatBytes,
   formatShortcut,
 } from './lib/ui.js';
-import * as P from './lib/puter.js';
+import * as P from './lib/cloud.js';
 import { waitFor } from './lib/abort.js';
 import { appsButton, closeAppsPanel, refreshAppsButtons, setAppsAccount } from './apps-panel.js';
 import { configureUserMenu, hasUserMenu, refreshUserMenus, userMenuSlot } from './user-menu.js';
@@ -56,7 +56,7 @@ let user = null,
   cloudOpenGeneration = 0,
   openController = null,
   homeGeneration = 0,
-  // The library on screen lists again once Puter says who is signed in.
+  // The library on screen lists again once WanDesk says who is signed in.
   refreshLibrary = null;
 const run =
   (fn) =>
@@ -77,8 +77,8 @@ function sameAccount(first, second) {
   if (first.uuid && second.uuid) return first.uuid === second.uuid;
   // The desktop's provisional label resolves to its existing account, not a new session.
   return (
-    first.username === 'Puter user' ||
-    second.username === 'Puter user' ||
+    first.username === 'WanDesk user' ||
+    second.username === 'WanDesk user' ||
     first.username === second.username
   );
 }
@@ -153,7 +153,7 @@ function refreshSDKAccount(hint) {
     if (signedIn && !user) {
       // A confirmed session can be signed out while its profile is still loading.
       // Callback metadata may be stale, so only the verified profile supplies its name.
-      setAccount({ username: 'Puter user' });
+      setAccount({ username: 'WanDesk user' });
       version = accountGeneration;
     }
     return signedIn ? P.currentUser() : null;
@@ -195,7 +195,7 @@ async function settleAccount(signal) {
   }
   signal?.throwIfAborted();
 }
-/** Cloud actions need a session: resolve the account, asking Puter to sign in when nobody is. */
+/** Cloud actions need a session: resolve the account, asking WanDesk to sign in when nobody is. */
 async function ensureSignedIn({ signal = accountController.signal } = {}) {
   await settleAccount(signal);
   if (user) return user;
@@ -207,7 +207,7 @@ async function ensureSignedIn({ signal = accountController.signal } = {}) {
       .then(async (account) => {
         await settleAccount(controller.signal);
         controller.signal.throwIfAborted();
-        if (!user) setAccount(account || { username: 'Puter user' });
+        if (!user) setAccount(account || { username: 'WanDesk user' });
         return user;
       })
       .finally(() => {
@@ -220,7 +220,7 @@ async function ensureSignedIn({ signal = accountController.signal } = {}) {
 }
 /**
  * Signs out, one request at a time, once the open PDF may be left. From Settings (`dialog`) the
- * library follows only while that dialog is still up; from puter.js's user menu it always does.
+ * library follows only while that dialog is still up; from wandesk.js's user menu it always does.
  */
 async function signOut(dialog = null) {
   // Settings can be reopened while the SDK is pending. Claim this operation
@@ -278,7 +278,7 @@ function settings() {
   let accountAction;
   const refreshAccount = () => {
     if (!dialog.open) return;
-    // puter.js's user menu, beside Settings in the title bar, holds the account where it renders.
+    // wandesk.js's user menu, beside Settings in the title bar, holds the account where it renders.
     accountSummary.hidden = hasUserMenu();
     if (hasUserMenu()) {
       accountAction = null;
@@ -339,9 +339,9 @@ function shortcuts() {
       'div',
       { class: 'shortcut-list' },
       ...[
-        [P.launchedByPuter() ? 'Open from Wandesk' : 'Open a PDF', keys('Mod+O')],
+        [P.launchedByWandesk() ? 'Open from Wandesk' : 'Open a PDF', keys('Mod+O')],
         ['Save to Wandesk', keys('Mod+S')],
-        [P.launchedByPuter() ? 'Save to another Puter folder' : 'Download', keys('Mod+Shift+S')],
+        [P.launchedByWandesk() ? 'Save to another WanDesk folder' : 'Download', keys('Mod+Shift+S')],
         ['Undo', keys('Mod+Z')],
         // Ctrl Y is the Windows and Linux redo; a Mac has ⇧⌘Z alone.
         ['Redo', apple ? keys('Mod+Shift+Z') : `${keys('Mod+Shift+Z')} or ${keys('Ctrl+Y')}`],
@@ -397,7 +397,7 @@ function about() {
       el(
         'p',
         {},
-        'PDF.js renders your pages. pdf-lib writes changes. Processing happens on your device; cloud files are stored through Puter.',
+        'PDF.js renders your pages. pdf-lib writes changes. Processing happens on your device; cloud files are stored through WanDesk.',
       ),
       el(
         'p',
@@ -508,10 +508,10 @@ async function canLeave(signal) {
   try {
     await ensureSignedIn();
   } catch (error) {
-    // The PDF stays open. A dismissed sign-in needs no word; one that could not start (Puter
+    // The PDF stays open. A dismissed sign-in needs no word; one that could not start (WanDesk
     // unreachable, its window blocked) says why, or the button would seem to do nothing.
     if (!P.isSignInCancelled(error) && isCurrent())
-      toast(error?.message || 'Puter could not sign you in. Please try again.', { error: true });
+      toast(error?.message || 'WanDesk could not sign you in. Please try again.', { error: true });
     return false;
   }
   if (!isCurrent()) return false;
@@ -1085,7 +1085,7 @@ function showHome({ accountRefresh = false } = {}) {
           'Pencil',
           action(async () => {
             d.close();
-            // A name Puter refuses (one already taken, say) brings the question back with what
+            // A name WanDesk refuses (one already taken, say) brings the question back with what
             // was typed and the reason, rather than ending on a message and an empty start.
             let value = file.name.replace(/\.pdf$/i, ''),
               refusal = null;
@@ -1094,7 +1094,7 @@ function showHome({ accountRefresh = false } = {}) {
               if (refusal) toast(refusal, { error: true });
               const name = await asked;
               await settleAccount(signal);
-              // An unchanged name is no rename: Puter would refuse it as a name already taken.
+              // An unchanged name is no rename: WanDesk would refuse it as a name already taken.
               if (!name || safeName(name) === file.name || signal.aborted) return;
               let renamed;
               try {
@@ -1140,7 +1140,7 @@ function showHome({ accountRefresh = false } = {}) {
             d.close();
             if (signal.aborted) return;
             refreshAfterAction();
-            // Puter numbers a name already taken, so the copy is named as it was saved.
+            // WanDesk numbers a name already taken, so the copy is named as it was saved.
             toast(`Saved a copy as ${copy?.name || safeName(name)}.`);
           }),
         ),
@@ -1178,7 +1178,7 @@ function showHome({ accountRefresh = false } = {}) {
     // A refresh after renaming, duplicating, or deleting keeps the rows on screen until the new
     // listing arrives, so a long library is not cut to one line and the reader keeps their place.
     if (!user || libraryState !== 'ready' || !files.length) {
-      // Until Puter has said whether anyone is signed in, the library waits for it rather than
+      // Until WanDesk has said whether anyone is signed in, the library waits for it rather than
       // inviting someone who is signed in to sign in.
       libraryState = user || sessionState === 'unknown' ? 'loading' : 'ready';
       renderFiles();
@@ -1313,10 +1313,10 @@ window.addEventListener('keydown', (e) => {
     e.key.toLowerCase() === 'o' || (e.code === 'KeyO' && !e.altKey && !/[\x00-\x7f]/.test(e.key));
   if ((e.ctrlKey || e.metaKey) && o) {
     e.preventDefault();
-    // When Puter opened the app (a desktop window, or a tab from the dashboard) the files are
+    // When WanDesk opened the app (a desktop window, or a tab from the dashboard) the files are
     // in the cloud, so Open browses it, as other desktop apps do; the device picker stays in
     // the File menu.
-    if (P.launchedByPuter()) pickCloud();
+    if (P.launchedByWandesk()) pickCloud();
     else pickDevice();
   }
 });
@@ -1388,7 +1388,7 @@ document.querySelector('.skip-link')?.addEventListener('click', (e) => {
 syncThemeColor();
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', syncThemeColor);
 // Nobody has to sign in to work: the app opens straight into a blank PDF (or the library at
-// its own URL), and Puter is asked for a sign-in at the first action that needs the cloud.
+// its own URL), and WanDesk is asked for a sign-in at the first action that needs the cloud.
 async function start() {
   if (location.hash === LIBRARY_HASH) {
     showHome();
@@ -1404,17 +1404,17 @@ async function start() {
 start();
 // The SDK script is async, so the workspace renders before it arrives and the account state
 // is applied once it has loaded. Only a signed-in account changes what the home shows.
-const initPuter = async () => {
+const initWandesk = async () => {
   // The SDK signs the user in on its own before some cloud calls; the views follow.
   P.onAuth(run(refreshSDKAccount));
-  // The desktop has its own app launcher; puter.js's user menu, where the SDK has it, holds
+  // The desktop has its own app launcher; wandesk.js's user menu, where the SDK has it, holds
   // the launcher and the account.
   refreshAppsButtons();
   refreshUserMenus();
   for (const refresh of settingsAccountViews) refresh();
-  // A tab Puter opened (a file opened from the dashboard, say) gets its file the same way as a
+  // A tab WanDesk opened (a file opened from the dashboard, say) gets its file the same way as a
   // desktop window, once the dashboard tab hands it over with the token.
-  if (P.launchedByPuter()) {
+  if (P.launchedByWandesk()) {
     const onItems = (items) => {
       items = Array.isArray(items) ? items : [items];
       if (items.length) run(() => openDesktopItems(items))();
@@ -1425,7 +1425,7 @@ const initPuter = async () => {
   }
   if (P.isApp()) {
     // The desktop already has a session. File and close events must not wait for its profile.
-    setAccount({ username: 'Puter user' });
+    setAccount({ username: 'WanDesk user' });
     // A second press of the close button while its question is open must not stack another
     // on top; the first answer decides. Only the question counts: a save it started that
     // never settles must not leave the button dead.
@@ -1437,9 +1437,9 @@ const initPuter = async () => {
     );
     if (!editor) P.setWindowTitle('PDF Editor');
   }
-  // A tab Puter opened gets its token from the dashboard tab moments after loading; read the
+  // A tab WanDesk opened gets its token from the dashboard tab moments after loading; read the
   // account once it is in rather than reporting the person signed out first.
-  await P.puterLaunchSettled();
+  await P.wandeskLaunchSettled();
   // A sign-in or sign-out can finish while the SDK's initial session/profile read is
   // pending. Its older answer must not change the newer account or reset library work.
   const version = accountGeneration;
@@ -1452,7 +1452,7 @@ const initPuter = async () => {
     const account = await P.currentUser();
     if (version !== accountGeneration) return;
     if (token !== P.sessionToken()) return refreshSDKAccount();
-    setAccount(account || { username: 'Puter user' }, { profileOnly: P.isApp() });
+    setAccount(account || { username: 'WanDesk user' }, { profileOnly: P.isApp() });
   } else {
     accountToken = token;
     sessionState = 'out';
@@ -1460,8 +1460,8 @@ const initPuter = async () => {
     refreshLibrary?.();
   }
 };
-if (globalThis.wandesk) initPuter();
-else window.addEventListener('load', initPuter, { once: true });
+if (globalThis.wandesk) initWandesk();
+else window.addEventListener('load', initWandesk, { once: true });
 window.wandesk?.app?.expose?.({
   get editor() {
     return editor || null;

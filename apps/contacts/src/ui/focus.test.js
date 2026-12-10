@@ -9,7 +9,7 @@ import { store } from '../store.js'
 import { mountApp } from './app.js'
 import { contactKey } from '../model.js'
 
-function stubPuter() {
+function stubWandesk() {
   const kv = new Map()
   window.wandesk = {
     env: 'web',
@@ -51,7 +51,7 @@ describe('mobile selection focus', () => {
       removeListener() {},
     })
     try {
-      const kv = stubPuter()
+      const kv = stubWandesk()
       kv.set(contactKey('f1'), { id: 'f1', firstName: 'Fia' })
       const root = document.createElement('div')
       document.body.appendChild(root)
@@ -73,7 +73,7 @@ describe('mobile selection focus', () => {
   })
 
   it('returns focus to the Edit button after saving re-renders the detail pane', async () => {
-    const kv = stubPuter()
+    const kv = stubWandesk()
     kv.set(contactKey('e1'), { id: 'e1', firstName: 'Ada' })
     const root = document.createElement('div')
     document.body.appendChild(root)

@@ -89,7 +89,7 @@ addTranslations({
   "Rollback stopped. Boards not rolled back yet are kept in the log.":
     "Annulation arrêtée. Les tableaux dont la migration n’est pas encore annulée restent dans le journal.",
   "The migration log could not be loaded from your Wandesk Drive. Close and reopen this dialog to try again before migrating or rolling back.":
-    "Le journal de migration n’a pas pu être chargé depuis votre espace Puter. Fermez et rouvrez cette fenêtre pour réessayer avant de migrer ou d’annuler.",
+    "Le journal de migration n’a pas pu être chargé depuis votre espace WanDesk. Fermez et rouvrez cette fenêtre pour réessayer avant de migrer ou d’annuler.",
   "Templates are saved to an organization library.":
     "Les modèles sont enregistrés dans la bibliothèque d’une organisation.",
   "Migrate again even if already migrated":
@@ -380,7 +380,7 @@ function browserDownload(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Dependencies (all functions are supplied by the host; none call Puter here):
+// Dependencies (all functions are supplied by the host; none call WanDesk here):
 //   modal(title, html, onReady), toast(message), t(text), fetch(url, init)
 //   createBoard(board, { ownerEmail, members, source, asTemplate, signal })
 //     resolves to { id }; deleteBoard(id); saveLog(json); loadLog() resolves

@@ -112,7 +112,7 @@ export class App {
     this.syncBtn = h('button.icon-btn.sync-btn', { type: 'button', 'aria-label': 'All changes saved', 'data-tip': 'All changes saved', 'data-status': 'saved', onclick: () => this.syncNow() }, icon('cloudCheck', 18));
     this.shareBtn = h('button.share-btn', { type: 'button', 'data-tip': 'Share', 'aria-label': 'Share', onclick: () => this.runCommand('share') }, icon('share', 16), h('span', 'Share'));
     this.mobileMore = h('button.icon-btn.mobile-only', { type: 'button', 'aria-label': 'More commands' }, icon('more', 20));
-    // Where puter.js has <puter-user-menu> (user-menu.js), it ends the title bar with the Apps launcher and the
+    // Where wandesk.js has <wandesk-user-menu> (user-menu.js), it ends the title bar with the Apps launcher and the
     // account, and the app's own Apps button and the rail's account button stand down. Its Sign out is the app's,
     // which saves first; a sign-in or sign-out it did by itself reaches the app as a session change.
     this.userMenu = userMenu({ env: this.env, onSignOut: this.onSignOut ? () => this.signOut() : null, onSessionChange: () => this.onSessionChange?.() });
@@ -385,7 +385,7 @@ export class App {
         this.refreshFromCloud();
       }
     });
-    // Switching between visible windows (or Puter app windows) changes
+    // Switching between visible windows (or WanDesk app windows) changes
     // focus, not visibility. Another window may have saved meanwhile: until
     // the refresh has looked, a save here merges instead of writing over it.
     this.listen(window, 'focus', () => {
@@ -1305,7 +1305,7 @@ export class App {
         this.cycleRegions(e.shiftKey ? -1 : 1);
         return;
       }
-      // Keys from inside <puter-user-menu> arrive as the element's: its menu's arrows, Enter and Escape are its own.
+      // Keys from inside <wandesk-user-menu> arrive as the element's: its menu's arrows, Enter and Escape are its own.
       const inField = e.target.closest?.(`input, textarea, select, ${USER_MENU_TAG}`);
       for (const c of shortcutCommands) {
         if (!matchShortcut(e, c.key)) continue;
@@ -1430,7 +1430,7 @@ export class App {
 
   copyLink(kind, id) {
     // Without the query string, like the link in the Share dialog: inside
-    // Puter it holds the app window's launch parameters, which are not part
+    // WanDesk it holds the app window's launch parameters, which are not part
     // of a link to keep or pass on.
     const url = `${location.origin}${location.pathname}#${kind}=${id}`;
     navigator.clipboard?.writeText(url).then(() => toast('Link copied'), () => toast("Couldn't copy the link."));

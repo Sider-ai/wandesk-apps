@@ -8,7 +8,7 @@ import { openModal, fieldAlert, promptDialog } from './modal.js';
 import { openMenu } from './menu.js';
 import { toast } from './toast.js';
 import { icon } from './icons.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { t } from '../i18n/index.js';
 import { workbookFromFile, detectDelimiter, decodeText } from '../core/io.js';
 import { parseCellRef, colName } from '../core/cell.js';
@@ -17,7 +17,7 @@ import {
   displayValue, TYPE_MARKS, typeLabel, DATE_TYPES, queryById, loadedTable,
 } from '../core/queries.js';
 
-/** What a query may reach outside the workbook through: the web (through Puter), the drive, and the file readers. */
+/** What a query may reach outside the workbook through: the web (through WanDesk), the drive, and the file readers. */
 export function queryIo(ctx) {
   return {
     fetchBytes: (url) => P.fetchBytes(url),

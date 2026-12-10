@@ -6,7 +6,7 @@
 import { el, isComposing } from '../ui/dom.js';
 import { clipText } from '../core/text.js';
 import { iconEl } from '../ui/icons.js';
-import { canUseAi, aiChat } from '../lib/puter.js';
+import { canUseAi, aiChat } from '../lib/cloud.js';
 import { responseText, textFence } from '../lib/ai.js';
 
 const SENTENCE_END = /[\p{Sentence_Terminal}\n\v\f]/u, SENTENCE_REACH = 200;

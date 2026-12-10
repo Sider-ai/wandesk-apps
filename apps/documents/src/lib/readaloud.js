@@ -6,7 +6,7 @@
  * halts the lot.
  */
 
-/** Puter speaks up to 3000 characters per request; leave room. */
+/** WanDesk speaks up to 3000 characters per request; leave room. */
 export const SPEECH_CHUNK_MAX = 2800;
 /** Reading a whole book at once is a mistake; this many chunks is plenty for one sitting. */
 export const SPEECH_CHUNK_LIMIT = 12;

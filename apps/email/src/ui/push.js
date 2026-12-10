@@ -55,19 +55,19 @@ let listening = null;
 
 /**
  * Say what a push shows, on every load while pushes are on. On a website the
- * handler is also rebuilt from its source in /puter-sw.js, so it can use
+ * handler is also rebuilt from its source in /push-sw.js, so it can use
  * nothing but its argument.
  */
 export function listenForPushes() {
   listening ??= wandesk.notifications.onPush(MAIL_CHANNEL, (n) => n.sensitive ? {
-    title: 'Puter Mail', body: 'New message', url: '/',
+    title: 'WanDesk Mail', body: 'New message', url: '/',
   } : ({
     title: n.title,
     body: n.text || '',
     icon: n.icon || '/icon-192.png',
     url: n.target || '/',
   })).catch((error) => {
-    console.warn('[puter-mail] new-mail pushes are not handled here', error);
+    console.warn('[wandesk-mail] new-mail pushes are not handled here', error);
     listening = null;
     return null;
   });
@@ -83,7 +83,7 @@ export async function dismissNewMail() {
   if (!globalThis.wandesk?.notifications || !navigator.serviceWorker) return;
   const registration = await navigator.serviceWorker.getRegistration().catch(() => null);
   for (const shown of (await registration?.getNotifications().catch(() => null)) ?? []) {
-    const uid = shown.data?.puter?.uid;
+    const uid = shown.data?.wandesk?.uid;
     if (uid && /(^|:)inbox$/.test(shown.tag)) wandesk.notifications.dismiss(uid).catch(() => {});
   }
 }
@@ -196,13 +196,13 @@ export function subscriptionIssue(error) {
 }
 
 const HEALTH_TEXT = {
-  'home-screen': 'New mail notifications are off: on iPhone and iPad, add Puter Mail to your Home Screen first.',
-  blocked: 'New mail notifications are off: this browser blocks them for Puter Mail.',
-  revoked: 'New mail notifications are off: Puter Mail no longer has permission to notify you.',
+  'home-screen': 'New mail notifications are off: on iPhone and iPad, add WanDesk Mail to your Home Screen first.',
+  blocked: 'New mail notifications are off: this browser blocks them for WanDesk Mail.',
+  revoked: 'New mail notifications are off: WanDesk Mail no longer has permission to notify you.',
   'not-set-up': 'New mail notifications are off in this browser.',
-  'suspended:permission_revoked': 'New mail notifications are off: Puter Mail needs permission to run while it is closed.',
+  'suspended:permission_revoked': 'New mail notifications are off: WanDesk Mail needs permission to run while it is closed.',
   'suspended:no_credit': 'New mail notifications are paused until your Wandesk account has credit.',
-  'suspended:handler_not_found': 'New mail notifications are off: the notification handler is not published on this Puter.',
+  'suspended:handler_not_found': 'New mail notifications are off: the notification handler is not published on this WanDesk.',
   'suspended:handler_suspended': 'New mail notifications are off: the notification handler needs to be published again.',
   'suspended:requires_account': 'New mail notifications need a full Wandesk account.',
 };
@@ -220,7 +220,7 @@ export function healthAction(health) {
 
 /**
  * A website on iPhone or iPad outside the Home Screen, where enable() resolves
- * false without asking. Inside the Wandesk desktop pushes go through Puter.
+ * false without asking. Inside the Wandesk desktop pushes go through WanDesk.
  */
 export const pushNeedsHomeScreen = () => wandesk.env === 'web' && needsHomeScreen();
 
@@ -228,10 +228,10 @@ export const pushNeedsHomeScreen = () => wandesk.env === 'web' && needsHomeScree
 export function openHomeScreenHint() {
   const body = el('div', {},
     el('p.onboard-lead', {},
-      'On iPhone and iPad, Puter Mail can notify you once it is on your Home Screen.'),
+      'On iPhone and iPad, WanDesk Mail can notify you once it is on your Home Screen.'),
     el('ol.push-steps', {},
       el('li', {}, 'In Safari, tap Share, then Add to Home Screen.'),
-      el('li', {}, 'Open Puter Mail from its new icon and sign in.'),
+      el('li', {}, 'Open WanDesk Mail from its new icon and sign in.'),
       el('li', {}, 'Turn on notifications under Settings, New mail.'),
     ),
   );
@@ -249,7 +249,7 @@ export function openUnblockHint() {
     el('ol.push-steps', {},
       el('li', {}, 'Click the icon at the left of the address bar (a lock or sliders).'),
       el('li', {}, 'Set Notifications to Allow.'),
-      el('li', {}, 'Reload Puter Mail.'),
+      el('li', {}, 'Reload WanDesk Mail.'),
     ),
   );
   const modal = openModal({ title: 'Allow notifications', content: body });

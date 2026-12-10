@@ -1,7 +1,7 @@
 /**
  * Credentials for collaboration requests. A document's server belongs to
- * its owner, so the browser never sends its own Puter session to it.
- * Instead it sends a restricted Puter access token that can only read a
+ * its owner, so the browser never sends its own WanDesk session to it.
+ * Instead it sends a restricted WanDesk access token that can only read a
  * small identity file holding a public key, and signs each request (the
  * server address, that file and the body digest) with the private key.
  * The server checks the token with Wandesk, reads the key and verifies the
@@ -16,13 +16,13 @@ const credentials = new WeakMap();
 const LIFETIME = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Claims of a Puter token (metadata only: the server validates the token with Wandesk). */
+/** Claims of a WanDesk token (metadata only: the server validates the token with Wandesk). */
 export function tokenClaims(token) {
   try {
     const claims = JSON.parse(atob(String(token).split('.')[1].replaceAll('-', '+').replaceAll('_', '/')));
     if (!claims || typeof claims !== 'object' || Array.isArray(claims)) return {};
     if ((claims.t !== undefined && claims.type !== undefined) || (claims.uu !== undefined && claims.user_uid !== undefined)) return {};
-    // Puter compresses auth types on the wire.
+    // WanDesk compresses auth types on the wire.
     const type = claims.t === undefined ? claims.type : { t: 'access-token', au: 'app-under-user', s: 'session' }[claims.t];
     const subject = claims.uu ?? claims.user_uid;
     let user_uid;
@@ -42,24 +42,24 @@ export function tokenClaims(token) {
   }
 }
 
-async function loadCredential(puter, parent, refused) {
+async function loadCredential(wandesk, parent, refused) {
   const context = (await hash(parent)).slice(0, 32);
   const key = `vector-studio-collab-auth-v1:${context}`;
-  const saved = await puter.kv.get(key);
+  const saved = await wandesk.kv.get(key);
   if (saved?.expires > Date.now() + 60_000 && (!refused || saved.token !== refused.token)) return saved;
   const keys = saved?.keys || (await keyPair());
   const fingerprint = (await hash(JSON.stringify(keys.publicKey))).slice(0, 32);
-  const file = await puter.fs.write(`collab/identity/${context}-${fingerprint}.json`, JSON.stringify({ version: 1, publicKey: keys.publicKey }), { overwrite: true, dedupeName: false, createMissingParents: true });
+  const file = await wandesk.fs.write(`collab/identity/${context}-${fingerprint}.json`, JSON.stringify({ version: 1, publicKey: keys.publicKey }), { overwrite: true, dedupeName: false, createMissingParents: true });
   const issued = Date.now();
-  const url = new URL(await puter.fs.getReadURL(file.path, '24h'));
+  const url = new URL(await wandesk.fs.getReadURL(file.path, '24h'));
   const token = url.searchParams.get('token');
   const claims = tokenClaims(token);
   if (url.pathname !== '/token-read' || !token || token === parent || claims.type !== 'access-token' || claims.full_access || !Number.isFinite(claims.exp)) {
     throw new Error('Could not create a restricted collaboration credential.');
   }
   const credential = { keys, path: file.path, token, expires: Math.min(issued + LIFETIME, claims.exp * 1000) };
-  if (puter.authToken !== parent) throw new Error('Your Wandesk account changed. Open the shared document again.');
-  await puter.kv.set(key, credential, { disableSharing: true });
+  if (wandesk.authToken !== parent) throw new Error('Your Wandesk account changed. Open the shared document again.');
+  await wandesk.kv.set(key, credential, { disableSharing: true });
   return credential;
 }
 
@@ -69,39 +69,39 @@ async function loadCredential(puter, parent, refused) {
  * Returns whether the request should be sent again.
  */
 const replaced = new WeakMap();
-export function refuseCredential(puter, headers) {
-  const entry = credentials.get(puter);
+export function refuseCredential(wandesk, headers) {
+  const entry = credentials.get(wandesk);
   const value = entry?.value;
-  if (entry && (entry.stale || !value || value.token !== headers?.['puter-auth'])) return true;
+  if (entry && (entry.stale || !value || value.token !== headers?.['wandesk-auth'])) return true;
   if (!value) return false;
-  if (Date.now() - (replaced.get(puter) || 0) < 60_000) return false;
-  replaced.set(puter, Date.now());
-  credentials.set(puter, { parent: entry.parent, stale: true, refused: value });
+  if (Date.now() - (replaced.get(wandesk) || 0) < 60_000) return false;
+  replaced.set(wandesk, Date.now());
+  credentials.set(wandesk, { parent: entry.parent, stale: true, refused: value });
   return true;
 }
 
 /** Headers for one request to `server` with `body` (JSON text). */
-export async function authorize(puter, server, body) {
-  const parent = puter.authToken;
+export async function authorize(wandesk, server, body) {
+  const parent = wandesk.authToken;
   if (!parent) throw new Error('Sign in with Wandesk to continue.');
-  let entry = credentials.get(puter);
+  let entry = credentials.get(wandesk);
   if (entry?.parent !== parent || entry.stale || (entry.value && entry.value.expires <= Date.now() + 60_000)) {
     const refused = entry?.stale && entry.parent === parent && entry.refused;
     entry = { parent };
-    credentials.set(puter, entry);
-    entry.pending = loadCredential(puter, parent, refused).then(
+    credentials.set(wandesk, entry);
+    entry.pending = loadCredential(wandesk, parent, refused).then(
       (value) => (entry.value = value),
       (error) => {
-        if (credentials.get(puter) === entry) credentials.delete(puter);
+        if (credentials.get(wandesk) === entry) credentials.delete(wandesk);
         throw error;
       },
     );
   }
   const credential = await entry.pending;
   const signature = await sign(credential.keys.privateKey, [server, credential.path, await hash(body)]);
-  if (puter.authToken !== parent) throw new Error('Your Wandesk account changed. Open the shared document again.');
+  if (wandesk.authToken !== parent) throw new Error('Your Wandesk account changed. Open the shared document again.');
   return {
-    'puter-auth': credential.token,
+    'wandesk-auth': credential.token,
     'x-vector-studio-proof': JSON.stringify({ version: 1, path: credential.path, signature }),
   };
 }

@@ -5,7 +5,7 @@
  * creates a worker from it with wandesk.workers.create(). The worker's KV is
  * then the database for every workspace the user owns, paid for by them.
  *
- * Updating is overwriting the same file (Puter redeploys at the same URL):
+ * Updating is overwriting the same file (WanDesk redeploys at the same URL):
  * when the bundle's build id differs from the one a user's worker reports,
  * the app rewrites the file the next time that user opens it.
  */

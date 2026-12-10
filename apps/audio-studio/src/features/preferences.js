@@ -17,7 +17,7 @@ import { formatBytesShort } from '../export/formats.js';
 import { openDialog } from '../ui/dialog.js';
 import { pickLocalFiles } from '../storage/files.js';
 import { setResampleSettings } from '../audio/dsp.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { saveSmallFile } from '../export/save-file.js';
 
 /** Copies preference values into the module options that read them. */
@@ -66,10 +66,10 @@ export function importSettingsValues(app, values) {
 
 /** A settings file: from Wandesk when signed in, else from this device. */
 async function pickSettingsFile() {
-  if (puter.sdk() && puter.isSignedIn()) {
-    const [item] = await puter.pickFiles({ multiple: false, accept: '.json' });
+  if (wandesk.sdk() && wandesk.isSignedIn()) {
+    const [item] = await wandesk.pickFiles({ multiple: false, accept: '.json' });
     if (!item) return null;
-    const blob = typeof item.read === 'function' ? await item.read() : await puter.readFile(item.path);
+    const blob = typeof item.read === 'function' ? await item.read() : await wandesk.readFile(item.path);
     return new File([blob], item.name || 'Settings.json');
   }
   const [file] = await pickLocalFiles({ accept: '.json,application/json', multiple: false });
@@ -197,7 +197,7 @@ export function installPreferences(app) {
       run: async () => {
         const json = JSON.stringify(exportSettings(app.prefs), null, 2);
         const saved = await saveSmallFile(app, new Blob([json], { type: 'application/json' }), settingsFileName(), { title: 'Export Application Settings', ext: '.json', pref: 'settingsExportFolder' });
-        if (saved) app.setStatus(saved.type === 'puter' ? `Settings exported to ${saved.path}` : 'Settings exported');
+        if (saved) app.setStatus(saved.type === 'wandesk' ? `Settings exported to ${saved.path}` : 'Settings exported');
       },
     },
   ]);

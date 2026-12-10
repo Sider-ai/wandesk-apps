@@ -18,7 +18,7 @@
 
 const DC = 'http://purl.org/dc/elements/1.1/';
 /** Audio Studio's own properties: the session a mixdown came from (for Edit > Edit Original). */
-const AS = 'https://github.com/HeyPuter/everything/ns/audio-studio/1.0/';
+const AS = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/audio-studio';
 
 /**
  * Field id -> [property, form]. form: 'alt' (language alternative), 'seq'

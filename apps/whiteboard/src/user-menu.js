@@ -8,11 +8,11 @@ addTranslations({
   Account: "Compte",
   "Manage account": "Gérer le compte",
   Usage: "Utilisation",
-  "Open Puter": "Ouvrir Puter",
+  "Open WanDesk": "Ouvrir WanDesk",
   "Send feedback": "Envoyer la rétroaction",
 });
 
-export const USER_MENU_TAG = "puter-user-menu";
+export const USER_MENU_TAG = "wandesk-user-menu";
 
 // The element's labels, each in the app's language.
 const LABELS = {
@@ -23,17 +23,17 @@ const LABELS = {
   "account-label": "Account",
   "manage-account-label": "Manage account",
   "usage-label": "Usage",
-  "open-puter-label": "Open Puter",
+  "open-wandesk-label": "Open WanDesk",
   "feedback-label": "Send feedback",
 };
 
-// puter.js's <puter-user-menu>: when the loaded SDK defines it, it holds the
+// wandesk.js's <wandesk-user-menu>: when the loaded SDK defines it, it holds the
 // Apps launcher and the account (Sign in, or the picture with Manage
-// account, Usage, Open Puter, Send feedback and Sign out) at the end of the
+// account, Usage, Open WanDesk, Send feedback and Sign out) at the end of the
 // library's and the editor's header, and the app's own Apps button
 // (apps-panel.js) and account control (account-ui.js) stand down.
 //
-// The element follows the sign-in through puter.js by itself. The app keeps
+// The element follows the sign-in through wandesk.js by itself. The app keeps
 // it in its language and on its theme, follows a sign-in it did, and takes
 // its Sign out over: the element would sign out at once and only then say
 // so, and the app first leaves a shared board and uploads a waiting edit.
@@ -42,7 +42,7 @@ const LABELS = {
 // desktop, where it renders nothing and the desktop has its own launcher,
 // the app's own controls stay.
 export function createUserMenu({
-  puter = () => window.wandesk,
+  wandesk = () => window.wandesk,
   // "light" or "dark" for an explicit choice; anything else follows the OS.
   theme = () => "system",
   // Runs in place of the element's own Sign out.
@@ -52,7 +52,7 @@ export function createUserMenu({
   onSignOut = () => {},
 } = {}) {
   const active = () =>
-    puter()?.env === "web" && !!window.customElements?.get(USER_MENU_TAG);
+    wandesk()?.env === "web" && !!window.customElements?.get(USER_MENU_TAG);
 
   function applyTheme(menu) {
     const chosen = theme();
@@ -67,7 +67,7 @@ export function createUserMenu({
       menu.setAttribute(attribute, t(text));
     applyTheme(menu);
     // Caught on the way down to the item, before the element's own handler.
-    // Should a later puter.js name the item otherwise, the element signs
+    // Should a later wandesk.js name the item otherwise, the element signs
     // out by itself and the app follows its `signout` below.
     if (signOut)
       menu.addEventListener(

@@ -6,7 +6,7 @@ import type { DocumentData, ID } from '../data/types';
 import { activeCollection } from '../ops/object';
 import { openMenu, type MenuItem } from '../ui/menu';
 import { isReadableFile, openFile } from '../io/files';
-import { openDroppedFile, readDroppedDriveItems } from '../io/puterfiles';
+import { openDroppedFile, readDroppedDriveItems } from '../io/desktop-files';
 import { openLibraryBrowser, typeLabel, type BrowseResult, type FileRef } from './browser';
 import {
   appendFromDoc,
@@ -547,7 +547,7 @@ let pendingDrop: File | null = null;
 function dropMenu(f: File): MenuItem[] {
   const ref: FileRef = { name: f.name, path: f.name, file: f };
   return [
-    // a file dragged in from a Puter folder stays tied to it: Save writes back there
+    // a file dragged in from a WanDesk folder stays tied to it: Save writes back there
     { label: 'Open', icon: 'file_folder', action: () => void openDroppedFile(f) },
     { separator: true },
     { label: 'Link…', icon: 'link', disabled: !app.poll('wm.link'), action: () => browseFile(true, ref) },

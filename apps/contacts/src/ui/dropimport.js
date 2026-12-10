@@ -10,7 +10,7 @@
  *     `dataTransfer.files`. This is the only kind on the open web.
  *   - A file dragged from the *Wandesk desktop* fires no DOM drag event at all —
  *     the desktop is dragging its own element, in its own document, and our
- *     window is an iframe underneath it. Puter delivers those to us through
+ *     window is an iframe underneath it. WanDesk delivers those to us through
  *     `wandesk.ui.onItemsOpened` instead, as cloud items to read.
  *
  * Both funnel into one importer, so a dropped card behaves the same wherever
@@ -27,7 +27,7 @@ const VCARD_NAME = /\.(vcf|vcard)$/i
 /**
  * Whether a dropped thing looks like a vCard. The name is the reliable signal:
  * browsers disagree on the MIME type for .vcf (Chrome says `text/vcard`, some
- * say `text/x-vcard`, others send nothing at all), and a Puter item carries no
+ * say `text/x-vcard`, others send nothing at all), and a WanDesk item carries no
  * type in the first place.
  */
 export function isVCardFile(file) {
@@ -42,7 +42,7 @@ function hasFiles(dataTransfer) {
 }
 
 /**
- * Adapt a Puter FSItem to the shape the importer wants — the same `name` and
+ * Adapt a WanDesk FSItem to the shape the importer wants — the same `name` and
  * `text()` a File has, so neither path needs a special case downstream.
  */
 function itemAsFile(item) {
@@ -77,7 +77,7 @@ function itemAsFile(item) {
  *   instead when something was dropped but none of it was a vCard, so a drop
  *   never just vanishes
  * @param {EventTarget} [deps.target] where to listen (the document by default)
- * @param {Window} [deps.win] for the Puter SDK, injectable for tests
+ * @param {Window} [deps.win] for the WanDesk SDK, injectable for tests
  * @returns {{ stop: () => void }}
  */
 export function startDropImport({
@@ -159,9 +159,9 @@ export function startDropImport({
   ]
   if (target) for (const [type, fn] of listeners) target.addEventListener(type, fn)
 
-  // The Puter route. onItemsOpened holds a single callback, so this is
+  // The WanDesk route. onItemsOpened holds a single callback, so this is
   // registered once per app instance (from mountApp) and never in service mode.
-  const ui = win && win.puter && win.puter.ui
+  const ui = win && win.wandesk && win.wandesk.ui
   if (ui && typeof ui.onItemsOpened === 'function') {
     try {
       ui.onItemsOpened((items) => {

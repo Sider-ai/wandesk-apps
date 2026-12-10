@@ -226,7 +226,7 @@ export function renderOfflineScreen(root, { onRetry } = {}) {
       el('div', { class: 'auth-card' }, [
         el('img', {
           class: 'auth-card__logo',
-          src: '/icon-192.png',
+          src: './icon-192.png',
           alt: 'Calendar',
           width: '56',
           height: '56',
@@ -234,7 +234,7 @@ export function renderOfflineScreen(root, { onRetry } = {}) {
         el('h1', { class: 'auth-card__title', text: "You're offline" }),
         el('p', {
           class: 'auth-card__sub',
-          text: 'Reconnect to load your calendar. Your events are safe in your Puter storage.',
+          text: 'Reconnect to load your calendar. Your events are safe in your WanDesk storage.',
         }),
         retry,
       ]),

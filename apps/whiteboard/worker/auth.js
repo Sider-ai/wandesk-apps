@@ -11,20 +11,20 @@ const denied = () =>
     status: 401,
   });
 
-async function publicKey(puter, file) {
-  const proof = JSON.parse(await (await puter.fs.read(file.path)).text());
+async function publicKey(wandesk, file) {
+  const proof = JSON.parse(await (await wandesk.fs.read(file.path)).text());
   if (proof.version !== 1 || !proof.publicKey || proof.publicKey.d)
     throw denied();
   return proof.publicKey;
 }
 
-export async function authenticate(request, puter, input, now = Date.now) {
-  const token = request.headers.get("puter-auth");
+export async function authenticate(request, wandesk, input, now = Date.now) {
+  const token = request.headers.get("wandesk-auth");
   // Keep already-open clients compatible. A restricted bearer token must never
   // be allowed through this legacy path by dropping its proof header.
   const claims = tokenClaims(token);
   if (claims.type === "session" || claims.type === "app-under-user")
-    return puter.auth.getUser();
+    return wandesk.auth.getUser();
   if (claims.type !== "access-token" || !claims.user_uid) throw denied();
   try {
     const header = request.headers.get("x-whiteboard-proof");
@@ -48,10 +48,10 @@ export async function authenticate(request, puter, input, now = Date.now) {
     ) {
       // /whoami rejects scoped access tokens. A strong stat validates the
       // exact token with Wandesk, including expiry and revocation.
-      // Puter reports is_shared:null for a file the authenticated caller does
+      // WanDesk reports is_shared:null for a file the authenticated caller does
       // not own. Requiring an unshared owned file also prevents substituting
       // an attacker's public key through a publicly readable file.
-      const file = await puter.fs.stat(proof.path, { consistency: "strong" });
+      const file = await wandesk.fs.stat(proof.path, { consistency: "strong" });
       if (
         file.is_shared !== false ||
         typeof file.owner?.username !== "string" ||
@@ -71,7 +71,7 @@ export async function authenticate(request, puter, input, now = Date.now) {
           expires: now() + 5 * 60_000,
           checked: now(),
           username: file.owner.username,
-          pending: publicKey(puter, file),
+          pending: publicKey(wandesk, file),
         };
         proofs.set(key, cached);
         const entry = cached;
@@ -80,7 +80,7 @@ export async function authenticate(request, puter, input, now = Date.now) {
         });
       }
     }
-    // Only trust decoded identity claims after Puter accepts the credential.
+    // Only trust decoded identity claims after WanDesk accepts the credential.
     const identity = { uuid: claims.user_uid, username: cached.username };
     if (
       !(await verify(

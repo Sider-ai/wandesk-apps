@@ -479,7 +479,7 @@ export async function openFile(e: Editor, blob: Blob, name: string, place = fals
   if (isProject || isPsd) {
     // A project or PSD on Wandesk that is already open saves back to the same
     // file: a second tab of it would overwrite one tab's work with the other's.
-    const open = source.kind === 'puter' ? e.sessions.find((x) => x.hasDocument && x.storage.path === source.path) : undefined;
+    const open = source.kind === 'wandesk' ? e.sessions.find((x) => x.hasDocument && x.storage.path === source.path) : undefined;
     if (open) {
       await e.switchSession(open);
       e.message(`${name} is already open.`);
@@ -496,7 +496,7 @@ export async function openFile(e: Editor, blob: Blob, name: string, place = fals
     s.hasDocument = true;
     s.storage.reset();
     // A project or a PSD on Wandesk saves back to its own file.
-    if (source.kind === 'puter' && ((isProject && lower.endsWith('.photo')) || (isPsd && /\.ps[db]$/.test(lower)))) s.storage.path = source.path;
+    if (source.kind === 'wandesk' && ((isProject && lower.endsWith('.photo')) || (isPsd && /\.ps[db]$/.test(lower)))) s.storage.path = source.path;
     s.saved = s.doc;
     s.fileName = name;
     leftOutOfFile.delete(s);
@@ -507,14 +507,14 @@ export async function openFile(e: Editor, blob: Blob, name: string, place = fals
     if (opts.recent !== false) noteRecent(e, name, source);
     e.message(isPsd ? 'PSD opened' : 'Project opened');
     if ('notice' in loaded && loaded.notice) information('PSD import', `<p>${escapeXML(String(loaded.notice))}</p>`);
-    openedFiles.set(s, { blob, name, path: source.kind === 'puter' ? source.path : undefined });
+    openedFiles.set(s, { blob, name, path: source.kind === 'wandesk' ? source.path : undefined });
     void emitAppEvent('open-document', s);
     return true;
   }
   // An image file on Wandesk that Save writes back to (PNG, JPEG, ...): like a
   // project, a second tab of it would overwrite one tab's work with the other's.
-  const savesBack = source.kind === 'puter' && !!flatSaveFormat(lower);
-  if (savesBack && source.kind === 'puter') {
+  const savesBack = source.kind === 'wandesk' && !!flatSaveFormat(lower);
+  if (savesBack && source.kind === 'wandesk') {
     const open = e.sessions.find((x) => x.hasDocument && x.storage.path === source.path);
     if (open) {
       await e.switchSession(open);
@@ -556,10 +556,10 @@ export async function openFile(e: Editor, blob: Blob, name: string, place = fals
   s.history.reset(doc);
   s.hasDocument = true;
   s.storage.reset();
-  if (savesBack && source.kind === 'puter') s.storage.path = source.path;
+  if (savesBack && source.kind === 'wandesk') s.storage.path = source.path;
   s.saved = s.doc;
   s.fileName = name;
-  const path = source.kind === 'puter' ? source.path : undefined;
+  const path = source.kind === 'wandesk' ? source.path : undefined;
   if (decoded.leftOut?.length) leftOutOfFile.set(s, { name, path, what: decoded.leftOut });
   else leftOutOfFile.delete(s);
   e.selected = doc.layers.at(decoded.animation ? 0 : -1)!.id;
@@ -569,7 +569,7 @@ export async function openFile(e: Editor, blob: Blob, name: string, place = fals
   e.update();
   if (opts.recent !== false) noteRecent(e, name, source);
   e.message(decoded.notice ?? (doc.animation ? `Opened ${name} as a ${doc.animation.frames.length}-frame animation` : `Opened ${name}`));
-  openedFiles.set(s, { blob, name, path: source.kind === 'puter' ? source.path : undefined });
+  openedFiles.set(s, { blob, name, path: source.kind === 'wandesk' ? source.path : undefined });
   void emitAppEvent('open-document', s);
   return true;
 }

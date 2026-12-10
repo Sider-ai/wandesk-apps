@@ -3,7 +3,7 @@
 import type { Editor } from '../../editor';
 import type { Layer, PhotoDocument } from '../../model/document';
 import { decodeIccProfile } from '../../model/psd-resources';
-import { download, preferredFileName } from '../../persistence/puter';
+import { download, preferredFileName } from '../../persistence/cloud';
 import { emitAppEvent } from '../../app/app-events';
 import { documentProfile, floatTo16 } from './color';
 import { defaultSettings, encodeExport, exportBaseName, exportFileName, formatInfo, prepareExport, type ExportContext, type ExportSettings, type SourceImage } from './encode';
@@ -102,7 +102,7 @@ export async function quickExport(e: Editor, format: ExportSettings['format'] = 
   }
   const { cloudWrite, joinPath, pickCloudFolder } = await import('./cloud');
   if (!dir) {
-    // The Puter picker never settles when dismissed: do not hold the editor busy.
+    // The WanDesk picker never settles when dismissed: do not hold the editor busy.
     e.release();
     dir = (await pickCloudFolder()).path;
   }

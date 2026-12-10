@@ -14,7 +14,7 @@ import { buildMenus } from './menus.js';
 import { registerCommands } from './actions.js';
 import { Settings, uiState } from './settings.js';
 import { applyTheme, resolvedTheme, currentTheme } from './theme.js';
-import * as P from './puter.js';
+import * as P from './cloud.js';
 import { mountUserMenu, userMenuSlot } from './user-menu.js';
 import * as storage from './storage.js';
 import * as dialogs from './dialogs.js';
@@ -67,7 +67,7 @@ const dialogOpen = () => !!document.querySelector('[role="dialog"][aria-modal="t
 const fileError = (err) =>
   err instanceof SyntaxError ? 'This file is not a Circuits project, or it is damaged.' : err?.message || String(err);
 
-export const REPO_URL = 'https://github.com/heyputer/everything';
+export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/circuits';
 const ALPHA_KEY = 'circuits:alpha-notice-seen';
 const LAST_KEY = 'circuits:last-project';
 const COMPACT = '(max-width: 900px)';
@@ -77,10 +77,10 @@ const RIGHT_PANELS = ['properties', 'components', 'layers'];
 const PANEL_LABEL = { projects: 'Projects', navigator: 'Navigator', properties: 'Properties', components: 'Components', layers: 'Layers', messages: 'Messages' };
 
 export class App extends Emitter {
-  constructor(root, { puterTimeout = 4000 } = {}) {
+  constructor(root, { wandeskTimeout = 4000 } = {}) {
     super();
     this.root = root;
-    this.puterTimeout = puterTimeout;
+    this.wandeskTimeout = wandeskTimeout;
     this.settings = new Settings();
     this.commands = new CommandRegistry();
     this.kernel = new KernelClient();
@@ -124,16 +124,16 @@ export class App extends Emitter {
     this._wireGlobal();
     this.renderAccount();
 
-    const sdk = await P.loadPuter(this.puterTimeout);
+    const sdk = await P.loadWandesk(this.wandeskTimeout);
     await this._useSdk(sdk);
     // Still loading on a slow connection: taken up when it arrives.
-    if (!sdk) P.onPuterArrived((late) => this._sdkArrived(late));
+    if (!sdk) P.onWandeskArrived((late) => this._sdkArrived(late));
 
     let opened = false;
     // Started from the Wandesk desktop with files: those open instead of the last project or the start page.
     const launched = !!sdk?.ui?.wasLaunchedWithItems?.();
     const last = (() => { try { return JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch { return null; } })();
-    // The menus work while a slow puter.js is awaited above: a project opened
+    // The menus work while a slow wandesk.js is awaited above: a project opened
     // or created meanwhile stays.
     if (!launched && last && !this.project && this.settings.get('openOnStart') === 'last' && (last.type === 'local' || P.cloudAvailable())) {
       opened = await this.openLocation(last, { quiet: true });
@@ -145,7 +145,7 @@ export class App extends Emitter {
   /** Sets up the account, the user's library and launch files for the SDK (or for none). */
   async _useSdk(sdk) {
     this.env = P.env();
-    // Where the SDK has <puter-user-menu>, it takes the account's place in the title bar.
+    // Where the SDK has <wandesk-user-menu>, it takes the account's place in the title bar.
     this.userMenu = mountUserMenu(this.userMenuEl, {
       signOut: () => this.signOut(),
       signedIn: () => { P.accountChanged(); this._signedIn(); },
@@ -214,7 +214,7 @@ export class App extends Emitter {
 
   /**
    * Files dropped on the app open as File > Open a file does. Files dragged in
-   * from a Puter folder window arrive as a drop event the SDK dispatches, with
+   * from a WanDesk folder window arrive as a drop event the SDK dispatches, with
    * the drive entries in its detail and no dataTransfer.
    */
   _bindDrop() {
@@ -276,7 +276,7 @@ export class App extends Emitter {
     const { kicad, project } = this._sortOpenable(files.map((it) => ({ it, name: it.name || baseName(it.path) })));
     const opening = (this._openingDrive ??= new Set());
     // Launch items can read themselves; dropped entries are plain records.
-    const read = (it) => (typeof it.read === 'function' ? it.read() : P.puter().fs.read(it.path));
+    const read = (it) => (typeof it.read === 'function' ? it.read() : P.wandesk().fs.read(it.path));
     if (kicad) {
       const key = kicad.map((f) => f.it.path).sort().join('\n');
       if (opening.has(key)) return false;
@@ -354,7 +354,7 @@ export class App extends Emitter {
     this.docTitle = h('div.doc-title', { 'aria-live': 'polite' });
     this.themeBtn = h('button.icon-btn.theme-btn', { type: 'button', 'aria-label': 'Theme', 'data-tip': 'Theme', onClick: () => this._themeMenu() });
     this.accountEl = h('div.account');
-    // Filled once the SDK is known, where it has <puter-user-menu> (see user-menu.js).
+    // Filled once the SDK is known, where it has <wandesk-user-menu> (see user-menu.js).
     this.userMenuEl = userMenuSlot();
     this.saveBadge = h('span.small.muted.phone-hide', { 'aria-live': 'polite', style: { margin: '0 6px', whiteSpace: 'nowrap' } });
     const quick = (cmd, ico, label, extra = '') => h(`button.icon-btn${extra}`, { type: 'button', 'aria-label': label, 'data-tip': label, 'data-kbd': this.commands.get(cmd)?.shortcut || '', onClick: () => this.commands.run(cmd) }, icon(ico, 17));
@@ -646,10 +646,10 @@ export class App extends Emitter {
   renderAccount() {
     const el = this.accountEl;
     clear(el);
-    // puter.js's user menu holds the account where it renders.
+    // wandesk.js's user menu holds the account where it renders.
     el.hidden = !!this.userMenu;
     if (this.userMenu) return;
-    if (!P.puter()) return;
+    if (!P.wandesk()) return;
     if (!this.user) {
       if (this.env === 'app') return;
       el.append(h('button.btn.sm', { type: 'button', onClick: () => this.signIn(), 'data-tip': 'Sign in to save projects to your Wandesk cloud' }, icon('login', 14), h('span.phone-hide', 'Sign in')));
@@ -675,7 +675,7 @@ export class App extends Emitter {
     }
   }
 
-  /** After signing in here, or after puter.js's user menu signed in. */
+  /** After signing in here, or after wandesk.js's user menu signed in. */
   async _signedIn() {
     await this._loadUser();
     this.renderAccount();
@@ -695,7 +695,7 @@ export class App extends Emitter {
     await this._signedOut();
   }
 
-  /** After signing out here, or after puter.js's user menu signed out by itself. */
+  /** After signing out here, or after wandesk.js's user menu signed out by itself. */
   async _signedOut() {
     this.user = null;
     this.picture = null;
@@ -963,7 +963,7 @@ export class App extends Emitter {
     const p = this.project;
     if (!p) return;
     const text = JSON.stringify(p.toJSON());
-    if (P.cloudAvailable() && P.puter()?.ui?.showSaveFilePicker) {
+    if (P.cloudAvailable() && P.wandesk()?.ui?.showSaveFilePicker) {
       try {
         const loc = await storage.pickCloudSave(text, p.name);
         if (!loc) return;
@@ -1190,7 +1190,7 @@ export class App extends Emitter {
       const b = h('button', { type: 'button', onClick: () => this.openLocation(r.location) }, icon(r.location.type === 'cloud' ? 'cloud' : 'drive', 16), h('span.grow', r.name), h('span.small.muted', storage.locationLabel(r.location)));
       list.append(h('li', b));
     }
-    const signedOut = P.puter() && !P.cloudAvailable();
+    const signedOut = P.wandesk() && !P.cloudAvailable();
     this.start = h('div.start-page', { role: 'region', 'aria-label': 'Start' }, h('div.start-inner',
       h('h1', 'Design circuit boards in your browser'),
       h('p.lead', 'Draw schematics, lay out and route boards, pour copper, check design rules and export Gerber files for manufacturing.',

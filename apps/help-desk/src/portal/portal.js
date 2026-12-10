@@ -26,7 +26,7 @@ import { onRoute, go, parse } from '../ui/router.js';
 import { sanitizeHtml } from '../shared/html.js';
 import { initials, isEmail, LIMITS } from '../shared/model.js';
 import { PortalApi, PortalError, savedRequests, saveRequest, keyFor, searchArticles } from '../client/portal-api.js';
-import { sdk, isSignedIn, currentUser, signIn } from '../client/puter.js';
+import { sdk, isSignedIn, currentUser, signIn } from '../client/sdk.js';
 
 export const PUBLIC_STATUS = {
   open: { label: 'Open', hint: 'We are working on it' },

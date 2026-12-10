@@ -16,7 +16,7 @@ import { dataSection } from './settings/data.js';
 import { listsSection } from './settings/lists.js';
 import pkg from '../../package.json';
 
-const REPO_URL = 'https://github.com/heyputer/everything';
+const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/property-management';
 
 export const SECTIONS = [
   { id: 'company', label: 'Company', icon: 'building' },
@@ -268,7 +268,7 @@ function aboutSection() {
     h(
       'div.card-body.stack',
       h('div.row', h('img', { src: './icons/icon-192.png', alt: '', width: 48, height: 48, style: { borderRadius: '12px' } }), h('div', h('div.about-name', 'Property Management'), h('div.subtle', `Version ${pkg.version} · Early alpha`))),
-      h('p.muted', 'Free and open-source property management: properties, leases, rent, accounting, maintenance and reports. Part of the Everything project, built with plain JavaScript and Puter.'),
+      h('p.muted', 'Free and open-source property management: properties, leases, rent, accounting, maintenance and reports. Part of the Everything project, built with plain JavaScript and WanDesk.'),
       h('div.notice.warning', icon('warning'), h('span', 'This app is in early development. Features may change and data could be lost, so keep backups and do not use it for real tenant, lease or accounting records yet.')),
       h(
         'div.row.wrap',

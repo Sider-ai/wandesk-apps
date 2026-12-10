@@ -8,7 +8,7 @@ import { languageProperty } from '../engine/font-families.js';
 import { clipText } from '../core/text.js';
 import { openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { translateParagraphs } from '../lib/proofing-ai.js';
 import { readableText, insertableText } from '../lib/ai.js';
 import { LANGUAGES, languageName, englishLanguageName, sidePane, button, hint, preference } from './review-ui.js';

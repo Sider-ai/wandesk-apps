@@ -5,8 +5,8 @@
  * the workbook: the people the file is shared with, and the members of a shared workbook. Anyone who cannot is
  * offered a share (Can view or Can edit, as the Share dialog gives it) before being told; the user may also tell
  * them without sharing, or tell nobody. Then each is sent an email through the app's email worker (lib/mail.js)
- * with the comment, its cell and a link that opens the workbook at that cell. A Puter user known only by
- * username is written to at their Puter mailbox.
+ * with the comment, its cell and a link that opens the workbook at that cell. A WanDesk user known only by
+ * username is written to at their WanDesk mailbox.
  *
  * Whoever has the workbook open sees a mention of them as it arrives (a comment from a co-author, through the
  * shared workbook) and, on opening it, the mentions they have not seen yet: the comments themselves say who
@@ -16,7 +16,7 @@ import { el } from './dom.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { SHARE_MODES } from './share.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { fileLink, roomLink } from '../lib/links.js';
 import { cellName } from '../core/cell.js';
 import { quoteSheet } from '../core/refs.js';

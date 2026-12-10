@@ -30,7 +30,7 @@ import { DrawingPanel, DrawingWorkspace } from './drawing';
 import { formatGroup, setPartUnits } from './dialogs';
 import { Viewport, type VPEvent } from './viewport';
 import { type Location } from '../platform/files';
-import { setWindowTitle } from '../platform/puter';
+import { setWindowTitle } from '../platform/sdk';
 import { DEFAULT_SETTINGS, normalizeSettings, type Settings } from './settings';
 import { applySurfaceColors, hiddenSurfaceFeatures } from './surface-display';
 import type { AssemblyMode } from './assembly/mode';
@@ -1756,9 +1756,9 @@ export class App {
   private onKey(e: KeyboardEvent) {
     if (e.isComposing || e.keyCode === 229 || dialogOpen()) return;
     const target = e.target as HTMLElement;
-    // The Apps panel and puter.js's user menu (keys from its shadow root come
+    // The Apps panel and wandesk.js's user menu (keys from its shadow root come
     // from the element) take their own keys: no shortcuts while focus is in them.
-    if (target instanceof Element && target.closest('.apps-panel, puter-user-menu')) return;
+    if (target instanceof Element && target.closest('.apps-panel, wandesk-user-menu')) return;
     const inText = isTextInput(target);
     // F6 / Shift+F6 move between the window's regions, from text fields too.
     if (e.key === 'F6' && !e.ctrlKey && !e.metaKey && !e.altKey) {

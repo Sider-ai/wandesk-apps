@@ -6,8 +6,8 @@
  * Plain Node, zero dependencies: reads the handler source, checks it against
  * the platform's own publish-time constraints, and calls the raw Events API.
  *
- *   PUTER_TOKEN=<token> PUTER_APP_UID=<app uid> npm run publish:handlers
- *   optional: PUTER_API_ORIGIN (default https://next.wandesk.ai), --replace
+ *   WANDESK_TOKEN=<token> WANDESK_APP_UID=<app uid> npm run publish:handlers
+ *   optional: WANDESK_API_ORIGIN (default https://next.wandesk.ai), --replace
  *
  * REST contract (backend/controllers/events/EventsController.ts):
  *   - GET  {origin}/events/handlers/list?appUid=<uid>
@@ -42,7 +42,7 @@ function readSource() {
   if (bytes > MAX_SOURCE_BYTES) {
     throw new PublishError(`source is ${bytes} bytes, over the platform's ${MAX_SOURCE_BYTES}-byte handler limit`);
   }
-  // The server bakes this string into `__puterEvents.register(name, (\n<source>\n))` —
+  // The server bakes this string into `__wandeskEvents.register(name, (\n<source>\n))` —
   // it must be exactly one function expression, nothing else. Same check the
   // platform runs at publish time; failing it here is cheaper than a 400.
   try {
@@ -72,13 +72,13 @@ async function findExistingHash(origin, headers, appUid) {
 }
 
 async function main() {
-  const token = process.env.PUTER_TOKEN;
-  const appUid = process.env.PUTER_APP_UID;
-  const origin = process.env.PUTER_API_ORIGIN || 'https://next.wandesk.ai';
+  const token = process.env.WANDESK_TOKEN;
+  const appUid = process.env.WANDESK_APP_UID;
+  const origin = process.env.WANDESK_API_ORIGIN || 'https://next.wandesk.ai';
   const replace = process.argv.includes('--replace');
 
-  if (!token) throw new PublishError('PUTER_TOKEN is required (a Puter auth token for the account that owns this app).');
-  if (!appUid) throw new PublishError('PUTER_APP_UID is required (the app uid to publish the handler under).');
+  if (!token) throw new PublishError('WANDESK_TOKEN is required (a WanDesk auth token for the account that owns this app).');
+  if (!appUid) throw new PublishError('WANDESK_APP_UID is required (the app uid to publish the handler under).');
 
   const source = readSource();
   const hash = sha256Hex(source);

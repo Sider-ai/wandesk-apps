@@ -52,9 +52,9 @@ const URL_PRESETS: [string, string, string][] = [
 
 function openUrlPreset(type: string): boolean {
   if (type === 'BUG') {
-    // the Puter SDK is loaded on first use
-    void import('../io/puter').then(async (m) => {
-      await m.loadPuter();
+    // the WanDesk SDK is loaded on first use
+    void import('../io/sdk').then(async (m) => {
+      await m.loadWandesk();
       const f = feedbackDialog();
       if (!f) return app.report('WARNING', 'Feedback can be sent when the app runs in Wandesk');
       if (await f()) app.report('INFO', 'Thank you for your feedback');
@@ -69,10 +69,10 @@ function openUrlPreset(type: string): boolean {
 // ---------------------------------------------------------------------------
 // quitting
 
-/** Leave the app: Puter closes its window; a browser tab can only be closed when the script opened it. */
+/** Leave the app: WanDesk closes its window; a browser tab can only be closed when the script opened it. */
 function quitNow() {
   // the SDK is on plain web pages too, where its exit() has no window to close
-  const p = (globalThis as unknown as { puter?: { env?: string; exit?: () => void } }).puter;
+  const p = (globalThis as unknown as { wandesk?: { env?: string; exit?: () => void } }).wandesk;
   if (p?.env === 'app' && typeof p.exit === 'function') {
     p.exit();
     return;

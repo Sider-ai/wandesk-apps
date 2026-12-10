@@ -214,7 +214,7 @@ function rank(entry, q) {
 }
 
 export function createContacts({
-  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
+  getWandesk = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   appName = APP_NAME,
   now = () => Date.now(),
   // Which user's snapshot this is. Without one nothing is written to disk: a
@@ -254,7 +254,7 @@ export function createContacts({
 
   /** Can we talk to other apps at all? Only true inside the Wandesk desktop. */
   function supported() {
-    const p = getPuter();
+    const p = getWandesk();
     return Boolean(p && p.env === 'app' && p.ui && typeof p.ui.launchApp === 'function');
   }
 
@@ -451,7 +451,7 @@ export function createContacts({
     if (connecting) return connecting;
     if (!available()) return Promise.reject(new Error('Contacts is not available here'));
 
-    const p = getPuter();
+    const p = getWandesk();
     const gen = generation;
     connecting = new Promise((resolve, reject) => {
       let settled = false;

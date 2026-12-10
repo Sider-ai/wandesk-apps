@@ -24,7 +24,7 @@ function writeList(key, list) { try { localStore()?.setItem(key, JSON.stringify(
  * The title bar: AutoSave, the quick access toolbar (customizable), the classic menu bar, the document's
  * name with its details, and on the right the command search box, the Editing / Reviewing / Viewing
  * switch, Comments, Share, the Apps button and the account button (`account`: both, or Settings and
- * puter.js's <puter-user-menu>, see accountControls).
+ * wandesk.js's <wandesk-user-menu>, see accountControls).
  */
 export function createTitleBar({ w, c, a, local, title, status, account, menus, focusEditor, entries, openShortcuts, keymapShortcut = () => null }) {
   /* ---- Quick access ---- */
@@ -134,7 +134,7 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
   /* ---- Document name: rename in place, details in a popover ---- */
   const details = el('button.ed-title-details', { type: 'button', 'aria-label': 'Document details', title: 'Location and details', 'aria-haspopup': 'dialog',
     onclick: () => {
-      const info = w.documentLocation?.() || { location: local ? 'This device' : 'Puter' };
+      const info = w.documentLocation?.() || { location: local ? 'This device' : 'WanDesk' };
       const name = el('input.input', { value: title.value, 'aria-label': 'File name', maxLength: 120 });
       const form = el('form.ed-title-popover', { onsubmit: e => { e.preventDefault(); popup.close(); if (name.value.trim() && name.value !== title.value) { title.value = name.value; title.dispatchEvent(new Event('change')); } focusEditor(); } },
         el('label.field', {}, el('span.field-label', {}, 'File name'), name),

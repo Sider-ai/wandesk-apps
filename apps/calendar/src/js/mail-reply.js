@@ -123,7 +123,7 @@ export function describeResult(out) {
 export function createMailReply({
   store,
   user,
-  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
+  getWandesk = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   workerUrl = EMAIL_WORKER_URL,
   blocked = isBlocked,
   toast = defaultToast,
@@ -138,7 +138,7 @@ export function createMailReply({
         account = (await requestUser()) || account;
         if (!account?.email && await requestEmail()) account = (await requestUser()) || account;
       } catch {
-        /* The Puter mailbox can still answer without an email grant. */
+        /* The WanDesk mailbox can still answer without an email grant. */
       }
     }
     const confirmed = account?.email_confirmed === true || account?.email_confirmed === 1;
@@ -150,7 +150,7 @@ export function createMailReply({
   }
 
   function available() {
-    const p = getPuter();
+    const p = getWandesk();
     if (!p) return false;
     const api = Boolean(p.email && typeof p.email.send === 'function');
     const worker = Boolean(p.workers && typeof p.workers.exec === 'function');
@@ -280,7 +280,7 @@ export function createMailReply({
       return announce({ ok: false, sent: false, reason: 'ics_failed', organizerEmail });
     }
 
-    const p = getPuter();
+    const p = getWandesk();
     const subject = replySubject(status, title);
     const text = [`${attendeeName || attendeeEmail} ${STATUS_VERB[status]}`, '', title, ...(when ? [when] : [])].join('\n');
 

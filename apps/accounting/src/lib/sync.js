@@ -1,7 +1,7 @@
 /**
- * Keeps the books in the user's Puter KV store and a copy on the device.
+ * Keeps the books in the user's WanDesk KV store and a copy on the device.
  *
- * Cost model. Puter KV is DynamoDB underneath: reads are billed per 4 KB of
+ * Cost model. WanDesk KV is DynamoDB underneath: reads are billed per 4 KB of
  * each entry touched, writes per 1 KB, list() has a lower rate limit than
  * get/set, and there are no secondary indexes. So:
  *

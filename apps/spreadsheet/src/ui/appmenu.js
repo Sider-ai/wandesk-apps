@@ -1,9 +1,9 @@
 /**
  * The account menu shared by the home screen and the editor: theme,
  * shortcuts, about, and (outside the Wandesk desktop) sign in or out. Inside a
- * Puter app window the desktop owns the session, so neither is offered there.
+ * WanDesk app window the desktop owns the session, so neither is offered there.
  *
- * Where puter.js has <puter-user-menu> (user-menu.js), that holds the account
+ * Where wandesk.js has <wandesk-user-menu> (user-menu.js), that holds the account
  * and the Apps launcher, and this menu is the Settings button's beside it,
  * without the account's rows.
  */
@@ -19,7 +19,7 @@ import { openOptionsDialog } from './options-dialog.js';
 import { currentTheme } from './theme.js';
 import { session } from '../lib/session.js';
 import { toast } from './toast.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { LOCALES, getLocale, formatValue, formatGeneral, formatDate, setLocale } from '../core/format.js';
 import { clearAccountStorage } from '../lib/account-storage.js';
 import { clearOutbox } from '../collab/outbox.js';
@@ -38,7 +38,7 @@ import { t } from '../i18n/index.js';
 
 /**
  * `onOptions` opens File ▸ Options from the editor, which knows the workbook; elsewhere the options open on their own.
- * `account: false` leaves out who is signed in and Sign in or out, for the Settings button beside <puter-user-menu>.
+ * `account: false` leaves out who is signed in and Sign in or out, for the Settings button beside <wandesk-user-menu>.
  */
 export function openAppMenu(anchor, { onOptions = null, account = true } = {}) {
   // The Apps panel hangs from the same corner: never both at once.
@@ -80,7 +80,7 @@ export function openAppMenu(anchor, { onOptions = null, account = true } = {}) {
 
 /**
  * A header's account corner, shared by the home screen and the editor: the Apps button and the account button,
- * or, where puter.js has it, a Settings button and <puter-user-menu>, which holds both. `label` names the account
+ * or, where wandesk.js has it, a Settings button and <wandesk-user-menu>, which holds both. `label` names the account
  * button until its face is drawn; `refresh` redraws that face after the session changed.
  */
 export function accountControls({ onOptions = null, label = '' } = {}) {
@@ -244,7 +244,7 @@ export function openAbout() {
         el('p.about-name', {}, t('common.spreadsheet'))),
       el('p.about-meta', {}, t('appmenu.version', { version: APP_VERSION }), el('span.about-dot', { 'aria-hidden': 'true' }, ' · '), t('appmenu.byCompany', { company: COMPANY })),
       el('p.modal-text.about-tagline', {}, t('appmenu.tagline')),
-      el('nav.about-links', { 'aria-label': 'Puter' }, ABOUT_LINKS.map(([label, href]) =>
+      el('nav.about-links', { 'aria-label': 'WanDesk' }, ABOUT_LINKS.map(([label, href]) =>
         el('a.about-link', { href, ...external, 'aria-label': t('appmenu.opensInNewTab', { label: t(label) }) }, t(label), opensNew.cloneNode(true)))),
       credits,
       el('p.about-legal', {}, t('appmenu.copyright', { year: new Date().getFullYear(), company: COMPANY }))),

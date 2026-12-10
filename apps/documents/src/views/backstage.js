@@ -123,7 +123,7 @@ export function createBackstage(api) {
     return [...heading('Open'),
       el('section.bs-section', {}, el('div.bs-tiles', {},
         tile('Browse this device…', 'folderOpen', act(() => api.openDocument()), { hint: '.docx, .hwp, Markdown, HTML or text', primary: true }),
-        api.openFromCloud ? tile('Browse Puter…', 'folderOpen', act(() => api.openFromCloud()), { hint: 'Any document in your Puter files' }) : null,
+        api.openFromCloud ? tile('Browse WanDesk…', 'folderOpen', act(() => api.openFromCloud()), { hint: 'Any document in your WanDesk files' }) : null,
         api.goHome ? tile('All documents', 'home', act(() => api.goHome()), { hint: local ? 'The documents screen' : 'Your documents on Wandesk' }) : null)),
       api.recentDocuments ? el('section.bs-section', {}, el('h2', {}, 'Recent'), list) : null];
   }
@@ -158,7 +158,7 @@ export function createBackstage(api) {
       ...fact('Created', props.created ? new Date(props.created).toLocaleString() : '—'),
       ...fact('Last modified', props.modified ? new Date(props.modified).toLocaleString() : '—'),
       ...fact('Last modified by', props.lastModifiedBy || '—'),
-      ...fact('Location', api.location?.() || (local ? 'This device' : 'Puter')),
+      ...fact('Location', api.location?.() || (local ? 'This device' : 'WanDesk')),
       ...fact('Size', api.size?.() ? formatBytes(api.size()) : '—'));
     const stats = api.statistics?.();
     const statsList = stats ? el('dl.bs-facts', {}, ...fact('Pages', stats.pages), ...fact('Words', stats.words), ...fact('Characters (no spaces)', stats.noSpaces),

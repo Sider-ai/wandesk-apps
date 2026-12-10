@@ -13,7 +13,7 @@ import { authView } from './views/auth.js';
 const appRoot = document.getElementById('app');
 
 // The shell must open with no network: a service worker keeps the built app
-// and a copy of the Puter SDK on disk. Registered after load so it never
+// and a copy of the WanDesk SDK on disk. Registered after load so it never
 // competes with first paint; in dev, Vite's module server stays untouched.
 if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -32,7 +32,7 @@ function showError(title, message, onRetry) {
 
 async function start() {
   if (typeof wandesk === 'undefined') {
-    showError('Couldn’t reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload());
+    showError('Couldn’t reach WanDesk', 'The WanDesk SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
   }
 

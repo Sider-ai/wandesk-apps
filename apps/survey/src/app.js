@@ -257,8 +257,8 @@ export function createApp({ backend, root }) {
           { label: 'About Surveys', icon: 'info', run: () => aboutDialog() },
           // Inside the Wandesk desktop the app lives in the user's session:
           // signing out is the desktop's job, not ours.
-          backend.env !== 'app' && backend.mode === 'puter' ? 'sep' : null,
-          backend.env !== 'app' && backend.mode === 'puter'
+          backend.env !== 'app' && backend.mode === 'wandesk' ? 'sep' : null,
+          backend.env !== 'app' && backend.mode === 'wandesk'
             ? { label: 'Sign out', icon: 'logout', run: () => signOut() }
             : null,
         ],

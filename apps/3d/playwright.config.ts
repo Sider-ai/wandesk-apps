@@ -15,7 +15,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     launchOptions: {
       args: [
-        // index.html loads the Puter SDK and Plausible; the suite runs without them (as offline) unless a test stubs one
+        // index.html loads the WanDesk SDK and Plausible; the suite runs without them (as offline) unless a test stubs one
         '--host-resolver-rules=MAP js.wandesk.ai ~NOTFOUND, MAP plausible.io ~NOTFOUND',
         '--enable-unsafe-webgpu',
         process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader',

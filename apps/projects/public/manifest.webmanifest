@@ -4,7 +4,7 @@
   "description": "Kanban boards, timelines, and milestones. Lightweight project management on your own Wandesk cloud.",
   "start_url": "./index.html",
   "scope": "./",
-  "id": "puter-project-management",
+  "id": "wandesk-project-management",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f8f8f7",

@@ -24,34 +24,34 @@ export class CollabError extends Error {
   get network() { return this.status === 0; }
 }
 
-/** The page's Puter.js, when it offers what co-authoring needs. */
-export function collabPuter() {
+/** The page's WanDesk SDK, when it offers what co-authoring needs. */
+export function collabWandesk() {
   const p = globalThis.wandesk;
   if (!p?.workers?.exec || !p.workers.create || !p.kv?.get || !p.fs?.getReadURL || !p.auth?.getUser) {
-    throw new Error(t('collabApi.needsPuter'));
+    throw new Error(t('collabApi.needsWandesk'));
   }
   return p;
 }
 
-export async function call(puter, server, input) {
+export async function call(wandesk, server, input) {
   const controller = new AbortController();
   const slow = input.op === 'create' || input.op === 'load' || input.op === 'checkpoint';
   const timer = setTimeout(() => controller.abort(), slow ? 120_000 : 30_000);
   try {
     server = workerURL(server);
     const body = JSON.stringify(input);
-    let headers = await authorize(puter, server, body);
+    let headers = await authorize(wandesk, server, body);
     const send = async () => {
       try {
         controller.signal.throwIfAborted();
-        return await puter.workers.exec(`${server}/api`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body, signal: controller.signal, redirect: 'error' });
+        return await wandesk.workers.exec(`${server}/api`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body, signal: controller.signal, redirect: 'error' });
       } catch {
         throw new CollabError(unreachableMessage());
       }
     };
     let res = await send();
-    if (res.status === 401 && refuseCredential(puter, headers)) {
-      headers = await authorize(puter, server, body);
+    if (res.status === 401 && refuseCredential(wandesk, headers)) {
+      headers = await authorize(wandesk, server, body);
       res = await send();
     }
     const data = await res.json().catch(() => null);
@@ -67,10 +67,10 @@ export async function call(puter, server, input) {
  * Deploy (or update) this account's room worker and return its address. Only a worker this account created
  * and recorded in its private KV is ever updated; an invitation link never triggers a deployment.
  */
-export async function deploy(puter, progress = () => {}, fetchBundle = defaultBundle) {
-  const account = puter.authToken;
-  const check = () => { if (puter.authToken !== account) throw new Error(t('collabApi.accountChanged')); };
-  let config = await puter.kv.get(WORKER_KEY);
+export async function deploy(wandesk, progress = () => {}, fetchBundle = defaultBundle) {
+  const account = wandesk.authToken;
+  const check = () => { if (wandesk.authToken !== account) throw new Error(t('collabApi.accountChanged')); };
+  let config = await wandesk.kv.get(WORKER_KEY);
   check();
   progress(t('collabApi.preparingServer'));
   const source = await fetchBundle();
@@ -79,22 +79,22 @@ export async function deploy(puter, progress = () => {}, fetchBundle = defaultBu
   check();
   if (!config) {
     const name = `spreadsheet-${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}`;
-    const file = await puter.fs.write('spreadsheet/collab/spreadsheet-worker.js', source, { overwrite: true, dedupeName: false, createMissingParents: true });
+    const file = await wandesk.fs.write('spreadsheet/collab/spreadsheet-worker.js', source, { overwrite: true, dedupeName: false, createMissingParents: true });
     check();
-    const deployed = await puter.workers.create(name, file.path);
+    const deployed = await wandesk.workers.create(name, file.path);
     check();
     config = { name, server: workerURL(deployed.url || `https://next.wandesk.ai`), path: file.path, build };
-    await puter.kv.set(WORKER_KEY, config);
+    await wandesk.kv.set(WORKER_KEY, config);
   } else if (config.build !== build) {
-    await puter.fs.write(config.path, source, { overwrite: true, dedupeName: false });
+    await wandesk.fs.write(config.path, source, { overwrite: true, dedupeName: false });
     check();
     config = { ...config, build };
-    await puter.kv.set(WORKER_KEY, config);
+    await wandesk.kv.set(WORKER_KEY, config);
   }
   progress(t('collabApi.startingServer'));
   for (let attempt = 0; attempt < 20; attempt++) {
     try {
-      const res = await puter.workers.exec(`${workerURL(config.server)}/health`, { headers: { 'x-puter-no-auth': '1' }, redirect: 'error' });
+      const res = await wandesk.workers.exec(`${workerURL(config.server)}/health`, { headers: { 'x-wandesk-no-auth': '1' }, redirect: 'error' });
       if (res.ok && (await res.json()).build === config.build) return workerURL(config.server);
     } catch { /* Still starting. */ }
     check();

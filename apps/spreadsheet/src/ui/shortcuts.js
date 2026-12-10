@@ -125,7 +125,7 @@ const GROUPS = [
     [`${MOD_KEY} + ${IS_MAC ? 'Shift + ' : ''}H`, 'shortcuts.what.findReplace'],
     [`${MOD_KEY} + S`, 'shortcuts.what.save'],
     [`${MOD_KEY} + P`, 'shortcuts.what.print'],
-    [`${MOD_KEY} + O`, 'shortcuts.what.openFromPuter'],
+    [`${MOD_KEY} + O`, 'shortcuts.what.openFromWandesk'],
   ]],
 ];
 

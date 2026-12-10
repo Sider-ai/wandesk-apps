@@ -50,7 +50,7 @@ import { readMask, readRect } from '../../model/tiles';
 import { svg } from '../../app/icons';
 import { formatShortcut } from '../../app/shortcuts';
 import { escapeXML } from '../../model/assets';
-import { download } from '../../persistence/puter';
+import { download } from '../../persistence/cloud';
 import {
   closeSession,
   commitSession,
@@ -1084,7 +1084,7 @@ class LiquifyWorkspace {
     await this.busyWhile('Finding faces with AI…', async () => {
       const [{ ensureSignedIn }, { locateFaces }] = await Promise.all([
         import('../retouch/ai'),
-        import('../../imaging/ai/puter-ai'),
+        import('../../imaging/ai/desktop-ai'),
       ]);
       await ensureSignedIn();
       const answer = await locateFaces(img);

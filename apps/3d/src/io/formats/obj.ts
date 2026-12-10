@@ -567,7 +567,7 @@ export function writeObj(scene: ExportScene, opts: ObjWriteOptions = {}): ObjOut
       }
       return n;
     };
-    const lines = ['# Puter 3D MTL File', `# Material Count: ${usedMats.size}`];
+    const lines = ['# WanDesk 3D MTL File', `# Material Count: ${usedMats.size}`];
     for (const id of usedMats) {
       const m = scene.materials.get(id)!;
       lines.push('', ...mtlLines(m, texFile));

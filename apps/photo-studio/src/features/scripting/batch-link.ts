@@ -10,7 +10,7 @@ import { failedNote, runProcessor, type Input } from '../files/automate';
 import { formatInfo } from '../files/encode';
 import { formatBytes } from '../files/pipeline';
 import { zipBlob } from '../files/zip';
-import { download } from '../../persistence/puter';
+import { download } from '../../persistence/cloud';
 import { decodeBatchLink, encodeBatchLink, linkableCommand, type BatchLink } from './batch-link-core';
 
 const label = (id: string) => commands.get(id)?.label.replace(/…$/, '') ?? id;

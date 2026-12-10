@@ -8,7 +8,7 @@
 //
 // Video media live in a pool of their own (videoPool(session)), keyed by
 // source id: { id, name, blob, mime, width, height, duration (seconds or 0),
-// fps (or 0), path (Puter path when the file is there), offline }. Like the
+// fps (or 0), path (WanDesk path when the file is there), offline }. Like the
 // audio pool it only grows, so undo can bring back a replaced video.
 
 import { uid } from './session-edits.js';

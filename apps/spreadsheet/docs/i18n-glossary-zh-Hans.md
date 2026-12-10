@@ -15,7 +15,7 @@ for punctuation and spacing. Where Excel has no term, use the plainest common Ch
 - **Spacing.** One half-width space between Chinese and Latin letters or digits: `在 Excel 中打开`,
   `共 3 行`, `Ctrl+S 保存`. No space between Chinese and full-width punctuation. A space around an
   argument (`正在导入 {name}…`) where the value is usually Latin text or a number.
-- **Untranslated.** Product names (Puter, Excel, Microsoft, Google Sheets, LibreOffice),
+- **Untranslated.** Product names (WanDesk, Excel, Microsoft, Google Sheets, LibreOffice),
   SmartArt, Power Query, DAX, VBA; function names; error values (`#N/A`, `#DIV/0!`); format codes;
   file extensions; keyboard key names (Ctrl, Shift, Alt, Enter, Esc, Tab, ⌘); units in code.
 - **Arguments** (`{name}`) are kept exactly, and may move to wherever Chinese word order puts them.

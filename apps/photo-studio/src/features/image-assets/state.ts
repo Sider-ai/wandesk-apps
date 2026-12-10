@@ -20,7 +20,7 @@ export type AssetState = {
   token: number;
   // Encoded files by content key, reused while their layer is unchanged.
   cache: Map<string, AssetFile>;
-  // Puter path → content key last written there.
+  // WanDesk path → content key last written there.
   written: Map<string, string>;
 };
 

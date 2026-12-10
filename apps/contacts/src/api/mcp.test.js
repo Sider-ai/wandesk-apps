@@ -16,7 +16,7 @@ import {
 } from './mcp.js'
 import { TOOLS } from './tools.js'
 
-function stubPuter() {
+function stubWandesk() {
   const kv = new Map()
   window.wandesk = {
     kv: {
@@ -77,7 +77,7 @@ describe('api/mcp', () => {
   const tool = async (name, args) => (await call('tools/call', { name, arguments: args })).result
 
   beforeEach(async () => {
-    stubPuter()
+    stubWandesk()
     resetStore()
     methods = createMethods({ store })
     ada = createContact({
@@ -379,7 +379,7 @@ describe('api/server — both protocols on one connection', () => {
   let methods
 
   beforeEach(async () => {
-    stubPuter()
+    stubWandesk()
     resetStore()
     await store.save(createContact({ firstName: 'Ada', lastName: 'Lovelace', emails: [{ value: 'ada@analytical.co' }] }))
     store.loaded = true

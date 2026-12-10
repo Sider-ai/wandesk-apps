@@ -448,10 +448,10 @@ export function mountShell(appRoot) {
     // The reader went somewhere else before the pause was up (a sidebar row,
     // Back): the search they were typing does not follow them there.
     window.addEventListener('hashchange', () => { if (parseHash(location.hash).name !== 'search') clearTimeout(t); });
-    // The bar's far end: puter.js's account menu and Apps launcher where the
+    // The bar's far end: wandesk.js's account menu and Apps launcher where the
     // SDK has them (usermenu.js). Made once, with the bar: the element loads
     // the account each time it joins the page. Its Sign out is the app's;
-    // a sign-in or sign-out it did by itself (a later puter.js that names
+    // a sign-in or sign-out it did by itself (a later wandesk.js that names
     // its item otherwise, a temporary account signing in) leaves the page
     // holding another account's workspace, so the page starts over.
     const account = userMenu({ onSignOut: signOutFlow, onSessionChanged: () => location.reload() });
@@ -1127,20 +1127,20 @@ export function mountShell(appRoot) {
 
   /* ---- store events ---------------------------------------------------- */
 
-  // Puter could not say who is asking: the sign-in behind every request
-  // (a token the worker asks Puter about on each one) revoked by a sign-out
-  // elsewhere, lapsed, or Puter not answering the worker for a moment. The
+  // WanDesk could not say who is asking: the sign-in behind every request
+  // (a token the worker asks WanDesk about on each one) revoked by a sign-out
+  // elsewhere, lapsed, or WanDesk not answering the worker for a moment. The
   // worker answers each poll and each send 401, and nothing on the screen
   // said why nothing arrived any more and every send came back "not sent"
-  // with "Your Puter session is not valid". Said once, kept until acted on
+  // with "Your WanDesk session is not valid". Said once, kept until acted on
   // (a reload finds the account out of reach and leads to the sign-in page;
-  // see main.js boot), or put away: a moment's failure at Puter mends
+  // see main.js boot), or put away: a moment's failure at WanDesk mends
   // itself, and the words allow for it.
   let signInSaid = false;
   store.on('error', (e) => {
     if (signInSaid || !(e instanceof ApiError && e.status === 401)) return;
     signInSaid = true;
-    toast('Puter could not confirm your sign-in, so nothing is being sent or received. If this keeps up, sign in again.', {
+    toast('WanDesk could not confirm your sign-in, so nothing is being sent or received. If this keeps up, sign in again.', {
       icon: 'alert', duration: Infinity, dismissible: true,
       action: { label: 'Sign in again', onClick: () => location.reload() },
     });

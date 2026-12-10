@@ -133,7 +133,7 @@ for (const c of [
   kv.set(`contact:${contact.id}`, contact)
 }
 
-console.log(bold('\nContacts over MCP — a full session, no Puter required.'))
+console.log(bold('\nContacts over MCP — a full session, no WanDesk required.'))
 console.log(dim(`${kv.size} contacts seeded in the fake cloud.\n`))
 
 // Exactly what main.js does when another app launches us.

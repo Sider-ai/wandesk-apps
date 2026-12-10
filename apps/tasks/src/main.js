@@ -64,7 +64,7 @@ function registerServiceWorker() {
  * a reload to get the real SDK.
  */
 function installOfflineShim() {
-  const offline = async () => { throw new Error('Offline: Puter SDK not loaded'); };
+  const offline = async () => { throw new Error('Offline: WanDesk SDK not loaded'); };
   window.wandesk = {
     env: 'web',
     offlineShim: true,
@@ -113,7 +113,7 @@ async function start() {
     let hasMirror = false;
     try { hasMirror = !!localStorage.getItem('tasks:mirror:v1'); } catch {}
     if (!hasMirror) {
-      showError('Could not reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload());
+      showError('Could not reach WanDesk', 'The WanDesk SDK failed to load. Check your connection and try again.', () => location.reload());
       return;
     }
     installOfflineShim();

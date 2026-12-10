@@ -1041,7 +1041,7 @@ export class PageEditor extends Emitter {
     }
   }
 
-  /** Files dropped from elsewhere than the browser (a Puter folder), at the point they were dropped. */
+  /** Files dropped from elsewhere than the browser (a WanDesk folder), at the point they were dropped. */
   async dropFiles(files, point) {
     if (this.readOnly || !this.page) return;
     this.placeDrop(point);

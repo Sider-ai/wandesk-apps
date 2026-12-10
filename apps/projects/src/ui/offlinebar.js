@@ -5,7 +5,7 @@ import { store } from '../lib/store.js';
 /**
  * "You are offline, and this is what that means here." Every view that shows
  * stored work says it the same way — which copy is on screen, how much of it
- * has not reached Puter yet, and a way to try now — so the message cannot
+ * has not reached WanDesk yet, and a way to try now — so the message cannot
  * drift between the board and the cross-project list.
  *
  * offlineNotice() → node with .destroy()

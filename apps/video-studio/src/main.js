@@ -9,7 +9,7 @@ import { h } from './lib/dom.js';
 import { icon, appIcon } from './lib/icons.js';
 import { applyTheme } from './ui/prefs.js';
 import { Library } from './storage/library.js';
-import { puterBackend, opfsBackend, opfsAvailable, memoryBackend } from './storage/backends.js';
+import { wandeskBackend, opfsBackend, opfsAvailable, memoryBackend } from './storage/backends.js';
 import { Home } from './ui/home.js';
 import { importProjectBundle } from './storage/bundle.js';
 import { toast, confirmDialog } from './ui/dialog.js';
@@ -237,7 +237,7 @@ async function openHandedOver(files, { dropped }) {
 
 async function profilePicture() {
   try {
-    return await puter.auth.getProfilePicture();
+    return await wandesk.auth.getProfilePicture();
   } catch {
     return null;
   }
@@ -247,18 +247,18 @@ async function startSignedIn(env) {
   loading('Loading your projects...');
   let user = null;
   try {
-    user = await puter.auth.getUser();
+    user = await wandesk.auth.getUser();
   } catch {
     /* the avatar falls back to an icon */
   }
-  library = new Library(puterBackend(wandesk));
+  library = new Library(wandeskBackend(wandesk));
   account = {
     user,
     env,
     picture: await profilePicture(),
     onSignOut: env === 'app' ? null : async () => {
       if (!(await leavePage())) return;
-      await puter.auth.signOut();
+      await wandesk.auth.signOut();
       location.hash = '';
       location.reload();
     },
@@ -267,7 +267,7 @@ async function startSignedIn(env) {
   watchWindowClose();
   route();
   installLaunchOpen(wandesk, openHandedOver);
-  // Videos Puter saved for AI generations the page closed on are deleted a while after start (see cleanAiTemp).
+  // Videos WanDesk saved for AI generations the page closed on are deleted a while after start (see cleanAiTemp).
   const started = library;
   setTimeout(() => {
     if (library === started) import('./media/ai-video.js').then((m) => m.cleanAiTemp(started.backend)).catch(() => {});
@@ -275,7 +275,7 @@ async function startSignedIn(env) {
 }
 
 /**
- * puter.js's <puter-user-menu> signed in or out by itself (its Sign out is
+ * wandesk.js's <wandesk-user-menu> signed in or out by itself (its Sign out is
  * normally taken over by onSignOut, see ui/user-menu.js). Either changes which
  * library and account the app uses, so start over.
  */
@@ -370,7 +370,7 @@ async function openReviewNow(link, current) {
   }
   if (!current()) return;
   view = new ReviewPage(root, {
-    puter: typeof wandesk !== 'undefined' ? wandesk : null,
+    wandesk: typeof wandesk !== 'undefined' ? wandesk : null,
     account,
     link,
     onHome: () => showHome(),
@@ -456,7 +456,7 @@ if (import.meta.env.DEV) {
     get ctx() {
       return view?.ctx;
     },
-    // What signing out and closing the Puter window do before the page goes.
+    // What signing out and closing the WanDesk window do before the page goes.
     leavePage: () => leavePage(),
     async importDev(names, { add = false } = {}) {
       const files = [];

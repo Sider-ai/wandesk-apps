@@ -3,7 +3,7 @@ export const FOLDER = "Presentations";
 const sdk = () => {
   if (!globalThis.wandesk)
     throw new Error(
-      "Puter is unavailable. Check your connection and try again.",
+      "WanDesk is unavailable. Check your connection and try again.",
     );
   return globalThis.wandesk;
 };
@@ -14,7 +14,7 @@ const sdk = () => {
 // cloud. True when the SDK is there.
 export const SDK_WAIT_MS = 8000;
 export function sdkReady(timeoutMs = SDK_WAIT_MS) {
-  const settled = globalThis.__puterSettled;
+  const settled = globalThis.__wandeskSettled;
   if (globalThis.wandesk || !settled?.then)
     return Promise.resolve(!!globalThis.wandesk);
   return new Promise((resolve) => {
@@ -27,7 +27,7 @@ export function sdkReady(timeoutMs = SDK_WAIT_MS) {
 }
 // Runs `handler` once an SDK that missed the wait arrives after all.
 export function onLateSdk(handler) {
-  globalThis.__puterSettled?.then?.(() => {
+  globalThis.__wandeskSettled?.then?.(() => {
     if (globalThis.wandesk) handler();
   });
 }
@@ -59,12 +59,12 @@ export async function signIn() {
       });
     if (error?.error === "popup_blocked")
       throw new Error(
-        "The browser blocked the Puter sign-in window. Allow pop-ups for this site and try again.",
+        "The browser blocked the WanDesk sign-in window. Allow pop-ups for this site and try again.",
         { cause: error },
       );
     if (error instanceof Error) throw error;
     throw new Error(
-      error?.msg || error?.message || "Puter sign-in failed. Please try again.",
+      error?.msg || error?.message || "WanDesk sign-in failed. Please try again.",
       { cause: error },
     );
   }
@@ -103,7 +103,7 @@ export function errorMessage(error) {
       (typeof error === "string" ? error : ""),
   ).trim();
   if (/storage_limit|quota/i.test(code))
-    return "Your Puter storage is full. Free up some space, or download a copy to keep your work.";
+    return "Your WanDesk storage is full. Free up some space, or download a copy to keep your work.";
   if (
     error instanceof TypeError &&
     /failed to fetch|networkerror|load failed|network request failed/i.test(
@@ -162,7 +162,7 @@ export function inAppFolder(path) {
   const parts = String(path || "").split("/");
   return parts.length >= 2 && parts.at(-2) === FOLDER;
 }
-// A file's modification time in milliseconds (Puter reports seconds), or
+// A file's modification time in milliseconds (WanDesk reports seconds), or
 // null when it is not reported.
 export function modifiedMs(item) {
   const m = item?.modified ?? item?.created;
@@ -297,7 +297,7 @@ export function setWindowTitle(title) {
     globalThis.wandesk?.ui?.setWindowTitle?.(title)?.catch?.(() => {});
   } catch {}
 }
-// Take over the Puter window's close button: the window stays open until
+// Take over the WanDesk window's close button: the window stays open until
 // exitApp(). False where the window could then never close.
 export function onWindowClose(handler) {
   const ui = globalThis.wandesk?.ui;
@@ -325,7 +325,7 @@ export async function download(bytes, name) {
     `${fileStem(cleanName(name, { stripExtension: false, maxLength: Infinity }))}.pptx`,
   );
 }
-// A file the app exports is downloaded to this device, inside the Puter
+// A file the app exports is downloaded to this device, inside the WanDesk
 // desktop too (its app frames allow downloads): exporting is the reverse of
 // importing from this device, and Save is what puts a file in Wandesk.
 export async function downloadBlob(blob, filename) {
@@ -355,7 +355,7 @@ export const AI_MODEL = "claude-opus-5-5";
 export const canAI = () => !!globalThis.wandesk?.ai?.chat;
 // One reply from Wandesk AI to a conversation, as it arrives: yields
 // { type: "text", text } and { type: "tool", id, name, input } for each
-// function the model calls. `messages` take the OpenAI shape Puter accepts
+// function the model calls. `messages` take the OpenAI shape WanDesk accepts
 // (system, user, assistant with tool_calls, tool). A reply the SDK hands back
 // whole rather than streamed is yielded in the same pieces. A failure throws
 // an Error carrying the service's own message and code where it gives them.
@@ -376,11 +376,11 @@ export async function* aiChatStream(
   const options = {
     stream: true,
     ...(model ? { model } : {}),
-    // Unpinned, Puter starts a request on whichever route is healthiest,
+    // Unpinned, WanDesk starts a request on whichever route is healthiest,
     // which after anyone's recent failure is a reseller holding none of the
-    // conversation in its cache. Pinned, Puter still falls back when it fails.
+    // conversation in its cache. Pinned, WanDesk still falls back when it fails.
     ...(model?.startsWith("claude-") ? { provider: "claude" } : {}),
-    // Unless asked, Puter lets the model call one tool per reply, so reading
+    // Unless asked, WanDesk lets the model call one tool per reply, so reading
     // three slides took three requests, each sending the whole conversation.
     ...(tools?.length ? { tools, parallelToolCalls: true } : {}),
     ...(maxTokens ? { max_tokens: maxTokens } : {}),
@@ -407,7 +407,7 @@ export async function* aiChatStream(
         if (part.type === "error" || (part.success === false && part.error))
           throw aiError(part.error || part);
         if (part.type === "usage") {
-          // Puter ends a reply the account's credits ran out during as
+          // WanDesk ends a reply the account's credits ran out during as
           // though it were complete.
           if (part.metadata?.usage_limited)
             throw Object.assign(
@@ -514,7 +514,7 @@ function marked(content, cache) {
   return blocks;
 }
 /**
- * The conversation with prompt-cache breakpoints. Puter passes them to
+ * The conversation with prompt-cache breakpoints. WanDesk passes them to
  * Claude, which caches nothing unless asked and takes at most four:
  * - the instructions (the tools, which come before them, are cached with
  *   them, for an hour: they are the same for everyone);

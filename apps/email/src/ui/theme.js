@@ -2,7 +2,7 @@
 
 import { syncUserMenuTheme } from './usermenu.js';
 
-const LS_KEY = 'puter-mail:theme';
+const LS_KEY = 'wandesk-mail:theme';
 
 export const THEMES = [
   { id: 'system', label: 'System', icon: 'monitor' },

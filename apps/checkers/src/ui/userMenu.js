@@ -1,13 +1,13 @@
 /**
- * puter.js's <puter-user-menu>: the account button (Sign in, or the player's
- * picture with Manage account, Usage, Open Puter, Send feedback and Sign out)
+ * wandesk.js's <wandesk-user-menu>: the account button (Sign in, or the player's
+ * picture with Manage account, Usage, Open WanDesk, Send feedback and Sign out)
  * and, on a *.wandesk.ai page, the Apps launcher. It goes at the far end of the
  * top bar, after the theme toggle.
  *
- * The element belongs to the Puter SDK, which this app loads only for online
+ * The element belongs to the WanDesk SDK, which this app loads only for online
  * play (see net/online.js), so there is nothing to mount until then: main.js
  * calls mountUserMenu() once the SDK is on the page. An SDK that predates the
- * element, a Puter app window (where the element renders nothing and the
+ * element, a WanDesk app window (where the element renders nothing and the
  * desktop has its own account menu) and no SDK at all leave the top bar as it
  * was.
  *
@@ -17,7 +17,7 @@
  * over with `signOutGuard`.
  */
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
 /** Whether the loaded SDK has the element and this page is where it shows. */
 export function hasUserMenu() {

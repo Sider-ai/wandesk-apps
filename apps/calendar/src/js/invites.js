@@ -6,7 +6,7 @@
  * mail client. This module hands the same links to the calendar's shared email
  * worker at EMAIL_WORKER_URL, which composes and sends one private invitation
  * per guest. The call goes through wandesk.workers.exec(), which forwards the
- * signed-in user's Puter token — that is what makes the worker able to send at
+ * signed-in user's WanDesk token — that is what makes the worker able to send at
  * all, and what makes the send bill the host rather than the app owner.
  *
  * Sending always takes a yes. Saving an event with guests asks whether to mail
@@ -23,7 +23,7 @@
  * calendar shows as the organizer (Google Calendar files one without it under
  * "unknownorganizer@calendar.google.com") and where their mail client's own
  * RSVP buttons answer, and the body says who invited them. Reply-To is not
- * ours to set: the worker makes it the sender's <username>@wandesk.email. Puter
+ * ours to set: the worker makes it the sender's <username>@wandesk.email. WanDesk
  * withholds the account's email until the user grants it, so an event saved
  * while that was unknown carries no organizer (modal.js saves rather than lose
  * the edit); a send resolves the address then — silently when the grant has
@@ -253,7 +253,7 @@ export function createInvites({
   rsvp,
   user,
   workerUrl = EMAIL_WORKER_URL,
-  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
+  getWandesk = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   blocked = isBlocked,
   toast = defaultToast,
   // Who "I" am when boot's `user` did not say (see hostEmail): a fresh
@@ -268,12 +268,12 @@ export function createInvites({
   // eventId -> { [email]: { at, v, organizerEmail? } }
   const sent = new Map();
   // Who "I" am, for events that carry no organizer of their own: one saved
-  // before organizers were stamped, or while my address was unknown (Puter
+  // before organizers were stamped, or while my address was unknown (WanDesk
   // withholds it until the user grants `email:read`, and modal.js saves on a
   // refusal rather than lose the edit). Boot's user object has the first word;
   // hostEmail() the last.
   let selfEmail = normalizeEmail(user && user.email);
-  // The address Puter says mail sent for me should use (whoami's senderEmail).
+  // The address WanDesk says mail sent for me should use (whoami's senderEmail).
   // A team account's is its own <username>@wandesk.email: its email is the team's
   // claim, which the email worker won't name as an organizer. Events keep
   // selfEmail as their organizer; only outgoing mail is rewritten.
@@ -309,7 +309,7 @@ export function createInvites({
   /**
    * My address, resolving it if boot did not know it. A grant that landed since
    * (another dialog asked, a second tab) shows up in a fresh getUser() with no
-   * prompt; `prompt` additionally lets Puter ASK — only ever on an explicit
+   * prompt; `prompt` additionally lets WanDesk ASK — only ever on an explicit
    * press, never on the automatic send after a save, which the editor just
    * asked for and may just have been refused. '' when there is still no
    * address to be had: an account without one, or a refusal.
@@ -334,7 +334,7 @@ export function createInvites({
   /** Sending needs the worker bridge (it carries the user's session); without
    *  it there is no authenticated caller and the worker would refuse anyway. */
   function available() {
-    const p = getPuter();
+    const p = getWandesk();
     return Boolean(p && p.workers && typeof p.workers.exec === 'function');
   }
 
@@ -442,12 +442,12 @@ export function createInvites({
   /**
    * Email this event's invitation to `emails` (default: everyone pending).
    * Resolves to the worker's summary; rejects with a message fit for a toast.
-   * `prompt` lets an event without an organizer ask Puter for my address: an
+   * `prompt` lets an event without an organizer ask WanDesk for my address: an
    * explicit press may, the automatic send after a save must not (hostEmail).
    */
   async function send(item, { emails = null, note = '', force = false, prompt = true, canSend = () => true } = {}) {
     if (blocked()) throw new Error("You're offline — reconnect to send invitations.");
-    if (!available()) throw new Error('Sending invitations needs the Puter SDK.');
+    if (!available()) throw new Error('Sending invitations needs the WanDesk SDK.');
     const ev = ownerEvent(item);
     if (!ev || !planFor(item).eventId) throw new Error('Only the organizer can send invitations.');
 
@@ -534,7 +534,7 @@ export function createInvites({
     const log = { ...(sent.get(ev.id) || {}) };
     let failure = null;
     for (const batch of batches) {
-      const res = await getPuter().workers.exec(`${workerUrl}/invites`, {
+      const res = await getWandesk().workers.exec(`${workerUrl}/invites`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -678,7 +678,7 @@ export function createInvites({
    */
   async function deliverCancellation(snapshot) {
     if (blocked()) throw new Error("You're offline — reconnect to send the cancellation.");
-    if (!available()) throw new Error('Sending the cancellation needs the Puter SDK.');
+    if (!available()) throw new Error('Sending the cancellation needs the WanDesk SDK.');
     if (!snapshot || !snapshot.eventId || !(snapshot.recipients || []).length) {
       throw new Error('There is nobody to notify about this event.');
     }
@@ -736,7 +736,7 @@ export function createInvites({
     const summary = { ok: true, sent: 0, skipped: 0, failed: 0, suppressed: 0, capped: 0, results: [] };
     const stranded = new Set(); // guests this run failed to tell
     for (let i = 0; i < snapshot.recipients.length; i += 50) {
-      const res = await getPuter().workers.exec(`${workerUrl}/cancellations`, {
+      const res = await getWandesk().workers.exec(`${workerUrl}/cancellations`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({

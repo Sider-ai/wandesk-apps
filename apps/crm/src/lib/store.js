@@ -1,5 +1,5 @@
 /**
- * Data layer on top of Puter.
+ * Data layer on top of WanDesk.
  *
  * Everything lives in KV, one key per collection - small, hot, single-key
  * reads and no kv.list() scans. A founder-scale CRM (hundreds of contacts,
@@ -560,7 +560,7 @@ class Store extends EventTarget {
     this.#lastContact = null;
     this.#links = null;
     // The signed-in user, remembered locally: an offline start can't ask
-    // the platform who this is, and "Puter user" in the sidebar of your own
+    // the platform who this is, and "WanDesk user" in the sidebar of your own
     // CRM reads like a different account.
     try {
       this.user = await wandesk.auth.getUser();

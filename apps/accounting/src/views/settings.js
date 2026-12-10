@@ -7,7 +7,7 @@ import { confirmDialog, promptDialog } from '../ui/dialog.js';
 import { applyTheme, currentTheme } from '../ui/theme.js';
 import { pageHead, tabs, viewState, pageDraft, clearDraft } from './page.js';
 import { store } from '../lib/store.js';
-import { sdk } from '../lib/puter.js';
+import { sdk } from '../lib/sdk.js';
 import { exportBackup, restoreBackup, validateBackup, eraseAll } from '../lib/backup.js';
 import { loadSample, sampleConflicts } from '../lib/sample.js';
 import { monthName, today, formatDate } from '../lib/dates.js';

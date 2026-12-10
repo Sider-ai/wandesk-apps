@@ -46,11 +46,11 @@ import {
   signIn,
   signOut,
   canSignOut,
-  whenPuter,
+  whenWandesk,
   cachedProfilePicture,
   fetchProfilePicture,
   clearProfilePicture,
-  puterAvailable,
+  wandeskAvailable,
 } from './platform.js';
 import { renderViewbar } from './ui/viewbar.js';
 import { renderHome } from './ui/home.js';
@@ -151,7 +151,7 @@ export class App {
     const recovered = params.has('sample') ? false : await files.recover(this);
     if (params.has('sample')) this.openSample();
     else if (!recovered) this.showHome();
-    whenPuter().then(async (ok) => {
+    whenWandesk().then(async (ok) => {
       if (!ok) return;
       this.mountUserMenu();
       this.renderAccount();
@@ -1492,9 +1492,9 @@ export class App {
 
   keydown(e) {
     const tgt = e.target;
-    // puter.js's user menu takes its own keys (they arrive from the element, not
+    // wandesk.js's user menu takes its own keys (they arrive from the element, not
     // from inside its shadow root): no shortcuts while focus is in it.
-    if (tgt?.closest?.('puter-user-menu')) return;
+    if (tgt?.closest?.('wandesk-user-menu')) return;
     const typing = tgt instanceof HTMLInputElement || tgt instanceof HTMLTextAreaElement || tgt instanceof HTMLSelectElement || tgt?.isContentEditable;
     if (document.querySelector('dialog[open]')) return;
     const mod = e.ctrlKey || e.metaKey;
@@ -1740,7 +1740,7 @@ export class App {
   // Account ----------------------------------------------------------------------------------------
 
   /**
-   * Once the SDK has loaded: where it has <puter-user-menu>, the element takes
+   * Once the SDK has loaded: where it has <wandesk-user-menu>, the element takes
    * the account's place in the title bar (see ui/user-menu.js).
    */
   mountUserMenu() {
@@ -1757,10 +1757,10 @@ export class App {
   async renderAccount() {
     const el = this.shell.account;
     const seq = (this.accountSeq = (this.accountSeq || 0) + 1);
-    // puter.js's user menu holds the account where it renders.
+    // wandesk.js's user menu holds the account where it renders.
     el.hidden = !!this.userMenu;
     if (this.userMenu) return clear(el);
-    if (!puterAvailable()) return clear(el);
+    if (!wandeskAvailable()) return clear(el);
     const signed = await isSignedIn();
     if (seq !== this.accountSeq) return;
     clear(el);
@@ -1798,7 +1798,7 @@ export class App {
     }
   }
 
-  /** After signing in here, or after puter.js's user menu signed in. */
+  /** After signing in here, or after wandesk.js's user menu signed in. */
   async afterSignIn() {
     await this.renderAccount();
     await this.settingsStore.syncFromCloud();
@@ -1812,7 +1812,7 @@ export class App {
     this.signedOut();
   }
 
-  /** After signing out here, or after puter.js's user menu signed out. */
+  /** After signing out here, or after wandesk.js's user menu signed out. */
   signedOut() {
     clearProfilePicture();
     this.user = null;

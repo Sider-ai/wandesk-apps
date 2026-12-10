@@ -1,6 +1,6 @@
 /**
  * Attachments (photos, receipts, documents) live in the app's own
- * Puter folder, never in KV. Records only keep a small reference:
+ * WanDesk folder, never in KV. Records only keep a small reference:
  *   { id, name, type, size, path, createdAt }
  *
  * Photos are downscaled in the browser before upload so a 12 MP phone

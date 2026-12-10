@@ -6,7 +6,7 @@
  *
  * It runs in the app's events worker, so it must stay one function
  * expression that closes over nothing: no imports, no code outside it, and
- * `user` rather than `puter`.
+ * `user` rather than `wandesk`.
  *
  * Per run: one key-value read, then, unless the message is held back, a read
  * of the message's head for its sender, the notification, and one write.
@@ -120,7 +120,7 @@ async function notifyNewMail({ event, ctx, user }) {
     group: 'inbox',
     channel: 'mail',
   };
-  // Pushed as a generic line: neither sender nor subject leaves Puter.
+  // Pushed as a generic line: neither sender nor subject leaves WanDesk.
   if (ctx.previews === false) notification.sensitive = true;
 
   try {

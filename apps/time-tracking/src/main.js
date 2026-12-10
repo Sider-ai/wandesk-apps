@@ -46,7 +46,7 @@ async function start() {
       await boot();
       return;
     }
-    showError('Could not reach Puter', 'The Puter SDK failed to load. Check your connection and try again.', () => location.reload());
+    showError('Could not reach WanDesk', 'The WanDesk SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
   }
 
@@ -186,7 +186,7 @@ async function syncBoth() {
 let updateOfflineBanner = () => {};
 
 /**
- * Bottom banner for work that has not reached Puter yet. Two signals, not
+ * Bottom banner for work that has not reached WanDesk yet. Two signals, not
  * one: the OS reporting offline, and the write queue itself. A server that
  * is unreachable while the OS still reports online (a DNS or VPN blip)
  * never flips `navigator.onLine`, and without the queue check those

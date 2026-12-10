@@ -3,7 +3,7 @@
  * signed in to Wandesk, who, and the small settings record (theme, regional
  * format). Views subscribe to 'change' to re-render the pieces that show these.
  *
- * Nobody has to sign in to work: the grid runs in the browser and Puter is
+ * Nobody has to sign in to work: the grid runs in the browser and WanDesk is
  * where files are saved, so a sign-in is asked for at the first action that
  * needs the cloud (saving, opening a file, listing the spreadsheets). Until
  * init() has asked the SDK the state is 'unknown' and nothing is gated.
@@ -14,7 +14,7 @@
 
 import { applyTheme } from '../ui/theme.js';
 import { setLocale } from '../core/format.js';
-import * as P from './puter.js';
+import * as P from './cloud.js';
 import { t } from '../i18n/index.js';
 import { setStorageUser, setGuestStorage, storageScope, adoptGuestStorage, adoptStorageFrom, isAccountScope } from './account-storage.js';
 
@@ -136,7 +136,7 @@ class Session extends EventTarget {
     return this.state === 'in';
   }
 
-  /** Known to have no Puter session: cloud actions ask for a sign-in first. */
+  /** Known to have no WanDesk session: cloud actions ask for a sign-in first. */
   get signedOut() {
     return this.state === 'out';
   }
@@ -166,7 +166,7 @@ class Session extends EventTarget {
 
   /** The name to show. */
   get username() {
-    return this.user?.username || (this.state === 'out' ? t('session.guest') : t('session.puterUser'));
+    return this.user?.username || (this.state === 'out' ? t('session.guest') : t('session.wandeskUser'));
   }
 
   async update(patch) {

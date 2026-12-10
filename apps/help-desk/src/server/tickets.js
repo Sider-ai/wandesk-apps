@@ -63,7 +63,7 @@ export async function createUser(store, K, input, by) {
     tz: cleanLine(input.tz, 60) || null,
     // Customers are never tied to a Wandesk account: an email address typed
     // into a form proves nothing about who typed it.
-    puter: null,
+    wandesk: null,
     suspended: false,
     createdAt: now,
     updatedAt: now,
@@ -314,7 +314,7 @@ export async function createTicket(env, desk, ctx, input, actor) {
     updatedBy: actor.id || null,
     // Help center requests: which Wandesk account sent it (for "My requests"),
     // and whether it was filed under an existing customer by an unverified sender.
-    submitterPuter: actor.type === 'customer' && /^[\w-]{6,64}$/.test(String(input.submitterPuter || '')) ? input.submitterPuter : null,
+    submitterWandesk: actor.type === 'customer' && /^[\w-]{6,64}$/.test(String(input.submitterWandesk || '')) ? input.submitterWandesk : null,
     unverified: actor.type === 'customer' && !!input.unverified,
   };
   if (actor.type === 'agent' && ticket.status === 'new' && ticket.assignee) ticket.status = 'open';
@@ -344,7 +344,7 @@ export async function createTicket(env, desk, ctx, input, actor) {
     { key: K.requesterTicket(requester.id, id), value: 1 },
     ...events.map((e) => ({ key: eventKey(K, id, e.id), value: e })),
   ];
-  if (ticket.submitterPuter) records.push({ key: K.submitterTicket(ticket.submitterPuter, id), value: 1 });
+  if (ticket.submitterWandesk) records.push({ key: K.submitterTicket(ticket.submitterWandesk, id), value: 1 });
   if (ticket.status === 'solved') records.push({ key: K.solved(id), value: now });
   await store.commit(K, records, { k: 't', id, v: ticket, by: actor.id || null, ev: summarizeEvents(events, actor) });
   const notified = await sendNotifications(env, {
@@ -461,7 +461,7 @@ export async function updateTicket(env, desk, ctx, id, input, actor) {
     // The help center link and "My requests" belonged to the old requester;
     // they must not keep showing the ticket, now about someone else.
     paths.key = secret(24);
-    paths.submitterPuter = null;
+    paths.submitterWandesk = null;
     paths.unverified = false;
   }
   const events = [];
@@ -481,7 +481,7 @@ export async function updateTicket(env, desk, ctx, id, input, actor) {
   await store.commit(K, records, { k: 't', id, v: ticket, by: actor.id || null, ev: summarizeEvents(events, actor) });
   if (newRequester) {
     await store.del(K.requesterTicket(before.requester, id)).catch(() => {});
-    if (before.submitterPuter) await store.del(K.submitterTicket(before.submitterPuter, id)).catch(() => {});
+    if (before.submitterWandesk) await store.del(K.submitterTicket(before.submitterWandesk, id)).catch(() => {});
   }
   if (before.status === 'solved' && ticket.status !== 'solved') await store.del(K.solved(id)).catch(() => {});
   let notified = [];

@@ -28,7 +28,7 @@ import { MOD } from './shortcuts.js';
  *
  * Attachments are read into memory as bytes here and composed into a
  * multipart/mixed message at send time. Two sources, because this client
- * lives inside a cloud OS: the local device, and the user's Puter files.
+ * lives inside a cloud OS: the local device, and the user's WanDesk files.
  *
  * A half-written message used to exist only inside this modal: closing it,
  * reloading, or losing the tab lost the text with no way back. The dialog now
@@ -1015,7 +1015,7 @@ export function openCompose({
   };
 
   // `read` is a thunk so a large file is only pulled into memory once, and
-  // the same code covers a local File and a Puter FSItem.
+  // the same code covers a local File and a WanDesk FSItem.
   const attach = ({ filename, type, read, size }) => {
     if (closed || sending || sent || discarded) return;
     if (restoringFiles) { setStatus('Wait for draft attachments to load.', 'error'); return; }
@@ -1071,9 +1071,9 @@ export function openCompose({
   });
 
   // Inside a cloud OS the other obvious source is the user's own files.
-  const puterBtn = window.wandesk?.ui?.showOpenFilePicker && el('button.icon-btn', {
+  const wandeskBtn = window.wandesk?.ui?.showOpenFilePicker && el('button.icon-btn', {
     type: 'button', html: icon('folder', 18),
-    'aria-label': 'Attach files from your Puter files', title: 'Attach from Wandesk',
+    'aria-label': 'Attach files from your WanDesk files', title: 'Attach from Wandesk',
     onclick: async () => {
       let picked;
       try {
@@ -1247,7 +1247,7 @@ export function openCompose({
     // slide underneath the controls. Errors retain their own full-width row.
     el('div.compose-footer', {},
       status,
-      el('div.compose-actions', {}, sendBtn, attachBtn, puterBtn, fileInput, discardBtn)),
+      el('div.compose-actions', {}, sendBtn, attachBtn, wandeskBtn, fileInput, discardBtn)),
     el('div.compose-drop', { 'aria-hidden': 'true' },
       el('span.compose-drop-inner', {},
         el('span', { html: icon('paperclip', 20) }), 'Drop files to attach')),
@@ -1301,7 +1301,7 @@ export function openCompose({
      * stored, and a draft the store refused to keep.
      *
      * It says so and lets the next close through, rather than asking with
-     * `window.confirm`. A Puter app runs in a cross-origin iframe, where
+     * `window.confirm`. A WanDesk app runs in a cross-origin iframe, where
      * Chrome suppresses the native dialogs and answers `false` without showing
      * anything -- which here meant "veto the close": Escape, the scrim and the
      * ✕ all did nothing and the dialog could not be closed at all.

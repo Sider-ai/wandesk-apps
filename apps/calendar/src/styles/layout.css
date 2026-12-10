@@ -104,24 +104,24 @@
     box-shadow: 0 0 0 3px var(--ring);
   }
 }
-/* <puter-user-menu> (puter.js; src/js/user-menu.js): where the loaded puter.js
+/* <wandesk-user-menu> (wandesk.js; src/js/user-menu.js): where the loaded wandesk.js
    has it, it ends the header with the Apps launcher and the account, after
    the Settings button the avatar becomes. Its parts take the header's icon
    button, avatar and primary button looks; its menu and Apps panel take the
    app's popover, in both themes. */
-puter-user-menu {
+wandesk-user-menu {
   flex: none;
 }
-puter-user-menu::part(apps-button) {
+wandesk-user-menu::part(apps-button) {
   border-radius: var(--r-md);
   color: var(--text-2);
 }
-puter-user-menu::part(avatar) {
+wandesk-user-menu::part(avatar) {
   width: 34px;
   height: 34px;
   line-height: 34px;
 }
-puter-user-menu::part(sign-in) {
+wandesk-user-menu::part(sign-in) {
   height: 36px;
   padding: 0 var(--sp-4);
   border: 1px solid var(--accent);
@@ -134,17 +134,17 @@ puter-user-menu::part(sign-in) {
   white-space: nowrap;
 }
 @media (hover: hover) {
-  puter-user-menu::part(apps-button):hover {
+  wandesk-user-menu::part(apps-button):hover {
     background: var(--surface-3);
     color: var(--text);
   }
-  puter-user-menu::part(sign-in):hover {
+  wandesk-user-menu::part(sign-in):hover {
     background: var(--accent-hover);
     border-color: var(--accent-hover);
   }
 }
-puter-user-menu::part(menu),
-puter-user-menu::part(apps-panel) {
+wandesk-user-menu::part(menu),
+wandesk-user-menu::part(apps-panel) {
   background: var(--surface);
   border-color: var(--border);
   --caret-border: var(--border);
@@ -154,18 +154,18 @@ puter-user-menu::part(apps-panel) {
    Responsive rules in views.css): the Apps launcher goes first, and on a phone
    the bar closes up to make most of the room the Settings button takes. */
 @media (max-width: 1023px) {
-  puter-user-menu::part(apps-button) {
+  wandesk-user-menu::part(apps-button) {
     display: none;
   }
 }
 @media (max-width: 520px) {
-  .header:has(puter-user-menu) {
+  .header:has(wandesk-user-menu) {
     gap: var(--sp-2);
   }
-  .header__tools:has(puter-user-menu) {
+  .header__tools:has(wandesk-user-menu) {
     gap: 2px;
   }
-  puter-user-menu::part(sign-in) {
+  wandesk-user-menu::part(sign-in) {
     padding: 0 var(--sp-3);
   }
 }
@@ -1508,7 +1508,7 @@ puter-user-menu::part(apps-panel) {
 .io__status[data-variant='danger'] {
   color: var(--danger-ink);
 }
-/* Import progress: writes are paced to respect puter.kv's rate limit, so a
+/* Import progress: writes are paced to respect wandesk.kv's rate limit, so a
    large file takes a while — the bar shows it's working, not hung. */
 .io-progress {
   display: flex;
@@ -1534,7 +1534,7 @@ puter-user-menu::part(apps-panel) {
   color: var(--text-2);
 }
 
-/* ---- Context menu (fallback, mirrors puter.ui.contextMenu) ----------- */
+/* ---- Context menu (fallback, mirrors wandesk.ui.contextMenu) ----------- */
 .ctx-menu {
   position: fixed;
   z-index: 120;
@@ -1888,7 +1888,7 @@ puter-user-menu::part(apps-panel) {
 .modal--booking {
   max-width: 600px;
   /* Wide enough for "Accepting bookings" (117px at 12px/600), the longest label
-     here: at 104px it and "Puter Meetings link" were the only two rows in the
+     here: at 104px it and "WanDesk Meetings link" were the only two rows in the
      form whose label wrapped, which pushed those switches out of the rhythm the
      other twelve rows keep. Costs the interval row 9px per time input, which
      still leaves a 12-hour "09:00 AM" and its picker indicator room. */

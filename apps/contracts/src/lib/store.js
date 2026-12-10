@@ -1,5 +1,5 @@
 /**
- * Data layer on top of Puter.
+ * Data layer on top of WanDesk.
  *
  * Storage design:
  *
@@ -288,7 +288,7 @@ export function contractStats(contracts, today = todayISO()) {
  * A contract's id names a folder in the user's cloud (`docs/<id>/`), so it has
  * to be a single safe path segment. `contracts.json` is normally written only
  * by this app, but a restored export is a file the user was handed: an id of
- * `../..` would aim a purge's recursive delete at their whole Puter home.
+ * `../..` would aim a purge's recursive delete at their whole WanDesk home.
  */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 

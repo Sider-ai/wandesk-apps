@@ -41,7 +41,7 @@ export const GUIDES = [
     ],
     body: [
       "Open the invitation link and sign in with Wandesk. You see other people's cursors, selections, and edits as they happen. Your role decides what you can do: editors change content, commenters add comments, reactions, and votes, and viewers follow along, send live reactions, and raise their hand.",
-      "Ouvrez le lien d’invitation et connectez-vous avec Puter. Vous voyez les curseurs, les sélections et les modifications des autres en direct. Votre rôle détermine ce que vous pouvez faire : les éditeurs modifient le contenu, les commentateurs ajoutent des commentaires, des réactions et des votes, et les lecteurs suivent, envoient des réactions en direct et lèvent la main.",
+      "Ouvrez le lien d’invitation et connectez-vous avec WanDesk. Vous voyez les curseurs, les sélections et les modifications des autres en direct. Votre rôle détermine ce que vous pouvez faire : les éditeurs modifient le contenu, les commentateurs ajoutent des commentaires, des réactions et des votes, et les lecteurs suivent, envoient des réactions en direct et lèvent la main.",
     ],
   },
   {
@@ -169,7 +169,7 @@ export const GUIDES = [
     title: ["Set up your organization", "Configurer votre organisation"],
     body: [
       "Choose Set up an organization in the library. Your Wandesk account becomes the account owner. In Organization settings, add your email domains and turn on domain capture so colleagues who verify a work email join automatically, or send invitation links.",
-      "Choisissez Créer une organisation dans la bibliothèque. Votre compte Puter devient le compte titulaire. Dans les paramètres de l’organisation, ajoutez vos domaines de courriel et activez la capture de domaine pour que les collègues qui vérifient un courriel professionnel se joignent automatiquement, ou envoyez des liens d’invitation.",
+      "Choisissez Créer une organisation dans la bibliothèque. Votre compte WanDesk devient le compte titulaire. Dans les paramètres de l’organisation, ajoutez vos domaines de courriel et activez la capture de domaine pour que les collègues qui vérifient un courriel professionnel se joignent automatiquement, ou envoyez des liens d’invitation.",
     ],
   },
   {

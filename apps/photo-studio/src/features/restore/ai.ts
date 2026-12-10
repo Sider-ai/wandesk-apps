@@ -2,7 +2,7 @@
 // instructions for Wandesk's image-to-image service. Requests run only from the
 // buttons in the workspace, which say what is sent before anything is.
 import { SCENE_PRESETS, type RestoreEntry } from '../../imaging/restore/defs';
-import { toAIError, transformImage } from '../../imaging/ai/puter-ai';
+import { toAIError, transformImage } from '../../imaging/ai/desktop-ai';
 import type { RGBA8 } from '../../imaging/types';
 import { ensureSignedIn } from '../retouch/ai';
 

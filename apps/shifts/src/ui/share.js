@@ -1,6 +1,6 @@
 /**
  * Publishing a read-only weekly schedule to a public link, backed by
- * Puter static hosting: the snapshot HTML is written to the app's cloud
+ * WanDesk static hosting: the snapshot HTML is written to the app's cloud
  * storage and served from a per-user subdomain that is reused on update.
  */
 import { el } from '../lib/dom.js';
@@ -76,9 +76,9 @@ export function openShareDialog(ctx, weekStart) {
 
   function render() {
     const site = store.state.settings.shareSite;
-    const puterAvailable = typeof globalThis.wandesk !== 'undefined' && globalThis.wandesk.hosting;
+    const wandeskAvailable = typeof globalThis.wandesk !== 'undefined' && globalThis.wandesk.hosting;
 
-    if (!puterAvailable) {
+    if (!wandeskAvailable) {
       body.replaceChildren(
         el('div', { class: 'form-error' }, icon('circle-alert', 15), 'Sharing needs a signed-in Wandesk session.')
       );

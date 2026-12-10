@@ -7,7 +7,7 @@
  */
 
 import { accountStorageKey } from './account-storage.js';
-import { inAppFolder, inTrash, statByUid } from './puter.js';
+import { inAppFolder, inTrash, statByUid } from './cloud.js';
 
 const KEY = 'spreadsheet:recent';
 const LIMIT = 8;

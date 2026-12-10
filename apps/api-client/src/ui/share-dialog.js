@@ -1,5 +1,5 @@
 /**
- * Share a collection with other Puter users, and see or remove who has access.
+ * Share a collection with other WanDesk users, and see or remove who has access.
  */
 import { h, fill, domId, announce } from '../lib/dom.js';
 import { icon } from './icons.js';
@@ -12,12 +12,12 @@ const ROLE_LABEL = { read: 'Can view', write: 'Can edit', manage: 'Can edit and 
 function friendlyError(err) {
   const code = err?.code || err?.error?.code || '';
   const map = {
-    user_does_not_exist: 'There is no Puter user with that name.',
+    user_does_not_exist: 'There is no WanDesk user with that name.',
     cannot_share_with_self: 'This is your own collection.',
     recipient_not_accepting_shares: 'That person is not accepting shares.',
-    email_not_allowed: 'Sharing by email is not available here. Use their Puter username.',
+    email_not_allowed: 'Sharing by email is not available here. Use their WanDesk username.',
     share_daily_limit_reached: 'You reached the daily sharing limit. Try again tomorrow.',
-    subscription_required: 'Your Puter plan does not allow sharing this way.',
+    subscription_required: 'Your WanDesk plan does not allow sharing this way.',
     phone_verification_required: 'Verify your Wandesk account to share.',
     card_verification_required: 'Verify your Wandesk account to share.',
   };
@@ -29,7 +29,7 @@ export function openShareDialog(app, collectionId) {
   const c = app.ws.getCollection(collectionId);
   if (!c) return;
   const inputId = domId('share');
-  const who = h('input.input', { id: inputId, type: 'text', placeholder: 'Puter username or email', autocomplete: 'off', spellcheck: false });
+  const who = h('input.input', { id: inputId, type: 'text', placeholder: 'WanDesk username or email', autocomplete: 'off', spellcheck: false });
   const role = h('select.select', { 'aria-label': 'Access' }, h('option', { value: 'read' }, ROLE_LABEL.read), h('option', { value: 'write' }, ROLE_LABEL.write));
   const invite = h('button.btn.primary', { type: 'submit' }, icon('userPlus', 15), 'Share');
   const error = h('p.field-error', { role: 'alert' });
@@ -88,7 +88,7 @@ export function openShareDialog(app, collectionId) {
         e.preventDefault();
         const recipient = who.value.trim().replace(/^@/, '');
         if (!recipient) {
-          error.textContent = 'Enter a Puter username or email.';
+          error.textContent = 'Enter a WanDesk username or email.';
           who.focus();
           return;
         }

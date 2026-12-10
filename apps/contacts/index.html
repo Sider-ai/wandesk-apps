@@ -16,7 +16,7 @@
       name="keywords"
       content="contacts, address book, contact manager, online contacts, cloud contacts, vcard, private contacts, free contacts app"
     />
-    <meta name="author" content="Puter" />
+    <meta name="author" content="WanDesk" />
     <meta name="application-name" content="Contacts" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <!-- Performance -->
@@ -40,7 +40,7 @@
     <meta property="og:title" content="Contacts — Your address book, in the cloud" />
     <meta
       property="og:description"
-      content="A clean, fast, private address book that lives in your cloud. Store contacts, search instantly, and sync across every device. Free, no ads, powered by Puter."
+      content="A clean, fast, private address book that lives in your cloud. Store contacts, search instantly, and sync across every device. Free, no ads, powered by WanDesk."
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -52,7 +52,7 @@
     <meta name="twitter:title" content="Contacts — Your address book, in the cloud" />
     <meta
       name="twitter:description"
-      content="A clean, fast, private address book that lives in your cloud. Free, no ads, powered by Puter."
+      content="A clean, fast, private address book that lives in your cloud. Free, no ads, powered by WanDesk."
     />
     <meta name="twitter:image:alt" content="Contacts — a clean, private address book in the cloud." />
 
@@ -93,10 +93,10 @@
       })();
     </script>
 
-    <!-- Puter.js: the only cloud/AI backend this app uses. -->
+    <!-- WanDesk SDK: the only cloud/AI backend this app uses. -->
     <script src="/apps/wandesk-sdk.js"></script>
 
-    <!-- When another Puter app launches Contacts as its headless contacts API
+    <!-- When another WanDesk app launches Contacts as its headless contacts API
          (see src/api/protocol.js) there is nothing to show. The Wandesk desktop
          creates and shows an app's window before the app itself loads, so hide
          it here — the earliest moment the SDK exists — rather than waiting for
@@ -105,7 +105,7 @@
     <script>
       (function () {
         try {
-          var raw = new URLSearchParams(location.search).get('puter.args') || ''
+          var raw = new URLSearchParams(location.search).get('wandesk.args') || ''
           // Keep in step with SERVICE_ARGS in src/api/protocol.js.
           if (!/"service"\s*:\s*"(contacts-api|mcp)"/.test(raw)) return
           if (window.wandesk && wandesk.ui && typeof wandesk.ui.hideWindow === 'function') {

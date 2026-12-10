@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// 从 wandesk-apps/apps/<appId>/ 构建 50 款独立开源应用（原生 window.wandesk，零 Puter 垫片），
-// 打包 APP.md + 10 语言词典 locales/*.json 并发布到 Cloudflare R2（wandesk-next-files/desktop-apps/<appId>/）。
+// 构建独立应用，打包 APP.md、许可证和 locales/*.json，并发布到 Cloudflare R2。
 import os from "node:os";
 import crypto from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
@@ -14,6 +13,10 @@ const WANDESK_NEXT = process.env.WANDESK_NEXT || path.resolve(ROOT, "../wandesk-
 const EVERYTHING_SRC = process.env.EVERYTHING_SRC || path.resolve(ROOT, "../everything/src");
 const BUCKET = process.env.R2_BUCKET || "wandesk-next-files";
 const R2_PREFIX = "desktop-apps";
+const CF_CLI = path.join(WANDESK_NEXT, "node_modules/.bin/cf");
+const R2_ACCOUNT_ID = process.env.CF_R2_ACCOUNT_ID;
+const R2_API_TOKEN = process.env.CF_R2_API_TOKEN;
+const USE_R2_API = Boolean(R2_ACCOUNT_ID && R2_API_TOKEN);
 
 const ALL_APPS = fs
   .readdirSync(APPS_DIR)
@@ -45,6 +48,7 @@ const MIME_BY_EXT = {
 };
 
 function mimeOf(filePath) {
+  if (/^LICENSE(?:[.-]|$)/.test(path.basename(filePath))) return MIME_BY_EXT[".txt"];
   return MIME_BY_EXT[path.extname(filePath).toLowerCase()] || "application/octet-stream";
 }
 
@@ -80,7 +84,9 @@ function rewriteHtml(html, appId) {
 
 function rewriteJs(code, appId) {
   const prefix = `/apps/${appId}/`;
-  return code.replace(/(["'`])\/(assets|icons|fonts|vendor|workers|wasm)\//g, `$1${prefix}$2/`);
+  return code
+    .replace(/(["'`])\/(assets|icons|fonts|vendor|workers|wasm)\//g, `$1${prefix}$2/`)
+    .replaceAll("/apps/wandesk-sdk.js", prefix + "runtime/wandesk-sdk.js");
 }
 
 function rewriteCss(css, appId) {
@@ -141,7 +147,14 @@ function buildApp(appId, runtime) {
   const appDocSrc = path.join(appDir, "APP.md");
   fs.copyFileSync(appDocSrc, path.join(outDir, "APP.md"));
 
-  // 打包 10 语言词典 locales/*.json
+  const appLicense = path.join(appDir, "LICENSE");
+  const hasAppLicense = fs.existsSync(appLicense);
+  fs.copyFileSync(path.join(ROOT, "LICENSE"), path.join(outDir, hasAppLicense ? "LICENSE.repository" : "LICENSE"));
+  if (hasAppLicense) fs.copyFileSync(appLicense, path.join(outDir, "LICENSE"));
+  const appCopyright = path.join(appDir, "LICENSE-COPYRIGHT");
+  if (fs.existsSync(appCopyright)) fs.copyFileSync(appCopyright, path.join(outDir, "LICENSE-COPYRIGHT"));
+
+  // 打包应用词典
   const localesSrc = path.join(appDir, "locales");
   if (fs.existsSync(localesSrc)) {
     fs.cpSync(localesSrc, path.join(outDir, "locales"), { recursive: true });
@@ -169,12 +182,66 @@ function buildApp(appId, runtime) {
   return { outDir, files: finalFiles };
 }
 
-function uploadOne(key, filePath, contentType) {
+let apiReadyAt = 0;
+
+async function r2Request(endpoint, options = {}) {
+  const wait = apiReadyAt - Date.now();
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+  const account = encodeURIComponent(R2_ACCOUNT_ID);
+  const bucket = encodeURIComponent(BUCKET);
+  const base = `https://api.cloudflare.com/client/v4/accounts/${account}/r2/buckets/${bucket}`;
+  const response = await fetch(`${base}/objects${endpoint}`, {
+    ...options,
+    headers: { ...options.headers, Authorization: `Bearer ${R2_API_TOKEN}` },
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) {
+    await response.arrayBuffer();
+    if (response.status === 429) {
+      const reset = Number(response.headers.get("ratelimit")?.match(/;t=(\d+)/)?.[1]);
+      const retry = Number(response.headers.get("retry-after"));
+      const seconds = Math.max(retry || 0, reset || 0, 2);
+      if (Date.now() >= apiReadyAt) console.warn(`R2 rate limit reached. Retrying in ${seconds} seconds.`);
+      apiReadyAt = Math.max(apiReadyAt, Date.now() + seconds * 1000);
+    }
+    throw new Error(`R2 ${options.method ?? "GET"} failed (HTTP ${response.status}) for ${endpoint}`);
+  }
+  return response;
+}
+
+async function uploadViaApi(key, filePath, contentType) {
+  const response = await r2Request(`/${encodeURIComponent(key)}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": contentType,
+      "Content-Length": String(fs.statSync(filePath).size),
+    },
+    body: fs.createReadStream(filePath),
+    duplex: "half",
+  });
+  await response.arrayBuffer();
+}
+
+async function listReleaseObjects(prefix) {
+  const objects = new Map();
+  let cursor;
+  do {
+    const query = new URLSearchParams({ prefix, per_page: "1000" });
+    if (cursor) query.set("cursor", cursor);
+    const response = await r2Request(`?${query}`);
+    const result = await response.json();
+    if (!result.success || !Array.isArray(result.result)) throw new Error("Could not list R2 release objects");
+    for (const object of result.result) objects.set(object.key, object);
+    cursor = result.result_info?.cursor;
+  } while (cursor);
+  return objects;
+}
+
+function uploadViaCli(key, filePath, contentType) {
   return new Promise((resolve, reject) => {
     const child = spawn(
-      "npx",
+      CF_CLI,
       [
-        "cf",
         "r2",
         "objects",
         "put",
@@ -197,6 +264,12 @@ function uploadOne(key, filePath, contentType) {
       reject(new Error(`R2 put timeout (45s) for ${key}`));
     }, 45_000);
     child.stderr.on("data", (d) => (err += d.toString()));
+    child.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    });
     child.on("close", (code) => {
       if (settled) return;
       settled = true;
@@ -207,16 +280,20 @@ function uploadOne(key, filePath, contentType) {
   });
 }
 
-async function uploadOneWithRetry(key, filePath, contentType, retries = 3) {
+async function retryR2(action, retries = 3) {
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
-      await uploadOne(key, filePath, contentType);
-      return;
+      return await action();
     } catch (err) {
       if (attempt === retries) throw err;
       await new Promise((r) => setTimeout(r, 800 * attempt));
     }
   }
+}
+
+function uploadOneWithRetry(key, filePath, contentType) {
+  const upload = USE_R2_API ? uploadViaApi : uploadViaCli;
+  return retryR2(() => upload(key, filePath, contentType));
 }
 
 function sha256(filePath) {
@@ -229,12 +306,16 @@ async function uploadApp(appId, files) {
   const {release,checksums}=JSON.parse(fs.readFileSync(path.join(APPS_DIR,appId,"dist-wandesk",".release.json"),"utf8"));
   if(!/^[a-f0-9]{64}$/.test(release) || assets.length!==Object.keys(checksums).length) throw new Error("Release contents changed after packaging");
   const prefix = `${R2_PREFIX}/${appId}`;
+  const releasePrefix = `${prefix}/releases/${release}/`;
   const staged = fs.mkdtempSync(path.join(os.tmpdir(),"wandesk-release-"));
+  let pending;
   let index = 0;
+  let completed = 0;
   async function uploadAssets() {
-    while (index < assets.length) {
-      const file = assets[index++];
-      await uploadOneWithRetry(`${prefix}/releases/${release}/${file.rel}`,path.join(staged,file.rel),mimeOf(file.rel));
+    while (index < pending.length) {
+      const file = pending[index++];
+      await uploadOneWithRetry(releasePrefix + file.rel,path.join(staged,file.rel),mimeOf(file.rel));
+      if (++completed % 100 === 0) console.log(`[${appId}] Uploaded ${completed}/${pending.length} pending files`);
     }
   }
   try {
@@ -244,12 +325,22 @@ async function uploadApp(appId, files) {
       fs.copyFileSync(f.full,dest);
       if(sha256(dest)!==checksums[f.rel]) throw new Error("Release changed: "+f.rel);
     }
+    const remote = USE_R2_API ? await retryR2(() => listReleaseObjects(releasePrefix)) : new Map();
+    pending = assets.filter((file) => {
+      const object = remote.get(releasePrefix + file.rel);
+      if (!object) return true;
+      const local = fs.readFileSync(path.join(staged, file.rel));
+      const matches = object.size === local.length && object.etag === crypto.createHash("md5").update(local).digest("hex");
+      return !matches || object.http_metadata?.contentType !== mimeOf(file.rel);
+    });
+    console.log(`[${appId}] Publishing ${pending.length}/${assets.length} files (${release})`);
     const concurrency = Math.max(1, Math.min(16, Number(process.env.UPLOAD_CONCURRENCY) || 6));
     const results = await Promise.allSettled(Array.from({length:concurrency},uploadAssets));
     for (const result of results) if (result.status === "rejected") throw result.reason;
     const pointer = path.join(staged,".current");
     fs.writeFileSync(pointer,release);
     await uploadOneWithRetry(`${prefix}/current`,pointer,"text/plain");
+    console.log(`=== [${appId}] Uploaded ${assets.length} files (${release}) ===`);
   } finally { fs.rmSync(staged,{recursive:true,force:true}); }
 }
 
@@ -257,6 +348,9 @@ async function main() {
   const args = process.argv.slice(2);
   const skipUpload = args.includes("--skip-upload");
   const uploadOnly = args.includes("--upload-only");
+  if (!skipUpload && ((R2_ACCOUNT_ID && !R2_API_TOKEN) || (!R2_ACCOUNT_ID && R2_API_TOKEN))) {
+    throw new Error("Set both CF_R2_ACCOUNT_ID and CF_R2_API_TOKEN to upload through the R2 API");
+  }
 
   const runtimeDir=path.join(WANDESK_NEXT,"ui/dist/apps");
   const runtime = uploadOnly ? [] : walkFiles(runtimeDir)

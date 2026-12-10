@@ -5,7 +5,7 @@
   "description": "The signed-in Wandesk user's private address book.",
   "protocolVersion": "2025-06-18",
   "transport": {
-    "type": "puter-app-connection",
+    "type": "wandesk-app-connection",
     "launch": {
       "name": "contacts",
       "args": {

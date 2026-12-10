@@ -9,7 +9,7 @@ import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { bottomStack, toast } from './ui/toast.js';
 import { authView } from './views/auth.js';
 import { recoveryView } from './views/recovery.js';
-import { isPuterApp } from './lib/env.js';
+import { isWandeskApp } from './lib/env.js';
 
 const appRoot = document.getElementById('app');
 let landing;
@@ -49,9 +49,9 @@ function showRecovery(title, message) {
 }
 
 async function start() {
-  const sdk = document.querySelector('script[data-puter-sdk]');
+  const sdk = document.querySelector('script[data-wandesk-sdk]');
   /* Wait only for a script still in flight. One that already fired load
-     without defining `puter` (a proxy's block page, a stub) fires nothing
+     without defining `wandesk` (a proxy's block page, a stub) fires nothing
      more, and the wait below never ended: the landing kept its buttons
      disabled and said nothing. Read as loaded, it falls through to the
      sign-in path, which says the connection failed. */
@@ -72,9 +72,9 @@ async function start() {
     view.removeAttribute('data-sign-in-loading');
     buttons.forEach((button) => { button.disabled = false; });
   }
-  // Once the SDK identifies the Puter shell, the platform owns the session,
+  // Once the SDK identifies the WanDesk shell, the platform owns the session,
   // even when the web auth check reports false. Continue into the workspace.
-  if (isPuterApp()) {
+  if (isWandeskApp()) {
     await boot();
     return;
   }

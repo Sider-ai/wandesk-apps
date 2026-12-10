@@ -286,8 +286,8 @@ export function createAI({
   canEdit,
   fileInput,
   refresh = () => {},
-  puter = () => window.wandesk,
-  signIn = () => puter().auth.signIn(),
+  wandesk = () => window.wandesk,
+  signIn = () => wandesk().auth.signIn(),
   // Objects whose comment threads this person cannot see, and the results
   // of completed votes and polls as they see them in History.
   concealed = () => new Set(),
@@ -390,7 +390,7 @@ export function createAI({
           room: session()?.room,
         })
       ).text;
-    const p = puter();
+    const p = wandesk();
     if (!p?.ai?.chat) throw Error(t("Wandesk AI is not available."));
     if (!p.auth.isSignedIn()) {
       await signIn();
@@ -879,7 +879,7 @@ addTranslations({
   "Requests go through your organization, which controls these features and records their use in the audit log.":
     "Les demandes passent par votre organisation, qui contrôle ces fonctions et en consigne l’utilisation dans le journal d’audit.",
   "Requests use Wandesk AI with your Wandesk account. Board content you choose is sent to the AI model.":
-    "Les demandes utilisent l’IA de Puter avec votre compte Puter. Le contenu du tableau que vous choisissez est envoyé au modèle d’IA.",
+    "Les demandes utilisent l’IA de WanDesk avec votre compte WanDesk. Le contenu du tableau que vous choisissez est envoyé au modèle d’IA.",
   "Your organization has turned off AI features.":
     "Votre organisation a désactivé les fonctions d’IA.",
   "Your organization has turned off this AI feature.":
@@ -890,7 +890,7 @@ addTranslations({
     "L’organisation de ce tableau a désactivé cette fonction d’IA.",
   "AI features are turned off on this device.":
     "Les fonctions d’IA sont désactivées sur cet appareil.",
-  "Wandesk AI is not available.": "L’IA de Puter n’est pas disponible.",
+  "Wandesk AI is not available.": "L’IA de WanDesk n’est pas disponible.",
   Summarize: "Résumer",
   "The selected objects": "Les objets sélectionnés",
   "The whole board": "Le tableau entier",

@@ -9,7 +9,7 @@ import { StartScreen, bindAccountMenu, bindUserMenu, refreshAccount } from './ap
 import { TaskPane, recentItems } from './app/taskpane';
 import { appHost } from './app/wandesk-actions';
 import { normalizeSettings } from './app/settings';
-import { KV_SETTINGS_KEY, kvGet, kvSet, loadPuter, puter, setWindowTitle } from './platform/puter';
+import { KV_SETTINGS_KEY, kvGet, kvSet, loadWandesk, wandesk, setWindowTitle } from './platform/sdk';
 import { applyTheme } from './platform/theme';
 import { storeLocally } from './platform/files';
 import { installLongPressContextMenu } from './ui/longpress';
@@ -74,13 +74,13 @@ async function boot() {
   app.newDocument('Part1');
   const startupDocument = app.documentSignal;
 
-  await loadPuter();
+  await loadWandesk();
   setWindowTitle(document.title);
   void refreshAccount(app);
   void app.loadRemoteSettings();
   files.handleLaunchItems();
   files.handleWindowClose();
-  const launched = !!puter()?.ui?.wasLaunchedWithItems?.();
+  const launched = !!wandesk()?.ui?.wasLaunchedWithItems?.();
   const restored = launched || startupDocument.aborted ? false : await files.checkRecovery();
   if (!restored && !launched && !startupDocument.aborted && !app.store.dirty && !app.panel?.edited) start.show();
 }

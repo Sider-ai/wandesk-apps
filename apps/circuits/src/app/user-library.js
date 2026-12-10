@@ -1,9 +1,9 @@
 // "My library": components the user created, available in every project.
-// Kept as one library file in the user's Puter storage, or in this browser's
+// Kept as one library file in the user's WanDesk storage, or in this browser's
 // private storage when signed out.
 
 import { Emitter } from '../core/emitter.js';
-import { puter, cloudAvailable, isMissing } from './puter.js';
+import { wandesk, cloudAvailable, isMissing } from './cloud.js';
 import { LIBRARY_FORMAT } from '../model/schema.js';
 
 const CLOUD_PATH = 'Libraries/My components.circuitslib';
@@ -25,7 +25,7 @@ export class UserLibrary extends Emitter {
 
   /** Text of the stored library; throws when there is none or it cannot be read. */
   async _read() {
-    if (cloudAvailable()) return (await puter().fs.read(CLOUD_PATH)).text();
+    if (cloudAvailable()) return (await wandesk().fs.read(CLOUD_PATH)).text();
     const dir = await localDir();
     return dir ? (await (await dir.getFileHandle(LOCAL_FILE)).getFile()).text() : null;
   }
@@ -102,7 +102,7 @@ export class UserLibrary extends Emitter {
         if (added) this.emit('change');
       }
       const text = JSON.stringify({ format: LIBRARY_FORMAT, version: 1, name: 'My components', components: this.all() });
-      if (cloudAvailable()) await puter().fs.write(CLOUD_PATH, text, { overwrite: true, createMissingParents: true });
+      if (cloudAvailable()) await wandesk().fs.write(CLOUD_PATH, text, { overwrite: true, createMissingParents: true });
       else {
         const dir = await localDir();
         if (!dir) return;

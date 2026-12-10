@@ -13,7 +13,7 @@ import {
   readLaunchContext,
 } from './protocol.js'
 
-function stubPuter() {
+function stubWandesk() {
   const kv = new Map()
   window.wandesk = {
     kv: {
@@ -92,22 +92,22 @@ describe('api/protocol — access control', () => {
 
   it('reads the caller from the desktop-stamped launch parameter, not the message', () => {
     const win = {
-      puter: { env: 'app', args: { service: 'contacts-api' } },
-      location: { search: '?puter.source_app.name=Calendar&puter.app_instance_id=abc' },
+      wandesk: { env: 'app', args: { service: 'contacts-api' } },
+      location: { search: '?wandesk.source_app.name=Calendar&wandesk.app_instance_id=abc' },
     }
     expect(readLaunchContext(win)).toEqual({
       callerApp: 'calendar',
       serviceMode: true,
-      inPuterApp: true,
+      inWandeskApp: true,
     })
   })
 
-  it('reports no caller outside the Puter desktop', () => {
+  it('reports no caller outside the WanDesk desktop', () => {
     const win = {
-      puter: { env: 'web', args: { service: 'contacts-api' } },
-      location: { search: '?puter.source_app.name=calendar' },
+      wandesk: { env: 'web', args: { service: 'contacts-api' } },
+      location: { search: '?wandesk.source_app.name=calendar' },
     }
-    expect(readLaunchContext(win)).toEqual({ callerApp: '', serviceMode: false, inPuterApp: false })
+    expect(readLaunchContext(win)).toEqual({ callerApp: '', serviceMode: false, inWandeskApp: false })
   })
 })
 
@@ -115,7 +115,7 @@ describe('api/methods', () => {
   let methods
 
   beforeEach(async () => {
-    stubPuter()
+    stubWandesk()
     resetStore()
     methods = createMethods({ store })
     await seed([
@@ -441,7 +441,7 @@ describe('api/server', () => {
   let methods
 
   beforeEach(() => {
-    stubPuter()
+    stubWandesk()
     resetStore()
     store.loaded = true
     methods = createMethods({ store })

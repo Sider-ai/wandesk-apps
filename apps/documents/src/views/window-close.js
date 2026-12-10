@@ -2,10 +2,10 @@ import { el } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 
 /**
- * The Wandesk desktop window's close button, which waits for this (lib/puter.js onWindowClose). Edits the
+ * The Wandesk desktop window's close button, which waits for this (lib/wandesk.js onWindowClose). Edits the
  * autosave has not written yet are written first, and a save that cannot go through asks, as leaving the
  * document for another screen does. A document that was never saved has nowhere to go without the user:
  * inside the Wandesk desktop it waits for a first Save to ask where (lib/doc.js), so closing asks whether to

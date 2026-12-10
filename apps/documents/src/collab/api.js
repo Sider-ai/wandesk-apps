@@ -22,7 +22,7 @@ const isDevServer = server => /^https?:\/\/(127\.0\.0\.1|localhost|[a-z0-9.-]+\.
 /** The slowest upload a request is given time for (bytes per millisecond): about 50 kB/s. */
 const SLOWEST_UPLOAD = 50;
 
-export async function call(puter, server, input) {
+export async function call(wandesk, server, input) {
   const controller = new AbortController();
   const body = JSON.stringify(input);
   // A change carrying a picture is megabytes: on a slow connection its upload alone takes longer than a small request
@@ -32,17 +32,17 @@ export async function call(puter, server, input) {
     server = workerURL(server);
     let res;
     if (isDevServer(server)) {
-      const user = await puter.auth.getUser();
+      const user = await wandesk.auth.getUser();
       try { res = await fetch(`${server}/api`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-collab-dev-user': JSON.stringify({ uuid: user.uuid, username: user.username }) }, body, signal: controller.signal }); }
       catch { throw new CollabError('Could not reach the shared document. Check your connection; changes are kept and sent when it returns.'); }
     } else {
-      let headers = await authorize(puter, server, body);
+      let headers = await authorize(wandesk, server, body);
       const send = async () => {
-        try { return await puter.workers.exec(`${server}/api`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body, signal: controller.signal, redirect: 'error' }); }
+        try { return await wandesk.workers.exec(`${server}/api`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body, signal: controller.signal, redirect: 'error' }); }
         catch { throw new CollabError('Could not reach the shared document. Check your connection; changes are kept and sent when it returns.'); }
       };
       res = await send();
-      if (res.status === 401 && refuseCredential(puter, headers)) { headers = await authorize(puter, server, body); res = await send(); }
+      if (res.status === 401 && refuseCredential(wandesk, headers)) { headers = await authorize(wandesk, server, body); res = await send(); }
     }
     const data = await res.json().catch(() => null);
     if (res.ok && !data) throw new CollabError('The shared document did not answer. Try again shortly.');
@@ -55,16 +55,16 @@ export async function call(puter, server, input) {
  * A request made ready to go the moment it is needed (the page closing, when nothing awaited would still run): signed
  * now, and sent keepalive, so it outlives the page. Resolves a function that sends it.
  */
-export async function prepareCall(puter, server, input) {
+export async function prepareCall(wandesk, server, input) {
   server = workerURL(server);
   const body = JSON.stringify(input);
   if (isDevServer(server)) {
-    const user = await puter.auth.getUser();
+    const user = await wandesk.auth.getUser();
     const headers = { 'Content-Type': 'application/json', 'x-collab-dev-user': JSON.stringify({ uuid: user.uuid, username: user.username }) };
     return () => fetch(`${server}/api`, { method: 'POST', headers, body, keepalive: true });
   }
-  const headers = { 'Content-Type': 'application/json', ...await authorize(puter, server, body) };
-  return () => puter.workers.exec(`${server}/api`, { method: 'POST', headers, body, keepalive: true, redirect: 'error' });
+  const headers = { 'Content-Type': 'application/json', ...await authorize(wandesk, server, body) };
+  return () => wandesk.workers.exec(`${server}/api`, { method: 'POST', headers, body, keepalive: true, redirect: 'error' });
 }
 
 /**
@@ -72,11 +72,11 @@ export async function prepareCall(puter, server, input) {
  * a worker this account created and recorded in its private KV is updated; an
  * invitation link never triggers a deployment. The mock SDK names the dev server.
  */
-export async function deploy(puter, progress = () => {}, fetchBundle = defaultBundle) {
-  if (puter.collabDevServer) return puter.collabDevServer;
-  const account = puter.authToken;
-  const check = () => { if (puter.authToken !== account) throw new Error('Your Wandesk account changed. Try again.'); };
-  let config = await puter.kv.get(WORKER_KEY);
+export async function deploy(wandesk, progress = () => {}, fetchBundle = defaultBundle) {
+  if (wandesk.collabDevServer) return wandesk.collabDevServer;
+  const account = wandesk.authToken;
+  const check = () => { if (wandesk.authToken !== account) throw new Error('Your Wandesk account changed. Try again.'); };
+  let config = await wandesk.kv.get(WORKER_KEY);
   check();
   progress('Preparing the collaboration server…');
   const source = await fetchBundle();
@@ -85,22 +85,22 @@ export async function deploy(puter, progress = () => {}, fetchBundle = defaultBu
   check();
   if (!config) {
     const name = `documents-${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}`;
-    const file = await puter.fs.write('documents-collab/documents-worker.js', source, { overwrite: true, dedupeName: false, createMissingParents: true });
+    const file = await wandesk.fs.write('documents-collab/documents-worker.js', source, { overwrite: true, dedupeName: false, createMissingParents: true });
     check();
-    const deployed = await puter.workers.create(name, file.path);
+    const deployed = await wandesk.workers.create(name, file.path);
     check();
     config = { name, server: workerURL(deployed.url || `https://next.wandesk.ai`), path: file.path, build };
-    await puter.kv.set(WORKER_KEY, config);
+    await wandesk.kv.set(WORKER_KEY, config);
   } else if (config.build !== build) {
-    await puter.fs.write(config.path, source, { overwrite: true, dedupeName: false });
+    await wandesk.fs.write(config.path, source, { overwrite: true, dedupeName: false });
     check();
     config = { ...config, build };
-    await puter.kv.set(WORKER_KEY, config);
+    await wandesk.kv.set(WORKER_KEY, config);
   }
   progress('Starting the collaboration server…');
   for (let attempt = 0; attempt < 20; attempt++) {
     try {
-      const res = await puter.workers.exec(`${workerURL(config.server)}/health`, { headers: { 'x-puter-no-auth': '1' }, redirect: 'error' });
+      const res = await wandesk.workers.exec(`${workerURL(config.server)}/health`, { headers: { 'x-wandesk-no-auth': '1' }, redirect: 'error' });
       if (res.ok && (await res.json()).build === config.build) return workerURL(config.server);
     } catch { /* still starting */ }
     check();

@@ -2,7 +2,7 @@
  * Files feature: documents as PDF-compatible .ai files, opening and saving in the
  * Wandesk cloud or on this computer, recent files, autosave and recovery,
  * New Document / New from Template, Document Setup, Document Info and
- * Preferences, Puter launch items and window close handling.
+ * Preferences, WanDesk launch items and window close handling.
  */
 import { BookmarkPlus, RectangleVertical } from 'lucide';
 import { registerIcons } from '../../ui/icons.js';
@@ -58,7 +58,7 @@ export function install(app) {
   app.on('started', () => {
     applyPrefs(app);
     installDrop(app, service);
-    installPuterHooks(app, service);
+    installWandeskHooks(app, service);
     autosaver.start();
   });
   app.on('ready', () => {
@@ -145,9 +145,9 @@ function installDrop(app, service) {
  * over a moment after load. Files are taken in both.
  * https://next.wandesk.ai
  */
-export function installPuterHooks(app, service) {
-  const puter = app.puter;
-  const ui = puter?.ui;
+export function installWandeskHooks(app, service) {
+  const wandesk = app.wandesk;
+  const ui = wandesk?.ui;
   if (!ui) return;
   const isDir = (it) => Boolean(it.is_dir || it.isDir || it.isDirectory || it.fsentry_is_dir);
   const openItems = async (given) => {
@@ -160,7 +160,7 @@ export function installPuterHooks(app, service) {
     // An open dialog (and the preview it shows) is cancelled first, so the document is never left mid-change.
     await cancelOpenDialogs();
     // In a browser tab the session arrives with the file: the app follows it, so Save goes to the cloud.
-    if (!app.user && puter.auth?.isSignedIn?.()) await Promise.resolve(app.onSessionChange?.()).catch(() => {});
+    if (!app.user && wandesk.auth?.isSignedIn?.()) await Promise.resolve(app.onSessionChange?.()).catch(() => {});
     for (const it of files) {
       await service.openPath(it.path, { name: it.name || baseName(it.path), ...(typeof it.read === 'function' ? { item: it } : {}) });
     }
@@ -182,7 +182,7 @@ export function installPuterHooks(app, service) {
   });
   if (app.env !== 'app') return;
 
-  // Mirror the page title (document name, unsaved marker) onto the Puter window.
+  // Mirror the page title (document name, unsaved marker) onto the WanDesk window.
   let last = '';
   const sync = () => {
     const t = document.title;
@@ -205,6 +205,6 @@ export function installPuterHooks(app, service) {
       app.activate(ed);
       if (!(await app.closeDocument(ed))) return;
     }
-    puter.exit?.();
+    wandesk.exit?.();
   });
 }

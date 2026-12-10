@@ -36,7 +36,7 @@ const root = document.getElementById('app');
 
 // Who (if anyone) launched us, and how. Resolved once, before any sign-in flow,
 // so a boot after signing in still knows its caller.
-let launch = { callerApp: '', serviceMode: false, inPuterApp: false };
+let launch = { callerApp: '', serviceMode: false, inWandeskApp: false };
 
 function showLoading(message = 'Loading your calendar…') {
   clear(root);
@@ -55,7 +55,7 @@ function showError(message) {
   root.append(
     el('div', { class: 'screen' }, [
       el('div', { class: 'auth-card' }, [
-        el('img', { class: 'auth-card__logo', src: '/icon-192.png', alt: 'Calendar', width: '56', height: '56' }),
+        el('img', { class: 'auth-card__logo', src: './icon-192.png', alt: 'Calendar', width: '56', height: '56' }),
         el('h1', { class: 'auth-card__title', text: 'Something went wrong' }),
         el('p', { class: 'auth-card__sub', text: message }),
         el('button', {
@@ -90,7 +90,7 @@ function showSignIn() {
   root.append(
     el('div', { class: 'screen' }, [
       el('div', { class: 'auth-card' }, [
-        el('img', { class: 'auth-card__logo', src: '/icon-192.png', alt: 'Calendar', width: '56', height: '56' }),
+        el('img', { class: 'auth-card__logo', src: './icon-192.png', alt: 'Calendar', width: '56', height: '56' }),
         el('h1', { class: 'auth-card__title', text: 'Calendar' }),
         el('p', {
           class: 'auth-card__sub',
@@ -109,7 +109,7 @@ function whenIdle(fn, timeout = 3000) {
   else setTimeout(fn, 1200);
 }
 
-function waitForPuter(timeout = 8000) {
+function waitForWandesk(timeout = 8000) {
   return new Promise((resolve, reject) => {
     if (typeof wandesk !== 'undefined' && wandesk.kv) return resolve();
     const started = Date.now();
@@ -127,14 +127,14 @@ function waitForPuter(timeout = 8000) {
 
 /**
  * Register the service worker (installability + offline shell). Standalone web
- * only — never inside the Puter GUI — and only in a production build. Deferred
+ * only — never inside the WanDesk GUI — and only in a production build. Deferred
  * to `load` and fire-and-forget so it never blocks or fails boot. In dev, any
  * previously-installed prod SW is unregistered so it can't serve stale assets.
  */
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  const inPuterGui = typeof wandesk !== 'undefined' && (wandesk.env === 'app' || wandesk.env === 'gui');
-  if (import.meta.env.PROD && !inPuterGui) {
+  const inWandeskGui = typeof wandesk !== 'undefined' && (wandesk.env === 'app' || wandesk.env === 'gui');
+  if (import.meta.env.PROD && !inWandeskGui) {
     // `updateViaCache: 'none'` forces the browser to revalidate sw.js from the
     // network on every update check — the kill-switch: a fixed/neutered sw.js
     // always reaches clients on their next load.
@@ -169,7 +169,7 @@ async function bootInner() {
   showLoading();
 
   try {
-    await waitForPuter();
+    await waitForWandesk();
   } catch {
     // Offline with no SDK cached (e.g. first-ever visit offline): a friendly
     // offline screen beats a generic "check your connection" error.
@@ -264,7 +264,7 @@ async function bootInner() {
     // as RSVP links (booking.js reuses rsvp's admin channel). The gated store
     // keeps its pulled-booking writes offline-guarded like everything else.
     const booking = createBooking({ kv, store, rsvp, user });
-    // Meeting links for the Puter Meetings app, minted locally from its
+    // Meeting links for the WanDesk Meetings app, minted locally from its
     // published stateless recipe (see meetings.js) — no API, no launch,
     // works on the open web too.
     const meetings = createMeetings();
@@ -501,7 +501,7 @@ function renderServicePanel(callerApp, mode) {
       el('div', { class: 'auth-card' }, [
         el('img', {
           class: 'auth-card__logo',
-          src: '/icon-192.png',
+          src: './icon-192.png',
           alt: 'Calendar',
           width: '56',
           height: '56',

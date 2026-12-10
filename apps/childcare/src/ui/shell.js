@@ -20,7 +20,7 @@ import { unreadCount } from '../core/messages.js';
 import { allAccounts } from '../core/billing.js';
 import { personName } from '../core/format.js';
 
-const REPO_URL = 'https://github.com/heyputer/everything';
+const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/childcare';
 const RAIL_KEY = 'childcare.rail';
 
 const STAFF_NAV = [

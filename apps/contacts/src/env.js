@@ -1,24 +1,24 @@
-// Thin helpers around the Puter SDK runtime. Puter is the only cloud/AI
+// Thin helpers around the WanDesk SDK runtime. WanDesk is the only cloud/AI
 // backend this app talks to.
 
-export const hasPuter = typeof window !== 'undefined' && !!window.wandesk
+export const hasWandesk = typeof window !== 'undefined' && !!window.wandesk
 
 /** True when running inside the Wandesk desktop shell (auth is implicit there). */
-export function isPuterApp() {
-  return hasPuter && window.wandesk.env === 'app'
+export function isWandeskApp() {
+  return hasWandesk && window.wandesk.env === 'app'
 }
 
-/** Whether a Puter user is currently authenticated. */
+/** Whether a WanDesk user is currently authenticated. */
 export function isSignedIn() {
   try {
-    return hasPuter && window.wandesk.auth && window.wandesk.auth.isSignedIn()
+    return hasWandesk && window.wandesk.auth && window.wandesk.auth.isSignedIn()
   } catch (_e) {
     return false
   }
 }
 
-/** Reject if a Puter API call hangs, so the UI never gets stuck on a spinner. */
-export function withTimeout(promise, ms = 15000, label = 'Puter request') {
+/** Reject if a WanDesk API call hangs, so the UI never gets stuck on a spinner. */
+export function withTimeout(promise, ms = 15000, label = 'WanDesk request') {
   let timer
   const timeout = new Promise((_resolve, reject) => {
     timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms)

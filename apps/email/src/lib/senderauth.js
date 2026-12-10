@@ -1,13 +1,13 @@
 /**
- * The sender check Puter records on mail that names one of Wandesk's own domains
- * in its From header: was it really signed by that domain. Puter writes the
- * result as the first `X-Puter-Sender-Auth` header when it files a message and
+ * The sender check WanDesk records on mail that names one of Wandesk's own domains
+ * in its From header: was it really signed by that domain. WanDesk writes the
+ * result as the first `X-WanDesk-Sender-Auth` header when it files a message and
  * removes any copy the sender supplied, so the first one is Wandesk's.
  *
  *   <result>; from=<domains>; signed-by=<domains|none>[; via=local]
  */
 
-const HEADER = 'x-puter-sender-auth';
+const HEADER = 'x-wandesk-sender-auth';
 const RESULTS = new Set(['pass', 'fail', 'temperror']);
 
 const domains = (list) =>
@@ -31,7 +31,7 @@ export const parseSenderAuth = (headers) => {
     if (!(key in named)) named[key] = param.slice(eq + 1).trim();
   }
   const from = domains(named.from);
-  // Puter always names the domains it checked; without them it isn't its stamp.
+  // WanDesk always names the domains it checked; without them it isn't its stamp.
   if (from.length === 0) return null;
   return {
     result,

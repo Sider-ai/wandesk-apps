@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { USER_MENU_TAG, hasUserMenu, inUserMenu, mountUserMenu } from './user-menu.js';
 
-// The SDK's <puter-user-menu> in the header. These tests run without a DOM,
+// The SDK's <wandesk-user-menu> in the header. These tests run without a DOM,
 // so the element and the header are the few methods the module touches:
 // enough to show when the element is added and that what it does by itself
 // reaches the game.
@@ -37,7 +37,7 @@ beforeEach(() => {
     get: name => (defined && name === USER_MENU_TAG ? class {} : undefined),
   });
   vi.stubGlobal('document', { createElement: fakeElement });
-  vi.stubGlobal('puter', { env: 'web' });
+  vi.stubGlobal('wandesk', { env: 'web' });
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -52,16 +52,16 @@ describe('where the header stays as it is', () => {
 
   it('has none when the SDK never loaded', () => {
     defined = true;
-    vi.stubGlobal('puter', undefined);
+    vi.stubGlobal('wandesk', undefined);
     const bar = fakeBar();
     expect(hasUserMenu()).toBe(false);
     expect(mountUserMenu(bar)).toBe(null);
     expect(bar.children).toHaveLength(1);
   });
 
-  it('has none inside a Puter app window, where the element renders nothing', () => {
+  it('has none inside a WanDesk app window, where the element renders nothing', () => {
     defined = true;
-    vi.stubGlobal('puter', { env: 'app' });
+    vi.stubGlobal('wandesk', { env: 'app' });
     const bar = fakeBar();
     expect(hasUserMenu()).toBe(false);
     expect(mountUserMenu(bar)).toBe(null);
@@ -69,7 +69,7 @@ describe('where the header stays as it is', () => {
   });
 });
 
-describe('with <puter-user-menu> in the loaded SDK', () => {
+describe('with <wandesk-user-menu> in the loaded SDK', () => {
   beforeEach(() => {
     defined = true;
   });

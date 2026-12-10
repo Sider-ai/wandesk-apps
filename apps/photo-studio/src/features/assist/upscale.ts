@@ -9,7 +9,7 @@ import { allLayers, type Layer } from '../../model/document';
 import { newPixelLayer } from '../../model/pixel-layer';
 import { selectionGrid } from '../../model/selection';
 import { emptyGrid, gridDocBounds, gridFromImage, readMask, readRGBA, writeRect, type TileGrid } from '../../model/tiles';
-import { aiUpscale, toAIError, UPSCALE_INPUT_MAX_SIDE, UPSCALE_MODEL } from '../../imaging/ai/puter-ai';
+import { aiUpscale, toAIError, UPSCALE_INPUT_MAX_SIDE, UPSCALE_MODEL } from '../../imaging/ai/desktop-ai';
 import { resize } from '../../imaging/filters/resample';
 import { enhancedUpscale } from '../../imaging/filters/upscale';
 import type { IRect, Mask8, RGBA8 } from '../../imaging/types';
@@ -139,7 +139,7 @@ export async function upscaleDialog(e: Editor, arg?: unknown) {
     h('p', { class: 'assist-section' }, 'Comparison at 100%'),
     compare,
     h('p', { class: 'assist-section' }, 'AI'),
-    checkbox('Add an AI detail layer (Puter, generative)', s.ai, (v) => ((s.ai = v), sync())).el,
+    checkbox('Add an AI detail layer (WanDesk, generative)', s.ai, (v) => ((s.ai = v), sync())).el,
     aiNote,
   );
   // Comparison: the most detailed block of the merged image at the new scale.

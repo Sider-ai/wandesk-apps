@@ -5,8 +5,8 @@ import type { DocumentSession } from '../../app/session';
 import type { PhotoDocument } from '../../model/document';
 import { projectExtras, serialize } from '../../model/serialization';
 import { describePsdLosses, flatLosses, psdLosses, type PsdLoss } from '../../model/psd-losses';
-import { download } from '../../persistence/puter';
-import { cloudRead, cloudSaveAs, cloudWrite, pickCloudFiles, puterError, puterMissing, runAfterPicker, type CloudItem } from './cloud';
+import { download } from '../../persistence/cloud';
+import { cloudRead, cloudSaveAs, cloudWrite, pickCloudFiles, wandeskError, wandeskMissing, runAfterPicker, type CloudItem } from './cloud';
 import { openFile } from './open';
 import { leftOutOfFile } from './left-out';
 import { noteRecent, removeRecent, setRecentOpener, storedBlob, type RecentSource } from './recent';
@@ -18,7 +18,7 @@ export type SaveFormat = 'photo' | 'psd' | FlatSaveFormat;
 // What was encoded for a save. `project` is set when the bytes are a native project.
 type Written = { blob: Blob; ext: string; format: SaveFormat; doc: PhotoDocument; extrasRevision: number; project?: Blob };
 
-const errorText = (error: unknown) => puterError(error).message;
+const errorText = (error: unknown) => wandeskError(error).message;
 const projectName = (name: string) => (/\.photo$/i.test(name) ? name : `${name}.photo`);
 const isPsdName = (name?: string) => /\.ps[db]$/i.test(name ?? '');
 const extension = (path: string) => /\.([^./]+)$/.exec(path)?.[1].toLowerCase();
@@ -44,7 +44,7 @@ function lossesOf(s: DocumentSession, format: SaveFormat, inPlace = false): PsdL
   if (format === 'psd') return psdLosses(s.doc, { comments });
   if (!isFlat(format)) return [];
   const losses = flatLosses(s.doc, { comments, text: formatInfo[format].text, deep: formatInfo[format].deep });
-  // What of the Puter file it came from was not opened (other pages or
+  // What of the WanDesk file it came from was not opened (other pages or
   // frames, metadata): an image file written over it would hold only what was.
   const source = leftOutOfFile.get(s);
   if (inPlace && source?.path && source.path === s.storage.path)
@@ -107,7 +107,7 @@ function markSaved(e: Editor, s: DocumentSession, w: Written, item: { name: stri
   // Edits made while the picker was open stay dirty relative to what was written.
   s.saved = w.doc;
   s.savedExtrasRevision = w.extrasRevision;
-  noteRecent(e, item.name, { kind: 'puter', path: item.path });
+  noteRecent(e, item.name, { kind: 'wandesk', path: item.path });
   for (const hook of e.saveHooks) hook(s, w.project);
   e.update();
   void emitAppEvent('after-save', s);
@@ -146,7 +146,7 @@ async function encode(e: Editor, s: DocumentSession, format: SaveFormat): Promis
   return { blob, ext: 'photo', format: 'photo', doc, extrasRevision, project: blob };
 }
 
-/** Write to the document's own Puter file when it has one of this format;
+/** Write to the document's own WanDesk file when it has one of this format;
  * otherwise (and for Save As and copies) ask where. */
 async function store(e: Editor, s: DocumentSession, w: Written, to: { pick?: boolean; copy?: boolean } = {}) {
   const path = s.storage.path;
@@ -158,12 +158,12 @@ async function store(e: Editor, s: DocumentSession, w: Written, to: { pick?: boo
     e.message(`Saved ${item.name} to Wandesk`);
     return;
   }
-  // The Puter picker never settles when dismissed: do not hold the editor busy.
+  // The WanDesk picker never settles when dismissed: do not hold the editor busy.
   e.release();
   void cloudSaveAs(w.blob, w.project ? projectName(stem(s, w.doc)) : `${stem(s, w.doc)}.${w.ext}`)
     .then(async (item) => {
       if (to.copy) {
-        noteRecent(e, item.name, { kind: 'puter', path: item.path });
+        noteRecent(e, item.name, { kind: 'wandesk', path: item.path });
         e.message(`Saved a copy as ${item.name}`);
         return;
       }
@@ -173,7 +173,7 @@ async function store(e: Editor, s: DocumentSession, w: Written, to: { pick?: boo
     .catch((error) => e.message(errorText(error)));
 }
 
-/** Save to the document's Puter file in its own format, or ask where to save
+/** Save to the document's WanDesk file in its own format, or ask where to save
  * it the first time. A PSD or image file that would lose something asks first. */
 export async function save(e: Editor) {
   if (e.session.saveHandler) return e.session.saveHandler();
@@ -184,7 +184,7 @@ export async function save(e: Editor) {
   const w = await encode(e, s, format);
   if (w) await store(e, s, w);
 }
-/** Save to a new Puter location as a project, a PSD, or the single image
+/** Save to a new WanDesk location as a project, a PSD, or the single image
  * format the document came from. `format` skips the question (scripts and tests). */
 export async function saveAs(e: Editor, copy = false, format?: unknown) {
   await emitAppEvent('before-save', e.session);
@@ -236,8 +236,8 @@ export async function openCloudItems(e: Editor, items: CloudItem[]) {
   const failed: string[] = [];
   for (const item of items)
     try {
-      const blob = typeof item.read === 'function' ? await item.read().catch((thrown) => Promise.reject(puterError(thrown))) : await cloudRead(item.path);
-      await openFile(e, blob, item.name, false, { source: { kind: 'puter', path: item.path } });
+      const blob = typeof item.read === 'function' ? await item.read().catch((thrown) => Promise.reject(wandeskError(thrown))) : await cloudRead(item.path);
+      await openFile(e, blob, item.name, false, { source: { kind: 'wandesk', path: item.path } });
     } catch (error) {
       if (items.length === 1) throw error;
       failed.push(`${item.name} could not be opened: ${errorText(error)}`);
@@ -256,10 +256,10 @@ export async function openRecentEntry(e: Editor, entry: { name: string; source: 
   const src = entry.source;
   let blob: Blob | undefined;
   try {
-    blob = src.kind === 'puter' ? await cloudRead(src.path) : src.kind === 'stored' ? await storedBlob(src.key) : src.blob;
+    blob = src.kind === 'wandesk' ? await cloudRead(src.path) : src.kind === 'stored' ? await storedBlob(src.key) : src.blob;
   } catch (error) {
     // Moved or deleted on Wandesk: the entry would fail every time.
-    if (src.kind !== 'puter' || !puterMissing(error)) throw error;
+    if (src.kind !== 'wandesk' || !wandeskMissing(error)) throw error;
     removeRecent(e, entry);
     throw new Error(`${entry.name} is no longer at ${src.path} and was removed from Open Recent.`);
   }

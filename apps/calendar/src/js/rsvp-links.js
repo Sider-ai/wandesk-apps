@@ -1,7 +1,7 @@
 /**
- * RSVP links — self-serve guest responses over a per-user Puter worker.
+ * RSVP links — self-serve guest responses over a per-user WanDesk worker.
  *
- * The calendar's only backend is wandesk.kv, which guests (who may have no Puter
+ * The calendar's only backend is wandesk.kv, which guests (who may have no WanDesk
  * account at all) can't touch. So each calendar user gets their own serverless
  * worker (`https://cal-<username>.wandesk.ai`, deployed here on first use from
  * the template in src/workers/rsvp-worker.js) that runs under THEIR account and
@@ -58,10 +58,10 @@ import { toast as defaultToast } from './toast.js';
 //      (not just the candidate slot's), so no meeting can land inside another
 //      booking's protected before/after gap.
 // '9': booking emails actually send on the live platform — the bare
-//      me.puter.email.send() call is rejected there (the payer must be named
+//      me.wandesk.email.send() call is rejected there (the payer must be named
 //      via requesterToken); the worker now negotiates the same send forms as
 //      email-worker.js, with the host's own token as the self requester.
-// '10': meeting links — the RSVP snapshot carries the event's Puter Meetings
+// '10': meeting links — the RSVP snapshot carries the event's WanDesk Meetings
 //      link (guest page shows a Join row), and booking pages mint one per
 //      booking (page.meet), carried through the confirmation email, the .ics,
 //      the guest pages, and the admin pull onto the host's calendar event.
@@ -118,7 +118,7 @@ import { toast as defaultToast } from './toast.js';
 //      only knows the old one.
 // '29': host cancellations email the host a receipt as well as notifying the guest.
 // '30': forces each user's RSVP worker to redeploy onto the current runtime
-//      (puter.js with email.sendTransactional); /admin/ping reports it as runtime.
+//      (wandesk.js with email.sendTransactional); /admin/ping reports it as runtime.
 // '31': a guest's answer notifies the host through wandesk.notifications.
 // '33': booking mail takes the host's addresses from the worker owner's session
 //      (senderEmail, else the confirmed email), not from the synced config.
@@ -167,7 +167,7 @@ function randomHex(bytes) {
  * The name fronts every booking link the host hands out, so it leads with
  * theirs: `calendar.wandesk.ai/#/nj/intro-call` (the label minus its `cal-`
  * prefix — see linkFor in booking.js) rather than ten random digits. Worker
- * names are global across Puter and immutable once taken, hence the fallbacks
+ * names are global across WanDesk and immutable once taken, hence the fallbacks
  * — a name someone else holds must cost a nicer URL, never the deploy. A
  * username with nothing usable in it (no Latin letters or digits at all) gets
  * the old random form, which is also what every worker deployed before this
@@ -224,7 +224,7 @@ export function createRsvpLinks({
   kv,
   store,
   user,
-  getPuter = () => (typeof wandesk !== 'undefined' ? wandesk : null),
+  getWandesk = () => (typeof wandesk !== 'undefined' ? wandesk : null),
   fetchFn = (...args) => fetch(...args),
   blocked = isBlocked,
   requestUser = getUser,
@@ -484,8 +484,8 @@ export function createRsvpLinks({
       return cfg;
     }
 
-    const p = getPuter();
-    if (!p || !p.workers || !p.fs) throw new Error('rsvp: Puter workers are unavailable');
+    const p = getWandesk();
+    if (!p || !p.workers || !p.fs) throw new Error('rsvp: WanDesk workers are unavailable');
 
     if (cfg && cfg.secret && cfg.name) {
       // Version upgrade: overwrite the source file in place — the worker keeps
@@ -767,7 +767,7 @@ export function createRsvpLinks({
         location: ev.location,
         description: ev.description,
         // The guest page's Join row. Pushed as-is; the worker holds it to the
-        // exact Puter Meetings shape (an imported foreign URL is dropped there,
+        // exact WanDesk Meetings shape (an imported foreign URL is dropped there,
         // same policy as the email worker).
         meetingUrl: (ev.meeting && ev.meeting.url) || '',
         organizerName: (ev.organizer && ev.organizer.name) || '',

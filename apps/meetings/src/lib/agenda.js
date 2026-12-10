@@ -1,6 +1,6 @@
 /**
  * The home screen's meeting list, minus the screen: date math, grouping,
- * the read-window strategy and the local snapshot. No DOM and no Puter in
+ * the read-window strategy and the local snapshot. No DOM and no WanDesk in
  * here — ui/agenda.js is a thin view over these, and everything below is
  * unit-tested on its own.
  *
@@ -95,7 +95,7 @@ export function nextDayStart(dayStart) {
 /* ---- Meetings ------------------------------------------------------------- */
 
 /** A link into this app, wherever it is deployed from. */
-const MEETINGS_LINK = /^https:\/\/meetings\.puter\.com\/#\/m\//;
+const MEETINGS_LINK = /^https:\/\/next\.wandesk\.ai\/#\/m\//;
 
 /**
  * An event as the panel shows it, from one as the Calendar API returns it

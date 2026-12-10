@@ -1,10 +1,10 @@
 // The page's library service: the repository (IndexedDB working copy plus
-// the Puter copy while signed in), the current index for the panel, sync
+// the WanDesk copy while signed in), the current index for the panel, sync
 // scheduling and change notices between tabs (BroadcastChannel, with a
 // storage event as the fallback).
 import { sha256Hex } from '../../model/provenance';
-import { onSignOut } from '../../persistence/puter';
-import { MemoryLocalStore, IndexedDbLibraryStore, LibraryRepository, PuterLibraryCloud, type CloudLibraryStore, type SyncStatus } from './storage';
+import { onSignOut } from '../../persistence/cloud';
+import { MemoryLocalStore, IndexedDbLibraryStore, LibraryRepository, WandeskLibraryCloud, type CloudLibraryStore, type SyncStatus } from './storage';
 import { emptyIndex, findItem, newId, uniqueName, type Library, type LibraryIndex, type LibraryItem, type LibraryOp } from './model';
 
 type Listener = () => void;
@@ -12,15 +12,15 @@ const CHANNEL = 'photo-studio-libraries';
 const PING_KEY = 'photo-studio-libraries-changed';
 
 let cloudStore: CloudLibraryStore | undefined;
-/** The Puter copy while signed in (the app's own folder). */
+/** The WanDesk copy while signed in (the app's own folder). */
 function cloud(): CloudLibraryStore | undefined {
-  const p = (window as unknown as { puter?: { auth?: { isSignedIn?: () => boolean }; fs?: { read?: unknown; write?: unknown } } }).puter;
+  const p = (window as unknown as { wandesk?: { auth?: { isSignedIn?: () => boolean }; fs?: { read?: unknown; write?: unknown } } }).wandesk;
   try {
     if (!p?.auth?.isSignedIn?.() || typeof p.fs?.read !== 'function' || typeof p.fs?.write !== 'function') return undefined;
   } catch {
     return undefined;
   }
-  cloudStore ??= new PuterLibraryCloud(p.fs as ConstructorParameters<typeof PuterLibraryCloud>[0]);
+  cloudStore ??= new WandeskLibraryCloud(p.fs as ConstructorParameters<typeof WandeskLibraryCloud>[0]);
   return cloudStore;
 }
 

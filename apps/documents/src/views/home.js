@@ -1,5 +1,5 @@
 /**
- * Home: the list of documents in the app folder (and, inside the Puter
+ * Home: the list of documents in the app folder (and, inside the WanDesk
  * desktop, those saved elsewhere from here: made.js), with new / import / open
  * actions. Rows open the editor; a per-row menu renames, duplicates,
  * downloads, or deletes. The list lives in the Wandesk cloud, so without a
@@ -14,7 +14,7 @@ import { toast } from '../ui/toast.js';
 import { accountControls } from '../ui/appmenu.js';
 import { openShortcuts } from '../ui/shortcuts.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { TEMPLATES } from '../lib/templates.js';
 import { clearStaleVersions, deleteVersions, renameVersions } from '../lib/versions.js';
 import { movePublication, unpublishAt } from '../lib/publish.js';
@@ -140,7 +140,7 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
         el('button.btn.btn-primary.btn-lg', { type: 'button', html: icon('plus', 18, 2.2), onclick: newDoc }, el('span', {}, 'New document')),
         el('button.btn.btn-outline.btn-lg', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: icon('gridView', 18), onclick: (e) => openTemplateMenu(e.currentTarget) }, el('span', {}, 'Templates')),
         el('button.btn.btn-outline.btn-lg', { type: 'button', html: icon('upload', 18), onclick: pickDevice, title: 'Import DOCX, Hanword (.hwp, .hwpx), Markdown, HTML, or text files' }, el('span', {}, 'Import')),
-        P.canPickFiles() && el('button.btn.btn-outline.btn-lg', { type: 'button', html: icon('folderOpen', 18), onclick: openFromPuter }, el('span', {}, 'Open from Wandesk'))),
+        P.canPickFiles() && el('button.btn.btn-outline.btn-lg', { type: 'button', html: icon('folderOpen', 18), onclick: openFromWandesk }, el('span', {}, 'Open from Wandesk'))),
       el('div.home-list-head', {},
         el('h2.home-h2', {}, 'Your documents'),
         listTools),
@@ -240,7 +240,7 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
     return modal;
   }
 
-  async function openFromPuter() {
+  async function openFromWandesk() {
     if (session.signedOut && (!await session.signIn() || destroyed)) return;
     const picked = await P.pickFile({ accept: P.OPEN_EXTENSIONS });
     if (!destroyed && picked) openPath(picked.path);
@@ -524,7 +524,7 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
 
   const onKey = (e) => {
     if (e.key !== '?' || e.altKey || e.metaKey || e.ctrlKey) return;
-    if (/^(input|textarea|select|puter-user-menu)$/i.test(e.target?.tagName || '')) return;
+    if (/^(input|textarea|select|wandesk-user-menu)$/i.test(e.target?.tagName || '')) return;
     // A dialog or menu on top has the keyboard; the shortcut list must not open over it.
     if (document.querySelector('.modal-root:not(.closing), .menu') || !root.contains(e.target)) return;
     e.preventDefault();

@@ -1,7 +1,7 @@
 /**
  * File > Invite to Edit and File > Share for Review: sharing a document
  * (after confirming, since it stays shared until stopped), inviting people
- * by Puter username or with a link, roles, managing who has access,
+ * by WanDesk username or with a link, roles, managing who has access,
  * review links for people who should only view and comment, and Stop
  * Sharing. Explains what is needed when not signed in or offline.
  */
@@ -114,13 +114,13 @@ export async function inviteDialog(app, editor = app.editor) {
   const say = (t) => (status.textContent = t);
 
   // Invite by username.
-  const nameInput = h('input.collab-username', { type: 'text', placeholder: 'Puter username', 'aria-label': 'Puter username', autocomplete: 'off', spellcheck: 'false' });
+  const nameInput = h('input.collab-username', { type: 'text', placeholder: 'WanDesk username', 'aria-label': 'WanDesk username', autocomplete: 'off', spellcheck: 'false' });
   let nameRole = 'editor';
   const nameRoleSel = roleSelect(nameRole, (v) => (nameRole = v), { label: 'Role for this person' });
   const inviteName = async () => {
     const username = nameInput.value.trim().replace(/^@/, '');
     if (!username) {
-      say('Enter the Puter username of the person to invite.');
+      say('Enter the WanDesk username of the person to invite.');
       nameInput.focus();
       return;
     }

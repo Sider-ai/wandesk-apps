@@ -1,5 +1,5 @@
 /**
- * Data layer on top of Puter KV.
+ * Data layer on top of WanDesk KV.
  *
  * A cap table is small, hot data - tens to a few hundred records - so every
  * collection is read by key (never a kv.list() scan). kv.js conditionally
@@ -231,7 +231,7 @@ function boundedEvidence(raw) {
 /** How many restore points a company keeps; the oldest drops off. */
 const RESTORE_MAX = 5;
 
-/* All five snapshots ride in one logical value - and Puter caps a KV value at
+/* All five snapshots ride in one logical value - and WanDesk caps a KV value at
    400 KB, so the set is trimmed oldest-first until it fits under that with
    room to spare, and the newest is always kept. Measured in bytes of the
    UTF-8 the value is sent as, not in string length: a budget of 1.5 MB
@@ -249,7 +249,7 @@ const textBytes = (text) => new TextEncoder().encode(text).length;
 /** The size of a value as the KV store receives it. */
 const byteLength = (value) => textBytes(JSON.stringify(value));
 
-/* Puter takes at most 400 KB in one KV value (docs.wandesk.ai/KV/set), and a
+/* WanDesk takes at most 400 KB in one KV value (docs.wandesk.ai/KV/set), and a
    restore point is the one value that carries the whole dataset at once -
    every collection of a cap table whose collections each fit comfortably.
    Trimming the set cannot bring that under the limit, because the set is

@@ -33,7 +33,7 @@ export function setPictureSource(fn) {
 }
 
 /**
- * An avatar that shows the person's profile picture once it loads (Puter
+ * An avatar that shows the person's profile picture once it loads (WanDesk
  * shares pictures of people on paid plans; others keep their initials).
  */
 export function personAvatar(name, opts = {}) {

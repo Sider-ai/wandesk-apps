@@ -1,17 +1,17 @@
-// puter.js's <puter-user-menu>, as in the other apps: when the loaded SDK defines it, it ends the
+// wandesk.js's <wandesk-user-menu>, as in the other apps: when the loaded SDK defines it, it ends the
 // top bar and holds the Apps launcher and the account (Sign in, or the picture with Manage
-// account, Usage, Open Puter, Send feedback and Sign out) on the web. This app has no account
+// account, Usage, Open WanDesk, Send feedback and Sign out) on the web. This app has no account
 // control of its own and keeps nothing per account, so the element signs in and out by itself and
 // the app only keeps it on its theme.
 //
-// Without the element (an SDK that predates it, or no SDK: offline, blocked) and inside a Puter
+// Without the element (an SDK that predates it, or no SDK: offline, blocked) and inside a WanDesk
 // app window, where it renders nothing and the desktop has its own launcher, the top bar is as
 // it was.
 import { raw, type VNode } from './h';
 
-export const USER_MENU_TAG = 'puter-user-menu';
+export const USER_MENU_TAG = 'wandesk-user-menu';
 
-/** Whether <puter-user-menu> has a place in the top bar. */
+/** Whether <wandesk-user-menu> has a place in the top bar. */
 export function hasUserMenu(): boolean {
   const env = (globalThis as unknown as { wandesk?: { env?: string } }).wandesk?.env;
   return env === 'web' && typeof customElements !== 'undefined' && !!customElements.get(USER_MENU_TAG);

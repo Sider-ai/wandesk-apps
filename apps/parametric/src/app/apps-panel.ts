@@ -1,6 +1,6 @@
 // The Apps launcher: a 3×3 grid button just left of the account button that
-// opens a panel showing the person's Puter apps (wandesk.ai/embed/apps) under a
-// caret pointing at the button. Left out inside a Puter app window, where the
+// opens a panel showing the person's WanDesk apps (wandesk.ai/embed/apps) under a
+// caret pointing at the button. Left out inside a WanDesk app window, where the
 // desktop has its own launcher.
 //
 // The panel lives on <body>, built on first open and then only hidden, so
@@ -11,7 +11,7 @@ import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { closeMenus } from '../ui/menu';
 import { attachTooltip } from '../ui/overlay';
-import { env, isSignedIn } from '../platform/puter';
+import { env, isSignedIn } from '../platform/sdk';
 import { resolvedTheme } from '../platform/theme';
 
 export const APPS_EMBED_URL = 'https://next.wandesk.ai';
@@ -26,23 +26,23 @@ let listening = false;
 
 const accountKey = () => (isSignedIn() ? 'in' : 'out');
 
-// Puter opens app windows with this in the URL, so the button can stay hidden
+// WanDesk opens app windows with this in the URL, so the button can stay hidden
 // before the SDK has loaded; wandesk.env decides once it has.
-export function inPuterApp() {
+export function inWandeskApp() {
   if (env() !== 'none') return env() === 'app';
   try {
-    return new URLSearchParams(location.search).has('puter.app_instance_id');
+    return new URLSearchParams(location.search).has('wandesk.app_instance_id');
   } catch {
     return false;
   }
 }
 
-/** The title bar button. Hidden inside a Puter app window (see syncAppsLauncher). */
+/** The title bar button. Hidden inside a WanDesk app window (see syncAppsLauncher). */
 export function appsButton(): HTMLButtonElement {
   const b = h('button', {
     class: 'icon-btn apps-btn', type: 'button', 'aria-label': 'Apps', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
   }, icon('apps', 18));
-  b.hidden = inPuterApp();
+  b.hidden = inWandeskApp();
   attachTooltip(b, 'Apps');
   b.addEventListener('click', () => {
     if (isOpen && trigger === b) closeAppsPanel();
@@ -54,10 +54,10 @@ export function appsButton(): HTMLButtonElement {
 /**
  * After the SDK loads and after signing in or out: shows or hides the button,
  * and drops an embed loaded for another account. `standDown` hides it for
- * puter.js's <puter-user-menu>, which has its own Apps button.
+ * wandesk.js's <wandesk-user-menu>, which has its own Apps button.
  */
 export function syncAppsLauncher(button: HTMLButtonElement, standDown = false) {
-  button.hidden = standDown || inPuterApp();
+  button.hidden = standDown || inWandeskApp();
   if (button.hidden && trigger === button) closeAppsPanel();
   if (panel && builtFor !== accountKey()) discard();
 }
@@ -102,7 +102,7 @@ function build() {
   }, icon('external', 16));
   attachTooltip(newTab, 'Open in new tab');
   const f = h('iframe', {
-    class: 'apps-frame', title: 'Your Puter apps', referrerpolicy: 'strict-origin-when-cross-origin', allow: 'clipboard-read; clipboard-write',
+    class: 'apps-frame', title: 'Your WanDesk apps', referrerpolicy: 'strict-origin-when-cross-origin', allow: 'clipboard-read; clipboard-write',
   });
   const body = h('div', { class: 'apps-panel-body is-loading' },
     h('div', { class: 'apps-panel-loading', role: 'status', 'aria-label': 'Loading your apps' }, h('span', { class: 'spinner', 'aria-hidden': 'true' })),

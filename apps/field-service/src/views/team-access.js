@@ -27,7 +27,7 @@ export function teamAccessCard() {
       const ok = await confirmDialog({
         title: 'Turn on team sign-in?',
         message:
-          'A small server (a Puter worker) is created in your own Wandesk account to share this business with people you invite. Your data is copied to it and stays in your account. This may take a minute.',
+          'A small server (a WanDesk worker) is created in your own Wandesk account to share this business with people you invite. Your data is copied to it and stays in your account. This may take a minute.',
         confirmLabel: 'Turn on',
       });
       if (!ok) return;

@@ -1,5 +1,5 @@
 /**
- * Team sign-in: let colleagues work in the same firm with their own Puter
+ * Team sign-in: let colleagues work in the same firm with their own WanDesk
  * accounts. Turning it on deploys the firm server in the owner's account
  * (team.js). Owners and admins invite people with single-use links, change
  * roles, and remove members.
@@ -22,11 +22,11 @@ function whoAmI() {
   const users = app.store.all('users').filter((u) => u.active !== false);
   if (!app.user || !users.length) return null;
   const username = app.user.username;
-  const linked = users.find((u) => u.puterUsername?.toLowerCase() === username.toLowerCase());
+  const linked = users.find((u) => u.wandeskUsername?.toLowerCase() === username.toLowerCase());
   const sel = select({ name: 'me', value: linked?.id || '', 'aria-label': 'Your firm user', options: [{ value: '', label: 'Not linked' }, ...users.map((u) => ({ value: u.id, label: u.name }))] });
   sel.addEventListener('change', () => {
-    for (const u of app.store.all('users')) if (u.puterUsername?.toLowerCase() === username.toLowerCase() && u.id !== sel.value) app.store.patch('users', u.id, { puterUsername: '' });
-    if (sel.value) app.store.patch('users', sel.value, { puterUsername: username });
+    for (const u of app.store.all('users')) if (u.wandeskUsername?.toLowerCase() === username.toLowerCase() && u.id !== sel.value) app.store.patch('users', u.id, { wandeskUsername: '' });
+    if (sel.value) app.store.patch('users', sel.value, { wandeskUsername: username });
     toast(sel.value ? `You are now ${app.store.get('users', sel.value).name} in this firm` : 'Unlinked');
   });
   return card({
@@ -122,7 +122,7 @@ export function teamSection() {
     wrap.append(
       card({
         title: 'Team sign-in',
-        body: h('div.notice.warning', { role: 'alert' }, icon('warning', 16), h('span', 'Team sign-in could not be checked because Puter did not answer. Reload the page to try again.')),
+        body: h('div.notice.warning', { role: 'alert' }, icon('warning', 16), h('span', 'Team sign-in could not be checked because WanDesk did not answer. Reload the page to try again.')),
       }),
     );
     return wrap;
@@ -204,7 +204,7 @@ export function teamSection() {
   }
 
   function firmUserFor(username) {
-    return app.store.all('users').find((u) => u.puterUsername?.toLowerCase() === String(username).toLowerCase());
+    return app.store.all('users').find((u) => u.wandeskUsername?.toLowerCase() === String(username).toLowerCase());
   }
 
   function linkSelect(username) {
@@ -217,8 +217,8 @@ export function teamSection() {
       options: [{ value: '', label: 'Not linked' }, ...users.map((u) => ({ value: u.id, label: u.name }))],
     });
     sel.addEventListener('change', () => {
-      for (const u of app.store.all('users')) if (u.puterUsername?.toLowerCase() === username.toLowerCase() && u.id !== sel.value) app.store.patch('users', u.id, { puterUsername: '' });
-      if (sel.value) app.store.patch('users', sel.value, { puterUsername: username });
+      for (const u of app.store.all('users')) if (u.wandeskUsername?.toLowerCase() === username.toLowerCase() && u.id !== sel.value) app.store.patch('users', u.id, { wandeskUsername: '' });
+      if (sel.value) app.store.patch('users', sel.value, { wandeskUsername: username });
       toast(sel.value ? `${username} linked to ${app.store.get('users', sel.value).name}` : `${username} unlinked`);
     });
     return sel;

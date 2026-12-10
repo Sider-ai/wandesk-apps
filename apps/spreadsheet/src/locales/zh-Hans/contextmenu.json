@@ -78,7 +78,7 @@
   "insert.dropdown": "下拉列表…",
   "insert.fillSeries": "填充序列…",
   "insert.image": "图片…",
-  "insert.imageFromPuter": "来自 Puter 的图片…",
+  "insert.imageFromWandesk": "来自 WanDesk 的图片…",
   "insert.imageFromUrl": "来自 URL 的图片…",
   "insert.menu": "插入…",
   "insert.rowsBelow": "{count, plural, =1 {下方一行} other {下方 {count} 行}}",

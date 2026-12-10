@@ -6,7 +6,7 @@
  * the folder's own, wherever they are now.
  */
 
-import * as P from './puter.js';
+import * as P from './cloud.js';
 import { accountKey } from './account-key.js';
 import { documentPathKey } from './document-paths.js';
 
@@ -37,7 +37,7 @@ export function inAppFolder(path) {
   return typeof key === 'string' && key.startsWith(`${P.FOLDER}/`) && !key.slice(P.FOLDER.length + 1).includes('/');
 }
 
-/** Whether a path is in the Puter trash (a file put there from the desktop). */
+/** Whether a path is in the WanDesk trash (a file put there from the desktop). */
 export function inTrash(path) {
   return typeof path === 'string' && /^(?:\/[^/]+|~)\/Trash(?:\/|$)/.test(path);
 }

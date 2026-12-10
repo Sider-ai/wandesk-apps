@@ -129,7 +129,7 @@ export function installImageAssets(e: Editor) {
     lastDoc.set(s, e.doc);
     scheduleAssets(e, s);
   });
-  // Saving gives a Puter location: write the files there right away.
+  // Saving gives a WanDesk location: write the files there right away.
   e.saveHooks.push((s) => {
     if (s.hasDocument && s.doc.imageAssets) scheduleAssets(e, s, 0);
   });

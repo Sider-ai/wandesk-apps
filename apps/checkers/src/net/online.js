@@ -1,8 +1,8 @@
 /**
- * Online play over the Puter Peer API (WebRTC data channels with built-in
+ * Online play over the WanDesk Peer API (WebRTC data channels with built-in
  * signaling — https://next.wandesk.ai).
  *
- * The Puter SDK is loaded lazily, only when the user enters online mode, so
+ * The WanDesk SDK is loaded lazily, only when the user enters online mode, so
  * offline play never pays for it. An OnlineSession wraps one private
  * host/guest game: the host serves an invite code, exactly one guest may
  * connect, and both sides exchange JSON messages:
@@ -27,64 +27,64 @@
  * remote/spontaneous closure surfaces through onClose exactly once.
  */
 
-const PUTER_SRC = '/apps/wandesk-sdk.js';
+const WANDESK_SRC = '/apps/wandesk-sdk.js';
 // This is a new app with no deployed peers, so there is no earlier version to
 // stay compatible with — start the count at 1.
 const PROTOCOL_VERSION = 1;
 const OPEN_TIMEOUT_MS = 30000;
 
-let puterPromise = null;
+let wandeskPromise = null;
 const loadedListeners = new Set();
 
 /**
  * Run `fn` once the SDK is on the page: right away if it already is, otherwise
- * after the first loadPuter() that finds it there. It never starts a load
+ * after the first loadWandesk() that finds it there. It never starts a load
  * itself.
  */
-export function whenPuterLoaded(fn) {
+export function whenWandeskLoaded(fn) {
   if (globalThis.wandesk) fn(globalThis.wandesk);
   else loadedListeners.add(fn);
 }
 
-function announceLoaded(puter) {
+function announceLoaded(wandesk) {
   const listeners = [...loadedListeners];
   loadedListeners.clear();
   for (const fn of listeners) {
     try {
-      fn(puter);
+      fn(wandesk);
     } catch {
       // A listener's trouble must not fail the load it was waiting on.
     }
   }
 }
 
-/** Load the Puter SDK on demand; resolves with the `puter` global. */
-export function loadPuter() {
+/** Load the WanDesk SDK on demand; resolves with the `wandesk` global. */
+export function loadWandesk() {
   if (window.wandesk) {
     announceLoaded(window.wandesk);
     return Promise.resolve(window.wandesk);
   }
-  if (!puterPromise) {
-    puterPromise = new Promise((resolve, reject) => {
+  if (!wandeskPromise) {
+    wandeskPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = PUTER_SRC;
+      script.src = WANDESK_SRC;
       script.onload = () => {
         if (window.wandesk) {
           announceLoaded(window.wandesk);
           resolve(window.wandesk);
         } else {
-          reject(new Error('Puter SDK loaded but is unavailable.'));
+          reject(new Error('WanDesk SDK loaded but is unavailable.'));
         }
       };
       script.onerror = () => {
-        puterPromise = null; // allow a retry after transient network failures
+        wandeskPromise = null; // allow a retry after transient network failures
         script.remove();
-        reject(new Error('Could not load the Puter SDK. Check your connection.'));
+        reject(new Error('Could not load the WanDesk SDK. Check your connection.'));
       };
       document.head.appendChild(script);
     });
   }
-  return puterPromise;
+  return wandeskPromise;
 }
 
 /**
@@ -93,13 +93,13 @@ export function loadPuter() {
  * the popup inside the user's click gesture and turns a dismissed or blocked
  * popup into a clean rejection instead of a hang.
  */
-async function ensureSignedIn(puter) {
-  if (puter.auth?.isSignedIn?.()) return;
-  await puter.auth.signIn();
+async function ensureSignedIn(wandesk) {
+  if (wandesk.auth?.isSignedIn?.()) return;
+  await wandesk.auth.signIn();
 }
 
 /**
- * Display names cross the wire (and the Puter metadata is typed loosely), so
+ * Display names cross the wire (and the WanDesk metadata is typed loosely), so
  * accept only reasonable strings — anything else renders as the generic
  * "Opponent"/"Your friend" fallback.
  */
@@ -176,13 +176,13 @@ export class OnlineSession {
 
   /** Create a private game. Resolves with the invite code once serving. */
   async host(myColor, timeId) {
-    const puter = await loadPuter();
+    const wandesk = await loadWandesk();
     this.role = 'host';
     this.myColor = myColor;
     this.timeId = cleanTimeId(timeId);
-    await ensureSignedIn(puter);
+    await ensureSignedIn(wandesk);
     if (this._ended) return null;
-    const server = await puter.peer.serve();
+    const server = await wandesk.peer.serve();
     if (this._ended) {
       // leave() ran while serve() was awaiting (e.g. auth prompt dismissed
       // after the user already cancelled) — don't keep a stray server.
@@ -191,7 +191,7 @@ export class OnlineSession {
     }
     this._server = server;
     this.inviteCode = server.inviteCode;
-    this._fetchMyName(puter);
+    this._fetchMyName(wandesk);
 
     server.addEventListener('connection', (event) => {
       if (this._ended) {
@@ -217,23 +217,23 @@ export class OnlineSession {
 
   /** Join a game created by a friend. */
   async join(inviteCode) {
-    const puter = await loadPuter();
+    const wandesk = await loadWandesk();
     this.role = 'guest';
-    await ensureSignedIn(puter);
+    await ensureSignedIn(wandesk);
     if (this._ended) return;
-    const conn = await puter.peer.connect(inviteCode);
+    const conn = await wandesk.peer.connect(inviteCode);
     if (this._ended) {
       conn.close('Cancelled.');
       return;
     }
-    this._fetchMyName(puter);
+    this._fetchMyName(wandesk);
     this.opponentName = cleanName(conn.owner?.username);
     this._adopt(conn);
   }
 
-  _fetchMyName(puter) {
+  _fetchMyName(wandesk) {
     // serve()/connect() already authenticated us, so this cannot prompt.
-    puter.auth
+    wandesk.auth
       .getUser()
       .then((user) => {
         this._myName = user?.username || null;

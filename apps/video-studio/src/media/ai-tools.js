@@ -8,7 +8,7 @@
  *  - editing: timeline tools (media/ai-edit-tools.js), checked and clamped
  *    there and performed by ui/ai-edit-actions.js
  *  - making: video from words or a picture, extending a clip, an AI bridge
- *    between two shots, pictures, picture edits and voiceover through Puter
+ *    between two shots, pictures, picture edits and voiceover through WanDesk
  *    AI. Video costs the most: those calls are the ones the default approval
  *    mode asks about.
  *
@@ -55,7 +55,7 @@ const MAKE_TOOLS = [
   },
   {
     name: 'generate_video',
-    description: 'Make a new video clip with Wandesk AI from a description, optionally starting from a picture (image to video) and/or ending on one. Takes from about half a minute to a few minutes, and costs the user Puter credits by its length.',
+    description: 'Make a new video clip with Wandesk AI from a description, optionally starting from a picture (image to video) and/or ending on one. Takes from about half a minute to a few minutes, and costs the user WanDesk credits by its length.',
     parameters: obj({
       prompt: { type: 'string', description: 'What happens in the clip: subject, action, setting, camera movement, lighting and mood. With a first frame, describe the motion from that picture.' },
       seconds: SECONDS('Length (default 5; the model rounds to what it makes)'),
@@ -70,7 +70,7 @@ const MAKE_TOOLS = [
   },
   {
     name: 'animate_image',
-    description: 'Turn an image clip into a video clip that starts from its picture and moves as described, in its place on the timeline (keeping its position, look and effects). Costs Puter credits.',
+    description: 'Turn an image clip into a video clip that starts from its picture and moves as described, in its place on the timeline (keeping its position, look and effects). Costs WanDesk credits.',
     parameters: obj({
       clip: CLIP,
       prompt: { type: 'string', description: 'The motion: what moves and how, camera movement, mood.' },
@@ -80,7 +80,7 @@ const MAKE_TOOLS = [
   },
   {
     name: 'extend_clip',
-    description: 'Make the shot go on: a new clip that starts from the last frame of a video or image clip and continues as described, put right after it. Costs Puter credits.',
+    description: 'Make the shot go on: a new clip that starts from the last frame of a video or image clip and continues as described, put right after it. Costs WanDesk credits.',
     parameters: obj({
       clip: CLIP,
       prompt: { type: 'string', description: 'What happens next, continuing the shot.' },
@@ -90,7 +90,7 @@ const MAKE_TOOLS = [
   },
   {
     name: 'generate_transition',
-    description: 'Make a short AI shot that morphs from the last frame of a base track clip into the first frame of the clip after it, and put it between them. Costs Puter credits.',
+    description: 'Make a short AI shot that morphs from the last frame of a base track clip into the first frame of the clip after it, and put it between them. Costs WanDesk credits.',
     parameters: obj({
       after_clip: CLIP,
       prompt: { type: 'string', description: 'How the first shot becomes the second (e.g. "the camera flies through the window into the next scene"). Optional.' },

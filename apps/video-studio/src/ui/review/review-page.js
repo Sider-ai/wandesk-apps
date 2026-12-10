@@ -24,11 +24,11 @@ export function cleanReviewHash(review, server) {
 
 export class ReviewPage {
   /**
-   * opts: { puter, account, link: { review, server, token }, onHome, interval, Session }
+   * opts: { wandesk, account, link: { review, server, token }, onHome, interval, Session }
    */
-  constructor(root, { puter, account = null, link, onHome = null, onSignedIn = null, interval = 8000, Session = ReviewSession } = {}) {
+  constructor(root, { wandesk, account = null, link, onHome = null, onSignedIn = null, interval = 8000, Session = ReviewSession } = {}) {
     this.root = root;
-    this.puter = puter;
+    this.wandesk = wandesk;
     this.account = account;
     this.link = link;
     this.onHome = onHome;
@@ -56,17 +56,17 @@ export class ReviewPage {
 
   async start() {
     if (this._disposed) return;
-    const { puter } = this;
-    if (!puter) {
-      this.splash(h('h1.splash-title', 'Sign in needed'), h('p.splash-sub', 'Reviews open in Video Studio with a Wandesk account. Open this link where Puter is available.'));
+    const { wandesk } = this;
+    if (!wandesk) {
+      this.splash(h('h1.splash-title', 'Sign in needed'), h('p.splash-sub', 'Reviews open in Video Studio with a Wandesk account. Open this link where WanDesk is available.'));
       return;
     }
-    if (puter.env !== 'app' && !puter.auth.isSignedIn()) {
+    if (wandesk.env !== 'app' && !wandesk.auth.isSignedIn()) {
       const btn = h('button.btn.primary', { type: 'button' }, 'Sign in with Wandesk');
       btn.addEventListener('click', async () => {
         btn.disabled = true;
         try {
-          await puter.auth.signIn();
+          await wandesk.auth.signIn();
           if (this._disposed) return;
           if (this.onSignedIn) this.onSignedIn();
           else this.start();
@@ -74,14 +74,14 @@ export class ReviewPage {
           btn.disabled = false;
         }
       });
-      this.splash(h('h1.splash-title', 'You are invited to review a video'), h('p.splash-sub', 'Sign in with Wandesk to watch it and leave comments. Your Puter username is shown next to your comments.'), btn);
+      this.splash(h('h1.splash-title', 'You are invited to review a video'), h('p.splash-sub', 'Sign in with Wandesk to watch it and leave comments. Your WanDesk username is shown next to your comments.'), btn);
       return;
     }
     this.root.setAttribute('aria-busy', 'true');
     this.root.replaceChildren(h('div.splash', { role: 'status' }, appIcon(56), h('div.spinner'), h('p', 'Opening review...')));
     const { review, server, token } = this.link;
     try {
-      this.session = new this.Session({ puter, server, review, interval: this.interval });
+      this.session = new this.Session({ wandesk, server, review, interval: this.interval });
       await this.session.open({ token });
       if (this._disposed) return;
     } catch (err) {

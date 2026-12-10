@@ -3,18 +3,18 @@ import './styles/main.css';
 import { el, mount } from './lib/dom.js';
 import { icon } from './lib/icons.js';
 import { brandMark } from './ui/components.js';
-import { createPuterBackend } from './core/backend.js';
+import { createWandeskBackend } from './core/backend.js';
 import { createStore } from './core/store.js';
 import { startApp } from './ui/app.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { primeToastRegion, toast } from './ui/toast.js';
 
-function authScreen({ puterAvailable }) {
+function authScreen({ wandeskAvailable }) {
   const signInButton = el(
     'button',
     {
       class: 'btn btn-primary',
-      disabled: !puterAvailable,
+      disabled: !wandeskAvailable,
       onClick: async (e) => {
         const button = e.currentTarget;
         button.disabled = true;
@@ -34,7 +34,7 @@ function authScreen({ puterAvailable }) {
           // The splash may have replaced this screen; render a fresh auth
           // screen so the user is never stranded without a button.
           console.error(err);
-          authScreen({ puterAvailable: true });
+          authScreen({ wandeskAvailable: true });
           toast(err.message ?? 'Couldn’t load your data. Try again.', 'error');
         }
       },
@@ -69,7 +69,7 @@ function authScreen({ puterAvailable }) {
           feature('cloud', 'Your data lives in your own Wandesk cloud, not on our servers')
         ),
         signInButton,
-        !puterAvailable
+        !wandeskAvailable
           ? el(
               'div',
               { class: 'form-error', style: { marginTop: '10px' } },
@@ -95,7 +95,7 @@ async function bootSignedIn() {
   // Show the splash only when loading is actually slow; rendering it
   // unconditionally makes fast loads flash it for a frame or two.
   const splashTimer = setTimeout(() => splashScreen('Loading your pipeline…'), 250);
-  const backend = createPuterBackend();
+  const backend = createWandeskBackend();
   // Snapshots on: the app keeps its own copies of the whole dataset in the
   // user's drive, so a wipe, a mistaken restore, or a purge has something
   // behind it. Tests build stores without them.
@@ -110,7 +110,7 @@ async function bootSignedIn() {
   } finally {
     clearTimeout(splashTimer);
   }
-  // Inside Puter itself the platform owns the session, so the app must not
+  // Inside WanDesk itself the platform owns the session, so the app must not
   // offer its own sign-out (https://next.wandesk.ai).
   const canSignOut = wandesk.env !== 'app';
   const ctx = startApp({
@@ -193,16 +193,16 @@ window.addEventListener('unhandledrejection', (event) => {
 
 async function boot() {
   await domReady();
-  // Local development without a Puter session: `npm run dev` then open
+  // Local development without a WanDesk session: `npm run dev` then open
   // http://localhost:5173/?mock — data persists in localStorage.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('mock')) {
-    await import('../dev/puter-mock.js');
+    await import('../dev/wandesk-mock.js');
   }
-  const puterAvailable = typeof globalThis.wandesk !== 'undefined';
-  if (puterAvailable && (await Promise.resolve(wandesk.auth.isSignedIn()))) {
+  const wandeskAvailable = typeof globalThis.wandesk !== 'undefined';
+  if (wandeskAvailable && (await Promise.resolve(wandesk.auth.isSignedIn()))) {
     await bootSignedIn();
   } else {
-    authScreen({ puterAvailable });
+    authScreen({ wandeskAvailable });
   }
 }
 

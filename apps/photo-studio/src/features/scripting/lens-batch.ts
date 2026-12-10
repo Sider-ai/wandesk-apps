@@ -1,12 +1,12 @@
 // File → Automate → Lens Correction: correct many photos at once with
 // automatic settings (straightening and vignetting measured per image) or
-// one set of custom settings, saved as a ZIP or into a Puter folder.
+// one set of custom settings, saved as a ZIP or into a WanDesk folder.
 import './scripting.css';
 import type { Editor } from '../../editor';
 import { escapeXML } from '../../model/assets';
 import { lensCorrection, type LensParams } from '../../imaging/filters/lens';
 import type { ParamSpec, RGBA8 } from '../../imaging/types';
-import { download } from '../../persistence/puter';
+import { download } from '../../persistence/cloud';
 import { failedNote, runProcessor, type Input } from '../files/automate';
 import { formatInfo, type ExportFormat } from '../files/encode';
 import { formatBytes } from '../files/pipeline';
@@ -51,11 +51,11 @@ function paramField(p: ParamSpec) {
 }
 
 type LensResults = ZipBlobEntry[] & { failed: string[] };
-/** Save the corrected images to a Puter folder or download them as a ZIP;
+/** Save the corrected images to a WanDesk folder or download them as a ZIP;
  * either way the closing message names the images that failed. */
 export function deliverLensResults(e: Editor, files: LensResults, dest: string) {
   if (!files.length) return;
-  if (dest === 'puter') saveToCloudFolder(e, files, failedNote(files.failed));
+  if (dest === 'wandesk') saveToCloudFolder(e, files, failedNote(files.failed));
   else {
     const zip = zipBlob(files);
     download(zip, 'lens-corrected.zip');
@@ -89,7 +89,7 @@ export function lensCorrectionBatch(e: Editor): Promise<void> {
     <section class="processor-step"><h3><span>3</span>Save</h3>
       <div class="processor-row"><label class="dialog-field">Format<select name="format" title="File type of the corrected photos">${formats.map((f) => `<option value="${f}">${formatInfo[f].label}</option>`).join('')}</select></label>
       <label class="dialog-field">Quality<input type="number" name="quality" min="1" max="100" value="90" title="JPEG and WebP quality"></label></div>
-      <label class="dialog-field">Destination<select name="dest" title="Where the corrected photos go"><option value="zip">Download as ZIP archive</option><option value="puter">Save to a Puter folder…</option></select></label>
+      <label class="dialog-field">Destination<select name="dest" title="Where the corrected photos go"><option value="zip">Download as ZIP archive</option><option value="wandesk">Save to a WanDesk folder…</option></select></label>
     </section>
     <p class="processor-status" aria-live="polite"></p>
     <div class="dialog-actions"><button type="button" data-act="cancel">Cancel</button><button type="submit" class="primary" disabled>Correct</button></div>

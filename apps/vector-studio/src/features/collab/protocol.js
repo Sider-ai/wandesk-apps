@@ -88,7 +88,7 @@ export async function verify(key, value, signature) {
 /** A collaboration server address: an https *.wandesk.ai origin. */
 export function workerURL(value) {
   const url = new URL(value);
-  if (url.protocol !== 'https:' || !/^[a-z0-9-]+\.puter\.work$/.test(url.hostname) || url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+  if (url.protocol !== 'https:' || !/^[a-z0-9-]+\.wandesk\.ai$/.test(url.hostname) || url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
     throw new Error('Invalid collaboration server address.');
   }
   return url.origin;

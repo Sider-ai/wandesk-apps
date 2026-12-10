@@ -5,7 +5,7 @@
 import type { Editor } from '../../editor';
 import type { DocumentSession } from '../../app/session';
 import { escapeXML } from '../../model/assets';
-import { onSignOut } from '../../persistence/puter';
+import { onSignOut } from '../../persistence/cloud';
 import { projectExtras } from '../../model/serialization';
 import { LocalComments, type CommentStore } from '../../collab/comment-store';
 import { filterThreads, isRegion, validateComments, type CommentAuthor, type CommentFilter, type CommentThread } from '../../collab/comments';
@@ -24,23 +24,23 @@ export const shared = new Map<DocumentSession, SharedHandle>();
 export const sharedOf = (s: DocumentSession) => shared.get(s);
 
 const local = new WeakMap<DocumentSession, { docId: string; store: LocalComments }>();
-let puterName = '';
-onSignOut(() => (puterName = ''));
+let wandeskName = '';
+onSignOut(() => (wandeskName = ''));
 /** The name local comments are signed with: the Wandesk account when signed in. */
 export function localAuthor(): CommentAuthor {
-  const p = (globalThis as { puter?: { auth?: { isSignedIn?: () => boolean; getUser?: () => Promise<{ username?: string }> } } }).puter;
+  const p = (globalThis as { wandesk?: { auth?: { isSignedIn?: () => boolean; getUser?: () => Promise<{ username?: string }> } } }).wandesk;
   try {
     // Signed out (here or in another app): the account's name no longer applies.
-    if (!p?.auth?.isSignedIn?.()) puterName = '';
-    else if (!puterName)
+    if (!p?.auth?.isSignedIn?.()) wandeskName = '';
+    else if (!wandeskName)
       void p.auth.getUser?.().then(
-        (u) => (puterName = p.auth?.isSignedIn?.() ? (u?.username ?? '') : ''),
+        (u) => (wandeskName = p.auth?.isSignedIn?.() ? (u?.username ?? '') : ''),
         () => {},
       );
   } catch {
     /* Optional. */
   }
-  let name = puterName;
+  let name = wandeskName;
   if (!name)
     try {
       name = localStorage.getItem('photo-studio-note-author') || '';

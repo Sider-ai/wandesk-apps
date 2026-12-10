@@ -295,7 +295,7 @@
 .editor[data-layout='phone'] .app-menu-btn > .icon,
 .editor[data-layout='phone'] .topbar-right > .icon-btn:not(.m-details-btn),
 .editor[data-layout='phone'] .topbar-right > .avatar-btn,
-.editor[data-layout='phone'] .topbar-right > puter-user-menu {
+.editor[data-layout='phone'] .topbar-right > wandesk-user-menu {
   display: none;
 }
 

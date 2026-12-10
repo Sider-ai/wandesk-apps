@@ -23,7 +23,7 @@ interface Wasm extends WebAssembly.Exports {
   encode_png(p: number, w: number, h: number, o: number): number;
 }
 const ready = WebAssembly.instantiateStreaming(
-  fetch("/photo-engine.wasm"),
+  fetch(new URL("/photo-engine.wasm", import.meta.url)),
 ).then((r) => r.instance.exports as Wasm);
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 worker.onmessage = async (

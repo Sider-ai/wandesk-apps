@@ -11,7 +11,7 @@
 import { el, isComposing, MOD_KEY, shortcutCode, typesCharacter, typingElsewhere } from '../ui/dom.js';
 import { openMenu } from '../ui/menu.js';
 import { toast } from '../ui/toast.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { responseText, cleanAnswer } from '../lib/ai.js';
 import { sweepHits, eraseFromStroke, lassoContains, translateStroke, pathLength } from '../engine/ink-geometry.js';
 import { recognizeStroke, recognizeStrokes } from '../engine/ink-recognizer.js';

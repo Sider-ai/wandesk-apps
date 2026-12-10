@@ -593,11 +593,11 @@ let boards = [],
   // read at sign-in; the library marks them.
   cloudIndex = new Set(),
   cloudTitles = new Map(),
-  // Boards in Wandesk by the time of the copy Puter last held as far as this
-  // page knows: every upload first checks that Puter holds nothing newer.
+  // Boards in Wandesk by the time of the copy WanDesk last held as far as this
+  // page knows: every upload first checks that WanDesk holds nothing newer.
   cloudStamps = new Map(),
   // The version of each board's file in Wandesk that this page last read or
-  // wrote, where Puter tells it: while it is unchanged, no one else has
+  // wrote, where WanDesk tells it: while it is unchanged, no one else has
   // saved the board, and the check needs no download.
   cloudVersions = new Map(),
   // The copy each board's last upload tried to write when its answer was
@@ -1342,7 +1342,7 @@ const comments = createCommentsUI({
   },
 });
 const organization = createOrganization({
-  puter: () => window.wandesk,
+  wandesk: () => window.wandesk,
   call: collaborationCall,
   deploy,
   refreshDeployment,
@@ -1367,7 +1367,7 @@ const migrationHost = lazily(() =>
 const migration = { open: async () => (await migrationHost()).open() };
 const migrationOptions = {
   org: organization,
-  puter: () => window.wandesk,
+  wandesk: () => window.wandesk,
   modal,
   toast,
   download,
@@ -1572,7 +1572,7 @@ const appsPanel = createAppsPanel({
     return user?.uuid || user?.username || appsPanel.PENDING;
   },
 });
-// Where puter.js has <puter-user-menu>, it ends both headers with the Apps
+// Where wandesk.js has <wandesk-user-menu>, it ends both headers with the Apps
 // launcher and the account, and the two controls above stand down. Its Sign
 // out is the app's, which leaves a shared board and uploads a waiting edit
 // first; a sign-in or sign-out it did by itself is followed.
@@ -1597,7 +1597,7 @@ const onboarding = createOnboarding({
   focusCanvas: () => document.querySelector("#canvas")?.focus(),
 });
 // Feedback goes to the people who make Whiteboard through Wandesk's own
-// dialog, so it is offered only where Puter can show it.
+// dialog, so it is offered only where WanDesk can show it.
 const feedbackAvailable = () =>
   typeof window.wandesk?.ui?.showFeedbackDialog === "function";
 async function sendFeedback() {
@@ -3412,7 +3412,7 @@ async function upload(snapshot) {
     report("Saved to Wandesk");
   } catch {
     // A write whose answer was lost may still have landed: the copy in
-    // Puter may be this one, which the next check must not take for
+    // WanDesk may be this one, which the next check must not take for
     // another device's.
     if (writing) {
       cloudAttempts.set(snapshot.id, snapshot.updated);
@@ -4071,7 +4071,7 @@ async function newBoard(template = "blank") {
 }
 // A new board opens even when this device could not store it, with the
 // notice its later edits would give, so it can be exported or saved to
-// Puter rather than silently kept in memory alone.
+// WanDesk rather than silently kept in memory alone.
 async function adoptBoard(b) {
   boards.push(b);
   try {
@@ -10538,7 +10538,7 @@ const accessKey = () =>
 // The tag over the canvas names the board's kind. It follows sharing along
 // with the controls, so a board being shared is not called personal once
 // its name can be edited again.
-// Where a board is kept: on the shared server, in the account's Puter
+// Where a board is kept: on the shared server, in the account's WanDesk
 // drive, or on this device alone.
 // A card's date: the day, with its year when that is not this year, so an
 // old board is not mistaken for one edited this spring.
@@ -10914,7 +10914,7 @@ async function startCollaboration(target, token, localTimer) {
     const user = await window.wandesk.auth.getUser();
     if (current !== target || attempt !== collaborationAttempt) return;
     const session = new CollaborationSession({
-      puter: window.wandesk,
+      wandesk: window.wandesk,
       ...target.shared,
       user,
       changed: (board) => {
@@ -11427,7 +11427,7 @@ async function shareBoard() {
         });
       const room = uid();
       const staging = new CollaborationSession({
-        puter: window.wandesk,
+        wandesk: window.wandesk,
         server,
         room,
         user,
@@ -12338,7 +12338,7 @@ async function signInAccount() {
   }
   greetAccount();
 }
-// <puter-user-menu> signed in by itself: the app follows, as after its own
+// <wandesk-user-menu> signed in by itself: the app follows, as after its own
 // Sign in.
 async function accountSignedIn() {
   if (!window.wandesk?.auth?.isSignedIn?.()) return;
@@ -12371,8 +12371,8 @@ async function signOutAccount() {
   window.wandesk.auth.signOut();
   await accountLeft();
 }
-// <puter-user-menu> signed out by itself, which it does only if a later
-// puter.js names its Sign out item otherwise: nothing could be uploaded
+// <wandesk-user-menu> signed out by itself, which it does only if a later
+// wandesk.js names its Sign out item otherwise: nothing could be uploaded
 // first, and a shared board, which lives in the account, is closed now.
 async function accountSignedOut() {
   if (window.wandesk?.auth?.isSignedIn?.()) return;
@@ -12401,7 +12401,7 @@ async function accountLeft() {
   toast("Signed out. Your local boards are still available.");
 }
 // Open a board from the account's Wandesk Drive: its saved copy, unless this
-// device holds a newer one. The library's Puter cards and the notice about
+// device holds a newer one. The library's WanDesk cards and the notice about
 // a newer copy both use it.
 async function openCloudBoard(f, { replace = false } = {}) {
   const b = await cloud.read(f.path || `whiteboard/${f.name}`);
@@ -13948,12 +13948,12 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (!document.querySelector("dialog[open]") && boardSearch.keydown(e)) return;
-  // Keys from inside <puter-user-menu> arrive as the element's own: Space
+  // Keys from inside <wandesk-user-menu> arrive as the element's own: Space
   // and Enter there press its buttons, and letters are no tool shortcuts.
   if (
     document.querySelector("dialog[open]") ||
     e.target.closest(
-      "input,textarea,select,[contenteditable],#context-menu,puter-user-menu",
+      "input,textarea,select,[contenteditable],#context-menu,wandesk-user-menu",
     )
   )
     return;

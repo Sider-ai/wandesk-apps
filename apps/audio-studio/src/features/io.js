@@ -1,7 +1,7 @@
 // Files, export and recording: Save As / Export File dialog and encoders,
 // recording into the Waveform editor (app.recorder), input metering and
 // device choice, the Media Browser and Metadata panels, marker import,
-// Open Recent, autosave with crash recovery and the Puter window-close prompt.
+// Open Recent, autosave with crash recovery and the WanDesk window-close prompt.
 
 import '../styles/files.css';
 import { CornerLeftUp } from 'lucide';
@@ -11,11 +11,11 @@ import { openDialog } from '../ui/dialog.js';
 import { AudioFile } from '../model/audio-file.js';
 import { createMarker, sortMarkers } from '../model/markers.js';
 import { openFiles, pickLocalFiles } from '../storage/files.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { saveFlow } from '../export/save.js';
 import { createRecorder, inputErrorMessage } from '../record/recorder.js';
 import { recordingName } from '../record/take.js';
-import { mediaBrowserPanel, PUTER_DRAG_TYPE, resolveMediaItems } from '../panels/media-browser.js';
+import { mediaBrowserPanel, WANDESK_DRAG_TYPE, resolveMediaItems } from '../panels/media-browser.js';
 import { metadataPanel } from '../panels/metadata.js';
 import { parseMarkerText } from '../storage/markers-io.js';
 import { installAutosave, recoveryDialog, opfsAvailable } from '../storage/autosave-controller.js';
@@ -98,7 +98,7 @@ export function installIo(app) {
   app.preferenceSections = app.preferenceSections || [];
   app.preferenceSections.push({ category: 'audioHardware', title: 'Devices', keywords: 'input microphone device latency output', build: audioHardwarePrefs });
 
-  // Open Recent: Puter files, reopened through their path. Sessions come first, then audio
+  // Open Recent: WanDesk files, reopened through their path. Sessions come first, then audio
   // files; a name shared by files in different folders shows its folder.
   app.recentMenuItems = () => {
     const list = app.prefs.get('recent') || [];
@@ -110,7 +110,7 @@ export function installIo(app) {
         label: r.label,
         enabled: Boolean(r.path),
         run: async () => {
-          if (puter.sdk() && !puter.isSignedIn() && !(await puter.signIn().catch(() => false))) return;
+          if (wandesk.sdk() && !wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) return;
           const open = app.documents.find((d) => d.source?.path === r.path);
           if (open) return app.activate(open);
           const docs = await openFiles(app, [{ name: r.name, path: r.path }]);
@@ -124,17 +124,17 @@ export function installIo(app) {
 
   // Drags from the Media Browser: open, or insert into a session when dropped on it.
   window.addEventListener('dragover', (e) => {
-    if ([...(e.dataTransfer?.types || [])].includes(PUTER_DRAG_TYPE)) {
+    if ([...(e.dataTransfer?.types || [])].includes(WANDESK_DRAG_TYPE)) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
     }
   });
   window.addEventListener('drop', async (e) => {
-    if (e.defaultPrevented || ![...(e.dataTransfer?.types || [])].includes(PUTER_DRAG_TYPE)) return;
+    if (e.defaultPrevented || ![...(e.dataTransfer?.types || [])].includes(WANDESK_DRAG_TYPE)) return;
     e.preventDefault();
     let items = [];
     try {
-      items = JSON.parse(e.dataTransfer.getData(PUTER_DRAG_TYPE));
+      items = JSON.parse(e.dataTransfer.getData(WANDESK_DRAG_TYPE));
     } catch {
       return;
     }
@@ -421,8 +421,8 @@ export async function importMarkers(app) {
   };
   let file = null;
   let item = null;
-  if (puter.sdk() && puter.isSignedIn()) {
-    [item] = await puter.pickFiles({ multiple: false, accept: '.csv,.txt,.tsv' });
+  if (wandesk.sdk() && wandesk.isSignedIn()) {
+    [item] = await wandesk.pickFiles({ multiple: false, accept: '.csv,.txt,.tsv' });
     if (item) {
       if (!targetOpen()) return false;
       file = await item.read();
@@ -478,8 +478,8 @@ export function recentGroups(list) {
 }
 
 function installWindowClose(app) {
-  const p = puter.sdk();
-  if (!p?.ui?.onWindowClose || puter.env() !== 'app') return;
+  const p = wandesk.sdk();
+  if (!p?.ui?.onWindowClose || wandesk.env() !== 'app') return;
   p.ui.onWindowClose(async () => {
     if (app.recorder.active) await app.recorder.stop();
     // Finalizing a session take can add unsaved audio files and edit the

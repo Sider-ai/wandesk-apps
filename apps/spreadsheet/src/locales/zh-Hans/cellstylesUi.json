@@ -12,7 +12,7 @@
   "includesByExample": "样式包括（取自活动单元格）",
   "joinNames": "{list}、{item}",
   "merge.added": "添加了 {n} 个",
-  "merge.browsePuter": "浏览 Puter…",
+  "merge.browseWandesk": "浏览 WanDesk…",
   "merge.choose": "选择要将其样式复制到此电子表格的电子表格。",
   "merge.clash": "此电子表格中已有名为 {names} 的样式。要用 {name} 中的样式替换它们吗？",
   "merge.done": "来自 {name} 的样式：{parts}",

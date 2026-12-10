@@ -4,12 +4,12 @@ const credentials = new WeakMap();
 const lifetime = 24 * 60 * 60 * 1000;
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-async function loadCredential(puter, parent, refused) {
+async function loadCredential(wandesk, parent, refused) {
   // App KV is private to this account. Persist across reloads to avoid minting
-  // a new Puter access token for every board or tab (a rate-limited operation).
+  // a new WanDesk access token for every board or tab (a rate-limited operation).
   const context = await hash(parent);
   const key = `whiteboard-collaboration-auth-v1:${context}`;
-  const saved = await puter.kv.get(key);
+  const saved = await wandesk.kv.get(key);
   if (
     saved?.expires > Date.now() + 60_000 &&
     (!refused || saved.token !== refused.token)
@@ -19,17 +19,17 @@ async function loadCredential(puter, parent, refused) {
   // Concurrent first-time tabs may generate different keys. Give each proof
   // its own file so the last KV write cannot invalidate an earlier tab.
   const fingerprint = (await hash(JSON.stringify(keys.publicKey))).slice(0, 32);
-  const file = await puter.fs.write(
+  const file = await wandesk.fs.write(
     `whiteboard/identity/${context}-${fingerprint}.json`,
     JSON.stringify({ version: 1, publicKey: keys.publicKey }),
     { overwrite: true, dedupeName: false, createMissingParents: true },
   );
   const issued = Date.now();
-  const url = new URL(await puter.fs.getReadURL(file.path, "24h"));
+  const url = new URL(await wandesk.fs.getReadURL(file.path, "24h"));
   const token = url.searchParams.get("token");
   const claims = tokenClaims(token);
   if (
-    url.origin !== new URL(puter.APIOrigin).origin ||
+    url.origin !== new URL(wandesk.APIOrigin).origin ||
     url.pathname !== "/token-read" ||
     !token ||
     token === parent ||
@@ -44,9 +44,9 @@ async function loadCredential(puter, parent, refused) {
     token,
     expires: Math.min(issued + lifetime, claims.exp * 1000),
   };
-  if (puter.authToken !== parent)
+  if (wandesk.authToken !== parent)
     throw Error("Your Wandesk account changed. Reopen the shared board.");
-  await puter.kv.set(key, credential, { disableSharing: true });
+  await wandesk.kv.set(key, credential, { disableSharing: true });
   return credential;
 }
 
@@ -65,7 +65,7 @@ export function tokenClaims(token) {
       return {};
     // Wandesk's TokenService compresses auth types on the wire. Expiry and the
     // full-access flag keep their full names. This only decodes metadata;
-    // worker authentication still validates the token through Puter itself.
+    // worker authentication still validates the token through WanDesk itself.
     const type =
       claims.t === undefined
         ? claims.type
@@ -102,27 +102,27 @@ export function tokenClaims(token) {
 // something else refuses it, and minting is rate-limited. Returns whether
 // it was replaced.
 const replaced = new WeakMap();
-export function refuseCredential(puter, headers) {
-  const entry = credentials.get(puter),
+export function refuseCredential(wandesk, headers) {
+  const entry = credentials.get(wandesk),
     value = entry?.value;
   // Replaced already, or being replaced, for a request refused at the
   // same time: sent again with the new one.
   if (
     entry &&
-    (entry.stale || !value || value.token !== headers?.["puter-auth"])
+    (entry.stale || !value || value.token !== headers?.["wandesk-auth"])
   )
     return true;
   if (!value) return false;
-  if (Date.now() - (replaced.get(puter) || 0) < 60_000) return false;
-  replaced.set(puter, Date.now());
-  credentials.set(puter, { parent: entry.parent, stale: true, refused: value });
+  if (Date.now() - (replaced.get(wandesk) || 0) < 60_000) return false;
+  replaced.set(wandesk, Date.now());
+  credentials.set(wandesk, { parent: entry.parent, stale: true, refused: value });
   return true;
 }
 
-export async function authorize(puter, server, body) {
-  const parent = puter.authToken;
+export async function authorize(wandesk, server, body) {
+  const parent = wandesk.authToken;
   if (!parent) throw Error("Sign in with Wandesk to continue.");
-  let entry = credentials.get(puter);
+  let entry = credentials.get(wandesk);
   if (
     entry?.parent !== parent ||
     entry.stale ||
@@ -130,11 +130,11 @@ export async function authorize(puter, server, body) {
   ) {
     const refused = entry?.stale && entry.parent === parent && entry.refused;
     entry = { parent };
-    credentials.set(puter, entry);
-    entry.pending = loadCredential(puter, parent, refused).then(
+    credentials.set(wandesk, entry);
+    entry.pending = loadCredential(wandesk, parent, refused).then(
       (value) => (entry.value = value),
       (error) => {
-        if (credentials.get(puter) === entry) credentials.delete(puter);
+        if (credentials.get(wandesk) === entry) credentials.delete(wandesk);
         throw error;
       },
     );
@@ -145,10 +145,10 @@ export async function authorize(puter, server, body) {
     credential.path,
     await hash(body),
   ]);
-  if (puter.authToken !== parent)
+  if (wandesk.authToken !== parent)
     throw Error("Your Wandesk account changed. Reopen the shared board.");
   return {
-    "puter-auth": credential.token,
+    "wandesk-auth": credential.token,
     "x-whiteboard-proof": JSON.stringify({
       version: 1,
       path: credential.path,

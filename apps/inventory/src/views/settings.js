@@ -391,20 +391,20 @@ function renderInto(root) {
     }
   }
 
-  /* Account: inside a Puter app window the platform owns the session, so
+  /* Account: inside a WanDesk app window the platform owns the session, so
      offering sign-out would break the host — hide it there. */
   const username = store.user?.username;
-  const isPuterApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
+  const isWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
   root.append(
     el('h2.section-title', {}, 'Account'),
     el('div.settings-list', {},
       el('div.settings-row.row-stacks', {},
         el('span.user-avatar', {}, (username || 'P').charAt(0).toUpperCase()),
         el('div.grow', {},
-          el('div.title', {}, username || 'Puter user'),
-          el('div.sub', {}, isPuterApp ? 'Signed in with Wandesk' : 'Signed in with Wandesk cloud storage')
+          el('div.title', {}, username || 'WanDesk user'),
+          el('div.sub', {}, isWandeskApp ? 'Signed in with Wandesk' : 'Signed in with Wandesk cloud storage')
         ),
-        !isPuterApp && el('button.btn.btn-secondary', { onclick: confirmSignOut }, 'Sign out')
+        !isWandeskApp && el('button.btn.btn-secondary', { onclick: confirmSignOut }, 'Sign out')
       )
     ),
     el('p.small.muted', { style: { margin: '18px 4px' } },

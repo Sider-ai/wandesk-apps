@@ -40,9 +40,11 @@
     (() => {
       try {
         const asked = new URLSearchParams(location.search).get('lang') || localStorage.getItem('spreadsheet:language');
-        const best = (navigator.languages || [navigator.language]).find((l) => /^(en\b|zh(-(hans|cn|sg|my)\b|$))/i.test(l || ''));
-        const lang = asked || (/^zh/i.test(best || '') ? 'zh-Hans' : 'en');
-        if (/^(en|zh-Hans|en-XA)$/.test(lang)) document.documentElement.lang = lang;
+        const best = (navigator.languages || [navigator.language]).find((l) => /^(en|zh)\b/i.test(l || ''));
+        const tag = asked || best || 'en';
+        const locale = new Intl.Locale(tag).maximize();
+        const lang = locale.language === 'zh' ? `zh-${locale.script}` : tag === 'en-XA' ? tag : 'en';
+        document.documentElement.lang = lang;
       } catch {}
     })();
     // Apply the saved theme before first paint to avoid a flash. The browser chrome follows the

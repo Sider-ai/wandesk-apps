@@ -144,7 +144,7 @@ export function brandMark(size = 24) {
   return img;
 }
 
-export const REPO_URL = 'https://github.com/heyputer/everything';
+export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/survey';
 
 /** The GitHub mark, for linking to the source repository. */
 export function githubMark(size = 18) {

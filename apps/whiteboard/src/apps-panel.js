@@ -4,7 +4,7 @@ addTranslations({
   Apps: "Applications",
   "Open in new tab": "Ouvrir dans un nouvel onglet",
   "Open apps in a new tab": "Ouvrir les applications dans un nouvel onglet",
-  "Your Puter apps": "Vos applications Puter",
+  "Your WanDesk apps": "Vos applications WanDesk",
   "Loading apps": "Chargement des applications",
 });
 
@@ -16,14 +16,14 @@ const GRID_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>';
 
 // The Apps launcher: a grid button just left of the account control that
-// opens a panel showing the person's Puter apps (wandesk.ai/embed/apps).
+// opens a panel showing the person's WanDesk apps (wandesk.ai/embed/apps).
 // Left out inside Wandesk's desktop, which has its own launcher.
 //
 // The panel lives on <body>, built on first open and then only hidden, so
 // reopening keeps the embed's state. Signing in or out discards it, so the
 // next open loads the embed for the new account.
 export function createAppsPanel({
-  puter = () => window.wandesk,
+  wandesk = () => window.wandesk,
   icon,
   refresh = () => {},
   closeAccountMenu = () => {},
@@ -35,7 +35,7 @@ export function createAppsPanel({
     open = false,
     builtFor = null,
     listening = false;
-  const available = () => puter()?.env !== "app";
+  const available = () => wandesk()?.env !== "app";
 
   // An account still loading its name matches any signed-in account.
   const PENDING = "pending";
@@ -99,7 +99,7 @@ export function createAppsPanel({
     panel.innerHTML = `<div class="apps-panel-header"><span class="apps-panel-title">Apps</span><div class="apps-panel-actions"><a class="icon-btn apps-panel-action apps-panel-newtab" href="${APPS_NEWTAB_URL}" target="_blank" rel="noopener noreferrer" title="Open in new tab" aria-label="Open apps in a new tab">${icon("external-link")}</a><button type="button" class="icon-btn apps-panel-action apps-panel-close" title="Close" aria-label="Close">${icon("x")}</button></div></div><div class="apps-panel-body is-loading"><div class="apps-panel-loading" role="status" aria-label="Loading apps"><span class="spinner" aria-hidden="true"></span></div></div>`;
     frame = document.createElement("iframe");
     frame.className = "apps-frame";
-    frame.title = "Your Puter apps";
+    frame.title = "Your WanDesk apps";
     frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
     frame.setAttribute("allow", "clipboard-read; clipboard-write");
     const body = panel.querySelector(".apps-panel-body");

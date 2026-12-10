@@ -3,10 +3,10 @@
  *
  * Where files live:
  *   Cloud (signed in, or inside the Wandesk desktop): real files in the
- *     user's Puter storage. Save writes in place with puter.fs.write; Save As
+ *     user's WanDesk storage. Save writes in place with wandesk.fs.write; Save As
  *     on a new document offers the "Your files" folder (Documents/Vector
  *     Studio when the user grants Documents access, otherwise the app's own
- *     Puter folder) or Wandesk's own Save dialog for any other location; Open
+ *     WanDesk folder) or Wandesk's own Save dialog for any other location; Open
  *     uses Wandesk's own Open dialog.
  *   This computer (signed out on the open web): Open uses the File System
  *     Access API in Chromium (true save-in-place) or an <input type=file>;
@@ -16,7 +16,7 @@
  * it is. A document opened from any other kind of file saves as a new .ai
  * file, and a .ai file from another program asks before it is replaced.
  *
- * editor.file = { kind: 'puter', path, name, foreign? } | { kind: 'local', name, handle, handleId, foreign? }
+ * editor.file = { kind: 'wandesk', path, name, foreign? } | { kind: 'local', name, handle, handleId, foreign? }
  *             | { kind: 'download', name } | { kind: 'import', name, path?, format, source? }
  * `foreign` marks a .ai file that was not saved here: its pages were imported.
  */
@@ -32,7 +32,7 @@ import { classifyError, errorText, saveErrorDialog, sleep } from './errors.js';
 import { handleStore, ensurePermission, fsAccessAvailable } from './handles.js';
 import { isMissing, toMs } from './backends.js';
 
-/** App-relative fallback folder (inside the app's own Puter folder). */
+/** App-relative fallback folder (inside the app's own WanDesk folder). */
 export const APPDATA_DIR = 'Documents';
 export const DOCS_SUBDIR = 'Vector Studio';
 export const OPEN_EXTS = [NATIVE_EXT, LEGACY_EXT, '.svg', '.svgz'];
@@ -94,13 +94,13 @@ export class FileService {
     this.docsDir = null; // resolved absolute "Documents/Vector Studio" path once granted
   }
 
-  get puter() {
-    return this.app.puter;
+  get wandesk() {
+    return this.app.wandesk;
   }
 
   /** Files go to the Wandesk cloud when signed in or running inside the Wandesk desktop. */
   get cloud() {
-    return Boolean(this.puter?.fs && (this.app.env === 'app' || this.app.user));
+    return Boolean(this.wandesk?.fs && (this.app.env === 'app' || this.app.user));
   }
 
   // ---- encoding ----
@@ -163,7 +163,7 @@ export class FileService {
 
   async documentsDir({ prompt = false } = {}) {
     if (this.docsDir) return this.docsDir;
-    const perms = this.puter?.perms;
+    const perms = this.wandesk?.perms;
     const username = this.app.user?.username;
     if (!perms?.check || !this.cloud) return null;
     const details = { name: 'Documents', access: 'write' };
@@ -201,7 +201,7 @@ export class FileService {
     for (const dir of await this.folders()) {
       let items = [];
       try {
-        items = await this.puter.fs.readdir(dir);
+        items = await this.wandesk.fs.readdir(dir);
       } catch (err) {
         if (!isMissing(err)) throw err;
       }
@@ -212,7 +212,7 @@ export class FileService {
         const path = it.path || joinPath(dir, it.name);
         if (seen.has(path)) continue;
         seen.add(path);
-        out.push({ kind: 'puter', name: it.name, path, modified: toMs(it.modified), size: it.size || 0, format: ext === '.svg' || ext === '.svgz' ? 'svg' : 'native' });
+        out.push({ kind: 'wandesk', name: it.name, path, modified: toMs(it.modified), size: it.size || 0, format: ext === '.svg' || ext === '.svgz' ? 'svg' : 'native' });
       }
     }
     return out.sort((a, b) => b.modified - a.modified);
@@ -258,14 +258,14 @@ export class FileService {
   async #save(editor) {
     const f = editor.file;
     // Only a .ai file is written in place: a document from another kind of file saves as a new one.
-    const inPlace = isNativeFile(f) && ((f.kind === 'puter' && f.path && this.puter?.fs) || (f.kind === 'local' && f.handle));
+    const inPlace = isNativeFile(f) && ((f.kind === 'wandesk' && f.path && this.wandesk?.fs) || (f.kind === 'local' && f.handle));
     if (inPlace && f.foreign) {
       const choice = await this.#confirmReplace(f);
       if (!choice) return false;
       if (choice === 'saveAs') return this.saveAs(editor);
       delete f.foreign;
     }
-    if (inPlace && f.kind === 'puter') return this.#writeCloud(editor, f);
+    if (inPlace && f.kind === 'wandesk') return this.#writeCloud(editor, f);
     if (inPlace) return this.#writeHandle(editor, f);
     if (f?.kind === 'download') {
       const enc = await this.encode(editor);
@@ -295,12 +295,12 @@ export class FileService {
 
   async #writeCloud(editor, file, enc = null) {
     enc = enc || (await this.encode(editor));
-    const r = await this.#withRetry(editor, enc, () => this.puter.fs.write(file.path, blobOf(enc.bytes), { overwrite: true, dedupeName: false, createMissingParents: true }));
+    const r = await this.#withRetry(editor, enc, () => this.wandesk.fs.write(file.path, blobOf(enc.bytes), { overwrite: true, dedupeName: false, createMissingParents: true }));
     if (!r) return false;
     if (r.saveAs) return this.saveAs(editor);
     if (r.downloaded) return true;
     const item = r.result;
-    this.#markSaved(editor, enc, { kind: 'puter', path: item?.path || file.path, name: item?.name || file.name }, file);
+    this.#markSaved(editor, enc, { kind: 'wandesk', path: item?.path || file.path, name: item?.name || file.name }, file);
     return true;
   }
 
@@ -375,7 +375,7 @@ export class FileService {
 
   async #remember(file, thumb) {
     if (!this.recent) return;
-    if (file.kind === 'puter' && file.path) await this.recent.add({ kind: 'puter', path: file.path, name: file.name, thumb });
+    if (file.kind === 'wandesk' && file.path) await this.recent.add({ kind: 'wandesk', path: file.path, name: file.name, thumb });
     else if (file.kind === 'local' && file.handle) {
       let id = file.handleId || (await this.handles.find(file.handle));
       if (!id) {
@@ -437,14 +437,14 @@ export class FileService {
 
   async #saveAsCloud(editor, enc, suggested, { copy }) {
     let target = null;
-    if (this.app.prefs.get('filesSaveDialog') !== 'puter') target = await this.#saveDialog(editor, suggested, { copy });
+    if (this.app.prefs.get('filesSaveDialog') !== 'wandesk') target = await this.#saveDialog(editor, suggested, { copy });
     else target = { picker: true, name: suggested };
     if (!target) return false;
     let item = null;
     if (target.picker) {
-      const ui = this.puter.ui;
+      const ui = this.wandesk.ui;
       if (!ui?.showSaveFilePicker) {
-        this.app.notify('The Puter Save dialog is not available here.', { error: true });
+        this.app.notify('The WanDesk Save dialog is not available here.', { error: true });
         return false;
       }
       try {
@@ -455,21 +455,21 @@ export class FileService {
       }
       if (!item) return false;
       // Keep the .ai extension so the file opens with Vector Studio later.
-      if (extensionOf(item.name) !== NATIVE_EXT && this.puter.fs.rename) {
+      if (extensionOf(item.name) !== NATIVE_EXT && this.wandesk.fs.rename) {
         try {
-          item = (await this.puter.fs.rename(item.path, ensureExtension(item.name))) || item;
+          item = (await this.wandesk.fs.rename(item.path, ensureExtension(item.name))) || item;
         } catch {
           // Keep the name the user typed.
         }
       }
     } else {
-      const r = await this.#withRetry(editor, enc, () => this.puter.fs.write(target.path, blobOf(enc.bytes), { overwrite: true, dedupeName: false, createMissingParents: true }));
+      const r = await this.#withRetry(editor, enc, () => this.wandesk.fs.write(target.path, blobOf(enc.bytes), { overwrite: true, dedupeName: false, createMissingParents: true }));
       if (!r) return false;
       if (r.saveAs) return this.#saveAsCloud(editor, enc, suggested, { copy });
       if (r.downloaded) return !copy;
       item = r.result || { path: target.path, name: baseName(target.path) };
     }
-    const file = { kind: 'puter', path: item.path, name: item.name || baseName(item.path) };
+    const file = { kind: 'wandesk', path: item.path, name: item.name || baseName(item.path) };
     if (copy) {
       this.#remember(file, enc.thumb);
       this.app.notify(`Saved a copy as "${file.name}"`);
@@ -496,7 +496,7 @@ export class FileService {
       'div.form.files-save',
       h('div.form-row', h('label', { for: 'files-save-name' }, 'File name'), h('div.files-name-wrap', nameInput, h('span.files-ext', NATIVE_EXT))),
       where,
-      !usingDocs && this.puter?.perms?.request && this.app.prefs.get('filesUseDocuments') !== false
+      !usingDocs && this.wandesk?.perms?.request && this.app.prefs.get('filesUseDocuments') !== false
         ? h('p.form-help', 'Tip: allow access to your Documents folder when asked to keep your files in Documents/Vector Studio.')
         : null,
       error,
@@ -545,7 +545,7 @@ export class FileService {
 
   async #exists(path) {
     try {
-      await this.puter.fs.stat(path);
+      await this.wandesk.fs.stat(path);
       return true;
     } catch {
       return false;
@@ -583,10 +583,10 @@ export class FileService {
 
   /** File > Open: Wandesk's Open dialog in the cloud, this computer otherwise. */
   async open() {
-    if (this.cloud && this.puter.ui?.showOpenFilePicker) {
+    if (this.cloud && this.wandesk.ui?.showOpenFilePicker) {
       let picked;
       try {
-        picked = await cancellable(this.puter.ui.showOpenFilePicker({ multiple: true, accept: this.openExtensions() }));
+        picked = await cancellable(this.wandesk.ui.showOpenFilePicker({ multiple: true, accept: this.openExtensions() }));
       } catch (err) {
         this.app.notify(`Could not open the file dialog: ${errorText(err) || 'unknown error'}`, { error: true });
         return null;
@@ -640,9 +640,9 @@ export class FileService {
       this.app.editors.find((ed) => {
         const f = ed.file;
         if (!f || !file) return false;
-        if (file.kind === 'puter' && f.kind === 'puter') return f.path === file.path;
+        if (file.kind === 'wandesk' && f.kind === 'wandesk') return f.path === file.path;
         // An SVG opened from the cloud is shown as an imported document that remembers its path.
-        if (file.kind === 'puter' && f.kind === 'import' && f.path) return f.path === file.path;
+        if (file.kind === 'wandesk' && f.kind === 'import' && f.path) return f.path === file.path;
         if (file.kind === 'local' && file.handleId) return localSource(f)?.handleId === file.handleId;
         return false;
       }) || null
@@ -698,28 +698,28 @@ export class FileService {
 
   /** Open a file from the Wandesk cloud by path. */
   openPath(path, opts = {}) {
-    return this.#openOnce(`puter:${path}`, () => this.#openPath(path, opts));
+    return this.#openOnce(`wandesk:${path}`, () => this.#openPath(path, opts));
   }
 
   async #openPath(path, { name = baseName(path), item = null } = {}) {
-    const existing = this.findOpen({ kind: 'puter', path });
+    const existing = this.findOpen({ kind: 'wandesk', path });
     if (existing) {
       this.app.activate(existing);
       return existing;
     }
     let blob;
     try {
-      blob = item?.read ? await item.read() : await this.puter.fs.read(path);
+      blob = item?.read ? await item.read() : await this.wandesk.fs.read(path);
     } catch (err) {
       const info = classifyError(err);
       if (info.kind === 'missing') {
         await this.app.dialogs.alert({ title: 'File Not Found', message: `"${name}" could not be found. It may have been moved, renamed or deleted.` });
-        await this.recent?.remove({ kind: 'puter', path });
+        await this.recent?.remove({ kind: 'wandesk', path });
         this.#refreshHome();
       } else await this.app.dialogs.alert({ title: 'Could Not Open', message: `"${name}" could not be opened. ${info.message}` });
       return null;
     }
-    return this.openBytes(await toBytes(blob), { name, file: { kind: 'puter', path, name } });
+    return this.openBytes(await toBytes(blob), { name, file: { kind: 'wandesk', path, name } });
   }
 
   /** Open a File or Blob (drag and drop, file input, File System Access). */
@@ -800,7 +800,7 @@ export class FileService {
     if (!doc) return null;
     // Saving an imported SVG writes a new .ai file (Save As); the SVG is left untouched.
     const editor = this.app.addDocument(doc, { file: { kind: 'import', format: 'svg', name, path: file?.path || null, ...(file?.kind === 'local' ? { source: file } : {}) } });
-    if (file?.kind === 'puter') renderThumbnail(doc).then((thumb) => this.#remember(file, thumb));
+    if (file?.kind === 'wandesk') renderThumbnail(doc).then((thumb) => this.#remember(file, thumb));
     else if (file?.kind === 'local') renderThumbnail(doc).then((thumb) => this.#remember(file, thumb));
     this.app.emit('file-opened', editor);
     return editor;
@@ -817,7 +817,7 @@ export class FileService {
     if (!doc) return null;
     // A .ai file from another program stays the document's file: Save asks once, then replaces it.
     // Like SVG, any other imported file saves as a new .ai document; the original is left untouched.
-    const located = file?.kind === 'puter' || file?.kind === 'local';
+    const located = file?.kind === 'wandesk' || file?.kind === 'local';
     const own = located && isNativeFile({ name: file.name || name }) && (format === 'pdf' || format === 'eps');
     const fileInfo = own ? Object.assign(file, { foreign: true }) : { kind: 'import', format, name, path: file?.path || null, ...(file?.kind === 'local' ? { source: file } : {}) };
     const editor = this.app.addDocument(doc, { file: fileInfo });
@@ -834,7 +834,7 @@ export class FileService {
   }
 
   async #openRecent(entry) {
-    if (entry.kind === 'puter') return this.openPath(entry.path, { name: entry.name });
+    if (entry.kind === 'wandesk') return this.openPath(entry.path, { name: entry.name });
     if (entry.kind === 'local') {
       let existing = this.findOpen(entry);
       if (existing) {
@@ -881,7 +881,7 @@ export class FileService {
 
   canRevert(editor) {
     const f = editor?.file;
-    return Boolean(editor?.doc.dirty && f && ((f.kind === 'puter' && f.path) || (f.kind === 'local' && f.handle)));
+    return Boolean(editor?.doc.dirty && f && ((f.kind === 'wandesk' && f.path) || (f.kind === 'local' && f.handle)));
   }
 
   async revert(editor = this.app.editor) {
@@ -896,7 +896,7 @@ export class FileService {
     const commentsRevision = doc.commentsRevision;
     let bytes;
     try {
-      if (f.kind === 'puter') bytes = await toBytes(await this.puter.fs.read(f.path));
+      if (f.kind === 'wandesk') bytes = await toBytes(await this.wandesk.fs.read(f.path));
       else bytes = await toBytes(await f.handle.getFile());
     } catch (err) {
       if (!current()) return false;

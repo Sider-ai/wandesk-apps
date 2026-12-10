@@ -25,7 +25,7 @@ window.addEventListener('dragover', (e) => {
 });
 window.addEventListener('drop', (e) => e.preventDefault());
 
-/** The worker origin from the link, or null if it isn't a Puter worker.
+/** The worker origin from the link, or null if it isn't a WanDesk worker.
  *  The page will only ever call https://<something>.wandesk.ai. */
 function readLink() {
   const params = new URLSearchParams(location.hash.replace(/^#/, '') || location.search.replace(/^\?/, ''));
@@ -34,7 +34,7 @@ function readLink() {
   let origin = null;
   try {
     const url = new URL(w);
-    if (url.protocol === 'https:' && /^[a-z0-9-]+\.puter\.work$/i.test(url.hostname)) {
+    if (url.protocol === 'https:' && /^[a-z0-9-]+\.wandesk\.ai$/i.test(url.hostname)) {
       origin = `https://${url.hostname.toLowerCase()}`;
     }
   } catch {

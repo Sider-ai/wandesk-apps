@@ -8,7 +8,7 @@ import { app, registerOperators, operators, operatorListeners } from '../app/app
 import { addKeys } from '../app/keymap';
 import { prefs, savePrefs, formatDate } from '../app/prefs';
 import { importMenu, exportMenu } from '../io/files';
-import { canOpenFromPuter, opensFromPuter } from '../io/puterfiles';
+import { canOpenFromWandesk, opensFromWandesk } from '../io/desktop-files';
 import { recentFiles, clearRecent, recentBytes, loadProjectBytes, listSnapshots, openSnapshot, saveStartupFile, freshStart, type Snapshot } from '../io/session';
 import { APP_VERSION } from '../scripting/wmops';
 import { openDialog, closeDialog } from '../scripting/dialog';
@@ -46,10 +46,10 @@ export function openRecentMenu(): MenuItem[] {
   ];
 }
 
-/** File ▸ Open's other source: this device inside the Wandesk desktop (where Open shows Wandesk's dialog), else Puter. */
+/** File ▸ Open's other source: this device inside the Wandesk desktop (where Open shows Wandesk's dialog), else WanDesk. */
 export function openFromMenu(): MenuItem[] {
-  if (opensFromPuter()) return [{ label: 'Open from This Device…', icon: 'file_folder', description: 'Open a file from this device', op: 'wm.open_mainfile', props: { source: 'DEVICE' } }];
-  if (canOpenFromPuter()) return [{ label: 'Open from Wandesk…', icon: 'file_folder', description: 'Open a file from your Wandesk Drive', op: 'wm.open_mainfile', props: { source: 'PUTER' } }];
+  if (opensFromWandesk()) return [{ label: 'Open from This Device…', icon: 'file_folder', description: 'Open a file from this device', op: 'wm.open_mainfile', props: { source: 'DEVICE' } }];
+  if (canOpenFromWandesk()) return [{ label: 'Open from Wandesk…', icon: 'file_folder', description: 'Open a file from your Wandesk Drive', op: 'wm.open_mainfile', props: { source: 'WANDESK' } }];
   return [];
 }
 

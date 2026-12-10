@@ -1,7 +1,7 @@
 // Task pane (right side): parts browser, appearance and getting-started help.
 
 import { listParts, locationLabel, onPartsChanged, recentParts } from '../platform/files';
-import { cloudAvailable, storageError } from '../platform/puter';
+import { cloudAvailable, storageError } from '../platform/sdk';
 import { h, titleWhenClipped } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { attachTooltip } from '../ui/overlay';

@@ -10,7 +10,7 @@
 //
 // Also installs the app dialogs (src/dialogs).
 
-import * as puter from './puter.js';
+import * as wandesk from './cloud.js';
 import { openDB } from './idb.js';
 import { Library } from './library.js';
 import { Autosave } from './autosave.js';
@@ -44,13 +44,13 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   app.openLocalProject = (key) => files.openLocalKey(key);
   app.signIn = async () => {
     try {
-      await puter.signIn();
+      await wandesk.signIn();
     } catch (err) {
       if (err?.error !== 'auth_window_closed') app.notify(err?.msg || err?.message || 'Sign in did not finish.', { error: true });
     }
-    puter.resetAccountCache();
+    wandesk.resetAccountCache();
     await app.refreshAccount?.();
-    return puter.isSignedIn();
+    return wandesk.isSignedIn();
   };
 
   // ---------------------------------------------------------------- commands
@@ -102,7 +102,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
       ownedDraft = draftIdentity(await lib.saveDraft({ json: serializeProject(store.project, store.view), file: app.file, dirty: store.dirty }, slot.key));
     },
     writeCloud: () => (closing || exiting ? false : files.save({ auto: true })),
-    cloudEnabled: () => !closing && !exiting && Boolean(app.file?.path) && cloudAutosaveOn(prefs) && puter.isSignedIn(),
+    cloudEnabled: () => !closing && !exiting && Boolean(app.file?.path) && cloudAutosaveOn(prefs) && wandesk.isSignedIn(),
   });
   app.autosave = autosave;
   app.on('file', () => autosave.scheduleDraft());
@@ -134,7 +134,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
         let project = parseProject(draft.json);
         // A saved cloud project may have been changed elsewhere since: open
         // the file itself (the draft stays the fallback when it cannot be read).
-        if (!draft.dirty && draft.file?.path && puter.isSignedIn()) {
+        if (!draft.dirty && draft.file?.path && wandesk.isSignedIn()) {
           project = await lib.loadCloud(draft.file.path).catch(() => project);
           if (changedDuringRestore || files.loads !== startLoads || store.undoStack.length) project = null;
         }
@@ -193,13 +193,13 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   }
 
   // Inside the Wandesk desktop: open the file the app was launched with.
-  launched = puter.onLaunchedWithItems(async (items) => {
+  launched = wandesk.onLaunchedWithItems(async (items) => {
     await app.restored;
     for (const item of items || []) {
       const name = item.name || baseName(item.path || '');
       try {
         if (name.toLowerCase().endsWith(FILE_EXT)) await files.openPath(item.path);
-        else if (/\.midi?$/i.test(name)) await files.importMidiBlob(puter.readFile(item.path), name);
+        else if (/\.midi?$/i.test(name)) await files.importMidiBlob(wandesk.readFile(item.path), name);
         else if (isAudioName(name)) await files.runImport(() => files.importAudioFromPath(item.path), name);
       } catch (err) {
         app.reportError(err);
@@ -217,7 +217,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   });
   // Inside the Wandesk desktop the close button asks about unsaved changes
   // (beforeunload never fires there), then writes what is pending and exits.
-  puter.onWindowClose(async () => {
+  wandesk.onWindowClose(async () => {
     if (closing || exiting) return;
     closing = true;
     try {
@@ -245,7 +245,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
       }
       await autosave.flushAll().catch(() => {});
       exiting = true;
-      puter.exitApp();
+      wandesk.exitApp();
     } catch (err) {
       app.reportError(err);
     } finally {
@@ -281,9 +281,9 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
     const t = `${store.dirty ? '* ' : ''}${store.project.name} - Music Studio`;
     if (t === lastTitle) return;
     lastTitle = t;
-    puter.setWindowTitle(t);
+    wandesk.setWindowTitle(t);
   };
-  if (puter.env() === 'app') {
+  if (wandesk.env() === 'app') {
     store.on('change', syncTitle);
     store.on('saved', syncTitle);
     app.on('file', syncTitle);
@@ -294,10 +294,10 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
     if (k === 'hints') syncHints();
   });
   syncHints();
-  let wasSignedIn = puter.isSignedIn();
+  let wasSignedIn = wandesk.isSignedIn();
   app.on('account', () => {
-    const now = puter.isSignedIn();
-    if (!now) puter.resetAccountCache();
+    const now = wandesk.isSignedIn();
+    if (!now) wandesk.resetAccountCache();
     // Samples that were missing while signed out can load from the cloud now.
     else if (!wasSignedIn) files.loadSamples(store.project, { quiet: true }).catch((err) => console.warn(err));
     wasSignedIn = now;

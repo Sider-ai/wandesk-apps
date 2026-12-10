@@ -12,7 +12,7 @@ import { openMenu } from '../ui/menu.js';
 import { exportBackup } from '../ui/backupactions.js';
 import { importAnyFile } from '../ui/importfile.js';
 import { openCalendarExport } from '../ui/calendarexport.js';
-import { canSaveFiles } from '../lib/puterui.js';
+import { canSaveFiles } from '../lib/desktop-ui.js';
 import { openShortcuts, MOD_KEY } from '../ui/shortcuts.js';
 import { menuButton } from '../ui/navdrawer.js';
 import { notificationState, requestNotificationPermission } from '../ui/reminders.js';
@@ -43,7 +43,7 @@ export async function confirmSignOut() {
 }
 
 export function settingsView() {
-  const username = store.user?.username || 'Puter user';
+  const username = store.user?.username || 'WanDesk user';
 
   /* Appearance */
   const themeGroup = el('div.seg', { role: 'radiogroup', 'aria-label': 'Theme' });
@@ -90,7 +90,7 @@ export function settingsView() {
       canSaveFiles() && {
         label: 'Save .zip to Wandesk…',
         icon: 'cloud',
-        onClick: () => exportBackup(exportBtn, { withAttachments: true, toPuter: true }),
+        onClick: () => exportBackup(exportBtn, { withAttachments: true, toWandesk: true }),
       },
     ]),
   }, ' Export');

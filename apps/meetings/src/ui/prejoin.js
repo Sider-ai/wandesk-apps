@@ -19,7 +19,7 @@ import {
 import { withDeadline } from '../lib/timers.js';
 import { startInstant } from './instant.js';
 import { sanitizeName } from '../lib/protocol.js';
-import { hasPuter } from '../lib/env.js';
+import { hasWandesk } from '../lib/env.js';
 import { ensureSession, isAnonymous } from '../lib/account.js';
 
 const ROOM_POLL_MS = 4500;
@@ -64,7 +64,7 @@ export const INVITE_DEAD_FOR_MS = LEASE_TTL_MS;
 export const AUTO_START_RETRY_MS = 30_000;
 /**
  * A dial that never reached the signaller at all — our own socket to it
- * would not open, or Puter could not be asked where it is — says nothing
+ * would not open, or WanDesk could not be asked where it is — says nothing
  * about the invite, so it is neither a dial failure nor a reason to write
  * it off: the same invite is dialed again, with backoff, until the
  * way there is back (see isSignallerUnreachableError). A capped backoff:
@@ -233,7 +233,7 @@ export function mountPrejoin(root, params, ctx) {
   nameInput.focus();
 
   // Warm up TURN relays while the user is still on this screen.
-  if (hasPuter()) {
+  if (hasWandesk()) {
     try {
       window.wandesk.peer?.ensureTurnRelays?.().catch?.(() => {});
     } catch {
@@ -254,10 +254,10 @@ export function mountPrejoin(root, params, ctx) {
     await prefsReady();
     if (!alive || nameInput.value) return;
     let name = getPref('name');
-    if (!name && hasPuter()) {
+    if (!name && hasWandesk()) {
       try {
         if (window.wandesk.auth?.isSignedIn?.()) {
-          // Skip a username Puter generated when it made the account for a
+          // Skip a username WanDesk generated when it made the account for a
           // guest: nobody chose it, so nobody wants to be introduced by it.
           const account = await window.wandesk.auth.getUser();
           if (!account?.is_temp) name = account?.username;
@@ -372,7 +372,7 @@ export function mountPrejoin(root, params, ctx) {
       return;
     }
     const name = sanitizeName(nameInput.value);
-    // Remember it now: a join that fails below (Puter.js missing, sign-in
+    // Remember it now: a join that fails below (WanDesk SDK missing, sign-in
     // dismissed, nothing running yet) shouldn't cost the user their name
     // on the next attempt. The cloud copy needs sign-in, so it waits.
     setLocalPref('name', name);
@@ -388,14 +388,14 @@ export function mountPrejoin(root, params, ctx) {
     joinBtn.textContent = params.mode === 'create' ? 'Starting…' : 'Joining…';
 
     try {
-      if (!hasPuter()) {
-        throw new Error('Puter.js failed to load. Check your connection and reload.');
+      if (!hasWandesk()) {
+        throw new Error('WanDesk SDK failed to load. Check your connection and reload.');
       }
       // Starting a meeting takes a Wandesk account: the host serves the room,
       // publishes its link and pays for its relays. Joining a room takes
       // none — the guest goes in anonymously, on the grant the host published
       // next to the invite. Only a one-time link from an older deploy still
-      // needs a session, having no room to carry a grant; Puter makes that
+      // needs a session, having no room to carry a grant; WanDesk makes that
       // guest an account on the spot (see src/lib/account.js).
       if (params.mode === 'create') {
         if (isAnonymous()) toast('Sign in with Wandesk to continue', { icon: 'info' });
@@ -747,7 +747,7 @@ export function mountPrejoin(root, params, ctx) {
           : Date.now() - unreachableSince >= UNREACHABLE_HELP_AFTER_MS
             ? 'Still trying to get you in. Ask the host to check their connection, or to share the link again.'
             : unreachableReason === 'signaller'
-              ? 'Can’t reach Puter’s connection service — retrying…'
+              ? 'Can’t reach WanDesk’s connection service — retrying…'
               : 'The host is here, but their link is being refreshed. Connecting you — this usually takes a few seconds.'
         : !sawRoom && attempt >= ROOM_MISSING_HINT_AFTER
           ? 'We can’t reach the meeting service right now. Check your connection — you’ll join automatically once it’s back.'
@@ -938,13 +938,13 @@ export function friendlyError(err) {
   const code = err?.error ?? '';
   const msg = err?.message ?? err?.msg ?? String(err);
   if (code === 'popup_blocked')
-    return 'Your browser blocked the Puter window. Allow pop-ups for this site, then try again.';
+    return 'Your browser blocked the WanDesk window. Allow pop-ups for this site, then try again.';
   if (code === 'auth_window_closed' || /cancel|dismiss|denied/i.test(msg))
-    return 'The Puter window closed before we could get you in. Try again.';
+    return 'The WanDesk window closed before we could get you in. Try again.';
   if (/version-mismatch/i.test(msg))
-    return 'You and the host are on different versions of Puter Meetings. Both of you should hard-refresh the page (⌘/Ctrl+Shift+R) and try again with a new meeting link.';
+    return 'You and the host are on different versions of WanDesk Meetings. Both of you should hard-refresh the page (⌘/Ctrl+Shift+R) and try again with a new meeting link.';
   if (isSignallerUnreachableError(err))
-    return 'Can’t reach Puter’s connection service. Check your connection and try again.';
+    return 'Can’t reach WanDesk’s connection service. Check your connection and try again.';
   if (err?.kind === 'no-media-path')
     return 'Your network is blocking the connection. Try another network or a phone hotspot, or ask the host to check that guests can use relays.';
   if (/handshake-timeout/i.test(msg))

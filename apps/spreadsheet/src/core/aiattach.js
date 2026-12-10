@@ -147,7 +147,7 @@ export function attachmentsTooLarge(attachments) {
   return null;
 }
 
-/** An image or PDF as a content block (the shape Puter passes to the model: Anthropic's). */
+/** An image or PDF as a content block (the shape WanDesk passes to the model: Anthropic's). */
 export const imageBlock = (mediaType, data) => ({ type: 'image', source: { type: 'base64', media_type: mediaType, data } });
 export const pdfBlock = (data) => ({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data } });
 

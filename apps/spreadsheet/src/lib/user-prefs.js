@@ -6,7 +6,7 @@
  * Reading is synchronous, from this browser; syncPref brings in the account's copy when it is newer.
  */
 import { accountStorageKey } from './account-storage.js';
-import { kvGet, kvSet } from './puter.js';
+import { kvGet, kvSet } from './cloud.js';
 
 /** The account's store is there: the SDK is loaded with its key-value store, and someone is signed in. */
 const canUseKv = () => {

@@ -1,5 +1,5 @@
 /**
- * Photos and documents live in the app's own Puter folder (or, for a school
+ * Photos and documents live in the app's own WanDesk folder (or, for a school
  * with staff and family access, in the director's drive behind the school
  * worker), never in KV. Records keep only a small reference:
  *   { id, name, type, size, path, thumb?, w?, h? }

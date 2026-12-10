@@ -4,7 +4,7 @@
  * a prefix listing reads exactly one collection:
  *
  *   meta                  desk settings (name, portal, email, owner)
- *   members               agents by Puter uuid (one small document)
+ *   members               agents by WanDesk uuid (one small document)
  *   cfg:<kind>            groups, macros, views, fields, triggers, sla, kb
  *   seq                   counters: { t: tickets, u: users, o: orgs, a: articles }
  *   rev                   change counter, bumped on every write

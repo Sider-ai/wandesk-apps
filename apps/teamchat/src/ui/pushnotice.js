@@ -22,17 +22,17 @@ const DEVICE = {
 /** Why the workspace's server cannot reach this member, by the worker's code. */
 const REACH = {
   events_kv_handle_not_delegated: 'The owner of this workspace has not allowed Teamchat to share with members yet, so it cannot notify you. Ask them to open Teamchat.',
-  account_is_not_verified: 'The owner of this workspace has not confirmed their Puter email, so it cannot notify you yet.',
+  account_is_not_verified: 'The owner of this workspace has not confirmed their WanDesk email, so it cannot notify you yet.',
   events_kv_handle_limit_reached: 'This workspace\'s server has reached its limit of members it can notify.',
   events_kv_handle_requires_account: 'Temporary Wandesk accounts cannot get notifications. Save your account to get them.',
-  recipient_not_accepting_shares: 'Your Wandesk account is not accepting shares from this workspace\'s owner, so it cannot notify you. Check your Puter sharing settings.',
+  recipient_not_accepting_shares: 'Your Wandesk account is not accepting shares from this workspace\'s owner, so it cannot notify you. Check your WanDesk sharing settings.',
   no_app_uid: 'This workspace\'s server cannot send notifications. Its owner needs to set it up again.',
 };
 
 /** What keeps the owner's teammates from them. */
 const TEAM = {
   events_kv_handle_not_delegated: 'Your teammates will not get notifications until you allow Teamchat to share this workspace with them.',
-  account_is_not_verified: 'Your teammates will not get notifications until you confirm your Puter email.',
+  account_is_not_verified: 'Your teammates will not get notifications until you confirm your WanDesk email.',
   events_kv_handle_limit_reached: 'Your server has reached its limit of members it can notify.',
 };
 

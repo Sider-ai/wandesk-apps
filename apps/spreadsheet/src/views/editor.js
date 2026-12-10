@@ -154,7 +154,7 @@ import { createPeopleBar, peopleHere, roomStatus } from '../ui/coauthor.js';
 import { mapLine, mapGap } from '../collab/ops.js';
 import { openShortcuts } from '../ui/shortcuts.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { trackEvent } from '../lib/analytics.js';
 import { viewOnlyText, CANCELLED, THEIRS_NOT_KEPT, autoSaveEnabled } from '../lib/doc.js';
 import { cellName, colName, normalizeRange, rangeName, parseRange, parseCellRef, parseKey } from '../core/cell.js';
@@ -3048,7 +3048,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       case 'docInfo': {
         if (!committed()) return;
         const st = doc.path ? await P.statFile(doc.path).catch(() => null) : null;
-        if (destroyed) return; // the editor was left while Puter answered
+        if (destroyed) return; // the editor was left while WanDesk answered
         let cells = 0;
         let formulas = 0;
         const rows = wb.sheets.map((sh) => {
@@ -3135,7 +3135,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
         return;
       }
       case 'importUrl': {
-        // A file on the web (a published CSV, an .xlsx on a server) fetched through Puter.
+        // A file on the web (a published CSV, an .xlsx on a server) fetched through WanDesk.
         if (session.signedOut && (!await session.signIn() || destroyed)) return;
         const url = await promptDialog({
           title: t('editor.importUrl.title'), label: t('editor.importUrl.label'), placeholder: 'https://example.com/data.csv', confirmLabel: t('editor.importUrl.import'),
@@ -4330,7 +4330,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
         if (id && refusedByProtection('replace images')) return;
         replaceImageId = id; imageIntoCell = false; if (replaceImageId) imageInput.click(); return;
       }
-      case 'insertImagePuter': {
+      case 'insertImageWandesk': {
         if (!P.canPickFiles() || !committed()) return;
         if (refusedByProtection('insert images')) return;
         // The picker and file read may finish after the user has moved to another cell or sheet.
@@ -4357,7 +4357,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
         return;
       }
       case 'insertImageUrl': {
-        // A picture from the web, fetched through Puter so it lands in the file like an uploaded one. A protected
+        // A picture from the web, fetched through WanDesk so it lands in the file like an uploaded one. A protected
         // sheet takes none, over the cells or in one: said before the address is typed.
         if (refusedByProtection('insert images')) { keepFocus(); return; }
         const url = await promptDialog({
@@ -6024,7 +6024,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     } catch (e) {
       if (destroyed) return false;
       if (!leaving) { toast(t('editor.save.failedStillOpen'), { icon: 'alert', duration: 5000 }); return false; }
-      // Puter would not take the save (offline, out of space). The draft
+      // WanDesk would not take the save (offline, out of space). The draft
       // written above keeps the edits on this device, so a save that keeps
       // failing must not keep the user in the editor for ever.
       if (abandoned) return true;
@@ -6193,7 +6193,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     });
     if (name == null || name === doc.name) return;
     const err = await doc.rename(name);
-    if (destroyed) return; // the editor was left while Puter renamed; the next screen keeps its own title
+    if (destroyed) return; // the editor was left while WanDesk renamed; the next screen keeps its own title
     if (err) toast(err, { icon: 'alert' });
     else refreshTitle();
   }
@@ -6220,7 +6220,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     if (grid.editing && !grid.commitEdit()) return;
     automate?.flush();
     if (session.signedOut && (!await session.signIn() || destroyed)) return;
-    // Inside Puter its Save dialog asks for the name and the folder; elsewhere the copy goes in the app folder, named here.
+    // Inside WanDesk its Save dialog asks for the name and the folder; elsewhere the copy goes in the app folder, named here.
     const name = P.asksWhereToSave() ? t('editor.saveCopy.defaultName', { name: doc.name }) : await promptDialog({
       title: t('editor.saveCopy.title'), label: t('common.name'), value: t('editor.saveCopy.defaultName', { name: doc.name }), confirmLabel: t('editor.saveCopy.confirm'),
       hint: t('editor.saveCopy.hint', { folder: P.FOLDER }),
@@ -7170,7 +7170,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   refreshTitle();
   requestAnimationFrame(() => { fitColumnsOnOpen(); grid.refresh(); grid.focus(); });
 
-  // Edits made here that never reached Puter (a closed tab while offline, a
+  // Edits made here that never reached WanDesk (a closed tab while offline, a
   // save that failed) come back from the local draft, if wanted.
   let recoveryTimer = null;
   let keptDraftToast = null; // the offer to restore a draft dismissed without a decision: it goes with the editor
@@ -7208,7 +7208,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
 
   /**
    * Someone else's spreadsheet (its address starts with another user's name, as a shared one's does) may be
-   * shared with this user only to view. Puter says so only in the list of what is shared with them, and a save
+   * shared with this user only to view. WanDesk says so only in the list of what is shared with them, and a save
    * would be refused: the status says View only from the start, and a notice says how to keep changes.
    */
   async function checkViewOnly() {

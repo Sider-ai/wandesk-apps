@@ -2,11 +2,11 @@
 import './styles/main.css';
 import { el, mount } from './lib/dom.js';
 import { icon } from './lib/icons.js';
-import { createOfflineBackend, createPuterBackend } from './core/backend.js';
+import { createOfflineBackend, createWandeskBackend } from './core/backend.js';
 import { offline, isNetworkError } from './core/offline.js';
 import { createStore } from './core/store.js';
 import {
-  createPuterSnapshotFS,
+  createWandeskSnapshotFS,
   createSnapshotStore,
   watchForDailySnapshot,
 } from './core/snapshots.js';
@@ -15,12 +15,12 @@ import { confirmDialog } from './ui/modal.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { toast } from './ui/toast.js';
 
-function authScreen({ puterAvailable }) {
+function authScreen({ wandeskAvailable }) {
   const signInButton = el(
     'button',
     {
       class: 'btn btn-primary',
-      disabled: !puterAvailable,
+      disabled: !wandeskAvailable,
       onClick: async (e) => {
         const button = e.currentTarget;
         button.disabled = true;
@@ -67,12 +67,12 @@ function authScreen({ puterAvailable }) {
           feature('arrow-left-right', 'Shift swaps and attendance reviewed and resolved in one place')
         ),
         signInButton,
-        !puterAvailable
+        !wandeskAvailable
           ? el(
               'div',
               { class: 'form-error', style: { marginTop: '10px' } },
               icon('circle-alert', 15),
-              'Puter.js could not be loaded. Check your connection and reload the page.'
+              'WanDesk SDK could not be loaded. Check your connection and reload the page.'
             )
           : null
       ),
@@ -90,10 +90,10 @@ async function bootSignedIn() {
   // Show the splash only when loading is actually slow; rendering it
   // unconditionally makes fast loads flash it for a frame or two.
   const splashTimer = setTimeout(() => splashScreen('Loading your schedule…'), 250);
-  const backend = createOfflineBackend(createPuterBackend(), offline, isNetworkError);
+  const backend = createOfflineBackend(createWandeskBackend(), offline, isNetworkError);
   // Restore points live as files in the user's own storage, and are
   // skipped rather than queued while offline (see core/snapshots.js).
-  const snapshots = createSnapshotStore(createPuterSnapshotFS(), {
+  const snapshots = createSnapshotStore(createWandeskSnapshotFS(), {
     online: () => navigator.onLine,
   });
   const store = createStore(backend, {
@@ -267,12 +267,12 @@ async function boot() {
       return;
     }
   }
-  const puterAvailable = typeof globalThis.wandesk !== 'undefined';
+  const wandeskAvailable = typeof globalThis.wandesk !== 'undefined';
 
   // The SDK couldn't load but this device holds a signed-in user's local
   // mirror: boot from it (reads from cache, writes queue) and pick up the
   // real SDK with a reload once the network returns.
-  if (!puterAvailable && offline.hasCache() && !navigator.onLine) {
+  if (!wandeskAvailable && offline.hasCache() && !navigator.onLine) {
     offline.installStub();
     window.addEventListener('online', () => location.reload(), { once: true });
     await bootSignedIn();
@@ -280,7 +280,7 @@ async function boot() {
   }
 
   let signedIn = false;
-  if (puterAvailable) {
+  if (wandeskAvailable) {
     try {
       // Defensive await: depending on SDK state this can be a promise,
       // and a bare truthy check would treat signed-out users as signed in.
@@ -296,7 +296,7 @@ async function boot() {
   if (signedIn) {
     await bootSignedIn();
   } else {
-    authScreen({ puterAvailable });
+    authScreen({ wandeskAvailable });
   }
 }
 

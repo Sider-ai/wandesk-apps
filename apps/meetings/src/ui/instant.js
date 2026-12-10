@@ -3,7 +3,7 @@ import { RoomSession } from '../net/session.js';
 import { mintRoomCode, RoomLease, hostFields, ROOM_SETUP_TIMEOUT_MS } from '../lib/rooms.js';
 import { withDeadline } from '../lib/timers.js';
 import { getPref } from '../lib/prefs.js';
-import { hasPuter } from '../lib/env.js';
+import { hasWandesk } from '../lib/env.js';
 import { isAnonymous } from '../lib/account.js';
 
 /**
@@ -41,5 +41,5 @@ export async function startInstant({ media, name }) {
  * username is never sprung on someone who has not chosen it.
  */
 export function canStartWithoutPrejoin() {
-  return hasPuter() && !isAnonymous() && !!getPref('name');
+  return hasWandesk() && !isAnonymous() && !!getPref('name');
 }

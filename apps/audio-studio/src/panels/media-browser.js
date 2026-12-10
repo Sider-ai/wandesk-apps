@@ -1,14 +1,14 @@
-// Media Browser panel: browse Puter files and folders on this device with a
+// Media Browser panel: browse WanDesk files and folders on this device with a
 // folder tree and a list (Name, Duration, Format, Size), filter to audio,
 // search, preview with a small transport, open (double-click / Enter), insert
 // into a multitrack session, and drag into the editor. Durations come from
-// header reads, not whole-file downloads; Puter previews stream through a
+// header reads, not whole-file downloads; WanDesk previews stream through a
 // temporary read URL. Device folders use the File System Access API (see
 // storage/local-folders.js) and are listed under "This Device".
 
 import { h } from '../lib/dom.js';
 import { icon } from '../ui/icons.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import * as local from '../storage/local-folders.js';
 import { AUDIO_EXTENSIONS, extensionOf, decodeAudio } from '../audio/decode.js';
 import { encodeWav } from '../audio/wav.js';
@@ -17,7 +17,7 @@ import { probeSource, describeProbe } from '../storage/probe.js';
 import { formatBytesShort } from '../export/formats.js';
 import { formatTime } from '../lib/time.js';
 
-export const PUTER_DRAG_TYPE = 'application/x-audio-studio-puter';
+export const WANDESK_DRAG_TYPE = 'application/x-audio-studio-wandesk';
 const AUDIO = new Set(AUDIO_EXTENSIONS);
 const probes = new Map(); // `${path}:${modified}` -> probe result (or a pending promise)
 
@@ -25,7 +25,7 @@ export const isAudioName = (name) => AUDIO.has(extensionOf(name));
 
 /** Sorts folders first, then by name (natural order). Pure. */
 export function sortItems(items) {
-  return items.slice().sort((a, b) => Number(puter.isDir(b)) - Number(puter.isDir(a)) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+  return items.slice().sort((a, b) => Number(wandesk.isDir(b)) - Number(wandesk.isDir(a)) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
 }
 
 /** File type filters for the list (folders always show). */
@@ -54,7 +54,7 @@ export function matchesFilter(name, filter = 'audio') {
  */
 export function filterItems(items, { query = '', audioOnly = true, type = audioOnly ? 'audio' : 'all' } = {}) {
   const q = query.trim().toLowerCase();
-  return items.filter((it) => (puter.isDir(it) || matchesFilter(it.name, type)) && (!q || it.name.toLowerCase().includes(q)));
+  return items.filter((it) => (wandesk.isDir(it) || matchesFilter(it.name, type)) && (!q || it.name.toLowerCase().includes(q)));
 }
 
 /** Optional list columns: header label and the cell text for an item and its probe. */
@@ -77,7 +77,7 @@ export function modifiedText(t) {
   return `${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 }
 
-/** Breadcrumb segments for a Puter path, or a device folder path: [{ name, path }]. Pure. */
+/** Breadcrumb segments for a WanDesk path, or a device folder path: [{ name, path }]. Pure. */
 export function crumbs(path, rootName = null) {
   if (local.isLocalPath(path)) {
     const { rootId, parts } = local.parseLocalPath(path);
@@ -93,7 +93,7 @@ export function crumbs(path, rootName = null) {
 let deviceRoots = [];
 
 /**
- * Items dragged from the Media Browser, ready for openFiles: Puter entries as
+ * Items dragged from the Media Browser, ready for openFiles: WanDesk entries as
  * they are, device files as File objects. Missing device files are dropped.
  */
 export async function resolveMediaItems(items) {
@@ -125,15 +125,15 @@ export function mediaBrowserPanel(app) {
   const access = new Map(); // device root id -> 'granted' | 'prompt' | 'denied'
 
   // ------------------------------------------------------- file systems
-  // Puter paths start with '/', device folder paths with 'local:'.
-  const isDir = (it) => puter.isDir(it);
+  // WanDesk paths start with '/', device folder paths with 'local:'.
+  const isDir = (it) => wandesk.isDir(it);
   const rootOf = (path) => (local.isLocalPath(path) ? deviceRoots.find((r) => r.id === local.parseLocalPath(path).rootId) : null);
-  const readdir = (path) => (local.isLocalPath(path) ? local.readLocalDir(deviceRoots, path) : puter.readdir(path));
-  const dirname = (path) => (local.isLocalPath(path) ? local.localDirname(path) : puter.dirname(path));
+  const readdir = (path) => (local.isLocalPath(path) ? local.readLocalDir(deviceRoots, path) : wandesk.readdir(path));
+  const dirname = (path) => (local.isLocalPath(path) ? local.localDirname(path) : wandesk.dirname(path));
   const isTop = (path) => !path || path === home || path === '/' || (local.isLocalPath(path) && !local.parseLocalPath(path).parts.length);
-  const readRange = async (it, offset, count) => (it.local ? (await local.localFile(deviceRoots, it.path)).slice(offset, offset + count) : puter.readRange(it.path, offset, count));
-  const readBlob = (it) => (it.local ? local.localFile(deviceRoots, it.path) : puter.readFile(it.path));
-  /** What openFiles takes for an item: a Puter entry, or the device File. */
+  const readRange = async (it, offset, count) => (it.local ? (await local.localFile(deviceRoots, it.path)).slice(offset, offset + count) : wandesk.readRange(it.path, offset, count));
+  const readBlob = (it) => (it.local ? local.localFile(deviceRoots, it.path) : wandesk.readFile(it.path));
+  /** What openFiles takes for an item: a WanDesk entry, or the device File. */
   const openable = async (it) => (it.local ? local.localFile(deviceRoots, it.path) : fsItem(it));
 
   // ------------------------------------------------------------- elements
@@ -205,11 +205,11 @@ export function mediaBrowserPanel(app) {
   const el = h('div.media-panel', content, gate);
 
   // ------------------------------------------------------------- browsing
-  const signedIn = () => Boolean(puter.sdk()) && puter.isSignedIn();
+  const signedIn = () => Boolean(wandesk.sdk()) && wandesk.isSignedIn();
 
   const signIn = async () => {
     try {
-      if (await puter.signIn()) {
+      if (await wandesk.signIn()) {
         await app.refreshAccount?.();
         home = null;
         start();
@@ -227,9 +227,9 @@ export function mediaBrowserPanel(app) {
     if (ok) return;
     gate.replaceChildren(
       icon('cloud', 28),
-      h('p', puter.sdk() ? 'Sign in to Wandesk to browse your audio files.' : 'Puter is not available. Check your connection to browse your files.'),
+      h('p', wandesk.sdk() ? 'Sign in to Wandesk to browse your audio files.' : 'WanDesk is not available. Check your connection to browse your files.'),
       // Outlined: the app bar's Sign In is the one filled button for this, so a first launch has a single call to action.
-      puter.sdk() ? h('button.btn', { type: 'button', onclick: signIn }, icon('log-in', 14), 'Sign In') : null,
+      wandesk.sdk() ? h('button.btn', { type: 'button', onclick: signIn }, icon('log-in', 14), 'Sign In') : null,
       local.supported() ? h('p.faint', 'Or browse a folder on this device.') : null,
       local.supported() ? h('button.btn', { type: 'button', onclick: () => addFolder() }, icon('folder-plus', 14), 'Add Folder...') : null,
     );
@@ -285,12 +285,12 @@ export function mediaBrowserPanel(app) {
     await loadDeviceRoots();
     renderGate();
     if (signedIn()) {
-      if (!home) home = await puter.homeDir();
+      if (!home) home = await wandesk.homeDir();
       tree.set(home, tree.get(home) || { children: null, expanded: true });
     }
     const usable = (p) => p && ((local.isLocalPath(p) && rootOf(p) && access.get(rootOf(p).id) === 'granted') || (!local.isLocalPath(p) && home && p.startsWith(home)));
     if (!usable(dir)) {
-      if (home) dir = await puter.appDir().then(async (d) => ((await puter.exists(d).catch(() => false)) ? d : home));
+      if (home) dir = await wandesk.appDir().then(async (d) => ((await wandesk.exists(d).catch(() => false)) ? d : home));
       else {
         const r = deviceRoots.find((x) => access.get(x.id) === 'granted');
         dir = r ? local.rootPath(r.id) : null;
@@ -430,7 +430,7 @@ export function mediaBrowserPanel(app) {
       }
     }
     if (home) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Wandesk'), build(home, 1, 'Home', 'cloud'));
-    else if (puter.sdk()) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Wandesk'), h('li', { role: 'treeitem', 'aria-level': '1', tabindex: '-1', dataset: { action: 'signin' } }, h('div.media-tree-row', h('span.media-tree-twisty'), icon('log-in', 14), h('span.media-tree-name', 'Sign in to browse'))));
+    else if (wandesk.sdk()) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Wandesk'), h('li', { role: 'treeitem', 'aria-level': '1', tabindex: '-1', dataset: { action: 'signin' } }, h('div.media-tree-row', h('span.media-tree-twisty'), icon('log-in', 14), h('span.media-tree-name', 'Sign in to browse'))));
     if (deviceRoots.length || local.supported()) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'This Device'));
     for (const r of deviceRoots) groups.push(build(local.rootPath(r.id), 1, r.name, 'hard-drive'));
     if (local.supported()) groups.push(h('li', { role: 'treeitem', 'aria-level': '1', tabindex: '-1', dataset: { action: 'add' } }, h('div.media-tree-row.faint', h('span.media-tree-twisty'), icon('folder-plus', 14), h('span.media-tree-name', 'Add Folder...'))));
@@ -643,7 +643,7 @@ export function mediaBrowserPanel(app) {
   body.addEventListener('dragstart', (e) => {
     const row = e.target.closest('tr[data-path]');
     if (!row || isDir(row.item)) return;
-    e.dataTransfer.setData(PUTER_DRAG_TYPE, JSON.stringify([dragItem(row.item)]));
+    e.dataTransfer.setData(WANDESK_DRAG_TYPE, JSON.stringify([dragItem(row.item)]));
     e.dataTransfer.setData('text/plain', row.item.name);
     e.dataTransfer.effectAllowed = 'copy';
   });
@@ -693,7 +693,7 @@ export function mediaBrowserPanel(app) {
     try {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = it.local ? URL.createObjectURL(await local.localFile(deviceRoots, it.path)) : null;
-      audio.src = objectUrl || (await puter.readURL(it.path));
+      audio.src = objectUrl || (await wandesk.readURL(it.path));
       audio.currentTime = 0;
       await audio.play();
     } catch (err) {

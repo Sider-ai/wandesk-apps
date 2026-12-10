@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 合并 v1 (2,520) + v2 (6,000) 全量 9 语词典缓存（约 8,520 条核心 UI 词条 × 9 语 = 76,680 译文），
 // 生成：
-// 1. 跨应用通用共享词典 -> ../wandesk-next/platform/web/public/apps/locales/<lang>.json
-// 2. 全部 50 款应用（含 spreadsheet 非 zh-CN 8 语）专属词典 -> apps/<appId>/locales/<lang>.json
+// 1. 跨应用通用词典 -> ../wandesk-next/sdk/locales/<lang>.json
+// 2. 应用专属词典 -> apps/<appId>/locales/<lang>.json
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const APPS_DIR = path.join(ROOT, "apps");
 const CACHE_DIR = path.join(ROOT, "scripts/.i18n-cache");
-const SHARED_OUT = path.resolve(ROOT, "../wandesk-next/platform/web/public/apps/locales");
+const SHARED_OUT = path.resolve(process.env.WANDESK_NEXT || path.resolve(ROOT, "../wandesk-next"), "sdk/locales");
 
 const LANGS = ["zh-CN", "zh-TW", "ja", "ko", "es", "fr", "de", "pt", "ru"];
 
@@ -114,7 +114,6 @@ for (const lang of LANGS) {
     const data = JSON.parse(fs.readFileSync(f, "utf8"));
     for (const [k, v] of Object.entries(data)) {
       if (typeof v !== "string" || !v.trim()) continue;
-      if (/puter/i.test(k)) continue;
       const ck = k.replace(/\s+/g, " ").trim();
       const cv = v.trim();
       if (!exact[ck]) exact[ck] = cv;
@@ -122,6 +121,7 @@ for (const lang of LANGS) {
       if (!lower[lk]) lower[lk] = cv;
     }
   }
+  if (!loadedChunks) throw new Error(`No translation cache for ${lang}`);
   // Add core essential UI terms guarantee + Wandesk brand UI replacements
   const coreExtras = {
     "zh-CN": {
@@ -233,7 +233,7 @@ for (const lang of LANGS) {
   console.log(`Loaded ${lang}: ${Object.keys(exact).length} translations (${loadedChunks}/21 chunks)`);
 }
 
-// 2. Scan all 50 apps to compute cross-app frequency & per-app bags
+// 2. Scan apps to compute cross-app frequency and per-app bags
 const apps = fs.readdirSync(APPS_DIR).filter((a) => fs.statSync(path.join(APPS_DIR, a)).isDirectory()).sort();
 const perApp = new Map();
 const appCount = new Map();
@@ -274,7 +274,7 @@ fs.mkdirSync(SHARED_OUT, { recursive: true });
 const sharedKeys = new Set();
 const enZh = masterByLang.get("zh-CN");
 for (const k of Object.keys(enZh)) {
-  if ((appCount.get(k.toLowerCase()) || 0) >= 2 || k.includes("Wandesk") || ALWAYS_SHARED.has(k)) {
+  if ((appCount.get(k.toLowerCase()) || 0) >= 2 || ALWAYS_SHARED.has(k)) {
     sharedKeys.add(k);
   }
 }
@@ -286,7 +286,9 @@ for (const lang of LANGS) {
     const v = exact[k] || lower[k.toLowerCase()];
     if (v) out[k] = v;
   }
-  fs.writeFileSync(path.join(SHARED_OUT, `${lang}.json`), JSON.stringify(out) + "\n");
+  const output = path.join(SHARED_OUT, `${lang}.json`);
+  const existing = fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, "utf8")) : {};
+  fs.writeFileSync(output, JSON.stringify({ ...out, ...existing }) + "\n");
 }
 console.log(`\n✓ Wrote shared universal UI dictionaries (${sharedKeys.size} keys × ${LANGS.length} langs) to ${SHARED_OUT}`);
 
@@ -318,7 +320,9 @@ for (const app of apps) {
       appSpecificCount = Object.keys(appDict).length;
       totalCovered = cov;
     }
-    fs.writeFileSync(path.join(locDir, `${lang}.json`), JSON.stringify(appDict) + "\n");
+    const output = path.join(locDir, `${lang}.json`);
+    const existing = fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, "utf8")) : {};
+    fs.writeFileSync(output, JSON.stringify({ ...appDict, ...existing }, null, 2) + "\n");
   }
   if (CORE.has(app)) {
     const pct = bag.size ? Math.round((totalCovered / bag.size) * 100) : 100;

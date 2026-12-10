@@ -558,7 +558,7 @@ function accountMenu(e) {
     items: accountItems(),
   });
 }
-// The Settings button's menu, beside puter.js's <puter-user-menu>: the
+// The Settings button's menu, beside wandesk.js's <wandesk-user-menu>: the
 // account menu without the account, which the element holds.
 function settingsMenu(e) {
   openMenu({
@@ -643,7 +643,7 @@ function refreshAccountPictureUi() {
     avatar.replaceWith(accountAvatar());
 }
 // The editor's phone layout keeps the account menu inside File options.
-// Where puter.js has <puter-user-menu> (sdkUserMenu, beside this button), that
+// Where wandesk.js has <wandesk-user-menu> (sdkUserMenu, beside this button), that
 // holds the account, and this is the Settings button for the rest of the
 // menu. The editor's full title bar has no room for it: Appearance is in its
 // View menu and Keyboard shortcuts in Help, as in File options on phones.
@@ -670,7 +670,7 @@ function accountButton() {
   control.prepend(accountAvatar());
   return control;
 }
-// puter.js's <puter-user-menu> for a header, after the library's Settings
+// wandesk.js's <wandesk-user-menu> for a header, after the library's Settings
 // button; null where the app's own Apps and account buttons stay (see
 // user-menu.js). Its
 // Sign out is the app's, which asks about the open presentation first.
@@ -682,7 +682,7 @@ function sdkUserMenu() {
     onSignedOut: accountSignedOut,
   });
 }
-// An SDK that arrived after the first screen brings <puter-user-menu> with
+// An SDK that arrived after the first screen brings <wandesk-user-menu> with
 // it: the element takes the place of the app's own Apps and account buttons
 // in the header on screen.
 function adoptLateUserMenu() {
@@ -700,7 +700,7 @@ function accountSignedOut() {
   if (view === "home") home(false).catch(fail);
   else refreshAccountUi();
 }
-// Saving is where Puter comes in: a guest's button says so up front, and the
+// Saving is where WanDesk comes in: a guest's button says so up front, and the
 // click opens the sign-in before the save.
 function saveButton() {
   return button(
@@ -1138,7 +1138,7 @@ function renderHome() {
                 "Sign in to save real PowerPoint files in your Wandesk cloud.",
               ),
             ),
-            button("Connect Puter", "ArrowRight", () => login(), "secondary"),
+            button("Connect WanDesk", "ArrowRight", () => login(), "secondary"),
           ),
         el(
           "section",
@@ -1516,8 +1516,8 @@ function renderFileList() {
           f.kind === "draft"
             ? "This device"
             : f.kind === "recent"
-              ? `Puter · ${cloud.folderName(f.path) || "Home"}`
-              : "Puter",
+              ? `WanDesk · ${cloud.folderName(f.path) || "Home"}`
+              : "WanDesk",
         ),
         el(
           "span",
@@ -1893,7 +1893,7 @@ function saveFailedPrompt(target) {
     body: el(
       "p",
       { class: "dialog-body" },
-      `Puter could not save “${target.name}”${reason}. ${
+      `WanDesk could not save “${target.name}”${reason}. ${
         kept
           ? "Your changes are kept on this device and listed under Your presentations if you leave."
           : "This device could not keep a copy of them either, so leaving now loses them."
@@ -2135,7 +2135,7 @@ async function openCloud(file, { offerDraft = true } = {}) {
         ),
         actions: [
           { label: "Cancel", value: null },
-          { label: "Open the Puter version", value: "file" },
+          { label: "Open the WanDesk version", value: "file" },
           { label: "Recover changes", value: "draft", kind: "primary" },
         ],
       });
@@ -2859,7 +2859,7 @@ async function saveCloud(
       // again; one that lasts is not helped by sending the whole file every
       // few seconds, so the pauses grow.
       target.saveError = {
-        message: cloud.errorMessage(error) || "Puter could not save the file.",
+        message: cloud.errorMessage(error) || "WanDesk could not save the file.",
         offline: navigator.onLine === false,
       };
       if (doc === target && target.path && account) {
@@ -2988,7 +2988,7 @@ function conflictPrompt(target, { leaving = false } = {}) {
       body: el(
         "p",
         { class: "dialog-body" },
-        `“${target.name}” is no longer where it was in your Puter, and could not be found elsewhere. Your changes are not saved there.${keptNote}`,
+        `“${target.name}” is no longer where it was in your WanDesk, and could not be found elsewhere. Your changes are not saved there.${keptNote}`,
       ),
       actions: [
         ...stay,
@@ -3037,7 +3037,7 @@ async function reloadFromCloud(target) {
   }
 }
 // The file is gone: the presentation becomes a new one, and its first save
-// puts it where a new one goes (where the person chooses inside the Puter
+// puts it where a new one goes (where the person chooses inside the WanDesk
 // desktop, the Presentations folder elsewhere).
 async function saveAsNewFile(target) {
   const from = target.path;
@@ -3091,7 +3091,7 @@ async function copyOf(target, useDialog) {
     : file;
   if (!saved || doc !== target) return;
   if (!saved.path)
-    throw new Error("Puter did not return the saved file location.");
+    throw new Error("WanDesk did not return the saved file location.");
   const copyName = cleanName(saved.name || saved.path.split("/").pop(), {
     maxLength: Infinity,
   });
@@ -3179,11 +3179,11 @@ function updateSaveStatus() {
     problem === "changed"
       ? "This presentation was saved from another tab or device since you opened it. Save to choose which version to keep."
       : problem === "missing"
-        ? "This presentation is no longer where it was in your Puter. Save to choose where it goes."
+        ? "This presentation is no longer where it was in your WanDesk. Save to choose where it goes."
         : problem === "offline"
           ? "You are offline. Changes save to Wandesk when you reconnect."
           : problem === "error"
-            ? `Puter could not save: ${sentence(doc.saveError.message)} Trying again shortly.`
+            ? `WanDesk could not save: ${sentence(doc.saveError.message)} Trying again shortly.`
             : doc.path ||
               "Save to Wandesk to access this presentation on other devices.";
   if (
@@ -7521,8 +7521,7 @@ const TABLE_STYLES = [
   },
 ];
 function tableStyleChoices() {
-  const list = P.getBuiltInTableStyles?.() || TABLE_STYLES;
-  return list.map((style) => ({
+  return TABLE_STYLES.map((style) => ({
     id: style.id,
     label: style.name,
     render: () => {
@@ -18200,7 +18199,7 @@ document.addEventListener("keydown", (e) => {
     e.isComposing ||
     view !== "editor" ||
     document.querySelector("dialog[open]") ||
-    e.target.closest(".menu, .apps-panel, puter-user-menu")
+    e.target.closest(".menu, .apps-panel, wandesk-user-menu")
   )
     return;
   // Keys pressed in a field, or anywhere in the find bar, edit text rather
@@ -19007,7 +19006,7 @@ async function openLaunched(items) {
 // The Wandesk desktop window's close button waits for this. A presentation
 // kept in Wandesk saves what autosave has not sent yet, and asks, as leaving it
 // for the library does, when that save cannot go through; one never saved to
-// Puter asks whether to save it, as a desktop app does. Without this the
+// WanDesk asks whether to save it, as a desktop app does. Without this the
 // window went at once, leaving the edits to a recovery draft nobody was told
 // about.
 let closing = null;

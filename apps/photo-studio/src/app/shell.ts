@@ -94,11 +94,11 @@ Right-click, hold or press → for the list" aria-label="Change screen mode">${s
   <span class="status-zoom"><button data-command="view.zoom-out" class="icon-button" aria-label="Zoom out" title="Zoom out">${svg('minus', 14)}</button><input id="zoom-label" class="zoom-field" value="100%" aria-label="Zoom level" title="Type a zoom level and press Enter" spellcheck="false" autocomplete="off"><button data-command="view.zoom-in" class="icon-button" aria-label="Zoom in" title="Zoom in">${svg('plus', 14)}</button></span>
   <span id="tab-size">1600 × 1000</span><span class="canvas-color-mode">RGB / 8</span><span id="pointer-info" aria-live="off"></span>
   <span id="status" role="status">Ready</span>
-  <span class="status-end"><span id="engine-status">Starting graphics…</span><a href="https://next.wandesk.ai" target="_blank" rel="noopener">Puter</a></span>
+  <span class="status-end"><span id="engine-status">Starting graphics…</span><a href="https://next.wandesk.ai" target="_blank" rel="noopener">WanDesk</a></span>
 </footer>
 <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp,image/tiff,image/svg+xml,.photo,.psd,.psb,.tif,.tiff,.bmp,.ico,.tga,.ppm,.pgm,.pbm,.pnm" multiple hidden>
 <dialog id="dialog"></dialog><div id="toast" role="status" hidden></div>`;
 }
 export function appIcon(size: number, className = '') {
-  return `<img class="app-icon${className ? ` ${className}` : ''}" src="/app-icon.png" width="${size}" height="${size}" alt="" draggable="false" decoding="async">`;
+  return `<img class="app-icon${className ? ` ${className}` : ''}" src="./app-icon.png" width="${size}" height="${size}" alt="" draggable="false" decoding="async">`;
 }

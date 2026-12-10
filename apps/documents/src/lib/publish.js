@@ -7,7 +7,7 @@
  * Updating rewrites index.html; stopping deletes the site, folder, and record.
  */
 
-import * as P from './puter.js';
+import * as P from './cloud.js';
 
 export const PUBLISH_FOLDER = `${P.FOLDER}/.published`;
 export const SITE_HOST = 'wandesk.ai';

@@ -637,7 +637,7 @@ export function settingsView() {
 
   /* ----- AI assist -----
      Opt-out, and only where the platform offers it. The copy says plainly
-     what leaves the user's cloud, because "your data stays in your Puter
+     what leaves the user's cloud, because "your data stays in your WanDesk
      cloud" is the promise this feature has to keep honest. */
   const aiRow = el('div.switch-slot');
   function renderAI() {
@@ -667,7 +667,7 @@ export function settingsView() {
         el('label.title', { for: 'ai-switch' }, 'AI assist'),
         el('div.sub', {}, available
           ? 'Adds three buttons: read pasted text into a new lead or company, draft an email, and catch up on a long history. Each one is a button you press, the result lands in a field you can edit, and nothing is saved on its own.'
-          : 'This Puter session doesn’t offer AI, so the assist buttons stay hidden.')
+          : 'This WanDesk session doesn’t offer AI, so the assist buttons stay hidden.')
       ),
       toggle
     ));
@@ -1357,7 +1357,7 @@ export function settingsView() {
     );
 
   /* ----- account ----- */
-  const username = store.user?.username || 'Puter user';
+  const username = store.user?.username || 'WanDesk user';
   const accountRows = el('div.settings-list', {},
     el('div.settings-row.static', {},
       el('span.avatar', {}, username.charAt(0).toUpperCase()),

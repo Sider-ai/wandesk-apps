@@ -8,12 +8,12 @@ import { Channel } from '../audio/channel.js';
 import * as E from '../model/edits.js';
 import { createMarker, nextMarkerName, sortMarkers, MARKER_TYPES } from '../model/markers.js';
 import { openDialog, confirmDialog } from '../ui/dialog.js';
-import { openFiles, pickLocalFiles, openFromPuter, saveDocument, encodeDocument, downloadBlob } from '../storage/files.js';
+import { openFiles, pickLocalFiles, openFromWandesk, saveDocument, encodeDocument, downloadBlob } from '../storage/files.js';
 import { TIME_FORMATS, parseTime } from '../lib/time.js';
 import { appIcon } from '../ui/icons.js';
 import { dsp } from '../audio/dsp.js';
 import { baseName } from '../audio/decode.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { shortcutsDialog } from '../ui/shortcuts-dialog.js';
 import { preferencesDialog } from '../ui/preferences.js';
 import { deleteSmoothFrames, zoomInFactor, MIN_VIEW_FRAMES } from '../editor/view-prefs.js';
@@ -24,7 +24,7 @@ import { saveSmallFile } from '../export/save-file.js';
 
 const audio = (app) => (app.active?.kind === 'audio' ? app.active : null);
 /** Files to open: from Wandesk when signed in (as File > Open does), else from this device. */
-const pickAudioFiles = async () => (puter.sdk() && puter.isSignedIn() ? puter.pickFiles({ multiple: true }) : pickLocalFiles());
+const pickAudioFiles = async () => (wandesk.sdk() && wandesk.isSignedIn() ? wandesk.pickFiles({ multiple: true }) : pickLocalFiles());
 const hasAudio = (app) => Boolean(audio(app));
 const hasSel = (app) => Boolean(audio(app)?.hasSelection);
 const anyDoc = (app) => Boolean(app.active);
@@ -208,7 +208,7 @@ export function installCoreCommands(app) {
         app.addDocument(doc);
       },
     },
-    { id: 'file.open', label: 'Open...', shortcut: 'Mod+O', run: () => openFromPuter(app) },
+    { id: 'file.open', label: 'Open...', shortcut: 'Mod+O', run: () => openFromWandesk(app) },
     { id: 'file.openLocal', label: 'Open from This Device...', shortcut: 'Mod+Shift+O', run: async () => openFiles(app, await pickLocalFiles()) },
     {
       id: 'file.appendCurrent',
@@ -253,7 +253,7 @@ export function installCoreCommands(app) {
       label: 'File...',
       shortcut: 'Mod+I',
       run: async () => {
-        if (puter.sdk() && puter.isSignedIn()) return openFiles(app, await puter.pickFiles({ multiple: true }), { activate: false });
+        if (wandesk.sdk() && wandesk.isSignedIn()) return openFiles(app, await wandesk.pickFiles({ multiple: true }), { activate: false });
         return openFiles(app, await pickLocalFiles(), { activate: false });
       },
     },
@@ -343,7 +343,7 @@ export function installCoreCommands(app) {
         for (const m of markers) rows.push([m.name, app.formatTime(m.start, doc.sampleRate), app.formatTime(m.duration, doc.sampleRate), app.prefs.get('timeFormat'), m.type, m.description || '', m.start, m.duration, doc.sampleRate]);
         const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join('\t')).join('\n');
         const saved = await saveSmallFile(app, new Blob([csv], { type: 'text/csv' }), `${baseName(doc.name)} Markers.csv`, { title: 'Export Selected Markers to CSV', ext: '.csv', pref: 'markerExportFolder' });
-        if (saved) app.setStatus(`Exported ${markers.length} marker${markers.length === 1 ? '' : 's'}${chosen.length ? ' (the selection)' : ''}${saved.type === 'puter' ? ` to ${saved.path}` : ''}`);
+        if (saved) app.setStatus(`Exported ${markers.length} marker${markers.length === 1 ? '' : 's'}${chosen.length ? ' (the selection)' : ''}${saved.type === 'wandesk' ? ` to ${saved.path}` : ''}`);
       },
     },
 
@@ -935,8 +935,8 @@ export function installCoreCommands(app) {
         enabled: true,
         run: async () => {
           try {
-            const blob = await puter.readFile(r.path);
-            await openFiles(app, [Object.assign(blob, { name: r.name })]).then((docs) => docs[0] && (docs[0].source = { type: 'puter', path: r.path }));
+            const blob = await wandesk.readFile(r.path);
+            await openFiles(app, [Object.assign(blob, { name: r.name })]).then((docs) => docs[0] && (docs[0].source = { type: 'wandesk', path: r.path }));
           } catch {
             app.notify(`"${r.name}" could not be opened. It may have been moved or deleted.`, { error: true });
           }

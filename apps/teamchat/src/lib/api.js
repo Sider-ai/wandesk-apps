@@ -1,6 +1,6 @@
 /**
  * The only channel between the app and its backends: wandesk.workers.exec()
- * against a Teamchat worker. exec() forwards the signed-in user's Puter
+ * against a Teamchat worker. exec() forwards the signed-in user's WanDesk
  * token, which is how a worker knows who is calling.
  *
  * There is one worker per workspace owner, so every call names its target:

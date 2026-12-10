@@ -111,5 +111,5 @@ Sources:
 - https://github.com/office-kit/pptx/blob/main/README.md
 - https://github.com/office-kit/pptx/blob/main/package.json
 - https://github.com/office-kit/pptx/blob/main/packages/preview/package.json
-- https://docs.puter.com/llms.txt
-- https://docs.puter.com/Utils/env/
+- https://next.wandesk.ai/apps/presentation/llms.txt
+- https://next.wandesk.ai/apps/presentation/Utils/env/

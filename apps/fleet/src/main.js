@@ -12,7 +12,7 @@ import { toast } from './ui/toast.js';
 import { confirmDialog } from './ui/dialog.js';
 import { app, reloadApp } from './app.js';
 import { createStore } from './core/store.js';
-import { createMemoryBackend, createPuterBackend } from './core/backend.js';
+import { createMemoryBackend, createWandeskBackend } from './core/backend.js';
 import { bucketOf } from './core/schema.js';
 import { createIdbCache } from './core/cache.js';
 import { setMoneyDefaults } from './core/money.js';
@@ -39,7 +39,7 @@ function loading(label = 'Loading') {
 
 async function boot() {
   loading();
-  app.env = platform.puterEnv();
+  app.env = platform.wandeskEnv();
   if (await platform.isSignedIn()) {
     await startSignedIn();
   } else if (new URLSearchParams(location.search).has('demo')) {
@@ -102,7 +102,7 @@ async function startSignedIn() {
   const joined = ws.joined.find((j) => j.url === workerUrl);
   app.team = workerUrl ? { url: workerUrl, role: joined ? joined.role : 'owner', business: joined?.business || '' } : null;
   const store = createStore({
-    backend: workerUrl ? team.createWorkerBackend(workerUrl) : createPuterBackend(globalThis.wandesk),
+    backend: workerUrl ? team.createWorkerBackend(workerUrl) : createWandeskBackend(globalThis.wandesk),
     cache: createIdbCache(`user:${user.uuid}${workerUrl ? `:team:${workerUrl}` : ''}`),
   });
   app.store = store;
@@ -197,11 +197,11 @@ async function acceptInvite(kv, ws, { url, token }) {
       return { ...ws, current: url };
     }
   }
-  // Joining sends your Puter session to that fleet's server, so ask first.
+  // Joining sends your WanDesk session to that fleet's server, so ask first.
   const host = new URL(url).hostname;
   const ok = await confirmDialog({
     title: 'Join a fleet?',
-    message: `You opened an invitation to a fleet whose team server is ${host}. Joining lets its owner see your Puter username, and what you add there is stored in their account. Only accept invitations from people you know.`,
+    message: `You opened an invitation to a fleet whose team server is ${host}. Joining lets its owner see your WanDesk username, and what you add there is stored in their account. Only accept invitations from people you know.`,
     confirmLabel: 'Join fleet',
   });
   if (!ok) return ws;
@@ -249,7 +249,7 @@ function startApp() {
 }
 
 function showWelcome(error) {
-  const available = platform.puterAvailable();
+  const available = platform.wandeskAvailable();
   const signInBtn = h('button.btn.primary.lg', { type: 'button', disabled: !available || null, onClick: handleSignIn }, icon('log-in', 18), 'Sign in');
   const demoBtn = h(
     'button.btn.lg',
@@ -273,7 +273,7 @@ function showWelcome(error) {
         h('p.lead', 'Track vehicles, inspections, issues, maintenance, fuel, and costs for your whole fleet in one place. Free and open source.'),
         error ? h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span', error)) : null,
         location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', 'You have been invited to join a fleet. Sign in with Wandesk to accept the invitation.')) : null,
-        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', 'Puter could not be loaded, so signing in is unavailable right now. You can still explore the sample fleet.')) : null,
+        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', 'WanDesk could not be loaded, so signing in is unavailable right now. You can still explore the sample fleet.')) : null,
         h('div.cta', signInBtn, demoBtn),
         h(
           'ul.welcome-points',

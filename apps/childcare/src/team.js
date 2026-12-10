@@ -1,6 +1,6 @@
 /**
  * Staff and family access. A director turns it on once: the app copies the
- * school worker (public/worker/childcare-team-worker.js) into their Puter
+ * school worker (public/worker/childcare-team-worker.js) into their WanDesk
  * drive and deploys it with wandesk.workers.create, so the worker runs in, and
  * stores data in, the director's own account. Their records and photos are
  * copied into it, and from then on everyone at the school (director
@@ -33,7 +33,7 @@ export class TeamError extends Error {
 export function isTrustedWorkerUrl(url) {
   try {
     const u = new URL(url);
-    return u.protocol === 'https:' && /^[a-z0-9-]+\.puter\.work$/i.test(u.hostname) && (u.pathname === '/' || u.pathname === '');
+    return u.protocol === 'https:' && /^[a-z0-9-]+\.wandesk\.ai$/i.test(u.hostname) && (u.pathname === '/' || u.pathname === '');
   } catch {
     return false;
   }
@@ -45,9 +45,9 @@ export function normalizeWorkerUrl(url) {
 }
 
 /** One API call to a team worker. Throws TeamError with a readable message. */
-export async function call(url, op, payload = {}, { timeoutMs = 30000, getPuter = () => globalThis.wandesk } = {}) {
-  const p = getPuter();
-  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Staff and family access needs Puter. Reload and try again.');
+export async function call(url, op, payload = {}, { timeoutMs = 30000, getWandesk = () => globalThis.wandesk } = {}) {
+  const p = getWandesk();
+  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Staff and family access needs WanDesk. Reload and try again.');
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   let res;
@@ -116,26 +116,26 @@ export function createWorkerBackend(url, opts = {}) {
 }
 
 /** Upload one file to a school worker (multipart, no base64). */
-export async function uploadFile(url, path, blob, { getPuter = () => globalThis.wandesk, timeoutMs = 120000 } = {}) {
+export async function uploadFile(url, path, blob, { getWandesk = () => globalThis.wandesk, timeoutMs = 120000 } = {}) {
   const form = new FormData();
   form.append('path', path);
   form.append('file', blob, path.split('/').pop());
-  return rawRequest(url, '/files', { method: 'POST', body: form }, { getPuter, timeoutMs });
+  return rawRequest(url, '/files', { method: 'POST', body: form }, { getWandesk, timeoutMs });
 }
 
 /** Download one file from a school worker. `ref`/`id` name the record that shows it (needed for families). */
-export async function downloadFile(url, path, { ref, id, type, getPuter = () => globalThis.wandesk, timeoutMs = 120000 } = {}) {
+export async function downloadFile(url, path, { ref, id, type, getWandesk = () => globalThis.wandesk, timeoutMs = 120000 } = {}) {
   const q = new URLSearchParams({ path });
   if (ref) q.set('ref', ref);
   if (id) q.set('id', id);
   if (type) q.set('type', type);
-  const res = await rawRequest(url, `/files?${q}`, { method: 'GET' }, { getPuter, timeoutMs, raw: true });
+  const res = await rawRequest(url, `/files?${q}`, { method: 'GET' }, { getWandesk, timeoutMs, raw: true });
   return res.blob();
 }
 
-async function rawRequest(url, path, init, { getPuter, timeoutMs, raw = false }) {
-  const p = getPuter();
-  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Staff and family access needs Puter. Reload and try again.');
+async function rawRequest(url, path, init, { getWandesk, timeoutMs, raw = false }) {
+  const p = getWandesk();
+  if (!p?.workers?.exec) throw new TeamError(0, 'no_sdk', 'Staff and family access needs WanDesk. Reload and try again.');
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   let res;
@@ -334,7 +334,7 @@ export async function updateWorkerIfNeeded(own) {
 
 export function inviteLink(workerUrl, token) {
   const base = location.href.split('#')[0].split('?')[0];
-  const w = new URL(workerUrl).hostname.replace(/\.puter\.work$/i, '');
+  const w = new URL(workerUrl).hostname.replace(/\.wandesk\.ai$/i, '');
   return `${base}#/join?w=${encodeURIComponent(w)}&t=${encodeURIComponent(token)}`;
 }
 

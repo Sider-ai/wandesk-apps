@@ -10,10 +10,10 @@ export const EMAIL_WORKER_URL = 'https://next.wandesk.ai';
 export const MAX_RECIPIENTS = 5;
 export const SEND_TIMEOUT_MS = 120_000;
 
-const puterOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
+const wandeskOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
 
-export function mailerAvailable(getPuter = puterOf) {
-  const p = getPuter();
+export function mailerAvailable(getWandesk = wandeskOf) {
+  const p = getWandesk();
   return Boolean(p && p.workers && typeof p.workers.exec === 'function');
 }
 
@@ -59,8 +59,8 @@ export function failureMessage(status, data) {
  * sendDocument({ kind, doc, settings, to: [emails], subject, body, force })
  * Resolves the worker's summary; rejects with a message fit for a toast.
  */
-export async function sendDocument({ kind, doc, settings, to, subject, body, force = false }, { getPuter = puterOf, workerUrl = EMAIL_WORKER_URL, timeoutMs = SEND_TIMEOUT_MS } = {}) {
-  if (!mailerAvailable(getPuter)) throw new Error('Sending email needs a Puter session. Open the message in your email app instead.');
+export async function sendDocument({ kind, doc, settings, to, subject, body, force = false }, { getWandesk = wandeskOf, workerUrl = EMAIL_WORKER_URL, timeoutMs = SEND_TIMEOUT_MS } = {}) {
+  if (!mailerAvailable(getWandesk)) throw new Error('Sending email needs a WanDesk session. Open the message in your email app instead.');
   const recipients = to.map((email) => ({ email, version: digest([email, subject, body]) }));
   const request = {
     method: 'POST',
@@ -83,7 +83,7 @@ export async function sendDocument({ kind, doc, settings, to, subject, body, for
   let timer;
   try {
     res = await Promise.race([
-      getPuter().workers.exec(`${workerUrl}/send`, request),
+      getWandesk().workers.exec(`${workerUrl}/send`, request),
       new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), timeoutMs))),
     ]);
   } catch (err) {

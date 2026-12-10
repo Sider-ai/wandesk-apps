@@ -56,7 +56,7 @@ export class App extends Emitter {
     this.samples = new SampleCache(this.engine);
     this.commands = new Commands(this);
     this.activePanel = 'playlist';
-    this.file = null; // { path?: Puter path, local?: IndexedDB key, name }
+    this.file = null; // { path?: WanDesk path, local?: IndexedDB key, name }
     this.saving = false;
     this.tools = { playlist: 'draw', pianoRoll: 'draw' };
     /** The last parameter the user changed, for "automate last tweaked". */
@@ -188,8 +188,8 @@ export class App extends Emitter {
   installKeyboard() {
     document.addEventListener('keydown', (e) => {
       if (e.defaultPrevented || e.isComposing) return;
-      // puter.js's user menu takes its own keys (they arrive from the element).
-      if (e.target?.closest?.('puter-user-menu')) return;
+      // wandesk.js's user menu takes its own keys (they arrive from the element).
+      if (e.target?.closest?.('wandesk-user-menu')) return;
       if (document.querySelector('.dialog-backdrop') || isMenuOpen() || isTyping(e.target)) {
         // App shortcuts that the browser would turn into a reload, save page,
         // open or print do nothing here instead (a reload loses a running export).
@@ -223,7 +223,7 @@ export class App extends Emitter {
       this.commands.run(cmd.id);
     });
     document.addEventListener('keyup', (e) => {
-      if (this.prefs.get('typingKeyboard') && !e.target?.closest?.('puter-user-menu')) this.emitKeyboardNote?.(e, false);
+      if (this.prefs.get('typingKeyboard') && !e.target?.closest?.('wandesk-user-menu')) this.emitKeyboardNote?.(e, false);
     });
   }
 

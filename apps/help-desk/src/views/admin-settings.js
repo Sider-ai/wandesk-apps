@@ -222,10 +222,10 @@ export function renderEmail(container) {
         inboxPanel(local),
         local
           ? callout('info', 'info', h('strong', 'Emails start once team access is on. '), 'Sending needs the help desk server. ', h('button.link-btn', { type: 'button', onclick: () => go('/admin/team') }, 'Go to Team'))
-          : callout('neutral', 'mail', 'Emails are sent from a Puter address on behalf of your help desk and billed to the owner’s Wandesk account, which needs a paid plan for sending. Every email links to the request in your help center, where customers can read the conversation and reply.'),
+          : callout('neutral', 'mail', 'Emails are sent from a WanDesk address on behalf of your help desk and billed to the owner’s Wandesk account, which needs a paid plan for sending. Every email links to the request in your help center, where customers can read the conversation and reply.'),
         panel('Notifications', null,
           settingRow({ label: 'Send email notifications', description: 'When off, triggers that email customers are skipped. Replies still appear in the help center.', control: toggle({ checked: d.enabled, label: 'Send email notifications', onChange: (v) => { d.enabled = v; refresh(); } }) }),
-          settingRow({ id: replyId, label: 'Reply-to address', description: 'Where replies to notification emails go. Leave empty to use the owner’s Puter email.', control: h(`input#${replyId}.input`, { type: 'email', value: d.replyTo, placeholder: 'support@yourcompany.com', autocomplete: 'email', oninput: (e) => { d.replyTo = e.target.value; } }) })),
+          settingRow({ id: replyId, label: 'Reply-to address', description: 'Where replies to notification emails go. Leave empty to use the owner’s WanDesk email.', control: h(`input#${replyId}.input`, { type: 'email', value: d.replyTo, placeholder: 'support@yourcompany.com', autocomplete: 'email', oninput: (e) => { d.replyTo = e.target.value; } }) })),
         panel('What gets sent', 'Triggers decide when customers get an email. Edit them to change the wording or timing.',
           triggers.length
             ? h('ul.trigger-list', triggers.map((t) => h('li', h(`span.dot${t.active ? '.on' : ''}`, { 'aria-hidden': 'true' }), h('span.grow', t.title), h('span.muted', t.active ? 'On' : 'Off'))))
@@ -243,7 +243,7 @@ function currentEmail() {
 }
 
 /**
- * "Receive requests by email": the owner's Puter mailbox becomes a channel.
+ * "Receive requests by email": the owner's WanDesk mailbox becomes a channel.
  * Mail is read by the owner's browser while Help Desk is open.
  */
 function inboxPanel(local) {
@@ -259,12 +259,12 @@ function inboxPanel(local) {
       sw.disabled = true;
       try {
         if (on) {
-          status.textContent = 'Asking Puter for access to your mailbox';
+          status.textContent = 'Asking WanDesk for access to your mailbox';
           const granted = await mailboxAccess({ prompt: true });
           if (!granted) {
             sw.checked = false;
             status.textContent = '';
-            toastError({ message: 'Help Desk needs permission to read your Puter mailbox to turn this on.' });
+            toastError({ message: 'Help Desk needs permission to read your WanDesk mailbox to turn this on.' });
             return;
           }
           await app.saveMeta({ email: { ...currentEmail(), inbox: true, address: await mailboxAddress() } });
@@ -285,7 +285,7 @@ function inboxPanel(local) {
   body.push(settingRow({
     label: 'Turn new email into tickets',
     description: isOwner
-      ? 'New messages to your Puter mailbox open tickets. Replies with the ticket number in the subject are added to that ticket.'
+      ? 'New messages to your WanDesk mailbox open tickets. Replies with the ticket number in the subject are added to that ticket.'
       : 'Only the owner can turn this on or off, because it reads the owner\u2019s mailbox.',
     control: sw,
   }));

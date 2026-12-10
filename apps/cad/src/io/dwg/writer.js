@@ -1480,8 +1480,8 @@ function appInfo() {
   str('AppInfoDataList');
   out.push(...le32(2));
   str('4001');
-  str('<ProductInformation name ="Puter CAD" build_version="0.1" registry_version="16.0" install_id_string="CAD" registry_localeID="1033"/>');
-  str('Puter CAD');
+  str('<ProductInformation name ="WanDesk CAD" build_version="0.1" registry_version="16.0" install_id_string="CAD" registry_localeID="1033"/>');
+  str('WanDesk CAD');
   return new Uint8Array(out);
 }
 

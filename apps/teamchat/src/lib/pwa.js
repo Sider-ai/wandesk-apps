@@ -1,6 +1,6 @@
 /**
  * The installable app: service worker registration with an update prompt,
- * Puter pushes, the install prompt, and the iOS hint.
+ * WanDesk pushes, the install prompt, and the iOS hint.
  * All of it is optional: nothing here runs in the dev harness, and every
  * capability is probed before use.
  */
@@ -99,13 +99,13 @@ export async function promptInstall() {
 
 /* ---- push --------------------------------------------------------------- */
 
-/** Workspace workers notify members through their KV shares; Puter delivers the pushes. */
+/** Workspace workers notify members through their KV shares; WanDesk delivers the pushes. */
 
 /** The worker Wandesk's push script runs in: this app's own. */
 const swPath = () => new URL('./sw.js', document.baseURI).pathname;
 
 /** Set once Wandesk's push holds this origin's subscription, so an older one is told apart from it. */
-const PUTER_PUSH_KEY = 'tc:puter-push';
+const WANDESK_PUSH_KEY = 'tc:wandesk-push';
 
 /**
  * What a push shows: the notification as sent, under the tag the page's own
@@ -124,14 +124,14 @@ const showPush = async (n) => {
 };
 
 /**
- * Dismiss the Puter notifications this browser shows under any of `tags`,
+ * Dismiss the WanDesk notifications this browser shows under any of `tags`,
  * which closes them on the user's other devices too.
  */
 export async function dismissShown(tags) {
   if (!swSupported() || typeof wandesk === 'undefined') return;
   const reg = registration || (await navigator.serviceWorker.getRegistration(swPath()).catch(() => null));
   for (const shown of (await reg?.getNotifications().catch(() => null)) || []) {
-    const uid = shown.data?.puter?.uid;
+    const uid = shown.data?.wandesk?.uid;
     if (uid && tags.has(shown.tag)) wandesk.notifications.dismiss(uid).catch(() => {});
   }
 }
@@ -154,7 +154,7 @@ export function listenForPushes() {
   return pushListener;
 }
 
-/** Stop taking pushes in this page; Puter drops the saved handler once no tab uses it. */
+/** Stop taking pushes in this page; WanDesk drops the saved handler once no tab uses it. */
 export async function stopListeningForPushes() {
   const listener = await pushListener;
   pushListener = null;
@@ -162,14 +162,14 @@ export async function stopListeningForPushes() {
 }
 
 /**
- * Turn Puter pushes on in this browser; resolves whether it now receives
+ * Turn WanDesk pushes on in this browser; resolves whether it now receives
  * them. On a website this puts up the browser's own prompt, which needs the
  * click, so a caller makes it the first thing the click does, with no await
- * before it. Inside the Wandesk desktop Puter turns them on itself, for an app
+ * before it. Inside the Wandesk desktop WanDesk turns them on itself, for an app
  * asking with its own permission dialog. `retire` lets go of a subscription
  * made the old way, which holds the origin's one push subscription.
  */
-export async function enablePuterPush(retire) {
+export async function enableWandeskPush(retire) {
   const n = wandesk.notifications;
   if (wandesk.env !== 'web') {
     await retire?.();
@@ -192,26 +192,26 @@ export async function enablePuterPush(retire) {
   }
   if (on) {
     try {
-      localStorage.setItem(PUTER_PUSH_KEY, '1');
+      localStorage.setItem(WANDESK_PUSH_KEY, '1');
     } catch { /* told apart by a conflict instead */ }
   }
   return !!on;
 }
 
 /** Read the same browser registration that enable() uses. */
-export async function puterPushStatus() {
+export async function wandeskPushStatus() {
   if (typeof wandesk === 'undefined' || typeof wandesk.notifications?.status !== 'function') return 'unavailable';
   return wandesk.notifications.status({ serviceWorker: swPath() });
 }
 
 /** Turn pushes off in this browser, or revoke the app's push grant on the desktop. */
-export async function disablePuterPush() {
+export async function disableWandeskPush() {
   if (typeof wandesk === 'undefined') return;
   await wandesk.notifications.disable({ serviceWorker: swPath() }).catch(() => {});
 }
 
 /**
- * A subscription this device made before pushes went through Puter, when it
+ * A subscription this device made before pushes went through WanDesk, when it
  * holds one. Inside the desktop any subscription of this app's worker is one
  * (Wandesk's live with Wandesk); on a website, one made before Wandesk's took over.
  */
@@ -219,7 +219,7 @@ async function legacySubscription() {
   if (!pushSupported()) return null;
   if (typeof wandesk !== 'undefined' && wandesk.env === 'web') {
     try {
-      if (localStorage.getItem(PUTER_PUSH_KEY)) return null;
+      if (localStorage.getItem(WANDESK_PUSH_KEY)) return null;
     } catch { /* unreadable: looked at below */ }
   }
   const reg = registration || (await navigator.serviceWorker.getRegistration().catch(() => null));

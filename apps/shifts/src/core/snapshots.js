@@ -219,10 +219,10 @@ export function watchForDailySnapshot(store, snapshots, { today = isoToday, onli
  * feature already depends on. Missing folders read as empty rather than
  * as an error: the first snapshot creates the folder on the way in.
  */
-export function createPuterSnapshotFS(puterInstance) {
+export function createWandeskSnapshotFS(wandeskInstance) {
   const fs = () => {
-    const p = puterInstance ?? globalThis.wandesk;
-    if (!p?.fs) throw new Error('Puter storage is not available.');
+    const p = wandeskInstance ?? globalThis.wandesk;
+    if (!p?.fs) throw new Error('WanDesk storage is not available.');
     return p.fs;
   };
   /**

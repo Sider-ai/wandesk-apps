@@ -1,29 +1,29 @@
 /**
- * Everything that touches Puter directly for identity: environment, sign-in
+ * Everything that touches WanDesk directly for identity: environment, sign-in
  * state, user and profile picture. The app works without signing in; cloud
  * files and settings sync need an account.
  */
 const PIC_KEY = 'cad.profilePicture';
 
-export function puterAvailable() {
+export function wandeskAvailable() {
   return typeof globalThis.wandesk !== 'undefined';
 }
 
 let ready = null;
 
 /**
- * Resolves true once the Puter SDK has loaded. It loads asynchronously so a
+ * Resolves true once the WanDesk SDK has loaded. It loads asynchronously so a
  * slow network never blocks drawing; there is no time limit, and a failed load
  * (offline) is retried when the browser is back online.
  */
-export function whenPuter() {
-  if (puterAvailable()) return Promise.resolve(true);
+export function whenWandesk() {
+  if (wandeskAvailable()) return Promise.resolve(true);
   if (ready) return ready;
   ready = new Promise((resolve) => {
-    const first = document.getElementById('puter-sdk');
+    const first = document.getElementById('wandesk-sdk');
     if (!first) return resolve(false);
     const watch = (script) => {
-      script.addEventListener('load', () => puterAvailable() && resolve(true), { once: true });
+      script.addEventListener('load', () => wandeskAvailable() && resolve(true), { once: true });
       script.addEventListener('error', retry, { once: true });
     };
     const retry = () => {
@@ -38,13 +38,13 @@ export function whenPuter() {
       else setTimeout(again, 30000);
     };
     // The script may have failed before this module ran (see index.html).
-    if (globalThis.__puterFailed) retry();
+    if (globalThis.__wandeskFailed) retry();
     else watch(first);
   });
   return ready;
 }
 
-export function puterEnv() {
+export function wandeskEnv() {
   try {
     return globalThis.wandesk?.env || 'web';
   } catch {
@@ -54,11 +54,11 @@ export function puterEnv() {
 
 /** Inside the Wandesk desktop the user is always signed in and cannot sign out. */
 export function canSignOut() {
-  return puterEnv() !== 'app';
+  return wandeskEnv() !== 'app';
 }
 
 export async function isSignedIn() {
-  if (!puterAvailable()) return false;
+  if (!wandeskAvailable()) return false;
   try {
     return (await Promise.resolve(wandesk.auth.isSignedIn())) === true;
   } catch {

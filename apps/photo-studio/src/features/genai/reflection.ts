@@ -1,7 +1,7 @@
 // Edit → Remove Reflections…: take window and glass reflections out of the
 // selection, the layer or the visible image. Single-image classical methods
 // cannot tell a reflection from the scene behind the glass reliably, so this
-// is a generative edit through Puter with a strong instruction. The chosen
+// is a generative edit through WanDesk with a strong instruction. The chosen
 // variation is compared with the original on a split preview; Amount blends
 // it with the original (it becomes the new layer's opacity, so it can still
 // be changed afterwards), and the result is added as a new layer, optionally
@@ -18,7 +18,7 @@ import {
   readRGBA,
   writeRect,
 } from '../../model/tiles';
-import { EDIT_MAX_SIDE, instructedEdits } from '../../imaging/ai/puter-ai';
+import { EDIT_MAX_SIDE, instructedEdits } from '../../imaging/ai/desktop-ai';
 import type { IRect, Mask8, RGBA8 } from '../../imaging/types';
 import { mergedImage } from '../retouch/source';
 import { field, openWorkspace, options, range, bindRanges } from '../retouch/workspace';

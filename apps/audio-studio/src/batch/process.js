@@ -1,7 +1,7 @@
 // Processing one Batch Process item: load the audio (an open document's
-// current state or a range of it, a file from this device or a Puter file), apply the chosen
+// current state or a range of it, a file from this device or a WanDesk file), apply the chosen
 // Favorite to the whole file, encode it with the batch export options in the
-// export worker and hand the Blob to the output (a Puter folder or the ZIP
+// export worker and hand the Blob to the output (a WanDesk folder or the ZIP
 // collector). Open documents are never modified.
 
 import { getEffect } from '../effects/registry.js';
@@ -11,7 +11,7 @@ import * as E from '../model/edits.js';
 import { peakOf } from '../effects/commands.js';
 import { exportAudio } from '../export/export.js';
 import { audioFileFromBlob } from '../storage/files.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { exportOptionsFor } from './queue.js';
 import { UserError } from '../lib/errors.js';
 import { batchStepsProblem, applyStepsToState } from '../effects/favorite-sequence.js';
@@ -66,8 +66,8 @@ export async function loadItem(item) {
   if (s.type === 'doc') return { state: s.doc.state, doc: s.doc };
   if (s.type === 'range') return { state: E.cropRange(s.doc.state, s.start, s.end), doc: s.doc };
   let blob = s.file;
-  if (s.type === 'puter') blob = typeof s.item?.read === 'function' ? await s.item.read() : await puter.readFile(s.path);
-  const doc = await audioFileFromBlob(blob, item.name, s.type === 'puter' ? { type: 'puter', path: s.path } : { type: 'local' });
+  if (s.type === 'wandesk') blob = typeof s.item?.read === 'function' ? await s.item.read() : await wandesk.readFile(s.path);
+  const doc = await audioFileFromBlob(blob, item.name, s.type === 'wandesk' ? { type: 'wandesk', path: s.path } : { type: 'local' });
   return { state: doc.state, doc };
 }
 
@@ -94,7 +94,7 @@ export async function processItem(item, { favorite, settings, write, signal, onP
 /**
  * Applies a favorite to an item without exporting it. An open document (or
  * a range of one) is processed from its current state; a file from this
- * device or Puter is opened first with `openDoc(item)`, which returns its
+ * device or WanDesk is opened first with `openDoc(item)`, which returns its
  * document. Returns { doc, before, state }: the caller applies `state` to
  * `doc` as one undoable edit (unless the document changed meanwhile).
  */

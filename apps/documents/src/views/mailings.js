@@ -10,7 +10,7 @@
 import { el } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { confirmDialog } from '../ui/modal.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { dialog, button } from './mailings-ui.js';
 import { createWizard } from './mailings-wizard.js';
 import { openRecipientGrid, openRecipientList, chooseSheet } from './mailings-recipients.js';
@@ -296,7 +296,7 @@ export function createMailings({ editor, pkg, error, onChange = () => {}, markDi
     if (canSend) {
       const choice = await chooseDelivery(messages.length, note);
       if (!choice) return;
-      if (choice === 'send') { await sendWithPuter(p, messages); return; }
+      if (choice === 'send') { await sendWithWandesk(p, messages); return; }
     } else if (skipped.length) toast(`${skipped.length} ${skipped.length === 1 ? 'recipient has' : 'recipients have'} no valid email address and ${skipped.length === 1 ? 'was' : 'were'} left out`, { icon: 'info', duration: 5000 });
     // Downloadable messages open in any mail client as unsent drafts.
     if (messages.length === 1) P.downloadBlob(new Blob([emlMessage(messages[0])], { type: 'message/rfc822' }), emlName(1, messages[0].to));
@@ -309,11 +309,11 @@ export function createMailings({ editor, pkg, error, onChange = () => {}, markDi
   function chooseDelivery(count, note) {
     return new Promise(resolve => {
       let choice = null;
-      const modal = dialog({ title: 'Send Email Messages', submit: `Send ${count} ${count === 1 ? 'Message' : 'Messages'}`, body: el('p.modal-text', {}, `Each recipient gets a separate message from your Puter email address.${note} You can also download them as files to send from another mail app.`),
+      const modal = dialog({ title: 'Send Email Messages', submit: `Send ${count} ${count === 1 ? 'Message' : 'Messages'}`, body: el('p.modal-text', {}, `Each recipient gets a separate message from your WanDesk email address.${note} You can also download them as files to send from another mail app.`),
         actions: [button('Download Instead', () => { choice = 'download'; modal.close(); })], onSubmit: () => { choice = 'send'; }, onClose: () => resolve(choice) });
     });
   }
-  async function sendWithPuter(p, messages) {
+  async function sendWithWandesk(p, messages) {
     let sent = 0, failed = 0, retried = false;
     const progress = toast(`Sending 0 of ${messages.length}…`, { icon: 'info', duration: 600000 });
     for (const message of messages) {

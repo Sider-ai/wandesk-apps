@@ -117,8 +117,8 @@
  * working against a real browser profile with a live session -- see
  * task-2-report.md). Each context here is a fresh, disposable Chromium
  * profile, and every one additionally routes js.wandesk.ai to abort(), so
- * `puter` is never even defined and every codepath in
- * src/services/puter-sync.js short-circuits on puterAvailable() === false
+ * `wandesk` is never even defined and every codepath in
+ * src/services/cloud-sync.js short-circuits on wandeskAvailable() === false
  * with no network round trip at all.
  *
  * Playwright is only needed to regenerate the pictures, so it is not a
@@ -355,9 +355,9 @@ for (const size of SIZES) {
     });
 
     // Keep js.wandesk.ai from ever loading -- see the file header. Aborting
-    // the request (rather than, say, stubbing a fake `puter` global) means
+    // the request (rather than, say, stubbing a fake `wandesk` global) means
     // `typeof wandesk` genuinely stays 'undefined', which is exactly the
-    // condition puter-sync.js's puterAvailable() checks.
+    // condition wandesk-sync.js's wandeskAvailable() checks.
     await context.route('https://next.wandesk.ai', route => route.abort());
 
     await context.addInitScript(

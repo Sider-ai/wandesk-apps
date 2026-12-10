@@ -2,14 +2,14 @@
 // import audio and MIDI, recent files, and app.importAudio. The rules:
 //
 //   Signed out: Save keeps the project in this browser (IndexedDB, listed
-//   under Open) and offers a download; nothing touches Puter.
-//   Signed in: Save writes Projects/<name>.msproj in the app's Puter folder (new samples
+//   under Open) and offers a download; nothing touches WanDesk.
+//   Signed in: Save writes Projects/<name>.msproj in the app's WanDesk folder (new samples
 //   are uploaded once, on the first cloud save that needs them).
 //
 // Save state is shown through app.file ({ path?, local?, name }),
 // app.saving (+ app 'saving' event) and store.markSaved().
 
-import * as puter from './puter.js';
+import * as wandesk from './cloud.js';
 import { MAX_IMPORT_BYTES, SampleExistsError, SampleRecoveryError } from './library.js';
 import * as E from '../model/edits.js';
 import { createChannel, colorAt, freeInsert, FILE_EXT } from '../model/project.js';
@@ -93,7 +93,7 @@ export class ProjectFiles {
   }
 
   signedIn() {
-    return puter.isSignedIn();
+    return wandesk.isSignedIn();
   }
 
   setFile(file) {
@@ -171,18 +171,18 @@ export class ProjectFiles {
   }
 
   async open() {
-    if (this.signedIn()) return this.openFromPuter();
+    if (this.signedIn()) return this.openFromWandesk();
     return this.app.openLocalProjects?.();
   }
 
-  async openFromPuter() {
+  async openFromWandesk() {
     let dir;
     try {
       dir = await this.lib.cloudProjectsDir();
     } catch {
       dir = undefined;
     }
-    const items = await puter.pickFiles({ multiple: false, accept: FILE_EXT, path: dir });
+    const items = await wandesk.pickFiles({ multiple: false, accept: FILE_EXT, path: dir });
     const item = items[0];
     if (!item) return;
     if (/\.midi?$/i.test(item.name || '')) return this.importMidiBlob(item.read(), item.name);
@@ -190,14 +190,14 @@ export class ProjectFiles {
   }
 
   async openPath(path) {
-    puter.requireSignedIn();
+    wandesk.requireSignedIn();
     const attempt = this.#openAttempt();
     if (!(await this.#approveOpen(attempt)) || !attempt.current()) return false;
     let project;
     try {
       project = await this.lib.loadCloud(path);
     } catch (err) {
-      throw new Error(puter.errorMessage(err, 'The project could not be opened.'));
+      throw new Error(wandesk.errorMessage(err, 'The project could not be opened.'));
     }
     const name = stripExtension(baseName(path));
     return this.#finishOpen(attempt, project, { path, name });
@@ -271,7 +271,7 @@ export class ProjectFiles {
     if (cloud) {
       path = await this.lib.cloudPathFor(clean);
       if (this.loads !== loads) return false;
-      if (path !== this.app.file?.path && (await puter.exists(path))) {
+      if (path !== this.app.file?.path && (await wandesk.exists(path))) {
         if (this.loads !== loads) return false;
         const ok = await confirmDialog({ title: 'Replace project?', message: `A project named "${baseName(path)}" already exists in your Wandesk cloud. Replace it?`, confirm: 'Replace', danger: true });
         if (!ok) return false;
@@ -308,10 +308,10 @@ export class ProjectFiles {
     } catch (err) {
       if (auto) {
         console.warn('Music Studio: cloud autosave failed.', err);
-        if (puter.isQuotaError(err)) this.app.notify(puter.errorMessage(err), { error: true });
+        if (wandesk.isQuotaError(err)) this.app.notify(wandesk.errorMessage(err), { error: true });
         return false;
       }
-      this.app.notify(puter.errorMessage(err, 'The project could not be saved.'), { error: true, action: { label: 'Save to device', run: () => this.download() } });
+      this.app.notify(wandesk.errorMessage(err, 'The project could not be saved.'), { error: true, action: { label: 'Save to device', run: () => this.download() } });
       return false;
     } finally {
       this.setSaving(false);
@@ -359,7 +359,7 @@ export class ProjectFiles {
       return;
     }
     prefs.set('dismissedNotices', [...seen, 'localSave']);
-    const canSignIn = Boolean(puter.sdk()) && puter.env() !== 'app';
+    const canSignIn = Boolean(wandesk.sdk()) && wandesk.env() !== 'app';
     const r = await openDialog({
       store: this.store,
       title: persistent ? 'Saved in this browser' : 'Saved for this session only',
@@ -510,12 +510,12 @@ export class ProjectFiles {
   /** Imports an audio file already in Wandesk (the browser's My files). */
   async importAudioFromPath(path, opts = {}) {
     const check = this.importGuard();
-    puter.requireSignedIn();
+    wandesk.requireSignedIn();
     // Check the size first: downloads count against the user's allowance.
-    const size = (await puter.stat(path).catch(() => null))?.size;
+    const size = (await wandesk.stat(path).catch(() => null))?.size;
     check();
     if (size > MAX_IMPORT_BYTES) throw new Error(`"${baseName(path)}" is ${mb(size)}. Music Studio imports audio files up to ${mb(MAX_IMPORT_BYTES)}.`);
-    const blob = await puter.readFile(path);
+    const blob = await wandesk.readFile(path);
     check();
     return this.importAudio(blob, { name: baseName(path), path, ...opts });
   }
@@ -530,14 +530,14 @@ export class ProjectFiles {
         body: h('p', 'Add audio files as sampler channels. Choose where the files are.'),
         buttons: [
           { label: 'Cancel', value: null },
-          { label: 'From Puter', value: 'puter' },
+          { label: 'From WanDesk', value: 'wandesk' },
           { label: 'From this device', value: 'device', primary: true },
         ],
       });
       if (!source) return;
     }
-    if (source === 'puter') {
-      const items = await puter.pickFiles({ multiple: true, accept: AUDIO_EXTENSIONS });
+    if (source === 'wandesk') {
+      const items = await wandesk.pickFiles({ multiple: true, accept: AUDIO_EXTENSIONS });
       for (const item of items) {
         check();
         await this.runImport(() => this.importAudioFromPath(item.path), item.name);

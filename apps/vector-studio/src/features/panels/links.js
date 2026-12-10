@@ -4,7 +4,7 @@
  * size, linked or embedded), and Relink, Go To Link, Update Link, Edit
  * Original and Embed. Images are always embedded in the document (so a file
  * opens anywhere); an image placed from Wandesk also keeps `node.link`
- * ({ source: 'puter', path, name, size, modified }) to its file, which
+ * ({ source: 'wandesk', path, name, size, modified }) to its file, which
  * Update Link re-reads and Edit Original opens. Embed drops the link;
  * Unembed saves the image as a file and links to it. The panel menu adds
  * Placement Options (how a relinked image fits), Link Information, a
@@ -158,22 +158,22 @@ export async function replaceImage(app, editor, nodeIds, blob, { link = null, la
 }
 
 async function pickImage(app) {
-  if (app.user && app.puter?.ui?.showOpenFilePicker) {
+  if (app.user && app.wandesk?.ui?.showOpenFilePicker) {
     const source = await app.dialogs.open({
       title: 'Relink',
       body: h('p.dialog-message', 'Choose the replacement image.'),
-      buttons: [{ label: 'Cancel', value: null }, { label: 'From This Device...', value: 'device' }, { label: 'From Puter...', value: 'puter', primary: true }],
+      buttons: [{ label: 'Cancel', value: null }, { label: 'From This Device...', value: 'device' }, { label: 'From WanDesk...', value: 'wandesk', primary: true }],
     });
     if (!source) return null;
-    if (source === 'puter') {
-      const p = app.puter.ui.showOpenFilePicker({ multiple: false, accept: ['.png', '.jpg', '.jpeg', '.webp', '.gif'] });
+    if (source === 'wandesk') {
+      const p = app.wandesk.ui.showOpenFilePicker({ multiple: false, accept: ['.png', '.jpg', '.jpeg', '.webp', '.gif'] });
       let item = await (p && p.undefinedOnCancel ? p.undefinedOnCancel : p);
       if (Array.isArray(item)) item = item[0];
       if (!item) return null;
       return { name: item.name || 'image', load: async () => {
         const blob = await item.read();
         const file = new File([blob], item.name || 'image', { type: blob.type });
-        return { blob: file, link: item.path ? { source: 'puter', path: item.path, name: item.name, size: blob.size, modified: Date.now() } : null };
+        return { blob: file, link: item.path ? { source: 'wandesk', path: item.path, name: item.name, size: blob.size, modified: Date.now() } : null };
       } };
     }
   }
@@ -194,7 +194,7 @@ export async function relink(app, editor, ids) {
 /** Re-read linked files from Wandesk. Returns the number of images updated. */
 export async function updateLinks(app, editor, ids) {
   const doc = editor.doc;
-  const fs = app.puter?.fs;
+  const fs = app.wandesk?.fs;
   // Reserve the entire batch now, including images whose reads have not started yet.
   const request = beginImageRequest(app, editor, ids.filter((id) => doc.get(id)?.link?.path));
   let n = 0;
@@ -226,7 +226,7 @@ export function embedImages(editor, ids) {
 
 /**
  * Unembed: save each image as a file in Wandesk and link to it. Returns the
- * number linked. Without Puter the image is saved to the device instead and
+ * number linked. Without WanDesk the image is saved to the device instead and
  * stays embedded (a browser download cannot be linked to).
  */
 export async function unembedImages(app, editor, ids) {
@@ -248,14 +248,14 @@ export async function unembedImages(app, editor, ids) {
     const name = `${String(info.name).replace(/\.[^.]+$/, '') || 'Image'}.${ext}`;
     const blob = await (await fetch(a.data)).blob();
     if (!current()) continue;
-    const ui = app.puter?.ui;
+    const ui = app.wandesk?.ui;
     if (app.user && ui?.showSaveFilePicker) {
       const p = ui.showSaveFilePicker(blob, name);
       const item = await (p && p.undefinedOnCancel ? p.undefinedOnCancel : p);
       if (!item?.path || !current()) continue;
       const applied = await afterEditorTransaction(app, editor, () => {
         if (!current()) return false;
-        doc.transact('Unembed', () => doc.update(id, { link: { source: 'puter', path: item.path, name: item.name || name, size: blob.size, modified: Date.now() } }));
+        doc.transact('Unembed', () => doc.update(id, { link: { source: 'wandesk', path: item.path, name: item.name || name, size: blob.size, modified: Date.now() } }));
         return true;
       });
       if (applied) n++;
@@ -315,7 +315,7 @@ export function goToLink(editor, id) {
 }
 
 /**
- * Edit Original: open a Puter-linked image in Wandesk's image editor; any
+ * Edit Original: open a WanDesk-linked image in Wandesk's image editor; any
  * other image is saved to the device to edit elsewhere and bring back with
  * Relink.
  */
@@ -323,9 +323,9 @@ export async function editOriginal(app, editor, id) {
   const doc = editor.doc;
   const n = doc.get(id);
   if (!n || n.type !== 'image') return false;
-  if (n.link?.path && app.puter?.ui?.launchApp) {
+  if (n.link?.path && app.wandesk?.ui?.launchApp) {
     try {
-      await app.puter.ui.launchApp({ name: 'photo-studio', file_paths: [n.link.path] });
+      await app.wandesk.ui.launchApp({ name: 'photo-studio', file_paths: [n.link.path] });
       app.notify('Edit and save the image, then choose Update Link.', { polite: true });
       return true;
     } catch {
@@ -378,7 +378,7 @@ export class LinksPanel extends Panel {
       { label: 'Show', submenu: [show('all', 'Show All'), show('missing', 'Show Missing'), show('modified', 'Show Modified'), show('linked', 'Show Linked'), show('embedded', 'Show Embedded')] },
       { label: 'Sort', submenu: [sort('order', 'Stacking Order'), sort('name', 'Sort by Name'), sort('kind', 'Sort by Kind'), sort('status', 'Sort by Status')] },
       '-',
-      { label: 'Check for Modified Links', enabled: Boolean(app.puter?.fs?.stat) && Boolean(ed && placedImages(ed.doc).some((n) => n.link?.path)), run: () => this.checkModified() },
+      { label: 'Check for Modified Links', enabled: Boolean(app.wandesk?.fs?.stat) && Boolean(ed && placedImages(ed.doc).some((n) => n.link?.path)), run: () => this.checkModified() },
       { label: 'Panel Options...', run: () => this.panelOptions() },
     ];
   }
@@ -435,10 +435,10 @@ export class LinksPanel extends Panel {
     });
   }
 
-  /** Stat linked Puter files and mark the ones changed since they were placed or updated. */
+  /** Stat linked WanDesk files and mark the ones changed since they were placed or updated. */
   async checkModified() {
     const ed = this.app.editor;
-    const fs = this.app.puter?.fs;
+    const fs = this.app.wandesk?.fs;
     if (!ed || !fs?.stat) return 0;
     this.modified = new Set();
     for (const n of placedImages(ed.doc)) {

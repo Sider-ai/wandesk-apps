@@ -62,19 +62,19 @@ button.btn.primary {
 button.btn.primary:hover { background: #1d4fd1; }
 button.btn .icon { width: 18px; height: 18px; flex: none; }
 
-/* <puter-user-menu> (the Puter SDK's; see ui/user-menu.js): the account
+/* <wandesk-user-menu> (the WanDesk SDK's; see ui/user-menu.js): the account
    button and, on wandesk.ai, the Apps launcher, after New. Its parts take the
    header's plain button look -- New stays the one primary action -- and its
    panels the game menu's. Nothing in it is taller than a header button, and
    the header's height is fixed, so the table never moves. */
-puter-user-menu { flex: none; align-self: center; font-family: inherit; }
-puter-user-menu::part(apps-button) {
+wandesk-user-menu { flex: none; align-self: center; font-family: inherit; }
+wandesk-user-menu::part(apps-button) {
   width: 34px; height: 34px;
   border-radius: 8px;
   color: var(--text);
   transition: background .15s;
 }
-puter-user-menu::part(sign-in) {
+wandesk-user-menu::part(sign-in) {
   height: 34px;
   padding: 0 14px;
   border: 1px solid rgba(255,255,255,.1);
@@ -86,19 +86,19 @@ puter-user-menu::part(sign-in) {
   white-space: nowrap;
   transition: background .15s, border-color .15s;
 }
-puter-user-menu::part(apps-button):focus-visible,
-puter-user-menu::part(sign-in):focus-visible,
-puter-user-menu::part(avatar):focus-visible {
+wandesk-user-menu::part(apps-button):focus-visible,
+wandesk-user-menu::part(sign-in):focus-visible,
+wandesk-user-menu::part(avatar):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  puter-user-menu::part(apps-button):hover { background: rgba(255,255,255,.09); }
-  puter-user-menu::part(sign-in):hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.18); }
+  wandesk-user-menu::part(apps-button):hover { background: rgba(255,255,255,.09); }
+  wandesk-user-menu::part(sign-in):hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.18); }
 }
 /* Solid, where the game menu is translucent: the caret is drawn from these. */
-puter-user-menu::part(menu),
-puter-user-menu::part(apps-panel) {
+wandesk-user-menu::part(menu),
+wandesk-user-menu::part(apps-panel) {
   background: #141b21;
   border-color: #2c3339;
   box-shadow: 0 12px 40px rgba(0,0,0,.45);
@@ -248,17 +248,17 @@ button.btn .icon.chevron { width: 14px; height: 14px; opacity: .7; }
   }
   .stats:has(#scoreStat:not([hidden])) b { margin-left: 0; font-size: 13px; }
 }
-/* With <puter-user-menu> in the header there is one more control to fit, so
+/* With <wandesk-user-menu> in the header there is one more control to fit, so
    the buttons drop their labels sooner, and on smaller screens the Apps
    launcher and then the word beside the icon give way. */
 @media (max-width: 900px) {
-  header:has(puter-user-menu) .actions .btn span { display: none; }
-  header:has(puter-user-menu) .actions .btn { padding: 8px; }
-  header:has(puter-user-menu) .actions .btn .chevron { display: none; }
+  header:has(wandesk-user-menu) .actions .btn span { display: none; }
+  header:has(wandesk-user-menu) .actions .btn { padding: 8px; }
+  header:has(wandesk-user-menu) .actions .btn .chevron { display: none; }
 }
 @media (max-width: 640px) {
-  puter-user-menu::part(apps-button) { display: none; }
+  wandesk-user-menu::part(apps-button) { display: none; }
 }
 @media (max-width: 580px) {
-  header:has(puter-user-menu) .brand-name { display: none; }
+  header:has(wandesk-user-menu) .brand-name { display: none; }
 }

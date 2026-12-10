@@ -22,9 +22,9 @@ function showError(title, message, onRetry) {
 
 /**
  * Open from the copy kept on this device, read-only, when the cloud cannot
- * be reached. Deliberately independent of the Puter SDK: the whole point is
+ * be reached. Deliberately independent of the WanDesk SDK: the whole point is
  * that a train, a plane, or a basement office no longer ends at "Could not
- * reach Puter".
+ * reach WanDesk".
  */
 function bootOffline() {
   const snapshot = offlineEnabled() ? readSnapshot() : null;
@@ -59,7 +59,7 @@ function watchForNetwork() {
   window.addEventListener('online', async () => {
     if (!store.readOnly) return;
     // An offline launch whose cached copy of the SDK had been evicted mounted
-    // the shell with no `puter` at all. Every reconnect attempt then threw
+    // the shell with no `wandesk` at all. Every reconnect attempt then threw
     // inside init() and was swallowed below, so the banner kept saying
     // "changes need a connection" on a device that had one, for good. Only a
     // reload can load the SDK; say so, once per event, and offer it.
@@ -199,7 +199,7 @@ async function boot() {
  * and the store have answered over the network, and by then `load` has
  * almost always already fired. A listener added after the event never runs,
  * which left every signed-in visit without a worker: nothing was precached,
- * and the offline launch this exists for opened to "Could not reach Puter".
+ * and the offline launch this exists for opened to "Could not reach WanDesk".
  */
 function registerServiceWorker() {
   if (!import.meta.env?.PROD || !('serviceWorker' in navigator)) return;

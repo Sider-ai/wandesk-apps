@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { defineConfig } from 'vite';
 
 /**
- * Bundles the Puter Serverless Worker into one plain script. The worker
+ * Bundles the WanDesk Serverless Worker into one plain script. The worker
  * runtime provides `router` and `me` as globals, so the output is an IIFE
  * that references them without importing anything.
  *

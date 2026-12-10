@@ -6,7 +6,7 @@
  *
  * Workspaces live on their owners' workers, so the store addresses them by
  * reference (`{wsId}@{server}`); `wsId` below is always such a reference.
- * What belongs to the user alone lives in their own Puter KV (lib/user.js).
+ * What belongs to the user alone lives in their own WanDesk KV (lib/user.js).
  *
  * Views subscribe with store.on(event, fn). Events:
  *   'profile'            profile, preferences, or workspace list changed
@@ -33,7 +33,7 @@ import { idb } from './idb.js';
 import { createOutbox, layeredStorage, makeClientId } from './outbox.js';
 import { clearDrafts, forgetDrafts } from './drafts.js';
 import { clearRecent, forgetWorkspaceRecent } from './recent.js';
-import { pushPrefs, pushOffsetMoved, _notePushOffset, listenForPushes, stopListeningForPushes, puterPushStatus, enablePuterPush, disablePuterPush, retireLegacyPush, dismissShown, isIos, isStandalone } from './pwa.js';
+import { pushPrefs, pushOffsetMoved, _notePushOffset, listenForPushes, stopListeningForPushes, wandeskPushStatus, enableWandeskPush, disableWandeskPush, retireLegacyPush, dismissShown, isIos, isStandalone } from './pwa.js';
 import { notificationsSupported, notificationsGranted } from './notify.js';
 import { loadUserDoc, saveUserDoc } from './user.js';
 import { makeRef, parseRef, canonicalRef, serverKeyOf, trustServer } from './refs.js';
@@ -253,7 +253,7 @@ export const EV_AMBIGUOUS_CODE = 'events_connection_failed';
 export const EV_TERMINAL_BACKOFF_MS = 60 * 60_000;
 /**
  * The code a subscription is refused with when its own subject is not
- * there: a handle revoked from the Puter GUI, or one minted against an app
+ * there: a handle revoked from the WanDesk GUI, or one minted against an app
  * binding that has since changed. Unlike every other failure here, retrying
  * the same descriptor can never work — the worker caches a minted handle on
  * the member's own document and hands the same one back forever — so
@@ -318,7 +318,7 @@ function isHostGone(e) {
  * changes on one side; an address that does not answer is simply tried again.
  * A 401 is not the host's word either: the worker answers it whenever
  * Wandesk's word on who is asking cannot be had (see worker/lib.js identify),
- * which is Puter not answering the worker for a moment as often as a
+ * which is WanDesk not answering the worker for a moment as often as a
  * sign-in that has lapsed, and the polls and sends refused in that moment
  * go through again on their next try (see files.js refused). Read as a
  * refusal, a shared channel said the member was not in it on the host, and
@@ -609,7 +609,7 @@ class Store extends EventTarget {
    */
   async loadMe() {
     const who = await wandesk.auth.getUser();
-    if (!who || !who.uuid) throw new ApiError(401, 'unauthorized', 'Your Puter session is not valid');
+    if (!who || !who.uuid) throw new ApiError(401, 'unauthorized', 'Your WanDesk session is not valid');
     this.identity = { uuid: String(who.uuid), username: String(who.username || '').toLowerCase() };
     this._claimDevice();
     this.user = await loadUserDoc();
@@ -624,7 +624,7 @@ class Store extends EventTarget {
   }
 
   /**
-   * Sign this device out of Puter. The push subscription is the device's,
+   * Sign this device out of WanDesk. The push subscription is the device's,
    * not the account's: left standing, every direct message and mention to
    * the account that signed out kept arriving as banners, text and all, on
    * a computer that may be someone else's now, until some account signed in
@@ -639,7 +639,7 @@ class Store extends EventTarget {
     // does. Inside the desktop disable() would revoke every device, so there
     // only the handler goes. Other devices keep their pushes either way.
     await stopListeningForPushes().catch(() => {});
-    if (wandesk.env === 'web') await withinMs(disablePuterPush(), SIGNOUT_PUSH_MS).catch(() => {});
+    if (wandesk.env === 'web') await withinMs(disableWandeskPush(), SIGNOUT_PUSH_MS).catch(() => {});
     await retireLegacyPush(this.workspaces.map((w) => w.ref), SIGNOUT_PUSH_MS).catch(() => {});
     await wandesk.auth.signOut();
   }
@@ -809,7 +809,7 @@ class Store extends EventTarget {
   }
 
   /**
-   * The user's own worker is reached by the URL Puter reported when it was
+   * The user's own worker is reached by the URL WanDesk reported when it was
    * created, which may sit outside wandesk.ai; references to it must keep
    * resolving (see refs.js: hosts named only by a link never do).
    */
@@ -3005,13 +3005,13 @@ class Store extends EventTarget {
     try {
       if (!on) {
         await withinMs(Promise.allSettled(this._pushRefs().map((ref) => api.pushUnregister(ref))), HOST_WORD_MS);
-        await disablePuterPush();
+        await disableWandeskPush();
         _notePushOffset(null);
         await this.updatePrefs({ push: false });
         await this.refreshPushStatus();
         return { on: false };
       }
-      const asked = enablePuterPush(() => retireLegacyPush(this.workspaces.map((w) => w.ref)));
+      const asked = enableWandeskPush(() => retireLegacyPush(this.workspaces.map((w) => w.ref)));
       const device = await asked;
       const granted = extra.length ? await wandesk.perms.request(extra) : [];
       if (!device) {
@@ -3076,7 +3076,7 @@ class Store extends EventTarget {
   }
 
   async refreshPushStatus() {
-    this.pushStatus = await puterPushStatus();
+    this.pushStatus = await wandeskPushStatus();
     this.pushKnown = true;
     this.emit('push');
     return this.pushStatus;
@@ -3700,7 +3700,7 @@ class Store extends EventTarget {
       }
       // Refused for good (full, archived, not a member any more): the huddle
       // cannot be had. Out of reach: the next heartbeat tries again while the
-      // links already up carry on. So does one Puter could not confirm for
+      // links already up carry on. So does one WanDesk could not confirm for
       // a moment (401, the worker's word whenever Wandesk's word on who is
       // asking cannot be had; see files.js refused) or one the worker held
       // back (429): the seat stands on the worker for HUDDLE_TTL_MS, five
@@ -5037,7 +5037,7 @@ class Store extends EventTarget {
             // So is the address not answering for the moment (a bare 404
             // while the worker is redeployed, `no_backend`; see isRefusal),
             // and a 401, which the worker answers whenever Wandesk's word on
-            // who is asking cannot be had (Puter not answering it for a
+            // who is asking cannot be had (WanDesk not answering it for a
             // moment as often as a sign-in that has lapsed; see files.js
             // refused): held as the worker's word on the message, either
             // left the card blank for the rest of the session, as if the
@@ -5368,7 +5368,7 @@ class Store extends EventTarget {
       }, (e) => {
         const renewable = this._readRenewable(read, e);
         // Nor is a read given up on a 401, the worker's word whenever
-        // Wandesk's word on who is asking cannot be had (Puter not answering
+        // Wandesk's word on who is asking cannot be had (WanDesk not answering
         // the worker for a moment as often as a sign-in that has lapsed;
         // see files.js refused): kept, and sent again with the next request
         // that gets through, which a lapsed sign-in never makes. Given up
@@ -5656,7 +5656,7 @@ class Store extends EventTarget {
   /**
    * A subscribe or a delivered onError: back off, then try the same
    * descriptor again. `err` is whatever the SDK rejected or onError'd with —
-   * a PuterJSError carrying `.code` when it is the SDK's own refusal. A code
+   * a WandeskJSError carrying `.code` when it is the SDK's own refusal. A code
    * in EV_TERMINAL_CODES means the platform surface itself is unavailable
    * here (not this holder's problem to retry its way out of), so it gets one
    * long, terminal wait instead of climbing the short advancing ladder. A
@@ -6196,7 +6196,7 @@ class Store extends EventTarget {
    * Three consecutive safety polls (not poked, not signal-driven) that turn
    * up a change of a kind the worker always signals mean the subscription is
    * live but not delivering: past a shard's fair share of watchers, a grant
-   * revoked from the Puter GUI, a region where dispatch has gone quiet. Fall
+   * revoked from the WanDesk GUI, a region where dispatch has gone quiet. Fall
    * back to plain polling for a while rather than trust a signal that keeps
    * not coming.
    */
@@ -6314,8 +6314,8 @@ class Store extends EventTarget {
    * was (a server that is down answers the same way each time: the network
    * failing, a gateway's page, its own error), or the first of a new kind.
    * The wait between polls grows with the count (see poll). Not a 401: the
-   * worker answers it whenever Puter cannot confirm the sign-in, a moment's
-   * failure at Puter as often as a sign-in that has lapsed (see isRefusal),
+   * worker answers it whenever WanDesk cannot confirm the sign-in, a moment's
+   * failure at WanDesk as often as a sign-in that has lapsed (see isRefusal),
    * and the polls go through again on their next try; the app says so of
    * its own (see shell.js), and a poll held back would only delay the recovery.
    */

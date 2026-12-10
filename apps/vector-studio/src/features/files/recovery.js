@@ -8,7 +8,7 @@
  * without a snapshot token use recovery/<id>.vstudio.
  *
  * Several backends can be given: writes go to the first that works (the
- * Puter appdata folder when signed in, then this browser's OPFS when the
+ * WanDesk appdata folder when signed in, then this browser's OPFS when the
  * cloud is unreachable), and listing merges all of them. Each document owns
  * its metadata so independent tabs/devices never replace another document's
  * index entry. Operations within this store are serialized too.

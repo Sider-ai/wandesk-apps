@@ -1,5 +1,5 @@
 /**
- * Everything that touches Puter directly (besides KV inside the backend):
+ * Everything that touches WanDesk directly (besides KV inside the backend):
  * auth, environment, profile pictures.
  */
 import { clearSnapshots } from './core/cache.js';
@@ -7,11 +7,11 @@ import { app } from './app.js';
 
 const PIC_KEY = 'childcare.profilePicture';
 
-export function puterAvailable() {
+export function wandeskAvailable() {
   return typeof globalThis.wandesk !== 'undefined';
 }
 
-export function puterEnv() {
+export function wandeskEnv() {
   try {
     return globalThis.wandesk?.env || 'web';
   } catch {
@@ -21,11 +21,11 @@ export function puterEnv() {
 
 /** Inside the Wandesk desktop the user is always signed in and can't sign out. */
 export function canSignOut() {
-  return puterEnv() !== 'app';
+  return wandeskEnv() !== 'app';
 }
 
 export async function isSignedIn() {
-  if (!puterAvailable()) return false;
+  if (!wandeskAvailable()) return false;
   try {
     return (await Promise.resolve(wandesk.auth.isSignedIn())) === true;
   } catch {
@@ -70,7 +70,7 @@ export async function getUser() {
 
 const USER_KEY = 'childcare.lastUser';
 
-/** A hash of the current Puter session token, or null if it is not known. */
+/** A hash of the current WanDesk session token, or null if it is not known. */
 async function sessionHash() {
   const token = globalThis.wandesk?.authToken;
   if (typeof token !== 'string' || !token || !globalThis.crypto?.subtle) return null;
@@ -78,7 +78,7 @@ async function sessionHash() {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Remember who is signed in, tied to this session, for starts when Puter cannot be reached. */
+/** Remember who is signed in, tied to this session, for starts when WanDesk cannot be reached. */
 export async function rememberUser(user) {
   try {
     const session = await sessionHash();

@@ -2,7 +2,7 @@
  * Export dialog: a still of the current frame beside the settings (file
  * name, destination, video file and audio file sections, size estimate), then a progress
  * view with a live thumbnail, then a result view with Download and Save to
- * Puter. Settings are remembered per device.
+ * WanDesk. Settings are remembered per device.
  */
 import '../styles/export.css';
 import { h, announce } from '../lib/dom.js';
@@ -26,7 +26,7 @@ let seq = 0;
 /** Frame rates picked in the dialog this session, by project and timeline; otherwise exports use the timeline's own. */
 const pickedFps = new Map();
 
-const signedIn = (ctx) => ctx.library?.backend?.kind === 'puter' && typeof wandesk !== 'undefined';
+const signedIn = (ctx) => ctx.library?.backend?.kind === 'wandesk' && typeof wandesk !== 'undefined';
 
 /**
  * Settings worth remembering on this device: not the per-project name, and not what to
@@ -190,7 +190,7 @@ export function openExportDialog(ctx) {
   const nameRow = h('div.export-row', h('label.export-label', { for: nameId }, 'File name'), nameInput);
 
   const destOptions = [{ value: 'device', label: 'This device', icon: 'saveLocal' }];
-  if (signedIn(ctx)) destOptions.push({ value: 'puter', label: 'Puter', icon: 'cloud' });
+  if (signedIn(ctx)) destOptions.push({ value: 'wandesk', label: 'WanDesk', icon: 'cloud' });
   const destGroup = h('div.segmented.export-dest', { role: 'radiogroup', 'aria-labelledby': `${nameId}-dest` });
   const destButtons = destOptions.map((o) => {
     const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(s.destination === o.value), tabindex: s.destination === o.value ? '0' : '-1' }, icon(o.icon, 15), o.label);
@@ -391,7 +391,7 @@ export function openExportDialog(ctx) {
     else audioHint.textContent = s.video ? 'Also saves the sound as a separate file.' : 'Audio only: exports just the sound.';
     const wavTooLong = s.audio && s.audioFormat === 'wav' && duration > WAV_MAX_US;
     if (wavTooLong) audioHint.replaceChildren(icon('alert', 14), WAV_TOO_LONG);
-    destHint.textContent = s.destination === 'puter' ? 'Saved to the Videos folder in your Wandesk account.' : 'Downloaded by your browser.';
+    destHint.textContent = s.destination === 'wandesk' ? 'Saved to the Videos folder in your Wandesk account.' : 'Downloaded by your browser.';
     const gifW = Math.min(s.gifWidth, projW);
     const gifFrames = Math.ceil((duration / US) * s.gifFps);
     // GIFs land around half a byte per pixel per frame for video content.
@@ -586,7 +586,7 @@ export function openExportDialog(ctx) {
     try {
       // The picker never resolves when dismissed, so the status just stays as a prompt.
       const item = await wandesk.ui.showSaveFilePicker(r.blob, r.fileName);
-      statusEl.textContent = `Saved to ${item?.path || item?.name || 'Puter'}`;
+      statusEl.textContent = `Saved to ${item?.path || item?.name || 'WanDesk'}`;
       announce(`Saved ${r.fileName} to Wandesk`);
     } catch (err) {
       statusEl.textContent = 'Could not save to Wandesk.';
@@ -612,7 +612,7 @@ export function openExportDialog(ctx) {
       const row = h('li.export-file', h('span.export-file-icon', icon({ video: 'fileVideo', audio: 'fileAudio', gif: 'fileImage', captions: 'subtitles' }[r.kind] || 'fileVideo', 20)),
         h('div.export-file-text', h('span.export-file-name', r.fileName), h('span.export-file-meta', meta), status),
         h('div.export-file-actions', dl, save));
-      if (s.destination === 'puter' && cloud) saveToVideos(r, status);
+      if (s.destination === 'wandesk' && cloud) saveToVideos(r, status);
       return row;
     });
     const took = results.reduce((a, r) => a + r.elapsed, 0);
@@ -631,7 +631,7 @@ export function openExportDialog(ctx) {
     doneBtn.focus();
     if (!stopped) announce('Export complete');
     else if (stopped.canceled) announce(stopped.message);
-    if (s.destination !== 'puter' || !cloud) for (const r of results) download(r);
+    if (s.destination !== 'wandesk' || !cloud) for (const r of results) download(r);
   }
 
   showSettingsFooter();

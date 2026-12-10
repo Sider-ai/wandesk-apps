@@ -1,4 +1,4 @@
-import { hasPuter } from './env.js';
+import { hasWandesk } from './env.js';
 
 /**
  * User preferences.
@@ -51,7 +51,7 @@ export function setLocalPref(key, value) {
 /** Persist a preference locally and (best-effort) to wandesk.kv. */
 export function setPref(key, value) {
   setLocalPref(key, value);
-  if (!hasPuter()) return;
+  if (!hasWandesk()) return;
   try {
     if (!window.wandesk.auth?.isSignedIn?.()) return;
     const kv = window.wandesk.kv;
@@ -89,10 +89,10 @@ export function prefsReady() {
 }
 
 async function pullCloudPrefs() {
-  if (!hasPuter()) return;
+  if (!hasWandesk()) return;
   try {
     // Only touch kv when already signed in — a kv call for a signed-out
-    // user makes the Puter SDK pop its consent/auth dialog unprompted.
+    // user makes the WanDesk SDK pop its consent/auth dialog unprompted.
     if (!window.wandesk.auth?.isSignedIn?.()) return;
     const kv = window.wandesk.kv;
     await Promise.all(
@@ -113,7 +113,7 @@ async function pullCloudPrefs() {
 }
 
 /**
- * Special-case theme: it is read before puter.js settles, by the boot
+ * Special-case theme: it is read before wandesk.js settles, by the boot
  * script in index.html. That script strips quotes before comparing, so the
  * value is stored in the same JSON form as every other preference — one
  * key, one format. Writing a second, bare copy only ever clobbered the

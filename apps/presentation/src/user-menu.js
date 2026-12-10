@@ -1,23 +1,23 @@
 /**
- * puter.js's <puter-user-menu>, as in Builder: when the loaded SDK defines it,
+ * wandesk.js's <wandesk-user-menu>, as in Builder: when the loaded SDK defines it,
  * it holds the Apps launcher and the account (Sign in, or the picture with
- * Manage account, Usage, Open Puter, Send feedback and Sign out) on the web.
+ * Manage account, Usage, Open WanDesk, Send feedback and Sign out) on the web.
  * The app's own Apps button (apps-panel.js) stands down, and its account
  * button becomes a Settings button for what the account menu held besides the
  * account (see accountButton in main.js).
  *
- * The element follows the sign-in through puter.js by itself. The app keeps
+ * The element follows the sign-in through wandesk.js by itself. The app keeps
  * it on its theme, follows its Sign in, and takes its Sign out over: the
  * element would sign out at once and only then say so, and the app asks about
  * the open presentation first.
  *
- * Without the element (an SDK that predates it, or none) and inside a Puter
+ * Without the element (an SDK that predates it, or none) and inside a WanDesk
  * app window, where it renders nothing and the desktop has its own launcher,
  * the app's own controls stay.
  */
-export const USER_MENU_TAG = "puter-user-menu";
+export const USER_MENU_TAG = "wandesk-user-menu";
 
-/** Whether <puter-user-menu> stands in for the app's Apps and account buttons. */
+/** Whether <wandesk-user-menu> stands in for the app's Apps and account buttons. */
 export function hasUserMenu() {
   return (
     globalThis.wandesk?.env === "web" &&
@@ -26,7 +26,7 @@ export function hasUserMenu() {
 }
 
 /**
- * A <puter-user-menu> for a header, or null where the app's own controls
+ * A <wandesk-user-menu> for a header, or null where the app's own controls
  * stay. `onSignOut` runs in place of the element's own Sign out; `onSignIn`
  * and `onSignedOut` after it signed in or out by itself.
  */
@@ -36,7 +36,7 @@ export function userMenu({ cls = "", onSignOut, onSignIn, onSignedOut } = {}) {
   if (cls) menu.className = cls;
   syncTheme(menu);
   // Caught on the way down to the item, before the element's own handler.
-  // Should a later puter.js name the item otherwise, the element signs out by
+  // Should a later wandesk.js name the item otherwise, the element signs out by
   // itself and the app follows its `signout` below.
   menu.addEventListener(
     "click",

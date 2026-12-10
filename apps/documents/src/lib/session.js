@@ -5,14 +5,14 @@
  * localStorage so the pre-paint script in index.html can apply it before the
  * first frame.
  *
- * Nobody has to sign in to write. The editor runs in the browser; Puter is
+ * Nobody has to sign in to write. The editor runs in the browser; WanDesk is
  * where documents are saved, so a sign-in is asked for at the first action
  * that needs the cloud (saving, opening a file, listing the documents). Until
  * init() has asked the SDK, the state is 'unknown' and nothing is gated.
  */
 
 import { applyTheme, currentTheme } from '../ui/theme.js';
-import * as P from './puter.js';
+import * as P from './cloud.js';
 
 class Session extends EventTarget {
   constructor() {
@@ -48,7 +48,7 @@ class Session extends EventTarget {
     return this.state === 'in';
   }
 
-  /** Known to have no Puter session: cloud actions ask for a sign-in first. */
+  /** Known to have no WanDesk session: cloud actions ask for a sign-in first. */
   get signedOut() {
     return this.state === 'out';
   }
@@ -71,7 +71,7 @@ class Session extends EventTarget {
 
   /** The name to show and to sign comments with. */
   get username() {
-    return this.user?.username || (this.state === 'out' ? 'Guest' : 'Puter user');
+    return this.user?.username || (this.state === 'out' ? 'Guest' : 'WanDesk user');
   }
 
   get accountId() {

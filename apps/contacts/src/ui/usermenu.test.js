@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 //
-// puter.js's <puter-user-menu> at the end of the top bar: where the SDK defines
+// wandesk.js's <wandesk-user-menu> at the end of the top bar: where the SDK defines
 // it, it stands in for the account button, a Settings button keeps the rest of
 // the account menu, and its Sign out is the app's.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -76,7 +76,7 @@ afterEach(() => {
   delete window.wandesk
 })
 
-describe('without <puter-user-menu> in the SDK', () => {
+describe('without <wandesk-user-menu> in the SDK', () => {
   it('keeps the account button first in the bar, with the account in its menu', () => {
     expect(hasUserMenu()).toBe(false)
     expect(userMenu()).toBe(null)
@@ -89,7 +89,7 @@ describe('without <puter-user-menu> in the SDK', () => {
   })
 })
 
-describe('with <puter-user-menu> in the SDK', () => {
+describe('with <wandesk-user-menu> in the SDK', () => {
   beforeEach(() => {
     if (!window.customElements.get(USER_MENU_TAG)) window.customElements.define(USER_MENU_TAG, FakeUserMenu)
   })
@@ -106,7 +106,7 @@ describe('with <puter-user-menu> in the SDK', () => {
     expect(menuLabels()).not.toContain('Sign out')
   })
 
-  it('stays out of a Puter app window, where the element renders nothing', () => {
+  it('stays out of a WanDesk app window, where the element renders nothing', () => {
     sdk.env = 'app'
     expect(hasUserMenu()).toBe(false)
     mount()

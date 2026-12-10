@@ -1,15 +1,15 @@
 /**
- * Everything that touches Puter directly (besides KV inside the backend):
+ * Everything that touches WanDesk directly (besides KV inside the backend):
  * auth, environment, profile pictures.
  */
 const PIC_KEY = 'legal.profilePicture';
 const USER_KEY = 'legal.user';
 
-export function puterAvailable() {
+export function wandeskAvailable() {
   return typeof globalThis.wandesk !== 'undefined';
 }
 
-export function puterEnv() {
+export function wandeskEnv() {
   try {
     return globalThis.wandesk?.env || 'web';
   } catch {
@@ -19,11 +19,11 @@ export function puterEnv() {
 
 /** Inside the Wandesk desktop ('app' env) the person is always signed in and cannot sign out. */
 export function canSignOut() {
-  return puterEnv() !== 'app';
+  return wandeskEnv() !== 'app';
 }
 
 export async function isSignedIn() {
-  if (!puterAvailable()) return false;
+  if (!wandeskAvailable()) return false;
   try {
     return (await Promise.resolve(wandesk.auth.isSignedIn())) === true;
   } catch {

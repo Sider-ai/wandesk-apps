@@ -78,7 +78,7 @@ export class CalendarApiError extends Error {
 }
 
 export function createCalendar({
-  getPuter = () => (typeof window !== 'undefined' ? window.wandesk : undefined),
+  getWandesk = () => (typeof window !== 'undefined' ? window.wandesk : undefined),
   appName = APP_NAME,
   now = () => Date.now(),
   idleCloseMs = IDLE_CLOSE_MS,
@@ -99,7 +99,7 @@ export function createCalendar({
 
   /** Can we talk to other apps at all? Only true inside the Wandesk desktop. */
   function supported() {
-    const p = getPuter()
+    const p = getWandesk()
     return Boolean(p && p.env === 'app' && p.ui && typeof p.ui.launchApp === 'function')
   }
 
@@ -211,7 +211,7 @@ export function createCalendar({
     if (connecting) return connecting
     if (!available()) return Promise.reject(new Error('Calendar is not available here'))
 
-    const p = getPuter()
+    const p = getWandesk()
     const gen = generation
     connecting = new Promise((resolve, reject) => {
       let settled = false

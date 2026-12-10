@@ -27,7 +27,7 @@ import {
   loadLocalSave, saveLocalSave, clearLocalSave, loadModePref, saveModePref,
   modeStats, recordVegasResult, vegasBank, isVegasSettled, deviceId,
 } from './services/stats.js';
-import * as cloud from './services/puter-sync.js';
+import * as cloud from './services/cloud-sync.js';
 import { shouldAdoptRemote } from './services/save-arbitration.js';
 import { inUserMenu, mountUserMenu } from './ui/user-menu.js';
 
@@ -482,7 +482,7 @@ requestRender();
 // app published on Wandesk.com has the user automatically signed in there, so
 // isSignedIn() alone already gives silent auto-sync in the one place this
 // game expects to run; loaded as a plain website instead, it stays silent
-// too, because isSignedIn() itself never prompts (see puter-sync.js).
+// too, because isSignedIn() itself never prompts (see wandesk-sync.js).
 //
 // The same path runs again when the player signs in from the header (see
 // the account block below).
@@ -519,7 +519,7 @@ async function startCloudSync() {
 startCloudSync();
 
 // ---- Account ----
-// puter.js's <puter-user-menu> (ui/user-menu.js) at the end of the header:
+// wandesk.js's <wandesk-user-menu> (ui/user-menu.js) at the end of the header:
 // Sign in, or the player's picture and account menu, and the Apps launcher
 // on wandesk.ai. It signs in and out by itself and says so afterwards; the
 // game only has to start or stop syncing. Mounted here, at startup: the SDK's

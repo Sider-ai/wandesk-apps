@@ -14,7 +14,7 @@ import { exportAudio } from '../export/export.js';
 import { withProgress } from '../export/progress.js';
 import { exportOptionsFor, batchSettings, uniqueName } from '../batch/queue.js';
 import { outputWriter } from '../batch/export-settings.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 import { rateField, RATE_PROBLEM } from '../ui/rate-field.js';
 
 const audio = (app) => (app.active?.kind === 'audio' ? app.active : null);
@@ -117,10 +117,10 @@ export function decodeRaw(bytes, { encoding, channels, bigEndian = false, offset
 
 /** One file of any type, from Wandesk when signed in, else from this device. */
 async function pickAnyFile() {
-  if (puter.sdk() && puter.isSignedIn()) {
-    const [item] = await puter.pickFiles({ multiple: false });
+  if (wandesk.sdk() && wandesk.isSignedIn()) {
+    const [item] = await wandesk.pickFiles({ multiple: false });
     if (!item) return null;
-    const blob = typeof item.read === 'function' ? await item.read() : await puter.readFile(item.path);
+    const blob = typeof item.read === 'function' ? await item.read() : await wandesk.readFile(item.path);
     return new File([blob], item.name || 'Raw data');
   }
   const [file] = await pickLocalFiles({ accept: '*/*', multiple: false });
@@ -220,8 +220,8 @@ async function exportRangesDialog(app) {
   const withMarkers = h('input', { type: 'checkbox', checked: app.prefs.get('exportMarkers') !== false });
   for (const el of [naming, prefix, startAt, fmt, ...checks]) el.addEventListener(el === prefix || el === startAt ? 'input' : 'change', syncNaming);
   syncNaming();
-  const sdk = Boolean(puter.sdk());
-  const loc = h('select.select', { 'aria-label': 'Location' }, h('option', { value: 'puter', disabled: !sdk }, sdk ? `Puter folder (~/${puter.APP_DIR})` : 'Puter folder (not available)'), h('option', { value: 'download', selected: !sdk || saved.location !== 'puter' || !puter.isSignedIn() }, 'Download (ZIP for several files)'));
+  const sdk = Boolean(wandesk.sdk());
+  const loc = h('select.select', { 'aria-label': 'Location' }, h('option', { value: 'wandesk', disabled: !sdk }, sdk ? `WanDesk folder (~/${wandesk.APP_DIR})` : 'WanDesk folder (not available)'), h('option', { value: 'download', selected: !sdk || saved.location !== 'wandesk' || !wandesk.isSignedIn() }, 'Download (ZIP for several files)'));
   const r = await openDialog({
     title: 'Export Audio within Range Markers',
     body: h(
@@ -272,7 +272,7 @@ async function exportRangesDialog(app) {
   const options = exportOptionsFor(settings, { sampleRate: state.sampleRate, channels: state.channels.length });
   const names = rangeExportNames(chosen, { naming: naming.value, prefix: prefix.value, format: settings.format, start: startAt.value });
   const keep = withMarkers.checked;
-  // The Batch Process writer: files already in the Puter folder are kept (or replaced) as its
+  // The Batch Process writer: files already in the WanDesk folder are kept (or replaced) as its
   // "If a file exists" setting says, and downloads too big for one ZIP arrive separately.
   const out = await outputWriter(app, { ...settings, location: loc.value });
   if (!out) return;
@@ -329,7 +329,7 @@ export function installFileExtraCommands(app) {
     {
       id: 'file.revealInMedia',
       label: 'Reveal in Media Browser',
-      enabled: (a) => a.active?.source?.type === 'puter' && Boolean(a.active.source.path) && a.panels.has('media'),
+      enabled: (a) => a.active?.source?.type === 'wandesk' && Boolean(a.active.source.path) && a.panels.has('media'),
       run: async () => {
         app.dock.openPanel('media');
         await app.dock.instance('media')?.reveal?.(app.active.source.path);
@@ -345,7 +345,7 @@ export function installFileExtraCommands(app) {
         if (open) return app.activate(open);
         if (!o.path) return app.notify(`The session "${o.name}" is no longer open.`, { error: true });
         try {
-          await openFiles(app, [Object.assign(await puter.readFile(o.path), { name: o.name })]).then((docs) => docs[0] && (docs[0].source = { type: 'puter', path: o.path }));
+          await openFiles(app, [Object.assign(await wandesk.readFile(o.path), { name: o.name })]).then((docs) => docs[0] && (docs[0].source = { type: 'wandesk', path: o.path }));
         } catch {
           app.notify(`"${o.name}" could not be opened. It may have been moved or deleted.`, { error: true });
         }

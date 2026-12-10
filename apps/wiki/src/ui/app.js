@@ -36,21 +36,21 @@ const STATUS = {
 };
 
 export class App {
-  constructor(root, { ws, user, env, onSignOut = null, picture = null, puter = null }) {
+  constructor(root, { ws, user, env, onSignOut = null, picture = null, wandesk = null }) {
     this.root = root;
     this.ws = ws;
     this.user = user;
     this.env = env;
     this.onSignOut = onSignOut;
     this.picture = picture;
-    this.puter = puter;
+    this.wandesk = wandesk;
     this.route = null;
     this.view = null;
     this.mobile = matchMedia('(max-width: 760px)');
   }
 
   async start() {
-    if (this.puter?.auth?.getProfilePicture) setPictureSource((name) => (name === this.user?.username ? this.puter.auth.getProfilePicture() : this.puter.auth.getProfilePicture(name)));
+    if (this.wandesk?.auth?.getProfilePicture) setPictureSource((name) => (name === this.user?.username ? this.wandesk.auth.getProfilePicture() : this.wandesk.auth.getProfilePicture(name)));
     this.build();
     installTooltips(document);
     this.ws.on('spaces', () => {
@@ -326,7 +326,7 @@ export class App {
 
   setDocumentTitle(t) {
     document.title = `${t} - Wiki`;
-    this.puter?.ui?.setWindowTitle?.(`${t} - Wiki`);
+    this.wandesk?.ui?.setWindowTitle?.(`${t} - Wiki`);
   }
 
   /* ---------- top bar ---------- */
@@ -536,9 +536,9 @@ export class App {
   }
 
   async fetchTitle(url) {
-    if (!this.puter?.net?.fetch) return null;
+    if (!this.wandesk?.net?.fetch) return null;
     try {
-      const res = await Promise.race([this.puter.net.fetch(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
+      const res = await Promise.race([this.wandesk.net.fetch(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
       const html = (await res.text()).slice(0, 200000);
       const doc = new DOMParser().parseFromString(html, 'text/html');
       return (doc.querySelector('meta[property="og:title"]')?.content || doc.title || '').trim() || null;

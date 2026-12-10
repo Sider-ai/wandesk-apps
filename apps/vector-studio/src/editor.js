@@ -75,7 +75,7 @@ export class Editor extends Emitter {
   constructor(doc, { file = null, prefs } = {}) {
     super();
     this.doc = doc;
-    this.file = file; // { path, name, kind: 'puter'|'local'|null }
+    this.file = file; // { path, name, kind: 'wandesk'|'local'|null }
     this.windowNumber = null; // secondary views of the same document have distinct numbered titles
     this.prefs = prefs;
     this.view = new Viewport();

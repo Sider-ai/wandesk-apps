@@ -61,7 +61,7 @@ export function settingsView() {
           el('div.grow', {}, el('div.title', {}, 'Read receipts automatically'), el('div.sub', {}, 'Run OCR when a receipt is captured. Off means every field is typed by hand.')),
           switchEl(s.autoOcr, (v) => store.updateSettings({ autoOcr: v }).then(render))),
         el('div.settings-row', {},
-          el('div.grow', {}, el('div.title', {}, 'Vision model'), el('div.sub', {}, 'Any vision-capable model Puter offers. Leave blank for the default.')),
+          el('div.grow', {}, el('div.title', {}, 'Vision model'), el('div.sub', {}, 'Any vision-capable model WanDesk offers. Leave blank for the default.')),
           el('input.input', { type: 'text', value: s.ocrModel === DEFAULT_OCR_MODEL ? '' : s.ocrModel, placeholder: DEFAULT_OCR_MODEL, 'aria-label': 'Vision model', style: { maxWidth: '220px' },
             onchange: (e) => store.updateSettings({ ocrModel: e.target.value.trim() || DEFAULT_OCR_MODEL }).then(() => toast('Model saved')).catch(() => toast('Couldn’t save', { icon: 'wifiOff' })) }))),
 
@@ -86,7 +86,7 @@ export function settingsView() {
       el('h2.section-title', {}, 'Account'),
       el('div.settings-list', {},
         el('div.settings-row', {}, el('span.user-avatar', { 'aria-hidden': 'true' }, (store.user?.username || 'P').charAt(0).toUpperCase()),
-          el('div.grow', {}, el('div.title', {}, store.user?.username || 'Puter user'), el('div.sub', {}, store.user?.email || 'Signed in with Wandesk')),
+          el('div.grow', {}, el('div.title', {}, store.user?.username || 'WanDesk user'), el('div.sub', {}, store.user?.email || 'Signed in with Wandesk')),
           canSignOut() && el('button.btn.btn-outline.btn-sm', { type: 'button', html: icon('logout', 14, 2.2), onclick: confirmSignOut }, 'Sign out'))),
 
       el('p.small.muted', { style: { textAlign: 'center', margin: '8px 0 24px' } }, 'Expenses stores everything in your own Wandesk account. Powered by ',

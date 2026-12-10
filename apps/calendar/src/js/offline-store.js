@@ -35,7 +35,7 @@ function readBlob() {
   }
 }
 
-export function createOfflineKv(puterKv) {
+export function createOfflineKv(wandeskKv) {
   // Reachability for the current load(): reset to true by resetReachable(), then
   // any read that falls back to cache sets it false and it STAYS false for the
   // rest of that load. Reads never set it back to true, so with concurrent boot
@@ -68,7 +68,7 @@ export function createOfflineKv(puterKv) {
 
   async function list(pattern, returnValues) {
     try {
-      const result = await puterKv.list(pattern, returnValues);
+      const result = await wandeskKv.list(pattern, returnValues);
       const prefix = prefixOf(pattern);
       const entries = Array.isArray(result) ? result : [];
       // Replace the whole prefix namespace so an event deleted on another device
@@ -108,7 +108,7 @@ export function createOfflineKv(puterKv) {
 
   async function get(key) {
     try {
-      const value = await puterKv.get(key);
+      const value = await wandeskKv.get(key);
       writeBlob((blob) => {
         blob.entries[key] = value;
       });
@@ -132,7 +132,7 @@ export function createOfflineKv(puterKv) {
     // Mirrors wandesk.kv.set's two signatures: `(key, value)` or a batch array of
     // `{ key, value }` items (used by importEvents) — the snapshot then tracks
     // every item of the batch, exactly like the per-key form.
-    const result = await puterKv.set(key, value);
+    const result = await wandeskKv.set(key, value);
     writeBlob((blob) => {
       if (Array.isArray(key)) {
         for (const item of key) {
@@ -146,7 +146,7 @@ export function createOfflineKv(puterKv) {
   }
 
   async function del(key) {
-    const result = await puterKv.del(key);
+    const result = await wandeskKv.del(key);
     writeBlob((blob) => {
       delete blob.entries[key];
     });

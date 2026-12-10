@@ -24,12 +24,12 @@ export function authView({ onSignedIn, signal }) {
     }
     pending = true;
     buttons.forEach((cta) => { cta.disabled = true; });
-    status.textContent = 'Finish signing in in the Puter window…';
+    status.textContent = 'Finish signing in in the WanDesk window…';
     try {
       await wandesk.auth.signIn();
       await onSignedIn();
     } catch {
-      status.textContent = 'Sign-in wasn’t completed. Please try again and allow the Puter sign-in window if prompted.';
+      status.textContent = 'Sign-in wasn’t completed. Please try again and allow the WanDesk sign-in window if prompted.';
       status.focus();
     } finally {
       pending = false;

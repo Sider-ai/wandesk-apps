@@ -5,7 +5,7 @@ import { store } from '../store.js'
 import { toast, progressToast } from '../toast.js'
 import { icons } from '../icons.js'
 import { track } from '../analytics.js'
-import { isPuterApp } from '../env.js'
+import { isWandeskApp } from '../env.js'
 import { renderList, listCount, listLoading } from './list.js'
 import { renderDetail, detailLoading } from './detail.js'
 import { openEditor } from './editor.js'
@@ -333,7 +333,7 @@ function openAccountMenu(btn) {
     action: () => applyTheme(value),
   })
   const items = []
-  // With puter.js's <puter-user-menu> beside it (usermenu.js) this is the
+  // With wandesk.js's <wandesk-user-menu> beside it (usermenu.js) this is the
   // Settings menu: the element names the account and signs out.
   const account = !hasUserMenu()
   if (account && userEmail) {
@@ -345,7 +345,7 @@ function openAccountMenu(btn) {
     label: 'Theme',
     items: [themeItem('System', 'system'), themeItem('Light', 'light'), themeItem('Dark', 'dark')],
   })
-  if (account && !isPuterApp()) {
+  if (account && !isWandeskApp()) {
     items.push('-', { label: 'Sign out', danger: true, action: signOut })
   }
   showAnchoredMenu(btn, items)
@@ -362,7 +362,7 @@ async function signOut() {
   }
 }
 
-// A sign-in or sign-out <puter-user-menu> did by itself (usermenu.js): the
+// A sign-in or sign-out <wandesk-user-menu> did by itself (usermenu.js): the
 // session is already another one, so the page starts over for it.
 function sessionChanged() {
   disposeCalendar()
@@ -937,9 +937,9 @@ function onContextMenu(e) {
 }
 
 function onKeydown(e) {
-  // A key pressed inside puter.js's account menu (usermenu.js) is that menu's:
+  // A key pressed inside wandesk.js's account menu (usermenu.js) is that menu's:
   // it arrives here from the element itself, and its arrows must not walk the list.
-  if (e.target.closest && e.target.closest('puter-user-menu')) return
+  if (e.target.closest && e.target.closest('wandesk-user-menu')) return
   const tag = (e.target.tagName || '').toLowerCase()
   const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable
   if (document.body.classList.contains('has-overlay')) return
@@ -990,7 +990,7 @@ function onKeydown(e) {
 }
 
 function shellHtml() {
-  // The account button; with puter.js's <puter-user-menu> (usermenu.js) it is
+  // The account button; with wandesk.js's <wandesk-user-menu> (usermenu.js) it is
   // the Settings button just before the element, at the end of the bar.
   const withUserMenu = hasUserMenu()
   const accountBtn = withUserMenu
@@ -1000,7 +1000,7 @@ function shellHtml() {
     <div class="app-shell" data-mobile="list">
       <header class="topbar">
         <div class="topbar__brand">
-          <span class="topbar__logo"><img src="/icon.svg" width="24" height="24" alt="" /></span>
+          <span class="topbar__logo"><img src="./icon.svg" width="24" height="24" alt="" /></span>
           <span class="topbar__name">Contacts</span>
         </div>
         <div class="topbar__actions">
@@ -1076,7 +1076,7 @@ export function mountApp(root, { email = '' } = {}) {
   document.body.appendChild(els.fileInput)
   els.fileInput.addEventListener('change', () => handleImportFiles(els.fileInput.files))
 
-  // Dropping a .vcf on the app imports it, from the OS or from the Puter
+  // Dropping a .vcf on the app imports it, from the OS or from the WanDesk
   // desktop. Wired at the document so the whole window is the target — a drop
   // that lands on the detail pane or a scrollbar should work like any other.
   startDropImport({

@@ -118,11 +118,11 @@ export class ResponseView {
     if (err.code !== 'aborted') actions.push(h('button.btn.sm', { type: 'button', onclick: () => this.onRetry?.() }, icon('refresh', 14), 'Try again'));
     const signInSend = (transport) => h('button.btn.sm.primary', { type: 'button', onclick: () => this.onSignInSend?.(transport) }, icon('logIn', 14), 'Sign in and send');
     if (err.code === 'signed-out') {
-      // Signed out, or the Puter session expired: the relay needs an account.
-      if (this.app.session.puter) actions.push(signInSend(err.transport === 'relay' ? 'relay' : null));
+      // Signed out, or the WanDesk session expired: the relay needs an account.
+      if (this.app.session.wandesk) actions.push(signInSend(err.transport === 'relay' ? 'relay' : null));
     } else if (['cors', 'network', 'mixed-content'].includes(err.code) && err.transport !== 'relay') {
-      if (signedIn) actions.push(h('button.btn.sm.primary', { type: 'button', onclick: () => this.onRelay?.() }, icon('server', 14), 'Send through Puter relay'));
-      else if (this.app.session.puter) actions.push(signInSend('relay'));
+      if (signedIn) actions.push(h('button.btn.sm.primary', { type: 'button', onclick: () => this.onRelay?.() }, icon('server', 14), 'Send through WanDesk relay'));
+      else if (this.app.session.wandesk) actions.push(signInSend('relay'));
     }
     if (err.code === 'script') actions.push(h('button.btn.sm', { type: 'button', onclick: () => this.app.console.setOpen(true) }, icon('terminal', 14), 'Open console'));
     const title = err.code === 'aborted' ? 'Request cancelled' : err.code === 'script' ? 'Script error' : err.code === 'timeout' ? 'Request timed out' : 'Could not send request';
@@ -198,7 +198,7 @@ export class ResponseView {
     sizeBtn.addEventListener('click', () => showPopover(sizeBtn, this.#sizes(r), { align: 'end', label: 'Size', focus: false }));
     const transport = h(
       'span.resp-transport',
-      { title: r.transport === 'relay' ? 'Sent through the Puter relay' : 'Sent from the browser' },
+      { title: r.transport === 'relay' ? 'Sent through the WanDesk relay' : 'Sent from the browser' },
       icon(r.transport === 'relay' ? 'server' : 'globe', 13),
       h('span', r.transport === 'relay' ? 'Relay' : 'Browser'),
     );
@@ -256,7 +256,7 @@ export class ResponseView {
             ),
           )
         : null,
-      h('p.metric-note', r.transport === 'relay' ? 'Measured in this browser, through the Puter relay.' : 'Measured in this browser. Browsers hide connection details for cross-origin requests.'),
+      h('p.metric-note', r.transport === 'relay' ? 'Measured in this browser, through the WanDesk relay.' : 'Measured in this browser. Browsers hide connection details for cross-origin requests.'),
     );
   }
 
@@ -531,7 +531,7 @@ export class ResponseView {
       h('div.resp-tools', filter, h('span.spacer'), h('span.resp-tools-note', `${headers.length} header${headers.length === 1 ? '' : 's'}`)),
       h('div.resp-scroll', h('table.data-table', h('thead', h('tr', h('th', 'Name'), h('th', 'Value'), h('th', h('span.sr-only', 'Copy')))), tbody)),
       r.transport === 'browser'
-        ? h('p.resp-note', icon('info', 13), h('span', 'Browsers only show headers the server exposes to web pages. Send through the Puter relay to see every header.'))
+        ? h('p.resp-note', icon('info', 13), h('span', 'Browsers only show headers the server exposes to web pages. Send through the WanDesk relay to see every header.'))
         : null,
     );
   }
@@ -545,7 +545,7 @@ export class ResponseView {
           'div.resp-empty.small',
           icon('cookie', 24),
           h('p', r.transport === 'browser' ? 'Browsers do not let web pages read cookies set by other sites.' : 'This response did not set any cookies.'),
-          r.transport === 'browser' ? h('p.resp-hint', 'Send through the Puter relay to see and keep cookies.') : null,
+          r.transport === 'browser' ? h('p.resp-hint', 'Send through the WanDesk relay to see and keep cookies.') : null,
         ),
       );
       return;

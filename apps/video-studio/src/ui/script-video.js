@@ -5,7 +5,7 @@
  * becomes a new project; in the editor it is added at the playhead as one
  * undo step.
  *
- * Every AI call goes through `services` (see puterServices) so tests and
+ * Every AI call goes through `services` (see wandeskServices) so tests and
  * browser checks can pass fakes.
  */
 import { h, announce } from '../lib/dom.js';
@@ -73,7 +73,7 @@ async function backdropFile(index, width, height) {
   return new File([blob], `Scene ${index + 1} backdrop.png`, { type: 'image/png' });
 }
 
-/** Timed words heard in a voice asset (seconds), through Puter speech to text. */
+/** Timed words heard in a voice asset (seconds), through WanDesk speech to text. */
 async function heardWords(library, asset, { signal } = {}) {
   const clip = makeClip('audio', { assetId: asset.id, duration: asset.duration });
   const mini = { settings: { width: 16, height: 9, fps: 30 }, assets: { [asset.id]: asset }, tracks: [{ id: 'voice', kind: 'audio', locked: false, hidden: false, muted: false, clips: [clip] }] };
@@ -82,7 +82,7 @@ async function heardWords(library, asset, { signal } = {}) {
 }
 
 /** The real services: Wandesk AI for words, speech and pictures; media stored in the library. */
-export function puterServices(library) {
+export function wandeskServices(library) {
   return {
     chat: (p) => wandesk.ai.chat(p),
     speech: (text, voice) => synthesize(text, voice),
@@ -116,10 +116,10 @@ const field = (label, control, hint) => h('label.aic-field', h('span.aic-label',
 /**
  * Open the dialog.
  *  env       { library, account, store? }  store present = add to the open project
- *  services  defaults to puterServices(env.library)
+ *  services  defaults to wandeskServices(env.library)
  *  onProject (projectId) called after a new project is saved (home screen)
  */
-export function openScriptDialog(env, { services = puterServices(env.library), onProject } = {}) {
+export function openScriptDialog(env, { services = wandeskServices(env.library), onProject } = {}) {
   const { library, store, signal } = env;
   if (signal?.aborted) return null;
   const opts = savedOpts();

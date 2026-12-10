@@ -8,7 +8,7 @@
 // moment after each change (one write for a burst of edits). Merging keeps
 // the newest version of each preset id; deletions are kept as tombstones for
 // a while so they reach other devices instead of coming back. Nothing touches
-// Puter while signed out.
+// WanDesk while signed out.
 //
 //   const presets = userPresets(app)      // one store per app
 //   presets.list('effect:eq'); presets.save('effect:eq', 'Bright', params)
@@ -16,7 +16,7 @@
 
 import { Emitter } from '../lib/emitter.js';
 import { uid } from '../lib/util.js';
-import * as puter from './puter.js';
+import * as wandesk from './cloud.js';
 
 const KEY = 'music-studio:presets';
 export const PRESETS_DIR = 'Presets';
@@ -28,9 +28,9 @@ export const MAX_NAME = 60;
 export class UserPresets extends Emitter {
   /**
    * `storage`: a localStorage-like object. `delay`: ms to wait after a change
-   * before writing the cloud file. `api`: the Puter wrapper (tests swap it).
+   * before writing the cloud file. `api`: the WanDesk wrapper (tests swap it).
    */
-  constructor({ storage = globalThis.localStorage, delay = 1500, now = () => Date.now(), api = puter } = {}) {
+  constructor({ storage = globalThis.localStorage, delay = 1500, now = () => Date.now(), api = wandesk } = {}) {
     super();
     this.storage = storage;
     this.delay = delay;
@@ -273,7 +273,7 @@ export function userPresets(app) {
   const store = new UserPresets({ storage: app.prefs?.storage });
   app.userPresets = store;
   const pull = () => {
-    if (puter.isSignedIn()) store.sync().catch((err) => console.warn('Music Studio: presets could not sync with Wandesk.', err));
+    if (wandesk.isSignedIn()) store.sync().catch((err) => console.warn('Music Studio: presets could not sync with Wandesk.', err));
   };
   app.on?.('account', pull);
   if (typeof document !== 'undefined') {

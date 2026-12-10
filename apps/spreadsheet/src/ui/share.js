@@ -1,5 +1,5 @@
 /**
- * Share dialog: give other Puter users a spreadsheet to view or edit, by
+ * Share dialog: give other WanDesk users a spreadsheet to view or edit, by
  * username or email address, see who can reach it, change or withdraw their
  * access, and copy a link that opens it for them.
  */
@@ -8,7 +8,7 @@ import { el } from './dom.js';
 import { icon } from './icons.js';
 import { openModal, fieldAlert, focusListRow, promptDialog } from './modal.js';
 import { toast } from './toast.js';
-import * as P from '../lib/puter.js';
+import * as P from '../lib/cloud.js';
 import { fileLink } from '../lib/links.js';
 import { coauthorSection } from './coauthor.js';
 import { t } from '../i18n/index.js';
@@ -210,7 +210,7 @@ export function openShareDialog({ path, name, uid = null, onChange = null, doc =
     setBusy(true, { keepButtons: true });
     let url = null;
     try {
-      url = await P.puterShareLink(path);
+      url = await P.wandeskShareLink(path);
       if (!url) {
         const id = uid || (await P.statFile(path).catch(() => null))?.uid || null;
         if (id) url = fileLink(location, id);

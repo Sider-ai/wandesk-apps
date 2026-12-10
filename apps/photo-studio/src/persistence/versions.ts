@@ -74,12 +74,12 @@ export class VersionStore {
   }
 }
 
-/** The identity of the file behind a document: its Puter path, or for a
+/** The identity of the file behind a document: its WanDesk path, or for a
  * file from this device its name, size and modification time (the editor
  * never writes to it, so it stays the same until it is changed elsewhere). */
 export function versionFileKey(path: string | undefined, opened?: { blob: Blob; name: string; path?: string }): string | undefined {
   const at = path ?? opened?.path;
-  if (at) return `puter:${at}`;
+  if (at) return `wandesk:${at}`;
   if (!opened) return undefined;
   const modified = opened.blob instanceof File ? opened.blob.lastModified : '';
   return `local:${opened.name}:${opened.blob.size}:${modified}`;

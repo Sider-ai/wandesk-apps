@@ -1,6 +1,6 @@
 # Photo Studio architecture
 
-Photo Studio is a browser image editor (vanilla TypeScript, Vite, Puter.js).
+Photo Studio is a browser image editor (vanilla TypeScript, Vite, WanDesk SDK).
 This guide is for contributors adding features.
 
 ## Layout of the source
@@ -341,11 +341,11 @@ every transform, so a symmetric stroke is still one session and one undo step.
 
 ## Assisted editing (`src/features/assist/`)
 
-- Puter AI calls live only in `src/imaging/ai/puter-ai.ts` and run only from an
+- WanDesk AI calls live only in `src/imaging/ai/desktop-ai.ts` and run only from an
   explicit button press in a dialog that states what is sent (prompt and pixels)
-  and that it needs a Puter account. Results become new layers; the prompt is
+  and that it needs a WanDesk account. Results become new layers; the prompt is
   kept in `layer.generated` and shown in Properties. Tests replace `aiCodec`
-  and stub `globalThis.puter`.
+  and stub `globalThis.wandesk`.
 - Classical counterparts run in the assist worker (`worker.ts`): Enhanced
   Upscale (`imaging/filters/upscale.ts`), object detection
   (`imaging/segment/objects.ts`). Denoise and Sharpen Details are ordinary
@@ -375,7 +375,7 @@ every transform, so a symmetric stroke is still one session and one undo step.
   on its own layer, so the original stays untouched.
 - Remove Reflections is generative because single-image classical
   separation cannot tell a reflection from the scene behind the glass
-  reliably. `instructedEdits` (in `puter-ai.ts`) encodes the area once and
+  reliably. `instructedEdits` (in `desktop-ai.ts`) encodes the area once and
   sends one request per variation; results reduced for the request can get
   the original's fine detail back (`detailTransfer`). Amount becomes the new
   layer's opacity.
@@ -525,7 +525,7 @@ every transform, so a symmetric stroke is still one session and one undo step.
   an older replayed edit never undoes a newer one).
   `storage.ts` keeps the working copy in IndexedDB (`photo-studio-libraries`:
   index, queued edits, content-addressed asset blobs) and, while signed in,
-  syncs with the app's Puter folder (`libraries/index.json`,
+  syncs with the app's WanDesk folder (`libraries/index.json`,
   `libraries/assets/<sha256>`): read, replay, write with a new revision and
   writer nonce, read back to confirm, retry otherwise; recently written edits
   are replayed for a while so a writer that missed them cannot drop them.

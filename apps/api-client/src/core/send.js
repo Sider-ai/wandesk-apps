@@ -5,7 +5,7 @@
  *   must allow cross-origin requests (CORS), some headers (Cookie, Host,
  *   Origin...) cannot be set, and only CORS-exposed response headers are
  *   visible.
- * - relay: a raw HTTP/1.1 client over puter.net sockets, Wandesk's socket
+ * - relay: a raw HTTP/1.1 client over wandesk.net sockets, Wandesk's socket
  *   relay (TLS runs in the browser). Works with any server, sends every
  *   header as written and shows every response header, but needs a
  *   signed-in Wandesk account.
@@ -72,7 +72,7 @@ export class SendError extends Error {
   }
 }
 
-/** True when puter.net refused to open a socket because the Puter session is missing or expired. */
+/** True when wandesk.net refused to open a socket because the WanDesk session is missing or expired. */
 function isAuthFailure(err) {
   return /relay token[^]*\b40[13]\b|\b(unauthori[sz]ed|not signed in|authentication)\b/i.test(err?.message || '');
 }
@@ -198,7 +198,7 @@ export async function sendBrowser(resolved, { files, signal, timeoutMs = 0, foll
         transport: 'browser',
         url: resolved.url,
         redirects: [],
-        warnings: ['The server sent a redirect. Browsers hide redirect details from pages; turn on following redirects or use the Puter relay to see it.'],
+        warnings: ['The server sent a redirect. Browsers hide redirect details from pages; turn on following redirects or use the WanDesk relay to see it.'],
       };
     }
     const bytes = await readBody(res, t.signal, maxBytes);
@@ -231,7 +231,7 @@ function classifyFetchError(resolved, err) {
   if (typeof location !== 'undefined' && location.protocol === 'https:' && target.protocol === 'http:' && !isPrivateHost(target.hostname)) {
     return new SendError('The browser blocked a plain http:// request from this secure page.', {
       code: 'mixed-content',
-      hint: 'Use https://, or send it through the Puter relay.',
+      hint: 'Use https://, or send it through the WanDesk relay.',
       cause: err,
     });
   }
@@ -239,18 +239,18 @@ function classifyFetchError(resolved, err) {
     code: 'network',
     hint: isPrivateHost(target.hostname)
       ? 'Check that the server is running and allows cross-origin requests (CORS) from this page.'
-      : 'The server may not allow requests from web pages (CORS), or it may be unreachable. Sending through the Puter relay avoids CORS.',
+      : 'The server may not allow requests from web pages (CORS), or it may be unreachable. Sending through the WanDesk relay avoids CORS.',
     cause: err,
   });
 }
 
 /** Socket opener backed by Wandesk's network relay. */
-export function puterSockets(puter) {
-  return (host, port, tls) => (tls ? new puter.net.tls.TLSSocket(host, port) : new puter.net.Socket(host, port));
+export function wandeskSockets(wandesk) {
+  return (host, port, tls) => (tls ? new wandesk.net.tls.TLSSocket(host, port) : new wandesk.net.Socket(host, port));
 }
 
 export async function sendRelay(resolved, { files, signal, timeoutMs = 0, followRedirects: follow = true, openSocket, cookieJar, maxBytes = 100 * 1048576 } = {}) {
-  if (!openSocket) throw new SendError('Sign in to Wandesk to send requests through the Puter relay.', { code: 'signed-out', transport: 'relay', beforeConnect: true });
+  if (!openSocket) throw new SendError('Sign in to Wandesk to send requests through the WanDesk relay.', { code: 'signed-out', transport: 'relay', beforeConnect: true });
   let payload = null;
   let contentType = null;
   try {
@@ -299,7 +299,7 @@ export async function sendRelay(resolved, { files, signal, timeoutMs = 0, follow
     if (err instanceof SendError) throw err;
     const beforeConnect = !!err?.beforeConnect && !answered;
     if (beforeConnect && isAuthFailure(err)) {
-      throw new SendError('Your Puter session has expired.', { code: 'signed-out', hint: 'Sign in again to send requests through the Puter relay.', transport: 'relay', beforeConnect: true, cause: err });
+      throw new SendError('Your WanDesk session has expired.', { code: 'signed-out', hint: 'Sign in again to send requests through the WanDesk relay.', transport: 'relay', beforeConnect: true, cause: err });
     }
     throw new SendError(err?.message || 'Could not get a response through the relay.', { code: 'network', transport: 'relay', beforeConnect, cause: err });
   } finally {
@@ -356,10 +356,10 @@ export async function send(resolved, options = {}) {
     warnings.push(
       mode === 'browser' || local
         ? `The browser does not let pages set ${dropped.join(', ')}; ${dropped.length > 1 ? 'they were' : 'it was'} not sent.`
-        : `The browser does not let pages set ${dropped.join(', ')}. Send through the Puter relay to include ${dropped.length > 1 ? 'them' : 'it'}.`,
+        : `The browser does not let pages set ${dropped.join(', ')}. Send through the WanDesk relay to include ${dropped.length > 1 ? 'them' : 'it'}.`,
     );
   }
-  if (relayError) warnings.unshift(relayError.code === 'signed-out' ? 'Your Puter session has expired, so this was sent from the browser. Sign in again to use the Puter relay.' : `The Puter relay could not connect (${relayError.message}), so this was sent from the browser.`);
+  if (relayError) warnings.unshift(relayError.code === 'signed-out' ? 'Your WanDesk session has expired, so this was sent from the browser. Sign in again to use the WanDesk relay.' : `The WanDesk relay could not connect (${relayError.message}), so this was sent from the browser.`);
   try {
     const res = await sendBrowser(resolved, options);
     res.warnings.unshift(...warnings);
@@ -370,7 +370,7 @@ export async function send(resolved, options = {}) {
     if (relayError) throw relayError;
     if (!relay) {
       const again = err.code === 'mixed-content' || canRetry(resolved) ? '' : ' The request may already have reached the server, so check before sending it again.';
-      err.hint = `${err.hint} Sign in to Wandesk to send it through the Puter relay.${again}`.trim();
+      err.hint = `${err.hint} Sign in to Wandesk to send it through the WanDesk relay.${again}`.trim();
       if (err.code !== 'mixed-content') err.code = 'cors';
     }
     throw err;

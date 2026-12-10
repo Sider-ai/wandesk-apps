@@ -149,7 +149,7 @@
   text-overflow: ellipsis;
 }
 
-/* With puter.js's <puter-user-menu> (src/ui/user-menu.js): Settings and the element in a row over
+/* With wandesk.js's <wandesk-user-menu> (src/ui/user-menu.js): Settings and the element in a row over
    the page, in place of the sidebar's account row. */
 .home.has-user-menu {
   grid-template-rows: auto minmax(0, 1fr);
@@ -891,7 +891,7 @@ button.project-open:focus-visible .project-cover {
     background: var(--bg-panel);
   }
 
-  .home-account puter-user-menu::part(apps-button) {
+  .home-account wandesk-user-menu::part(apps-button) {
     display: none;
   }
 

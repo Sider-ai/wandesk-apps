@@ -1,6 +1,6 @@
 /**
  * Application chrome: title bar with the application menu, quick access
- * toolbar and the account (or puter.js's <puter-user-menu>), ribbon slot, options bar, docked Properties and Project Browser,
+ * toolbar and the account (or wandesk.js's <wandesk-user-menu>), ribbon slot, options bar, docked Properties and Project Browser,
  * view tabs, the canvas with navigation bar and orientation cube, the view
  * control bar, the status bar and the phone toolbar.
  */
@@ -9,7 +9,7 @@ import { icon } from './icons.js';
 import { commandTip } from './ribbon.js';
 import { userMenuSlot } from './user-menu.js';
 
-export const REPO_URL = 'https://github.com/HeyPuter/everything';
+export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/building-design';
 
 export function buildShell(app) {
   const qat = (cmd, size = 17) => {
@@ -31,7 +31,7 @@ export function buildShell(app) {
   const helpBtn = h('button.icon-btn.hide-phone', { type: 'button', 'aria-label': 'Help', 'data-tip': 'Help', 'data-tip-keys': 'F1', onClick: () => app.run('help') }, icon('help', 17));
   const code = h('a.icon-btn.hide-phone', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source code (opens in a new tab)', 'data-tip': 'Source code' }, icon('code', 17));
   const account = h('div.account');
-  // Filled once the SDK has loaded, where it has <puter-user-menu> (see user-menu.js).
+  // Filled once the SDK has loaded, where it has <wandesk-user-menu> (see user-menu.js).
   const userMenu = userMenuSlot();
   const titlebar = h(
     'header.titlebar',

@@ -1,6 +1,6 @@
 /**
  * Share for review: what the app and the owner's review worker agree on.
- * Pure helpers only (no Puter calls), so both sides and the tests import
+ * Pure helpers only (no WanDesk calls), so both sides and the tests import
  * them: roles, limits, ids, hashing and signing, worker addresses, review
  * links, token metadata and comment validation.
  */
@@ -135,7 +135,7 @@ export function workerURL(value) {
   } catch {
     throw new Error('This review link points to an unknown server.');
   }
-  if (url.protocol !== 'https:' || !/^[a-z0-9-]{1,63}\.puter\.work$/.test(url.hostname) || url.port || url.username || url.password || (url.pathname !== '/' && url.pathname !== '') || url.search || url.hash) {
+  if (url.protocol !== 'https:' || !/^[a-z0-9-]{1,63}\.wandesk\.ai$/.test(url.hostname) || url.port || url.username || url.password || (url.pathname !== '/' && url.pathname !== '') || url.search || url.hash) {
     throw new Error('This review link points to an unknown server.');
   }
   return url.origin;
@@ -177,9 +177,9 @@ export function parseReviewHash(hashText) {
 }
 
 /**
- * Metadata of a Puter token (JWT payload), for routing decisions only.
- * Puter compresses some claim names on the wire; both spellings are read.
- * Nothing here is trusted until Puter itself accepts the token.
+ * Metadata of a WanDesk token (JWT payload), for routing decisions only.
+ * WanDesk compresses some claim names on the wire; both spellings are read.
+ * Nothing here is trusted until WanDesk itself accepts the token.
  */
 export function tokenClaims(token) {
   try {

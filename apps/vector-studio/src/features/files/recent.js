@@ -7,8 +7,8 @@
  * wandesk.fs.stat lazily (at most once per `staleAfter`) and dropped when the
  * file is gone; the user can also remove entries by hand.
  *
- * Entry: { kind: 'puter' | 'local', path, name, when, handleId? }
- *   puter  path is the absolute Puter path
+ * Entry: { kind: 'wandesk' | 'local', path, name, when, handleId? }
+ *   wandesk  path is the absolute WanDesk path
  *   local  a File System Access handle stored in IndexedDB under handleId
  */
 import { isMissing } from './backends.js';
@@ -55,7 +55,7 @@ export class RecentFiles {
   list() {
     const raw = this.prefs.get(RECENT_KEY);
     if (!Array.isArray(raw)) return [];
-    return raw.filter((e) => e && typeof e === 'object' && (e.kind === 'puter'
+    return raw.filter((e) => e && typeof e === 'object' && (e.kind === 'wandesk'
       ? typeof e.path === 'string' && e.path.length > 0
       : e.kind === 'local' && typeof e.handleId === 'string' && e.handleId.length > 0))
       .slice(0, this.limit).map((e) => this.#normalize(e));
@@ -63,7 +63,7 @@ export class RecentFiles {
 
   #normalize(entry) {
     const path = typeof entry.path === 'string' ? entry.path : null;
-    const name = typeof entry.name === 'string' && entry.name ? entry.name : (entry.kind === 'puter' && baseName(path)) || 'Untitled';
+    const name = typeof entry.name === 'string' && entry.name ? entry.name : (entry.kind === 'wandesk' && baseName(path)) || 'Untitled';
     const when = typeof entry.when === 'number' || typeof entry.when === 'string' ? entry.when : null;
     if (path === entry.path && name === entry.name && when === entry.when) return entry;
     // Keep identity stable for validation's stale-result guard. Reuse only an
@@ -193,7 +193,7 @@ export class RecentFiles {
     const now = this.now();
     const requests = this.list()
       .filter((e) => {
-        if (e.kind !== 'puter') return false;
+        if (e.kind !== 'wandesk') return false;
         const last = this.checked.get(entryKey(e));
         return force || last == null || now - last >= this.staleAfter;
       })

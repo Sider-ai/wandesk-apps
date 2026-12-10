@@ -34,7 +34,7 @@ import {
 import { Chess, colorOf } from './engine/chess.js';
 import { chooseMove, LEVELS } from './engine/ai.js';
 import { BoardView, pieceUrl, pieceLabel } from './ui/boardView.js';
-import { OnlineSession, loadPuter, whenPuterLoaded } from './net/online.js';
+import { OnlineSession, loadWandesk, whenWandeskLoaded } from './net/online.js';
 import {
   USER_MENU_TAG,
   inUserMenu,
@@ -242,7 +242,7 @@ let movesShown = { plies: -1, total: -1 };
 
 // Online play.
 let session = null; // OnlineSession while hosting/joining/playing
-let userMenu = null; // the SDK's <puter-user-menu>, once it is in the top bar
+let userMenu = null; // the SDK's <wandesk-user-menu>, once it is in the top bar
 let onlineUiState = 'idle'; // 'idle'|'creating'|'hosting'|'joining'|'playing'|'ended'
 let onlineReturnState = 'idle'; // where a failed create/join falls back to
 let opponentName = null; // kept after the session ends for result text
@@ -1613,9 +1613,9 @@ function enterOnlineIdle({ inviteCode = null } = {}) {
  * already signed in — never trigger an auth prompt just by opening the tab.
  */
 function warmUpOnline() {
-  loadPuter()
-    .then((puter) => {
-      if (puter.auth?.isSignedIn?.()) return puter.peer.ensureTurnRelays?.();
+  loadWandesk()
+    .then((wandesk) => {
+      if (wandesk.auth?.isSignedIn?.()) return wandesk.peer.ensureTurnRelays?.();
       return null;
     })
     .catch(() => {});
@@ -1705,8 +1705,8 @@ async function joinGame(rawCode) {
  */
 async function attemptAutoJoin(code) {
   try {
-    const puter = await loadPuter();
-    if (!puter.auth?.isSignedIn?.()) return;
+    const wandesk = await loadWandesk();
+    if (!wandesk.auth?.isSignedIn?.()) return;
   } catch {
     return; // SDK unavailable; the manual Join path is still on screen
   }
@@ -2122,7 +2122,7 @@ function downloadPgn() {
 /* Account                                                             */
 /* ------------------------------------------------------------------ */
 
-// The SDK's <puter-user-menu> (ui/userMenu.js) signs the player in and out
+// The SDK's <wandesk-user-menu> (ui/userMenu.js) signs the player in and out
 // from the top bar. Nothing but online play uses the account, so that is all
 // there is to keep in step with it.
 
@@ -2458,7 +2458,7 @@ buildTimeOptions();
 loadSettings();
 applyTheme();
 // The SDK arrives with online play, if at all; the account menu comes with it.
-whenPuterLoaded(showUserMenu);
+whenWandeskLoaded(showUserMenu);
 
 const inviteFromUrl = readInviteFromUrl();
 if (inviteFromUrl && mode !== 'online') {

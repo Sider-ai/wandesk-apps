@@ -1,13 +1,13 @@
-/** Access to the puter.js global, with a friendly failure mode. */
+/** Access to the wandesk.js global, with a friendly failure mode. */
 
-export function hasPuter() {
+export function hasWandesk() {
   return typeof window !== 'undefined' && !!window.wandesk;
 }
 
-export function getPuter() {
-  if (!hasPuter()) {
+export function getWandesk() {
+  if (!hasWandesk()) {
     throw new Error(
-      'Puter.js is not loaded. Check your connection to /apps/wandesk-sdk.js and reload the page.'
+      'WanDesk SDK is not loaded. Check your connection to /apps/wandesk-sdk.js and reload the page.'
     );
   }
   return window.wandesk;

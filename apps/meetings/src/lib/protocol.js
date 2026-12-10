@@ -1,9 +1,9 @@
 /**
- * Wire protocol for meeting data channels (v4 — Puter-peer mesh with a
+ * Wire protocol for meeting data channels (v4 — WanDesk-peer mesh with a
  * migrating host).
  *
  * One participant is the host: it owns the meeting server and relays
- * guest-to-guest traffic, and guest-to-guest Puter peer invite codes are
+ * guest-to-guest traffic, and guest-to-guest WanDesk peer invite codes are
  * negotiated over that host connection:
  *
  *   guest --plain broadcastable--> host --FROM{id,msg}--> other guests
@@ -39,7 +39,7 @@ export const MSG = Object.freeze({
   PEER_LEFT: 'peer-left', //     host -> guests: someone left
   TO: 'to', //                   guest -> host: route a targeted peer message
   FROM: 'from', //               host -> guest: relayed message with sender id
-  LINK_INVITE: 'link-invite', // guest -> guest via host: temp Puter invite code
+  LINK_INVITE: 'link-invite', // guest -> guest via host: temp WanDesk invite code
   LINK_HELLO: 'link-hello', //   guest -> guest direct: identify on temp link
   LINK_READY: 'link-ready', //   guest -> guest direct: temp link accepted
   STATE: 'state', //             name/media/hand state update
@@ -77,7 +77,7 @@ export function makeIdentity({ id, name, mic, cam, hand, presenting, acct }) {
   };
 }
 
-/** Longest guest grant we carry (Puter caps its own at 512). */
+/** Longest guest grant we carry (WanDesk caps its own at 512). */
 export const MAX_GRANT_CHARS = 512;
 
 /** Longest secret a HELLO may carry (ours is a UUID, 36 chars). */
@@ -98,7 +98,7 @@ export function makeHello(identity, token = '') {
 /**
  * The host's answer to a HELLO: who it is, who else is here, how many times
  * the meeting has changed hands — the guest grant, for a guest joining with
- * no Puter session to reach the relays on (empty when the host has none to
+ * no WanDesk session to reach the relays on (empty when the host has none to
  * give) — and the MEETING SECRET: what the room directory's lease on this
  * meeting's link is held under (lib/rooms.js). Every participant learns it
  * so that whoever inherits the host role can carry the lease on. It is as

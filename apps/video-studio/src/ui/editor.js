@@ -328,7 +328,7 @@ export class Editor {
   onFieldKey(e) {
     if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || document.querySelector('dialog[open]')) return;
     const t = e.target;
-    if (t.closest?.('.menu, puter-user-menu') || !t.matches?.(TYPING_FIELDS)) return;
+    if (t.closest?.('.menu, wandesk-user-menu') || !t.matches?.(TYPING_FIELDS)) return;
     runKey(this.ctx.commands, e, 'field');
   }
 
@@ -337,8 +337,8 @@ export class Editor {
     const t = e.target;
     // With a dialog open only Save works (instead of the browser's Save page).
     if (document.querySelector('dialog[open]')) return void runKey(this.ctx.commands, e, 'dialog');
-    // puter.js's user menu takes its own keys (they arrive from the element).
-    if (t.closest?.('.menu, puter-user-menu')) return;
+    // wandesk.js's user menu takes its own keys (they arrive from the element).
+    if (t.closest?.('.menu, wandesk-user-menu')) return;
     if (t.matches?.(TYPING_FIELDS)) {
       // Undo inside text fields belongs to the field, but Escape leaves it.
       if (e.key === 'Escape') t.blur();

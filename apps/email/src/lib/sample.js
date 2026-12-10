@@ -28,11 +28,11 @@ const join = (lines) => lines.join(CRLF);
 const MESSAGES = [
   {
     daysAgo: 0, hour: 9, minute: 24,
-    subject: 'Welcome to your Puter mailbox',
+    subject: 'Welcome to your WanDesk mailbox',
     raw: (date, to) => join([
       `From: Wandesk Team <hello@wandesk.ai>`,
       `To: ${to}`,
-      `Subject: Welcome to your Puter mailbox`,
+      `Subject: Welcome to your WanDesk mailbox`,
       `Date: ${date.toUTCString()}`,
       `Content-Type: text/plain; charset=utf-8`,
       ``,
@@ -55,13 +55,13 @@ const MESSAGES = [
   },
   {
     daysAgo: 0, hour: 8, minute: 2,
-    subject: '[HeyPuter/puter] Pull request #4821: Fix window snapping on multi-monitor setups',
+    subject: '[WanDesk/wandesk] Pull request #4821: Fix window snapping on multi-monitor setups',
     raw: (date, to) => {
       const boundary = 'gh-boundary-0001';
       return join([
         `From: GitHub <notifications@github.com>`,
         `To: ${to}`,
-        `Subject: [HeyPuter/puter] Pull request #4821: Fix window snapping on multi-monitor setups`,
+        `Subject: [WanDesk/wandesk] Pull request #4821: Fix window snapping on multi-monitor setups`,
         `Date: ${date.toUTCString()}`,
         `MIME-Version: 1.0`,
         `Content-Type: multipart/alternative; boundary="${boundary}"`,
@@ -76,7 +76,7 @@ const MESSAGES = [
         `Snapping previously used the primary display bounds for every window.`,
         `This change resolves the display under the cursor first.`,
         ``,
-        `View it on GitHub: https://github.com/HeyPuter/puter/pull/4821`,
+        `View it on GitHub: https://github.com/Sider-ai/wandesk-apps/tree/main/apps/email`,
         `--${boundary}`,
         `Content-Type: text/html; charset=utf-8`,
         ``,

@@ -9,7 +9,7 @@ import { icon } from './lib/icons.js';
 import { sanitizeHtml } from './lib/sanitize.js';
 import { applyTheme } from './ui/prefs.js';
 import { Store } from './data/store.js';
-import { puterBackend } from './data/backend.js';
+import { wandeskBackend } from './data/backend.js';
 import { App } from './ui/app.js';
 import { PageEditor } from './editor/page-editor.js';
 import { tagStylesheet } from './editor/tag-edit.js';
@@ -94,7 +94,7 @@ async function startApp(backend, user, env) {
       await wandesk.auth.signOut();
       reloadForAccount();
     },
-    // <puter-user-menu> signed in or out by itself: the notebooks are the new account's.
+    // <wandesk-user-menu> signed in or out by itself: the notebooks are the new account's.
     onSessionChange: reloadForAccount,
   });
   window.notesApp = app;
@@ -213,7 +213,7 @@ async function boot() {
     } catch {
       /* the store still works; the avatar falls back to an icon */
     }
-    startApp(puterBackend(wandesk), user, env);
+    startApp(wandeskBackend(wandesk), user, env);
   };
   if (env === 'app' || wandesk.auth.isSignedIn()) begin();
   else signInScreen(begin);

@@ -4,7 +4,7 @@
  * business owner's own Wandesk account (the app deploys it there with
  * wandesk.workers.create). Its KV is the business's shared database, so the
  * owner pays for and owns the data; team members reach it through
- * wandesk.workers.exec(), which forwards their own Puter session.
+ * wandesk.workers.exec(), which forwards their own WanDesk session.
  *
  * The key layout is the same one the app uses in a single-user account
  * (pm1:r:<collection>:<id>, pm1:meta, pm1:seq, pm1:settings), so the app's
@@ -15,7 +15,7 @@
  *   POST /api           { op, ... }  see OPS below
  *
  * Every request is checked here, never in the browser: the caller is
- * identified from their own session (user.puter), never from the body, and
+ * identified from their own session (user.wandesk), never from the body, and
  * must be the owner or a member. Managing the team needs the owner or an
  * admin.
  */
@@ -52,7 +52,7 @@ function ownerOf(ctx) {
 }
 
 function kvOf(ctx) {
-  return ownerOf(ctx).puter.kv;
+  return ownerOf(ctx).wandesk.kv;
 }
 
 async function identify(p) {
@@ -68,7 +68,7 @@ async function identify(p) {
 
 async function ownerIdentity(ctx) {
   if (ownerCache) return ownerCache;
-  ownerCache = await identify(ownerOf(ctx).puter);
+  ownerCache = await identify(ownerOf(ctx).wandesk);
   return ownerCache;
 }
 
@@ -106,7 +106,7 @@ async function listAll(kv, pattern) {
 /** Who is calling and what they may do: { uuid, username, role } or null. */
 async function caller(ctx) {
   const user = (ctx && (ctx.user || ctx.requestor)) || null;
-  const who = await identify(user && user.puter);
+  const who = await identify(user && user.wandesk);
   if (!who) return null;
   const owner = await ownerIdentity(ctx);
   // Without the owner's identity nobody's role is known. Saying "not a
@@ -200,14 +200,14 @@ const OPS = {
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const type = /^[\w.+-]+\/[\w.+-]+$/.test(String(body.type || '')) ? body.type : 'application/octet-stream';
-    await ownerOf(ctx).puter.fs.write(`property-management-team/${path}`, new Blob([bytes], { type }), { overwrite: true, createMissingParents: true });
+    await ownerOf(ctx).wandesk.fs.write(`property-management-team/${path}`, new Blob([bytes], { type }), { overwrite: true, createMissingParents: true });
     return {};
   },
 
   async fileRead(ctx, c, body) {
     const path = String(body.path || '');
     if (!okPath(path)) throw bad('bad_path');
-    const blob = await ownerOf(ctx).puter.fs.read(`property-management-team/${path}`);
+    const blob = await ownerOf(ctx).wandesk.fs.read(`property-management-team/${path}`);
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
@@ -218,7 +218,7 @@ const OPS = {
     const path = String(body.path || '');
     if (!okPath(path)) throw bad('bad_path');
     try {
-      await ownerOf(ctx).puter.fs.delete(`property-management-team/${path}`);
+      await ownerOf(ctx).wandesk.fs.delete(`property-management-team/${path}`);
     } catch {
       /* already gone */
     }

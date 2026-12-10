@@ -37,13 +37,13 @@ export function documentPipSupported() {
 
 /**
  * Document PiP the Wandesk desktop opens for us — we are a frame there, so
- * we can't. Off the desktop puter.js reports another environment, and in
+ * we can't. Off the desktop wandesk.js reports another environment, and in
  * a frame on some other site nobody can open one for us.
  */
 export function hostedPipSupported() {
   if (typeof window === 'undefined' || isTopLevelPage()) return false;
-  const puter = window.wandesk;
-  return puter?.env === 'app' && typeof puter.ui?.requestPictureInPicture === 'function';
+  const wandesk = window.wandesk;
+  return wandesk?.env === 'app' && typeof wandesk.ui?.requestPictureInPicture === 'function';
 }
 
 export function videoPipSupported() {

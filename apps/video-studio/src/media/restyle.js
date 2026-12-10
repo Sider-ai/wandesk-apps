@@ -47,7 +47,7 @@ export async function blobToDataUri(blob) {
 }
 
 const defaultTxt2img = (prompt, options) => {
-  if (typeof wandesk === 'undefined' || !wandesk.ai?.txt2img) throw new Error('Restyling needs Puter.');
+  if (typeof wandesk === 'undefined' || !wandesk.ai?.txt2img) throw new Error('Restyling needs WanDesk.');
   return wandesk.ai.txt2img(prompt, options);
 };
 

@@ -72,21 +72,21 @@ const SEARCH_DEBOUNCE_MS = 200;
 const RESULT_PAGE_SIZE = 60;
 const FOLDER_WINDOW_SIZE = 300;
 const THREAD_PAGE_SIZE = 60;
-const NAV_LS_KEY = 'puter-mail:nav';
-const THREAD_LS_KEY = 'puter-mail:conversations';
+const NAV_LS_KEY = 'wandesk-mail:nav';
+const THREAD_LS_KEY = 'wandesk-mail:conversations';
 // New-mail notifications are on unless turned off here; this marks the off.
-const NOTIFY_OFF_LS_KEY = 'puter-mail:notify-off';
+const NOTIFY_OFF_LS_KEY = 'wandesk-mail:notify-off';
 // Set once this device has been asked; after that only the menu asks.
-const NOTIFY_ASKED_LS_KEY = 'puter-mail:notify-asked';
+const NOTIFY_ASKED_LS_KEY = 'wandesk-mail:notify-asked';
 // When the "notifications are off" notice was put away, and for what.
-const PUSH_NOTICE_LS_KEY = 'puter-mail:push-notice';
+const PUSH_NOTICE_LS_KEY = 'wandesk-mail:push-notice';
 const PUSH_NOTICE_SNOOZE_MS = 7 * 24 * 3600_000;
 // A tab coming back checks pushes again, at most this often.
 const PUSH_CHECK_MS = 60_000;
 // Seconds a send can be taken back for, and the one it is until changed.
 const UNDO_SEND_CHOICES = [0, 5, 10, 20, 30];
 const UNDO_SEND_DEFAULT = 5;
-const BASE_TITLE = 'Puter Mail';
+const BASE_TITLE = 'WanDesk Mail';
 // What the reader shows where a message has no text of its own -- a photo
 // sent from a phone with nothing typed under it. A note about the message,
 // not part of it, so it is never quoted into an answer.
@@ -94,7 +94,7 @@ const EMPTY_BODY = '(no text content)';
 
 /**
  * How often a visible tab looks for new mail when the mailbox cannot be
- * watched -- a Puter without the Events API, a server with it turned off, a
+ * watched -- a WanDesk without the Events API, a server with it turned off, a
  * subscription that lapsed and could not be made again. Every check is a
  * readdir against the user's own filesystem -- normally one sorted recursive
  * page, or a root/day traversal for large roots and older SDKs. With the
@@ -119,7 +119,7 @@ const mobile = () => matchMedia('(max-width: 800px)').matches;
  * content card that swaps between the message list and an open message.
  * `ctx` carries the fs to read from (wandesk.fs in the app, the in-memory
  * sample mailbox in the tests) plus account/session callbacks. `ctx.events`
- * is the Events API when this Puter has one; the shell watches `.mail` over it
+ * is the Events API when this WanDesk has one; the shell watches `.mail` over it
  * and polls only where it cannot.
  *
  * A folder is a mailbox listing plus a way of reading it. Inbox, Sent,
@@ -661,7 +661,7 @@ export function renderApp(root, ctx) {
     },
   ], { beforeOpen: ctx.canPush ? () => refreshPushStatus() : null });
 
-  // The account, at the end of the bar: puter.js's <puter-user-menu> where the
+  // The account, at the end of the bar: wandesk.js's <wandesk-user-menu> where the
   // SDK has it (usermenu.js), with the Apps launcher beside the picture, and
   // otherwise the app's own button. The element's Sign out is the app's.
   const accountMenu = userMenu({
@@ -698,7 +698,7 @@ export function renderApp(root, ctx) {
     menuBtn,
     el('div.brand', {},
       el('img.brand-icon', { src: './app-icon.png', width: 24, height: 24, alt: '' }),
-      el('h1.brand-name', {}, 'Puter Mail'),
+      el('h1.brand-name', {}, 'WanDesk Mail'),
     ),
     el('div.search', { role: 'search' },
       el('span.search-icon', { html: icon('search', 18) }),
@@ -2274,7 +2274,7 @@ export function renderApp(root, ctx) {
     const count = countOf(list);
     // The one action undo cannot cover, so it is the one that asks first --
     // and it asks with a dialog of this app's own, because `window.confirm` is
-    // suppressed in the cross-origin iframe a Puter app runs in and would have
+    // suppressed in the cross-origin iframe a WanDesk app runs in and would have
     // answered "no" to every permanent delete without showing anything.
     const confirmed = await confirmDialog({
       title: 'Delete forever?',
@@ -3256,7 +3256,7 @@ export function renderApp(root, ctx) {
         : el('div.center', {},
           el('span.center-icon', { html: icon('inbox', 28, 1.4) }),
           el('p', {}, 'No mail yet.'),
-          el('p.center-note', {}, 'Messages delivered to your Puter mailbox appear here. Check back after your first message arrives.')));
+          el('p.center-note', {}, 'Messages delivered to your WanDesk mailbox appear here. Check back after your first message arrives.')));
       syncSelection();
       return;
     }
@@ -3448,7 +3448,7 @@ export function renderApp(root, ctx) {
   };
 
   /**
-   * Save an attachment into the user's own Puter files, through the OS's save
+   * Save an attachment into the user's own WanDesk files, through the OS's save
    * dialog. Inside a cloud OS the download folder of the device is the wrong
    * place for a file half the time: the file belongs next to the other files,
    * where the other apps are. The picker writes the bytes itself and rejects
@@ -3465,11 +3465,11 @@ export function renderApp(root, ctx) {
     const name = safeFilename(attachment.filename);
     let saved;
     try {
-      saved = await ctx.saveToPuter(blob, name);
+      saved = await ctx.saveToWandesk(blob, name);
     } catch {
       return; // dismissed
     }
-    toast(`Saved ${saved?.name || name} to your Puter files.`, { iconName: 'cloudUpload' });
+    toast(`Saved ${saved?.name || name} to your WanDesk files.`, { iconName: 'cloudUpload' });
   };
 
   const downloadBlob = (blob, name) => {
@@ -3523,7 +3523,7 @@ export function renderApp(root, ctx) {
       el('div.preview-actions', {},
         el('span.preview-size', {}, formatSize(attachment.size)),
         el('span.spacer'),
-        ctx.saveToPuter && el('button.btn', {
+        ctx.saveToWandesk && el('button.btn', {
           type: 'button', onclick: () => saveAttachment(attachment),
         }, el('span.btn-icon', { html: icon('cloudUpload', 15) }), 'Save to Wandesk'),
         el('button.btn.btn-primary', {
@@ -3968,7 +3968,7 @@ export function renderApp(root, ctx) {
       // second view, rendered only when the reader asks for it, in an iframe
       // with neither allow-scripts nor allow-same-origin: no mail script can
       // run, and the frame is a unique opaque origin that cannot reach this
-      // app's storage or its Puter token. A CSP inside the frame blocks remote
+      // app's storage or its WanDesk token. A CSP inside the frame blocks remote
       // content, and the markup is sanitized before it gets there anyway.
 
       // Both of these walk the whole message, and neither is worth anything
@@ -4166,14 +4166,14 @@ export function renderApp(root, ctx) {
             el('span.attachment-dl', { html: icon(preview ? 'eye' : 'download', 14) }),
           );
           // The other place a file can go inside a cloud OS: the user's own
-          // Puter files, the way the compose dialog can attach from them.
-          if (!ctx.saveToPuter) return download;
+          // WanDesk files, the way the compose dialog can attach from them.
+          if (!ctx.saveToWandesk) return download;
           return el('span.attachment-group', {},
             download,
             el('button.attachment-save', {
               type: 'button', html: icon('cloudUpload', 15),
-              title: `Save ${name} to your Puter files`,
-              'aria-label': `Save ${name} to your Puter files`,
+              title: `Save ${name} to your WanDesk files`,
+              'aria-label': `Save ${name} to your WanDesk files`,
               onclick: () => saveAttachment(a),
             }),
           );
@@ -4748,10 +4748,10 @@ export function renderApp(root, ctx) {
     // going to Trash.
     if (e.key === 'Shift' || e.key === 'CapsLock' || e.key === 'AltGraph') return;
     if (typingIn(e.target) || overlayOpen()) return;
-    // A key pressed inside puter.js's account menu (usermenu.js) is that
+    // A key pressed inside wandesk.js's account menu (usermenu.js) is that
     // menu's: it arrives here from the element itself, and Escape closing
     // its menu would have closed the open message as well.
-    if (e.target instanceof Element && e.target.closest('puter-user-menu')) return;
+    if (e.target instanceof Element && e.target.closest('wandesk-user-menu')) return;
 
     // Mid-chord, the key means a folder and nothing else -- including when it
     // names no folder, which ends the chord rather than falling through to
@@ -4936,7 +4936,7 @@ export function renderApp(root, ctx) {
   // -- new mail ---------------------------------------------------------------
 
   /**
-   * Two ways to hear about new mail. Pushes, where this Puter has them: the
+   * Two ways to hear about new mail. Pushes, where this WanDesk has them: the
    * published handler notifies, and the notification reaches this browser
    * whether or not the app is open. They are on per account and per browser,
    * since enable() registers the browser it runs in. Failing that, the tab
@@ -5048,11 +5048,11 @@ export function renderApp(root, ctx) {
       case 'insufficient_funds':
         return 'Background notifications are paused until your Wandesk account has credit.';
       case 'events_background_consent_required':
-        return 'Notifications need permission to run while Puter Mail is closed.';
+        return 'Notifications need permission to run while WanDesk Mail is closed.';
       case 'events_durable_requires_account':
         return 'Notifications need a full Wandesk account.';
       case 'events_disabled':
-        return 'This Puter server cannot run tasks in the background.';
+        return 'This WanDesk server cannot run tasks in the background.';
       case 'events_subscription_limit':
       case 'too_many_requests':
         return 'Too many requests. Try again in a moment.';
@@ -5068,7 +5068,7 @@ export function renderApp(root, ctx) {
       toast(why, { iconName: 'alert' });
       return false;
     }
-    toast(`${why} You will be notified while Puter Mail is open.`, { iconName: 'bell' });
+    toast(`${why} You will be notified while WanDesk Mail is open.`, { iconName: 'bell' });
     return true;
   };
 
@@ -5106,16 +5106,16 @@ export function renderApp(root, ctx) {
         { iconName: 'bell' });
       return pushOn();
     }
-    if (result === 'unavailable') return fallBackToTab('This Puter server does not send push notifications.');
+    if (result === 'unavailable') return fallBackToTab('This WanDesk server does not send push notifications.');
     await refreshPushStatus();
     let why = 'This browser did not turn on notifications.';
-    if (result === 'declined') why = 'Notifications need permission to run while Puter Mail is closed.';
+    if (result === 'declined') why = 'Notifications need permission to run while WanDesk Mail is closed.';
     else if (browserPushStatus === 'blocked') why = 'Notifications are blocked for this site.';
     toast(why, { iconName: 'alert' });
     return false;
   };
 
-  // Where this Puter has no pushes at all.
+  // Where this WanDesk has no pushes at all.
   const enableTabNotify = async () => {
     if (!window.Notification) {
       toast('This browser cannot show notifications.', { iconName: 'alert' });
@@ -5214,7 +5214,7 @@ export function renderApp(root, ctx) {
       const note = new Notification(`${BASE_TITLE}: new mail`, {
         body,
         // One replaceable notification rather than a pile of them.
-        tag: 'puter-mail-new',
+        tag: 'wandesk-mail-new',
         icon: './icon-192.png',
       });
       // The click is the reader asking to see it. One message opens; a
@@ -5554,7 +5554,7 @@ export function renderApp(root, ctx) {
   /**
    * Subscribe to changes under `.mail`. One subscription covers every folder,
    * and it costs nothing while nothing changes. Where it cannot be had -- a
-   * Puter without the Events API, a server with it turned off, a lapse the
+   * WanDesk without the Events API, a server with it turned off, a lapse the
    * SDK could not reconnect from -- the shell falls back to the timed check,
    * and asks for the subscription again at the moments a connection tends to
    * come back. Every path out of here that does not end with the watch
@@ -5782,7 +5782,7 @@ export function renderApp(root, ctx) {
     subscriptionReady = true;
   }).catch((error) => {
     subscriptionProblem = subscriptionIssue(error) ?? subscriptionProblem;
-    console.warn('[puter-mail] notifications not turned on', error);
+    console.warn('[wandesk-mail] notifications not turned on', error);
   }).finally(async () => {
     await refreshPushStatus().catch(() => {});
     updatePushNotice();
@@ -5816,7 +5816,7 @@ export function renderApp(root, ctx) {
       } catch (error) {
         subscriptionReady = false;
         subscriptionProblem = subscriptionIssue(error);
-        console.warn('[puter-mail] new-mail subscription', pushErrorCode(error) || error);
+        console.warn('[wandesk-mail] new-mail subscription', pushErrorCode(error) || error);
         // A problem the notice names is said there; anything else, once.
         if (load && !subscriptionProblem) fallBackToTab(pushProblem(error));
       }

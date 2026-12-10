@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  base: "./",
   plugins: [],
   // Prebundle lazy CJS entry points so first use does not reload an open editor.
   // PathKit remains loaded on demand at runtime, including in the worker.

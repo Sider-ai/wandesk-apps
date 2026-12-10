@@ -8,7 +8,7 @@
  * invoice PDF, or tell the user whether anything actually left.
  *
  * This module posts the finished message to the app's one shared email worker
- * through `wandesk.workers.exec()`, which forwards the signed-in user's Puter
+ * through `wandesk.workers.exec()`, which forwards the signed-in user's WanDesk
  * token. That is what lets the worker send at all, and what makes each send
  * billed to and rate-limited as the person who pressed the button rather than
  * the app owner. Nothing here composes wording: the message is exactly what the
@@ -32,7 +32,7 @@ export const MAX_ATTACHMENT_BYTES = 6 * 1024 * 1024;
 export const MAX_SUBJECT_CHARS = 200;
 export const MAX_BODY_CHARS = 20_000;
 
-const puterOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
+const wandeskOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
 
 /**
  * Whether this device can send at all. Sending needs the worker bridge — it is
@@ -40,8 +40,8 @@ const puterOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
  * caller and the worker would refuse anyway. False on an old SDK, and false
  * offline, where `mailto:` and Copy are still perfectly good answers.
  */
-export function mailerAvailable(getPuter = puterOf) {
-  const p = getPuter();
+export function mailerAvailable(getWandesk = wandeskOf) {
+  const p = getWandesk();
   return Boolean(p && p.workers && typeof p.workers.exec === 'function');
 }
 
@@ -124,8 +124,8 @@ export async function sendDocument({
   payLink = '',
   attachments = [],
   force = false,
-} = {}, { getPuter = puterOf, workerUrl = EMAIL_WORKER_URL, timeoutMs = SEND_TIMEOUT_MS } = {}) {
-  if (!mailerAvailable(getPuter)) throw new Error('Sending needs the Puter SDK. Use your mail app instead.');
+} = {}, { getWandesk = wandeskOf, workerUrl = EMAIL_WORKER_URL, timeoutMs = SEND_TIMEOUT_MS } = {}) {
+  if (!mailerAvailable(getWandesk)) throw new Error('Sending needs the WanDesk SDK. Use your mail app instead.');
 
   const list = [];
   const seen = new Set();
@@ -176,7 +176,7 @@ export async function sendDocument({
   let timer = null;
   try {
     res = await Promise.race([
-      getPuter().workers.exec(`${workerUrl}/send`, request),
+      getWandesk().workers.exec(`${workerUrl}/send`, request),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new SendTimeout()), timeoutMs);
       }),

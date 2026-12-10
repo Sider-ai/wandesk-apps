@@ -1,1 +1,24 @@
-{}
+{
+  "Cancel": "取消",
+  "Sign out": "退出登录",
+  "Online": "在线",
+  "Undo": "撤销",
+  "Computer": "电脑",
+  "Player vs. Computer": "玩家对电脑",
+  "New game": "新游戏",
+  "Rematch": "再来一局",
+  "Resign": "认输",
+  "Copy invite code": "复制邀请码",
+  "Game over": "游戏结束",
+  "Chess": "国际象棋",
+  "Castle": "王车易位",
+  "En passant": "吃过路兵",
+  "Promotion": "升变",
+  "Stalemate": "逼和",
+  "Play Chess Online — vs the Computer or a Friend": "国际象棋",
+  "— play the computer or a friend, free in your browser": "— 与电脑或好友对弈",
+  "Pass & Play": "轮流对弈",
+  "No moves yet — White begins.": "尚未落子，白方先行。",
+  "Color and clock take effect when a new game starts.": "执方和棋钟设置在下一局生效。",
+  "New game. You play White.": "新的一局。你执白。"
+}

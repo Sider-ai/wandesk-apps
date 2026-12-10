@@ -276,7 +276,7 @@ export async function insertDocs(app, session, docs, { trackId, at, range, range
   return ids;
 }
 
-/** Opens local files or Puter items (without activating them) and inserts them. */
+/** Opens local files or WanDesk items (without activating them) and inserts them. */
 export async function insertFiles(app, session, items, opts = {}) {
   const rate = session.sampleRate;
   const docs = await openFiles(app, items, { activate: false });

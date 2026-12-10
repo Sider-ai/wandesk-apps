@@ -233,7 +233,7 @@ const nameParams = (key, filename) => {
 
 // Boundaries must not occur in any part; a uuid contains no base64 character
 // and no character the encoders emit, so it cannot collide with a body.
-export const makeBoundary = () => `--=_puter_${crypto.randomUUID()}`;
+export const makeBoundary = () => `--=_wandesk_${crypto.randomUUID()}`;
 
 const base64Lines = (bytes) => (bytesToBase64(bytes).match(/.{1,76}/g) ?? []).join(CRLF);
 

@@ -11,7 +11,7 @@ import { confirmDialog } from './confirm.js'
 import { showContextMenu } from '../contextmenu.js'
 import { contactKey } from '../model.js'
 
-function stubPuter() {
+function stubWandesk() {
   const kv = new Map()
   window.wandesk = {
     env: 'web',
@@ -31,7 +31,7 @@ function press(el, key, opts = {}) {
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
 async function boot() {
-  const kv = stubPuter()
+  const kv = stubWandesk()
   kv.set(contactKey('a'), { id: 'a', firstName: 'Ann' })
   kv.set(contactKey('b'), { id: 'b', firstName: 'Bea' })
   const root = document.createElement('div')

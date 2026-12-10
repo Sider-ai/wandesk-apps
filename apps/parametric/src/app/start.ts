@@ -1,9 +1,9 @@
-// Start screen and account menu (or puter.js's <puter-user-menu>, see user-menu.ts).
+// Start screen and account menu (or wandesk.js's <wandesk-user-menu>, see user-menu.ts).
 
 import { UNIT_SYSTEMS } from '../model/units';
 import type { UnitSystem } from '../model/types';
 import { accountPartsChanged, locationLabel, recentParts, sameLocation } from '../platform/files';
-import { accountChanged, canSignOut, cloudAvailable, env, getProfilePicture, getUser, isSignedIn, puter, signIn, signOut } from '../platform/puter';
+import { accountChanged, canSignOut, cloudAvailable, env, getProfilePicture, getUser, isSignedIn, wandesk, signIn, signOut } from '../platform/sdk';
 import { getThemeChoice, setThemeChoice } from '../platform/theme';
 import { h, nextDomId } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -76,7 +76,7 @@ export class StartScreen {
       }))) : null,
       h('div', { class: 'start-section' }, h('h2', {}, 'Examples'), examples),
       h('div', { class: 'start-foot' },
-        !isSignedIn() && env() !== 'app' && puter() ? h('button', { class: 'btn small', type: 'button', onclick: () => void doSignIn(app) }, icon('signIn', 14), 'Sign in to save to the cloud') : null,
+        !isSignedIn() && env() !== 'app' && wandesk() ? h('button', { class: 'btn small', type: 'button', onclick: () => void doSignIn(app) }, icon('signIn', 14), 'Sign in to save to the cloud') : null,
         h('span', {}, 'You can use Parametric without an account; parts are then saved in this browser.'),
         h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Open source on GitHub')),
     );
@@ -134,7 +134,7 @@ async function signedIn(app: App) {
 /** Updates the account button (profile picture or initial). */
 export async function refreshAccount(app: App) {
   const btn = app.shell.account;
-  // The SDK has loaded, or the account changed. Where puter.js's user menu
+  // The SDK has loaded, or the account changed. Where wandesk.js's user menu
   // renders, it has the Apps button and the account, and keeps them current.
   const sdkMenu = syncUserMenu(app.shell.userMenu);
   syncAppsLauncher(app.shell.apps, sdkMenu);
@@ -163,7 +163,7 @@ export function bindAccountMenu(app: App) {
     const theme = getThemeChoice();
     const items: MenuItem[] = [];
     if (signedIn) items.push({ group: user?.username ? `Signed in as ${user.username}` : 'Signed in' });
-    else if (puter()) items.push({ label: 'Sign in with Wandesk', icon: 'signIn', run: () => void doSignIn(app) });
+    else if (wandesk()) items.push({ label: 'Sign in with Wandesk', icon: 'signIn', run: () => void doSignIn(app) });
     else items.push({ group: 'Cloud storage is unavailable offline' });
     items.push(
       { separator: true },
@@ -191,7 +191,7 @@ export function bindAccountMenu(app: App) {
 }
 
 /**
- * puter.js's <puter-user-menu> signs in and out by itself, then says so: the
+ * wandesk.js's <wandesk-user-menu> signs in and out by itself, then says so: the
  * app follows as it does for its own Sign in and Sign out.
  */
 export function bindUserMenu(app: App) {

@@ -1,5 +1,5 @@
 // Shared pieces of the multi-image commands: a dialog that collects source
-// images (this device, Puter or open documents) plus command settings, image
+// images (this device, WanDesk or open documents) plus command settings, image
 // loading, and opening results as new documents.
 import type { Editor } from '../../editor';
 import type { DocumentSession } from '../../app/session';

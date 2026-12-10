@@ -1,6 +1,6 @@
 /**
  * Development-only room server for shared documents: the same RoomService the
- * Puter worker runs (src/collab/server/service.js), in the Vite dev server at
+ * WanDesk worker runs (src/collab/server/service.js), in the Vite dev server at
  * /__collab/api, with an in-memory key-value store and file system. Requests
  * name their user in a header, as /mock.html's in-memory SDK has no real
  * accounts. Never part of a production build (Vite applies it only to `serve`).

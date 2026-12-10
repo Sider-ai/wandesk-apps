@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://as.puter.com/sitemap.xml
+Sitemap: https://next.wandesk.ai/apps/audio-studio/sitemap.xml

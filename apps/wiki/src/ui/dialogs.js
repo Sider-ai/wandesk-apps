@@ -90,7 +90,7 @@ export function openSettings(app) {
     h(
       'section.settings-section',
       h('h3', 'Account'),
-      h('div.account-row', avatar(user?.username || 'You', { picture: app.picture, size: 40 }), h('div', h('strong', sandbox || !user?.username ? 'Local sandbox' : user.username), h('p.settings-hint', sandbox || !user?.username ? 'Pages are kept in this browser only.' : app.env === 'app' ? 'Signed in through Puter.' : 'Signed in with Wandesk.'))),
+      h('div.account-row', avatar(user?.username || 'You', { picture: app.picture, size: 40 }), h('div', h('strong', sandbox || !user?.username ? 'Local sandbox' : user.username), h('p.settings-hint', sandbox || !user?.username ? 'Pages are kept in this browser only.' : app.env === 'app' ? 'Signed in through WanDesk.' : 'Signed in with Wandesk.'))),
       app.env !== 'app' && app.onSignOut ? h('button.btn.small', { type: 'button', onclick: () => app.signOut() }, icon('logOut', 15), 'Sign out') : null,
     ),
     h(

@@ -167,7 +167,7 @@ export function installAutosave(app, { store = opfsAvailable() ? new AutosaveSto
             markers: sortMarkers((m.markers || []).map((x) => createMarker(x))),
             meta: m.meta || {},
             info: { bitDepth: m.bitDepth, format: m.format, exportOptions: m.exportOptions || undefined },
-            source: m.source?.type === 'puter' ? m.source : { type: 'recovered' },
+            source: m.source?.type === 'wandesk' ? m.source : { type: 'recovered' },
           });
           doc.info.wavChunks = unpackChunks(m.wavChunks); // iXML... kept for the next WAV save
           doc.savedState = null; // unsaved until the user saves it

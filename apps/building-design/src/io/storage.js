@@ -8,11 +8,11 @@
  *
  * Projects are files, never key-value records.
  */
-import { puterEnv } from '../platform.js';
+import { wandeskEnv } from '../platform.js';
 
 export const CLOUD_DIR = 'Projects';
 
-// Cloud (Puter FS) -------------------------------------------------------------
+// Cloud (WanDesk FS) -------------------------------------------------------------
 
 /**
  * One page of projects in the app's folder, newest first.
@@ -70,11 +70,11 @@ export async function cloudDelete(path) {
 }
 
 /** Inside the Wandesk desktop, use its native file pickers. */
-export function usePuterPickers() {
-  return puterEnv() === 'app' && typeof wandesk?.ui?.showOpenFilePicker === 'function';
+export function useWandeskPickers() {
+  return wandeskEnv() === 'app' && typeof wandesk?.ui?.showOpenFilePicker === 'function';
 }
 
-export async function puterOpenPicker() {
+export async function wandeskOpenPicker() {
   const item = await wandesk.ui.showOpenFilePicker({ accept: ['.bdp'] });
   const f = Array.isArray(item) ? item[0] : item;
   if (!f) return null;
@@ -82,7 +82,7 @@ export async function puterOpenPicker() {
   return { name: f.name, path: f.path, buffer: await blob.arrayBuffer() };
 }
 
-export async function puterSavePicker(blob, suggestedName) {
+export async function wandeskSavePicker(blob, suggestedName) {
   const item = await wandesk.ui.showSaveFilePicker(blob, suggestedName);
   return item ? { name: item.name, path: item.path } : null;
 }

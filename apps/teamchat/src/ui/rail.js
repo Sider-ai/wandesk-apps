@@ -34,7 +34,7 @@ const ITEMS = [
  * Sign out, asked first: the huddle is left and this browser's pushes are
  * taken down before the session goes (store.signOut), then the page starts
  * over at the sign-in page. Shared by the rail's menu and by the top bar's
- * <puter-user-menu> (usermenu.js), whose own Sign out it replaces.
+ * <wandesk-user-menu> (usermenu.js), whose own Sign out it replaces.
  */
 export async function signOutFlow() {
   const ok = await confirmDialog({ title: 'Sign out?', message: 'You can sign back in with your Wandesk account anytime.', confirmLabel: 'Sign out', danger: false });
@@ -209,7 +209,7 @@ export function renderRail(container) {
       { label: 'Profile and settings', icon: 'gear', onSelect: () => settingsDialog() },
       { label: currentTheme() === 'system' ? 'Theme: system' : `Theme: ${currentTheme()}`, icon: 'monitor', sub: 'Choose in settings', onSelect: () => settingsDialog({ section: 'appearance' }) },
     ];
-    // Not while puter.js's own account menu ends the top bar (usermenu.js):
+    // Not while wandesk.js's own account menu ends the top bar (usermenu.js):
     // Sign out is there, and runs the same steps.
     if (typeof wandesk !== 'undefined' && wandesk.env !== 'app' && !userMenuShown()) {
       items.push('sep', { label: 'Sign out', icon: 'logout', onSelect: signOutFlow });

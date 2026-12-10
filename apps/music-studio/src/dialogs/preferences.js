@@ -4,7 +4,7 @@
 
 import { h } from '../lib/dom.js';
 import { openDialog } from '../ui/dialog.js';
-import * as puter from '../storage/puter.js';
+import * as wandesk from '../storage/cloud.js';
 
 const LATENCY = [
   { value: 'interactive', label: 'Lowest latency', hint: 'Best for playing live. Needs a fast device.' },
@@ -162,14 +162,14 @@ export async function openPreferences(app, { section = 'general' } = {}) {
   }
 
   // ---------------------------------------------------------------- saving
-  const signedIn = puter.isSignedIn();
+  const signedIn = wandesk.isSignedIn();
   const where = h('p.pref-note', signedIn ? 'Projects save to your Wandesk cloud (Music Studio files, Projects). Your current session is also kept in this browser, so a reload never loses work.' : 'You are not signed in, so projects save in this browser on this device. Your current session is kept automatically, so a reload never loses work.');
   const saving = h(
     'div.pref-section',
     where,
     checkRow('Autosave cloud projects', prefs.get('cloudAutosave') !== false, (v) => prefs.set('cloudAutosave', v), 'Saves a project that is in your Wandesk cloud a minute after you stop editing, and when you leave the page.'),
   );
-  if (!signedIn && puter.sdk() && puter.env() !== 'app') {
+  if (!signedIn && wandesk.sdk() && wandesk.env() !== 'app') {
     saving.append(buttonRow('Wandesk cloud', 'Sign in', () => app.signIn?.(), 'Save projects to your Wandesk cloud and open them on any device.'));
   }
   const usage = h('div.pref-hint');

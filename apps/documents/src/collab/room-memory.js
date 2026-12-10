@@ -1,6 +1,6 @@
 /**
  * The room a document file was shared in, remembered per file path in the
- * owner's Puter KV so that reopening the file rejoins it. The memory follows
+ * owner's WanDesk KV so that reopening the file rejoins it. The memory follows
  * the file: a rename moves it, and deleting the file, or creating a new file
  * at that path, forgets it, so a later document under the same name never
  * rejoins (and is overwritten by) another document's room.

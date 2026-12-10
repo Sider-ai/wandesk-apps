@@ -6,8 +6,8 @@ import { h, clear } from './dom.js';
 import { icon } from './icons.js';
 import { openDialog, toast, confirmDialog } from './dialog.js';
 import { decodeProject, baseName } from '../io/native.js';
-import { cloudList, cloudRead, deviceOpen, usePuterPickers, puterOpenPicker } from '../io/storage.js';
-import { isSignedIn, puterAvailable } from '../platform.js';
+import { cloudList, cloudRead, deviceOpen, useWandeskPickers, wandeskOpenPicker } from '../io/storage.js';
+import { isSignedIn, wandeskAvailable } from '../platform.js';
 import { linkData } from '../core/links.js';
 import { upgradeDoc } from '../core/template.js';
 import { MODEL_KINDS } from '../core/scene.js';
@@ -22,14 +22,14 @@ function modelCount(doc) {
 
 /** Ask where the project to link is: resolves to { name, path?, buffer } or null. */
 export async function chooseProject(app) {
-  if (usePuterPickers()) {
+  if (useWandeskPickers()) {
     try {
-      return await puterOpenPicker();
+      return await wandeskOpenPicker();
     } catch {
       return null;
     }
   }
-  const signed = puterAvailable() && (await isSignedIn().catch(() => false));
+  const signed = wandeskAvailable() && (await isSignedIn().catch(() => false));
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => {
@@ -46,7 +46,7 @@ export async function chooseProject(app) {
         const f = await deviceOpen();
         if (f) finish({ name: f.name, buffer: f.buffer });
       } }, icon('device', 16), 'Choose a file on this device')),
-      signed ? h('h3.dlg-sub', 'Your projects in Wandesk') : h('p.field-hint', 'Sign in to link projects from your Puter storage.'),
+      signed ? h('h3.dlg-sub', 'Your projects in Wandesk') : h('p.field-hint', 'Sign in to link projects from your WanDesk storage.'),
       list,
     );
     if (signed)
@@ -89,7 +89,7 @@ export async function reloadLink(app, id, pick = false) {
   if (!el) return;
   let src = null;
   try {
-    if (!pick && el.path && puterAvailable()) src = { name: el.name, path: el.path, buffer: await cloudRead(el.path) };
+    if (!pick && el.path && wandeskAvailable()) src = { name: el.name, path: el.path, buffer: await cloudRead(el.path) };
     else src = await chooseProject(app);
   } catch (err) {
     return toast(`Could not read ${el.path}: ${err.message || err}. Use Reload From to choose the file.`, { kind: 'error' });

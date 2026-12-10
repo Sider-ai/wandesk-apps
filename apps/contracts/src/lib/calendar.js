@@ -1,7 +1,7 @@
 /**
  * Turning the contract book into a calendar the user's own calendar app can
  * read: a downloadable .ics, and an optional subscribable feed hosted from
- * their own Puter storage.
+ * their own WanDesk storage.
  *
  * The feed is the better version of the same thing — a download is a snapshot,
  * a subscription keeps up — but it is also a URL that anyone holding it can
@@ -74,7 +74,7 @@ async function writeFeedFile() {
 }
 
 /**
- * Publish the feed: write the file, then point a Puter subdomain at the folder
+ * Publish the feed: write the file, then point a WanDesk subdomain at the folder
  * it lives in. Returns the URL to paste into a calendar app.
  */
 export async function publishFeed() {

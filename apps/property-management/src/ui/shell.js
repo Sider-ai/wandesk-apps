@@ -18,7 +18,7 @@ import { canSignOut, signOut, clearProfilePicture } from '../platform.js';
 import { clearAllCaches } from '../core/cache.js';
 import { navCounts } from '../core/counts.js';
 
-const REPO_URL = 'https://github.com/heyputer/everything';
+const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/property-management';
 const RAIL_KEY = 'propertymgmt.rail';
 const GROUPS_KEY = 'propertymgmt.navGroups';
 

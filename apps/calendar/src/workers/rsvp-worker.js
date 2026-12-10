@@ -1,5 +1,5 @@
 /**
- * RSVP + booking endpoint — a Puter serverless worker deployed into the
+ * RSVP + booking endpoint — a WanDesk serverless worker deployed into the
  * calendar user's own account (see src/js/rsvp-links.js for the deploy/sync
  * side, and src/js/booking.js for the booking side).
  *
@@ -8,7 +8,7 @@
  * this worker's KV reveals no usable links; the raw token exists only in the
  * link itself (and in the host's private link cache in the calendar app).
  *
- * This worker serves NO HTML — it is a JSON API plus redirects (Puter
+ * This worker serves NO HTML — it is a JSON API plus redirects (WanDesk
  * guidance: workers as API-like endpoints). All human-facing UI lives on the
  * calendar app's own static hosting at PAGE_URL (public/rsvp.html), which
  * calls this API from the guest's browser.
@@ -87,15 +87,15 @@ const MAX_SUGGESTIONS = 10;
 
 /* ---- Small utilities --------------------------------------------------- */
 
-/** The puter.js build the platform baked into this deploy (its preamble's
+/** The wandesk.js build the platform baked into this deploy (its preamble's
  *  first line). Null under the test harness, which has no preamble. */
 function workerRuntime() {
-  return typeof __PUTER_PREAMBLE_VERSION__ === 'string' ? __PUTER_PREAMBLE_VERSION__ : null;
+  return typeof __WANDESK_PREAMBLE_VERSION__ === 'string' ? __WANDESK_PREAMBLE_VERSION__ : null;
 }
 
 function kvOf(ctx) {
   const owner = (ctx && ctx.me) || (typeof me !== 'undefined' ? me : null);
-  return owner.puter.kv;
+  return owner.wandesk.kv;
 }
 
 function respKey(eventId, email) {
@@ -136,7 +136,7 @@ function newToken() {
 }
 
 /**
- * The value if it is exactly a Puter Meetings room link, else ''. The RSVP
+ * The value if it is exactly a WanDesk Meetings room link, else ''. The RSVP
  * page and the booking emails render this as a clickable "Join" link, and
  * meeting URLs reach this worker from outside (the app pushes whatever an
  * imported ICS carried) — held to the exact room-link shape so a foreign URL
@@ -147,13 +147,13 @@ function newToken() {
  */
 function meetingLink(value) {
   if (typeof value !== 'string' || value.length > 100) return '';
-  return /^https:\/\/meetings\.puter\.com\/#\/m\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z]{4}-[a-z]{4}-[a-z]{4})$/.test(value)
+  return /^https:\/\/next\.wandesk\.ai\/#\/m\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z]{4}-[a-z]{4}-[a-z]{4})$/.test(value)
     ? value
     : '';
 }
 
 /**
- * Mint an open Puter Meetings room link — the same stateless recipe the app's
+ * Mint an open WanDesk Meetings room link — the same stateless recipe the app's
  * meetings.js follows (see its header): 12 crypto-random lowercase letters,
  * grouped abcd-efgh-ijkl, wrapped in the Meetings URL. Nothing exists anywhere
  * until someone opens the link and starts the meeting, so minting here is
@@ -668,7 +668,7 @@ const ANSWER_VERBS = { accepted: 'accepted', declined: 'declined', tentative: 's
  */
 function notifyHost(ctx, found, answer) {
   const owner = (ctx && ctx.me) || (typeof me !== 'undefined' ? me : null);
-  const notifications = owner && owner.puter && owner.puter.notifications;
+  const notifications = owner && owner.wandesk && owner.wandesk.notifications;
   if (!notifications || typeof notifications.notify !== 'function') return null;
   const sending = (async () => {
     const s = found.record.snapshot || {};
@@ -916,7 +916,7 @@ function fmtWhen(s) {
  * theory; in practice both guests are staring at the same slot grid, and the
  * exact-start claim catches that case outright.
  *
- * Confirmation emails are sent from the worker itself (me.puter.email — the
+ * Confirmation emails are sent from the worker itself (me.wandesk.email — the
  * host's own account sends and pays, exactly like their invitations) and are
  * strictly best-effort: a booking whose email fails is still a booking, and
  * the API says which mails actually went out so the page never promises one
@@ -1001,9 +1001,9 @@ function bookMailer(email) {
  */
 function bookSendForms(ctx) {
   const owner = bookOwner(ctx);
-  const send = bookMailer(owner && owner.puter && owner.puter.email);
+  const send = bookMailer(owner && owner.wandesk && owner.wandesk.email);
   if (!send) return null;
-  const token = owner.puter.authToken;
+  const token = owner.wandesk.authToken;
   const forms = [(message) => send(message)];
   if (token) {
     forms.unshift((message) => send({ ...message, requesterToken: token }));
@@ -1240,7 +1240,7 @@ function sanitizeBookingPage(input) {
     maxPerDay: bookInt(input.maxPerDay, 0, 50, 0),
     tz: bookValidTz(input.tz) ? input.tz : 'UTC',
     hours: sanitizeBookingHours(input.hours),
-    // Mint a Puter Meetings link for each booking. Defaults ON (absent =
+    // Mint a WanDesk Meetings link for each booking. Defaults ON (absent =
     // true, matching the app's normalizePage) so pages pushed by an app that
     // predates the field get video links the moment this worker does.
     meet: input.meet !== false,
@@ -1568,7 +1568,7 @@ function bookingIcs(cfg, booking) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Puter Calendar//Booking//EN',
+    'PRODID:-//WanDesk Calendar//Booking//EN',
     `METHOD:${method}`,
     'BEGIN:VEVENT',
     `UID:${booking.id}@calendar.wandesk.ai`,
@@ -1768,7 +1768,7 @@ async function sendGuestConfirmMail(ctx, cfg, booking, token, origin) {
 async function bookingAddresses(ctx, cfg) {
   if (!cfg.addressedMail) return { organizerEmail: '', hostEmail: '' };
   try {
-    const who = await bookOwner(ctx).puter.auth.getUser();
+    const who = await bookOwner(ctx).wandesk.auth.getUser();
     const confirmed = who.email_confirmed === true || who.email_confirmed === 1 ? lowerEmail(who.email) : '';
     const organizerEmail = lowerEmail(who.senderEmail) || confirmed;
     return { organizerEmail, hostEmail: confirmed || organizerEmail };

@@ -37,7 +37,7 @@ export class Library extends Emitter {
   constructor(backend, { cache } = {}) {
     super();
     this.backend = backend;
-    this.cache = cache !== undefined ? cache : backend.kind === 'puter' && opfsAvailable() ? opfsBackend('video-studio-cache') : null;
+    this.cache = cache !== undefined ? cache : backend.kind === 'wandesk' && opfsAvailable() ? opfsBackend('video-studio-cache') : null;
     this.mediaGeneration = 0; // releaseMedia invalidates requests from the previous editor
     this.urls = new Map(); // hash -> object URL
     this.blobs = new Map(); // hash -> Blob (recent imports and reads)

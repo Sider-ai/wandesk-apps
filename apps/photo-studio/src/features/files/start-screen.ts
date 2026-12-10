@@ -66,7 +66,7 @@ export function showStartView(e: Editor, view: StartView) {
 }
 
 const where = (x: RecentEntry) =>
-  x.source.kind === 'puter' ? x.source.path.replace(/\/[^/]*$/, '') || '/' : 'This device';
+  x.source.kind === 'wandesk' ? x.source.path.replace(/\/[^/]*$/, '') || '/' : 'This device';
 const kindLabel = (name: string) => {
   const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1];
   return ext ? ext.toUpperCase() : 'Image';
@@ -107,8 +107,8 @@ async function render(e: Editor) {
   }</span></div>`;
   const items = list
     .map((x, i) => {
-      const title = escapeXML(x.source.kind === 'puter' ? x.source.path : x.name);
-      const thumb = `<span class="start-recent-thumb">${urls[i] ? `<img src="${urls[i]}" alt="">` : svg(x.source.kind === 'puter' ? 'cloud' : 'image', 22)}</span>`;
+      const title = escapeXML(x.source.kind === 'wandesk' ? x.source.path : x.name);
+      const thumb = `<span class="start-recent-thumb">${urls[i] ? `<img src="${urls[i]}" alt="">` : svg(x.source.kind === 'wandesk' ? 'cloud' : 'image', 22)}</span>`;
       const time = x.time ? relativeTime(x.time) : '';
       return layout === 'list'
         ? `<button type="button" class="start-recent-item" data-recent="${i}" title="${title}" role="listitem">${thumb}<span class="start-recent-name">${escapeXML(x.name)}</span><span class="start-recent-kind">${kindLabel(x.name)}</span><span class="start-recent-where">${escapeXML(where(x))}</span><span class="start-recent-time">${time}</span></button>`

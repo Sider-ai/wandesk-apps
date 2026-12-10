@@ -8,11 +8,11 @@
  *
  * Drawings are files, never key-value records.
  */
-import { puterEnv } from '../platform.js';
+import { wandeskEnv } from '../platform.js';
 
 export const CLOUD_DIR = 'Drawings';
 
-// Cloud (Puter FS) -------------------------------------------------------------
+// Cloud (WanDesk FS) -------------------------------------------------------------
 
 /**
  * One page of drawings in the app's folder, newest first.
@@ -61,7 +61,7 @@ export function isNotFoundError(err) {
   return /not[_ ]?found|does_not_exist|no such/i.test(s);
 }
 
-/** True when a request failed because the Puter session is missing or has expired. */
+/** True when a request failed because the WanDesk session is missing or has expired. */
 export function isAuthError(err) {
   const code = `${err?.code ?? ''} ${err?.error?.code ?? ''}`;
   if (/token_auth_failed|unauthorized|auth_required|token_invalid/i.test(code)) return true;
@@ -69,7 +69,7 @@ export function isAuthError(err) {
   return /authentication failed|not signed in/i.test(errorText(err));
 }
 
-/** Readable message of an error; Puter rejects with { error: { message } } or { code, message } objects. */
+/** Readable message of an error; WanDesk rejects with { error: { message } } or { code, message } objects. */
 export function errorText(err) {
   return err?.message || err?.error?.message || (typeof err === 'string' ? err : '');
 }
@@ -79,11 +79,11 @@ export async function cloudDelete(path) {
 }
 
 /** Inside the Wandesk desktop, use its native file pickers. */
-export function usePuterPickers() {
-  return puterEnv() === 'app' && typeof wandesk?.ui?.showOpenFilePicker === 'function';
+export function useWandeskPickers() {
+  return wandeskEnv() === 'app' && typeof wandesk?.ui?.showOpenFilePicker === 'function';
 }
 
-export async function puterOpenPicker() {
+export async function wandeskOpenPicker() {
   const item = await wandesk.ui.showOpenFilePicker({ accept: ['.cad', '.dwg', '.dxf'] });
   const f = Array.isArray(item) ? item[0] : item;
   if (!f) return null;
@@ -91,7 +91,7 @@ export async function puterOpenPicker() {
   return { name: f.name, path: f.path, buffer: await blob.arrayBuffer() };
 }
 
-export async function puterSavePicker(blob, suggestedName) {
+export async function wandeskSavePicker(blob, suggestedName) {
   const item = await wandesk.ui.showSaveFilePicker(blob, suggestedName);
   return item ? { name: item.name, path: item.path } : null;
 }

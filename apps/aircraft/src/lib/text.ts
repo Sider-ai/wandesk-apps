@@ -1,5 +1,7 @@
-// Aircraft — UI copy (the HUD is also drawn on canvas, so it all lives here too).
-export const T = {
+import simplified from '../../locales/zh-CN.json';
+import traditional from '../../locales/zh-TW.json';
+
+const english = {
   title: 'AIRCRAFT',
   subtitle: 'N E O N   S K I E S',
   start: 'START GAME',
@@ -42,3 +44,23 @@ export const T = {
   tagShield: 'SHIELD',
   perfect: 'PERFECT CLEAR!',
 };
+
+export const T = { ...english };
+
+type LanguageSDK = {
+  getLang(): string;
+  onLangChange(callback: (language: string) => void): void;
+};
+
+function setLanguage(language: string) {
+  const dictionary: Record<string, string> = language === 'zh-CN' ? simplified : language === 'zh-TW' ? traditional : {};
+  for (const key of Object.keys(english) as (keyof typeof english)[]) {
+    const source = english[key];
+    T[key] = dictionary[source.replace(/\s+/g, ' ').trim()] ?? source;
+  }
+}
+
+// Canvas labels are drawn directly and cannot be translated by the DOM walker.
+const i18n = (window as Window & { wandesk?: { i18n: LanguageSDK } }).wandesk?.i18n;
+setLanguage(i18n?.getLang() ?? document.documentElement.lang);
+i18n?.onLangChange(setLanguage);

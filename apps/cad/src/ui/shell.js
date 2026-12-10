@@ -1,6 +1,6 @@
 /**
  * Application chrome: title bar with the application menu, quick access
- * tools and the account (or puter.js's <puter-user-menu>), ribbon, drawing tabs, the canvas workspace with its docked
+ * tools and the account (or wandesk.js's <wandesk-user-menu>), ribbon, drawing tabs, the canvas workspace with its docked
  * palettes and navigation bar, the command line, the status bar, and the
  * compact toolbar used on phones.
  */
@@ -10,7 +10,7 @@ import { showMenu } from './menu.js';
 import { commandTip } from './ribbon.js';
 import { userMenuSlot } from './user-menu.js';
 
-export const REPO_URL = 'https://github.com/heyputer/everything';
+export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/cad';
 
 export function buildShell(app) {
   const qat = (cmd, ic, label, keys) => {
@@ -34,7 +34,7 @@ export function buildShell(app) {
     h('kbd', `${MOD} K`),
   );
   const account = h('div.account');
-  // Filled once the SDK has loaded, where it has <puter-user-menu> (see user-menu.js).
+  // Filled once the SDK has loaded, where it has <wandesk-user-menu> (see user-menu.js).
   const userMenu = userMenuSlot();
   const themeBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Theme', 'aria-haspopup': 'menu', 'data-tip': 'Theme', onClick: (e) => app.themeMenu(e.currentTarget) }, icon('monitor', 17));
   const github = h(

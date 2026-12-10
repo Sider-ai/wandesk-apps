@@ -245,7 +245,7 @@ export function buildManifest() {
     // Contacts is not a network service: it is reached by launching the app
     // inside the Wandesk desktop and talking to the AppConnection you get back.
     transport: {
-      type: 'puter-app-connection',
+      type: 'wandesk-app-connection',
       launch: { name: MCP_SERVER_NAME, args: { service: 'mcp' }, background: true },
     },
     capabilities: {

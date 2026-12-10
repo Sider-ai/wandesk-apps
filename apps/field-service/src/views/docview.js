@@ -122,7 +122,7 @@ export function documentText(coll, doc) {
 }
 
 /**
- * Send dialog. With a Puter session the message is emailed through the app's
+ * Send dialog. With a WanDesk session the message is emailed through the app's
  * email worker; it can also open in the person's own email app, or be copied.
  * onSent() runs when the document should be marked as sent.
  */

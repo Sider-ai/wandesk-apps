@@ -93,7 +93,7 @@ export function menubarMenus(f = {}) {
   const file = [
     i(k('menubar.file.newSpreadsheet'), 'filePlus', 'new'),
     f.templates && i(k('menubar.file.newFromTemplate'), 'sparkle', 'newFromTemplate'),
-    f.pick && i(k('menubar.file.openFromPuter'), 'folderOpen', 'open', null, { shortcut: `${M}+O` }),
+    f.pick && i(k('menubar.file.openFromWandesk'), 'folderOpen', 'open', null, { shortcut: `${M}+O` }),
     sub('menubar.file.import', 'upload', [
       i(k('menubar.file.fromThisDevice'), 'upload', 'import'),
       i(k('menubar.file.fromAUrl'), 'external', 'importUrl'),
@@ -287,13 +287,13 @@ export function menubarMenus(f = {}) {
     i(k('menubar.insert.sparklines'), 'chartLine', 'insertSparklines'),
     sub('menubar.insert.image', 'image', [
       i(k('menubar.insert.fromThisDevice'), 'image', 'insertImage'),
-      f.pick && i(k('menubar.insert.fromPuter'), 'folderOpen', 'insertImagePuter'),
+      f.pick && i(k('menubar.insert.fromWandesk'), 'folderOpen', 'insertImageWandesk'),
       i(k('menubar.insert.fromAUrl'), 'external', 'insertImageUrl'),
       sep,
       // The picture as the active cell's value, sized to the cell: it moves, sorts and copies with it.
       sub('menubar.insert.placeInCell', 'placeInCell', [
         i(k('menubar.insert.fromThisDevice'), 'image', 'insertImage', 'cell'),
-        f.pick && i(k('menubar.insert.fromPuter'), 'folderOpen', 'insertImagePuter', 'cell'),
+        f.pick && i(k('menubar.insert.fromWandesk'), 'folderOpen', 'insertImageWandesk', 'cell'),
         i(k('menubar.insert.fromAUrl'), 'external', 'insertImageUrl', 'cell'),
       ]),
     ]),

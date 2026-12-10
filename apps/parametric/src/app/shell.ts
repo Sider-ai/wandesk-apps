@@ -1,6 +1,6 @@
 // Builds the application chrome: title bar (brand, menus, quick access,
 // document title, command search, GitHub link, Apps launcher, account; or
-// puter.js's <puter-user-menu> in place of the last two), CommandManager
+// wandesk.js's <wandesk-user-menu> in place of the last two), CommandManager
 // (tool groups and tabs), left pane, viewport host, task pane and status bar.
 
 import { h, formatShortcut, titleWhenClipped } from '../ui/dom';
@@ -11,7 +11,7 @@ import type { CommandRegistry } from './commands';
 import { appsButton } from './apps-panel';
 import { userMenuElement } from './user-menu';
 
-export const REPO_URL = 'https://github.com/heyputer/everything';
+export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/parametric';
 
 export type RibbonItem =
   | { cmd: string; size?: 'big' | 'row'; menu?: string[] }
@@ -34,7 +34,7 @@ export interface Shell {
   searchResults: HTMLElement;
   account: HTMLButtonElement;
   apps: HTMLButtonElement;
-  /** puter.js's <puter-user-menu>, when the loaded SDK defines it (see user-menu.ts). */
+  /** wandesk.js's <wandesk-user-menu>, when the loaded SDK defines it (see user-menu.ts). */
   userMenu: HTMLElement | null;
   cmTools: HTMLElement;
   cmTabs: HTMLElement;
@@ -170,8 +170,8 @@ export function buildShell(cmds: CommandRegistry, menus: { label: string; items:
   attachTooltip(github, 'Source code on GitHub');
   const apps = appsButton();
   const account = h('button', { class: 'avatar-btn', type: 'button', 'aria-label': 'Account', 'aria-haspopup': 'menu' }) as HTMLButtonElement;
-  // puter.js was loaded (deferred) before this module ran, so it has defined
-  // <puter-user-menu> by now if it has one. Where it renders, the app's own
+  // wandesk.js was loaded (deferred) before this module ran, so it has defined
+  // <wandesk-user-menu> by now if it has one. Where it renders, the app's own
   // launcher and account button stand down from the first paint.
   const userMenu = userMenuElement();
   if (userMenu && !userMenu.hidden) apps.hidden = account.hidden = true;

@@ -1,10 +1,10 @@
 /**
  * User settings: defaults in code, the user's choices in localStorage (so
  * the app starts instantly and works signed out) and, when signed in, in a
- * single Puter key-value record updated by dotted paths. Only changed
+ * single WanDesk key-value record updated by dotted paths. Only changed
  * settings are stored, so new defaults reach existing users.
  */
-import { puterAvailable, isSignedIn } from './platform.js';
+import { wandeskAvailable, isSignedIn } from './platform.js';
 
 const LOCAL_KEY = 'bd.settings';
 const KV_KEY = 'settings';
@@ -74,7 +74,7 @@ export class Settings {
 
   /** Push changed settings to the cloud record (one write for many changes). */
   async flush() {
-    if (!this.pending.size || !puterAvailable()) return;
+    if (!this.pending.size || !wandeskAvailable()) return;
     if (!(await isSignedIn())) return;
     const patch = {};
     for (const [k, v] of this.pending) patch[k] = v;
@@ -96,7 +96,7 @@ export class Settings {
   }
 
   async syncFromCloud() {
-    if (!puterAvailable()) return;
+    if (!wandeskAvailable()) return;
     try {
       if (!(await isSignedIn())) return;
       const cloud = await wandesk.kv.get(KV_KEY);

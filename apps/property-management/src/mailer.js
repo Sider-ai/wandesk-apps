@@ -22,10 +22,10 @@ export const MAX_SUBJECT_CHARS = 200;
 export const MAX_BODY_CHARS = 20_000;
 export const SEND_TIMEOUT_MS = 120_000;
 
-const puterOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
+const wandeskOf = () => (typeof wandesk !== 'undefined' ? wandesk : null);
 
-export function mailerAvailable(getPuter = puterOf) {
-  const p = getPuter();
+export function mailerAvailable(getWandesk = wandeskOf) {
+  const p = getWandesk();
   return Boolean(p && p.workers && typeof p.workers.exec === 'function');
 }
 
@@ -88,12 +88,12 @@ function chunk(list, size) {
   return out;
 }
 
-async function post(getPuter, workerUrl, payload, timeoutMs) {
+async function post(getWandesk, workerUrl, payload, timeoutMs) {
   let res;
   let timer;
   try {
     res = await Promise.race([
-      getPuter().workers.exec(`${workerUrl}/send`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }),
+      getWandesk().workers.exec(`${workerUrl}/send`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }),
       new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), timeoutMs))),
     ]);
   } catch (err) {
@@ -114,8 +114,8 @@ async function post(getPuter, workerUrl, payload, timeoutMs) {
  * Resolves { sent, skipped, failed, suppressed, results }; rejects with a
  * message fit for a toast when nothing could be sent.
  */
-export async function sendEmail({ id, kind = 'email', to, subject, body, senderName = '', replyTo = '', force = false }, { getPuter = puterOf, workerUrl = EMAIL_WORKER_URL, timeoutMs = SEND_TIMEOUT_MS } = {}) {
-  if (!mailerAvailable(getPuter)) throw new Error('Sending email needs a Puter session. Open the message in your email app instead.');
+export async function sendEmail({ id, kind = 'email', to, subject, body, senderName = '', replyTo = '', force = false }, { getWandesk = wandeskOf, workerUrl = EMAIL_WORKER_URL, timeoutMs = SEND_TIMEOUT_MS } = {}) {
+  if (!mailerAvailable(getWandesk)) throw new Error('Sending email needs a WanDesk session. Open the message in your email app instead.');
   const parsed = parseRecipients(to);
   if (parsed.error) throw new Error(parsed.error);
   if (String(subject || '').trim().length > MAX_SUBJECT_CHARS) throw new Error(failureMessage(400, { error: 'subject_too_long' }));
@@ -131,7 +131,7 @@ export async function sendEmail({ id, kind = 'email', to, subject, body, senderN
     const batch = batches[i];
     try {
       const out = await post(
-        getPuter,
+        getWandesk,
         workerUrl,
         {
           message: { id: String(id), kind, senderName, senderEmail: replyTo },

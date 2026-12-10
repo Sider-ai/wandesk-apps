@@ -10,7 +10,7 @@ import { applyTheme, currentTheme } from './theme.js';
 import { initials } from './format.js';
 import { mountSearch } from './search-box.js';
 import { store } from '../lib/store.js';
-import { isPuterApp } from '../lib/puter.js';
+import { isWandeskApp } from '../lib/sdk.js';
 import { reportMeta } from '../lib/reports.js';
 import { shortcutLabel } from './shortcuts.js';
 
@@ -133,7 +133,7 @@ export function mountShell(root, { user, picture, onSignOut }) {
       'sep',
       { label: 'Company settings', icon: 'settings', onClick: () => navigate('settings') },
       { label: 'Keyboard shortcuts', icon: 'keyboard', onClick: () => document.dispatchEvent(new CustomEvent('shortcuts:help')) },
-      ...(isPuterApp() ? [] : ['sep', { label: 'Sign out', icon: 'logout', onClick: onSignOut }]),
+      ...(isWandeskApp() ? [] : ['sep', { label: 'Sign out', icon: 'logout', onClick: onSignOut }]),
     ], { align: 'end', label: 'Account' });
   });
   const topbar = el('header.topbar', {},

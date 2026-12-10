@@ -5,15 +5,15 @@ const ASSETS = __SW_ASSETS__;
 const SHELL = `teamchat-shell-${VERSION}`;
 const EXT = 'teamchat-ext';
 
-// Wandesk's push handling: shows Puter pushes and routes their taps. Only
-// listens, and only to pushes Puter sent; a blocked load must not cost the
+// Wandesk's push handling: shows WanDesk pushes and routes their taps. Only
+// listens, and only to pushes WanDesk sent; a blocked load must not cost the
 // offline shell, so it is allowed to fail.
 try {
   importScripts('https://next.wandesk.ai');
 } catch {
-  /* pushes through Puter are unavailable on this device */
+  /* pushes through WanDesk are unavailable on this device */
 }
-const fromPuter = (data) => !!(data && (data.puter || data.data?.puter));
+const fromWandesk = (data) => !!(data && (data.wandesk || data.data?.wandesk));
 /** How long a navigation waits on the network for the SDK before the cached copy is used. */
 const SDK_WAIT_MS = 3000;
 
@@ -38,7 +38,7 @@ self.addEventListener('message', (event) => {
 /**
  * Navigations: the network first, so a new deployment shows up, and the
  * cached shell when offline. Hashed assets: cache first (their names change
- * with their content). The Puter SDK: network first, the cached copy so the app can
+ * with their content). The WanDesk SDK: network first, the cached copy so the app can
  * boot offline. API traffic goes through wandesk.workers.exec and is not
  * touched here.
  */
@@ -153,7 +153,7 @@ function pageTag(data) {
   return `${ref}:${tag}`;
 }
 
-/** Pushes signed by a workspace's own worker, from devices subscribed before pushes went through Puter. */
+/** Pushes signed by a workspace's own worker, from devices subscribed before pushes went through WanDesk. */
 self.addEventListener('push', (event) => {
   let data = {};
   try {
@@ -161,7 +161,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { title: 'Teamchat', body: event.data?.text() || '' };
   }
-  if (fromPuter(data)) return;
+  if (fromWandesk(data)) return;
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }).catch(() => []);
     if (await viewing(all, data.ws).catch(() => false)) return;
@@ -184,7 +184,7 @@ self.addEventListener('push', (event) => {
 });
 
 self.addEventListener('notificationclick', (event) => {
-  if (event.notification.data?.puter) return;
+  if (event.notification.data?.wandesk) return;
   event.notification.close();
   const route = event.notification.data?.route || '#/';
   event.waitUntil((async () => {

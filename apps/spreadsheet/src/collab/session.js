@@ -5,7 +5,7 @@
  */
 
 import { RoomClient } from './client.js';
-import { collabPuter, deploy, call } from './api.js';
+import { collabWandesk, deploy, call } from './api.js';
 import { browserOutbox } from './outbox.js';
 import { shareLink } from './protocol.js';
 import { Doc, sharedFileText } from '../lib/doc.js';
@@ -30,18 +30,18 @@ export async function roomForFile(file) {
 /** Share the open workbook for editing together: deploy the worker, create the room, remember it for the file. */
 export async function startSharing(doc, progress = () => {}) {
   if (doc.roomFile) throw new Error(sharedFileText());
-  const puter = collabPuter();
-  const server = await deploy(puter, progress);
+  const wandesk = collabWandesk();
+  const server = await deploy(wandesk, progress);
   progress(t('collabSession.sharing'));
   const file = doc.path ? { path: doc.path, uid: doc.uid || null } : null;
-  const room = await RoomClient.create({ puter, server, wb: doc.wb, name: doc.name, file });
-  if (file) await puter.kv.set(fileKey(file), { server, room, at: Date.now() });
+  const room = await RoomClient.create({ wandesk, server, wb: doc.wb, name: doc.name, file });
+  if (file) await wandesk.kv.set(fileKey(file), { server, room, at: Date.now() });
   return { server, room };
 }
 
 /** Join a room and open its workbook as a document. */
 export async function openRoom({ server, room, token, path = null, uid = null }) {
-  const client = new RoomClient({ puter: collabPuter(), server, room, token, store: browserOutbox(), toXlsx: (wb) => workbookToXlsx(wb) });
+  const client = new RoomClient({ wandesk: collabWandesk(), server, room, token, store: browserOutbox(), toXlsx: (wb) => workbookToXlsx(wb) });
   try {
     await client.open();
   } catch (e) {

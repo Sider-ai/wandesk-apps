@@ -9,7 +9,7 @@ import { arcToPoints, bboxOfFlat, polyArea } from '../core/geom.js';
 import { planSync, applySync } from '../model/sync.js';
 import { planAnnotation } from '../model/annotate.js';
 import { listProjects, locationLabel, deleteProject, sameLocation } from './storage.js';
-import { cloudAvailable } from './puter.js';
+import { cloudAvailable } from './cloud.js';
 import { sharedWithMe } from './share.js';
 
 const lengthField = (key, label, value, units, extra = {}) => ({
@@ -440,7 +440,7 @@ export function aboutDialog(app) {
       h('p', h('strong', 'Circuits'), ' is a free, open-source app for schematic capture and printed circuit board layout. It is part of the Everything project and runs on Wandesk.'),
       h('p', 'Rendering uses WebGL2. Copper pours, design rule checks and autorouting run in a WebAssembly engine written in Rust, in a background worker so the editor stays responsive.'),
       h('p.muted', 'This is an early alpha. Check fabrication files carefully before ordering boards.'),
-      h('p', h('a', { href: 'https://github.com/heyputer/everything', target: '_blank', rel: 'noopener noreferrer' }, 'Source code on GitHub'), ' . ', h('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener noreferrer' }, 'Built on Wandesk')),
+      h('p', h('a', { href: 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/circuits', target: '_blank', rel: 'noopener noreferrer' }, 'Source code on GitHub'), ' . ', h('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener noreferrer' }, 'Built on Wandesk')),
     ],
   });
 }
@@ -505,7 +505,7 @@ export async function openProjectDialog(app) {
     body: listHost,
     actions: [
       { label: 'Open from this device...', left: true, run: () => { app.importFromDevice(); return true; } },
-      cloudAvailable() ? { label: 'Browse Puter files...', left: true, run: () => { app.openFromCloudPicker(); return true; } } : null,
+      cloudAvailable() ? { label: 'Browse WanDesk files...', left: true, run: () => { app.openFromCloudPicker(); return true; } } : null,
       { label: 'Close' },
     ].filter(Boolean),
   });

@@ -38,7 +38,7 @@ export function reviewMarkers(threads, version, existing = []) {
 
 export function createReviewPanel(ctx, { deps = {} } = {}) {
   const d = { ensureWorker: ensureWorkerDefault, call: callDefault, Session: ReviewSession, interval: PANEL_POLL_MS, ...deps };
-  const P = () => ctx.puter || globalThis.wandesk;
+  const P = () => ctx.wandesk || globalThis.wandesk;
   const { store } = ctx;
   let session = null;
   let version = 0;
@@ -148,10 +148,10 @@ export function createReviewPanel(ctx, { deps = {} } = {}) {
       return;
     }
     message('Loading review comments...');
-    const puter = P();
-    const server = await d.ensureWorker(puter);
+    const wandesk = P();
+    const server = await d.ensureWorker(wandesk);
     if (disposed) return;
-    const found = await d.call(puter, server, { op: 'review.find', projectId: store.project.id });
+    const found = await d.call(wandesk, server, { op: 'review.find', projectId: store.project.id });
     if (disposed) return;
     if (!found.review) {
       const share = h('button.btn.small.primary', { type: 'button' }, icon('shareReview', 14), 'Share for review...');
@@ -161,7 +161,7 @@ export function createReviewPanel(ctx, { deps = {} } = {}) {
     }
     session?.dispose();
     for (const off of offs.splice(0)) off();
-    session = new d.Session({ puter, server, review: found.review.id, call: d.call, interval: d.interval });
+    session = new d.Session({ wandesk, server, review: found.review.id, call: d.call, interval: d.interval });
     offs.push(session.on('change', render));
     offs.push(session.on('review', () => {
       renderVersions();

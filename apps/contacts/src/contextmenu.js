@@ -23,8 +23,8 @@ export function showContextMenu(event, items, opts = {}) {
 
   if (window.wandesk && window.wandesk.ui && typeof window.wandesk.ui.contextMenu === 'function') {
     try {
-      window.wandesk.ui.contextMenu({ theme: currentTheme(), items: toPuterItems(items) })
-      // Puter renders the menu itself and gives us no close event, so fall back
+      window.wandesk.ui.contextMenu({ theme: currentTheme(), items: toWandeskItems(items) })
+      // WanDesk renders the menu itself and gives us no close event, so fall back
       // to clearing caller state on the user's next interaction.
       if (onClose) armNextInteractionClose(onClose)
       return
@@ -35,7 +35,7 @@ export function showContextMenu(event, items, opts = {}) {
   showDomMenu(event, items, onClose)
 }
 
-// Best-effort close signal for the Puter native menu: fire onClose on the next
+// Best-effort close signal for the WanDesk native menu: fire onClose on the next
 // pointer/key interaction (deferred so the event that opened the menu doesn't
 // immediately trigger it).
 function armNextInteractionClose(onClose) {
@@ -50,13 +50,13 @@ function armNextInteractionClose(onClose) {
   }, 0)
 }
 
-function toPuterItems(items) {
+function toWandeskItems(items) {
   return items.map((item) => {
     if (item === '-') return '-'
     const out = { label: item.label }
     if (item.disabled) out.disabled = true
     if (item.danger) out.type = 'danger'
-    if (Array.isArray(item.items)) out.items = toPuterItems(item.items)
+    if (Array.isArray(item.items)) out.items = toWandeskItems(item.items)
     else if (typeof item.action === 'function') out.action = item.action
     return out
   })

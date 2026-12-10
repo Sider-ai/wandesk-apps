@@ -22,7 +22,7 @@ import { sheetSize } from '../core/sheet.js';
 import { bboxUnion } from '../core/geom.js';
 import { createLevel, boundaryFromExterior, interiorPoint } from '../editor/draw.js';
 import * as exporters from '../io/exporters.js';
-import { isSignedIn, puterAvailable } from '../platform.js';
+import { isSignedIn, wandeskAvailable } from '../platform.js';
 
 const field = (label, control, hint) => h('label.field', h('span.field-label', label), control, hint ? h('span.field-hint', hint) : null);
 
@@ -1387,8 +1387,8 @@ export async function placeViewDialog(app, viewId) {
 // Sharing ------------------------------------------------------------------------------------------------
 
 export async function shareDialog(app) {
-  if (!puterAvailable() || !(await isSignedIn().catch(() => false))) {
-    const ok = await confirmDialog('Share Project', 'Sharing uses your Wandesk account: the project is saved to your Puter storage and shared with the people you choose. Sign in now?', { confirm: 'Sign in' });
+  if (!wandeskAvailable() || !(await isSignedIn().catch(() => false))) {
+    const ok = await confirmDialog('Share Project', 'Sharing uses your Wandesk account: the project is saved to your WanDesk storage and shared with the people you choose. Sign in now?', { confirm: 'Sign in' });
     if (!ok || !(await app.signIn())) return;
   }
   if (app.file?.source !== 'cloud' || !app.file.path) {
@@ -1580,7 +1580,7 @@ export function helpDialog() {
         'Sheets hold views with a title block and export to PDF.',
       ]),
       ...sec('Files', [
-        'Projects are saved as .bdp files to your Puter storage or to this device. Open projects are also kept in this browser so work survives a reload.',
+        'Projects are saved as .bdp files to your WanDesk storage or to this device. Open projects are also kept in this browser so work survives a reload.',
         'Export to IFC, OBJ and glTF for other 3D and BIM tools, DXF for CAD, and PDF, SVG or PNG for drawings.',
       ]),
     ),
@@ -1592,7 +1592,7 @@ export function aboutDialog() {
   return openDialog({
     title: 'About Building Design',
     size: 'sm',
-    body: h('div', h('p.dialog-text', 'Building Design is a free, open-source building information modeling app that runs in the browser. It is in early alpha.'), h('p.dialog-text', { style: { marginTop: '8px' } }, 'Built with WebGL2 and Puter. Licensed under the MIT license.')),
+    body: h('div', h('p.dialog-text', 'Building Design is a free, open-source building information modeling app that runs in the browser. It is in early alpha.'), h('p.dialog-text', { style: { marginTop: '8px' } }, 'Built with WebGL2 and WanDesk. Licensed under the MIT license.')),
     actions: [{ label: 'Close', primary: true, value: null }],
   });
 }

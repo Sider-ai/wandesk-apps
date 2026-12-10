@@ -282,7 +282,7 @@ function normalizeBookingRef(input) {
 }
 
 /**
- * A meeting link attached to an event (minted from the Puter Meetings app —
+ * A meeting link attached to an event (minted from the WanDesk Meetings app —
  * see meetings.js). `url` is what everyone opens to join; `code` is the
  * meeting room's own persistent code, kept so the link stays manageable
  * (recognized, resolved, released) without parsing the URL back apart. Null

@@ -787,7 +787,7 @@ export class RackView {
     }
   }
 
-  /** Imports an OS file (or a Puter file payload) as a sampler channel at `index`. */
+  /** Imports an OS file (or a WanDesk file payload) as a sampler channel at `index`. */
   async importFile(file, { name, path } = {}, index) {
     const app = this.app;
     const check = app.files?.importGuard();
@@ -798,12 +798,12 @@ export class RackView {
     try {
       let blob = file;
       if (!blob && path) {
-        const puter = window.wandesk;
-        if (!puter?.auth?.isSignedIn?.() || !puter.fs?.read) {
+        const wandesk = window.wandesk;
+        if (!wandesk?.auth?.isSignedIn?.() || !wandesk.fs?.read) {
           app.notify('Sign in to use files from your Wandesk cloud.', { error: true });
           return false;
         }
-        blob = await puter.fs.read(path);
+        blob = await wandesk.fs.read(path);
       }
       check?.();
       const r = await app.importAudio(blob, { name: baseName(name), path, as: 'sampler' });
