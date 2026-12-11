@@ -820,20 +820,32 @@ export class Doc extends EventTarget {
     }
   }
 
-  /** Save a copy under a new name in the app folder and switch to it. Without Wandesk's Save dialog, Save a copy asks for the name alone. */
-  async saveAs(newName, { stillWanted = () => true } = {}) {
-    return this._withFileLock(() => this._saveAs(newName, stillWanted));
+  /** Save a copy under a new name (in the app folder) or an explicit absolute cloud path (e.g. "/Documents/report.docx") and switch to it. */
+  async saveAs(newName, { stillWanted = () => true, overwrite = false } = {}) {
+    return this._withFileLock(() => this._saveAs(newName, stillWanted, overwrite));
   }
 
-  async _saveAs(newName, stillWanted) {
+  async _saveAs(newName, stillWanted, overwrite = false) {
     const cancelled = () => this._closed || !stillWanted();
     if (cancelled()) return 'Saving a copy cancelled';
     if (this._deleted) return 'This document has been deleted';
-    const clean = P.documentStem(newName);
-    if (!clean) return 'Enter a name';
-    const target = `${P.FOLDER}/${clean}${this.copyExtension}`;
+    const raw = String(newName ?? '').trim();
+    const isAbsolute = raw.startsWith('/');
+    let clean, target;
+    if (isAbsolute) {
+      const normalized = '/' + raw.replace(/\\/g, '/').split('/').filter((s) => s && s !== '.' && s !== '..').join('/');
+      if (normalized === '/') return 'Enter a name';
+      const hasExt = /\.[a-z0-9]{1,8}$/i.test(normalized);
+      target = hasExt ? normalized : `${normalized}${this.copyExtension}`;
+      const base = target.split('/').pop() || '';
+      clean = base.replace(/\.[^.]+$/, '') || 'Untitled';
+    } else {
+      clean = P.documentStem(raw);
+      if (!clean) return 'Enter a name';
+      target = `${P.FOLDER}/${clean}${this.copyExtension}`;
+    }
     try {
-      if (await P.fileExists(target)) return 'A file with that name already exists';
+      if (!overwrite && await P.fileExists(target)) return 'A file with that name already exists';
       if (this._snapshotting) await this._snapshotting;
       if (cancelled()) return 'Saving a copy cancelled';
       clearTimeout(this._timer);
@@ -847,7 +859,7 @@ export class Doc extends EventTarget {
         this._setStatus(this.dirty ? 'unsaved' : 'saved');
         return 'Saving a copy cancelled';
       }
-      const written = await P.writeFile(target, blob, { overwrite: false });
+      const written = await P.writeFile(target, blob, { overwrite });
       this._remoteModified = written?.modified ?? null;
       this._fileUid = written?.uid || written?.id || null;
       this._written = fingerprint(blob);

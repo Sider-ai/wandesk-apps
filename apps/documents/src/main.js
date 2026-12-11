@@ -16,7 +16,7 @@ import { importFiles, nothingImportable } from './lib/importfiles.js';
 import { imageFilesFrom } from './lib/images.js';
 import { customTemplatePath } from './lib/customtemplates.js';
 import { parseLink } from './collab/protocol.js';
-import { CLOSE_TITLE, SAVE_CHANGES_TITLE, asksToSave, createCloseWindow, saveChangesDialog } from './views/window-close.js';
+import { DOCUMENT_EXIT, asksToSave, createCloseWindow, documentName, saveChangesDialog } from './views/window-close.js';
 
 const appRoot = document.getElementById('app');
 let current = null; // { kind: 'home' | 'editor' | 'gate', view }
@@ -107,9 +107,8 @@ async function unmount(stillWanted = () => true) {
   return true;
 }
 
-const LEAVE_TITLES = ['Leave without saving?', 'Save before leaving?', CLOSE_TITLE, SAVE_CHANGES_TITLE];
 /** Whether the question about leaving an unsaved document is on screen, whichever navigation or import asked it. */
-const leaveQuestionOpen = () => [...document.querySelectorAll('.modal-root:not(.closing) [role="dialog"]')].some((dialog) => LEAVE_TITLES.includes(dialog.getAttribute('aria-label')));
+const leaveQuestionOpen = () => !!document.querySelector(`.modal-root:not(.closing) [data-dialog-purpose="${DOCUMENT_EXIT}"]`);
 
 /**
  * What to do with edits that could not be written: 'stay', 'leave' (and lose
@@ -119,27 +118,33 @@ function leaveDialog(doc, { unsaveable = false, undelivered = false } = {}) {
   // Changes to a shared document someone else saves: the room has not received them (offline, say).
   if (undelivered) {
     return confirmDialog({
-      title: LEAVE_TITLES[0],
-      message: 'Your latest changes have not reached the shared document yet, so nobody else has them. Keep editing until the connection is back, or leave: this browser keeps them and sends them the next time you open the document here.',
+      title: 'Leave without saving?',
+      purpose: DOCUMENT_EXIT,
+      message: 'Your changes have not synced yet. This browser will keep them and sync them the next time you open this document here.',
       confirmLabel: 'Leave', cancelLabel: 'Keep editing',
     }).then((leave) => (leave ? 'leave' : 'stay'));
   }
   // A preview, or a file that could not be opened, has no save to try again: say what staying is for.
   if (unsaveable) {
     return confirmDialog({
-      title: LEAVE_TITLES[0],
-      message: `This document could not be opened for editing, so it has not been saved to Wandesk. ${doc.blob ? 'Stay to download a copy, or leave without it.' : 'Leave without it?'}`,
+      title: 'Leave without saving?',
+      purpose: DOCUMENT_EXIT,
+      message: doc.blob
+        ? 'This document could not be edited. Stay to download a copy or leave without it.'
+        : 'This document could not be edited or saved to Wandesk. Leave without saving?',
       confirmLabel: 'Leave without saving', cancelLabel: 'Stay',
     }).then((leave) => (leave ? 'leave' : 'stay'));
   }
   // Signing in helps only a document that can be saved at all; one that never opened cannot be.
   if (!session.signedOut || !doc.dirty || !doc.exporter) {
     return confirmDialog({
-      title: LEAVE_TITLES[0],
+      title: 'Leave without saving?',
+      purpose: DOCUMENT_EXIT,
       // A document that never reached a file has no "latest changes" to speak of; the whole of it is at stake.
       message: doc.waitsForPlace && doc.path
         // Inside the Wandesk desktop a template or other file's edits wait for a Save to put them in a new .docx; the file stays as it is.
-        ? `Your changes to “${P.displayName(doc.path)}” have not been saved yet. Keep editing to save them as a new document, or leave and discard them.`
+        ? el('span', {}, documentName(P.displayName(doc.path)), el('br'),
+          el('span', {}, 'Keep editing to save your changes as a new document. Leaving discards your changes.'))
         : doc.path || doc.lastSaved
         ? 'Your latest changes could not be saved. Keep editing to try again, or leave and discard those changes.'
         : 'This document has not been saved yet. Keep editing to try again, or leave and discard it.',
@@ -153,7 +158,7 @@ function leaveDialog(doc, { unsaveable = false, undelivered = false } = {}) {
         el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Keep editing'),
         el('button.btn.btn-danger', { type: 'button', onclick: () => { resolve('leave'); modal.close(); } }, 'Leave without saving'),
         el('button.btn.btn-primary', { type: 'button', onclick: () => { resolve('sign-in'); modal.close(); } }, 'Sign in and save')));
-    const modal = openModal({ title: LEAVE_TITLES[1], content, onClose: () => resolve('stay') });
+    const modal = openModal({ title: 'Save before leaving?', content, purpose: DOCUMENT_EXIT, onClose: () => resolve('stay') });
   });
 }
 
@@ -586,18 +591,178 @@ const getLiveText = () => {
   }
 };
 
-const waitForEditorReady = async (timeoutMs = 5000) => {
+const waitForEditorReady = async (timeoutMs = 8000) => {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    if (current?.kind === 'editor' && current.view?.engine?.exportText) return true;
+    if (current?.kind === 'editor' && current.view?.engine?.exportText && current.view?.doc?.exporter) return true;
     await new Promise((r) => setTimeout(r, 80));
   }
   return false;
 };
 
+const bytesToDataUrl = (bytes, mime = 'image/png') => {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return `data:${mime};base64,${btoa(binary)}`;
+};
+
+const guessImageMime = (source, fallback = 'image/png') => {
+  const lower = String(source || '').toLowerCase().split('?')[0];
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.png')) return 'image/png';
+  return fallback;
+};
+
+const loadImageAsFile = async (fs, source) => {
+  const src = String(source || '').trim();
+  if (!src) throw new Error('Image source is required (cloud path like "/Pictures/a.png", https URL, or data:image/... URI).');
+  if (src.startsWith('data:image/')) {
+    const res = await fetch(src);
+    const blob = await res.blob();
+    return new File([blob], 'image.png', { type: blob.type || 'image/png' });
+  }
+  if (/^https?:\/\//i.test(src)) {
+    const res = await fetch(src);
+    if (!res.ok) throw new Error(`Failed to fetch image (${res.status}): ${src}`);
+    const blob = await res.blob();
+    const name = src.split('/').pop()?.split('?')[0] || 'image.png';
+    return new File([blob], name, { type: blob.type || guessImageMime(src) });
+  }
+  const cloudPath = src.startsWith('/') ? src : `/${src}`;
+  const blob = await fs.read(cloudPath);
+  const name = cloudPath.split('/').pop() || 'image.png';
+  const mime = blob.type && blob.type !== 'application/octet-stream' ? blob.type : guessImageMime(cloudPath);
+  return new File([blob], name, { type: mime });
+};
+
+const inlineMarkdownImages = async (fs, markdown) => {
+  const text = String(markdown ?? '');
+  const re = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  const matches = [...text.matchAll(re)];
+  if (!matches.length) return { text, embedded: 0, failed: [] };
+  let out = '';
+  let cursor = 0;
+  let embedded = 0;
+  const failed = [];
+  for (const m of matches) {
+    const [full, alt, rawSrc] = m;
+    const start = m.index ?? 0;
+    out += text.slice(cursor, start);
+    cursor = start + full.length;
+    if (/^data:image\//i.test(rawSrc)) {
+      out += full;
+      embedded += 1;
+      continue;
+    }
+    try {
+      const file = await loadImageAsFile(fs, rawSrc);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const dataUrl = bytesToDataUrl(bytes, file.type || guessImageMime(rawSrc));
+      out += `![${alt}](${dataUrl})`;
+      embedded += 1;
+    } catch (e) {
+      failed.push({ src: rawSrc, error: String(e?.message || e) });
+      out += alt ? `[Image: ${alt}]` : full;
+    }
+  }
+  out += text.slice(cursor);
+  return { text: out, embedded, failed };
+};
+
+const normalizeCloudDocPath = (path) => {
+  const raw = String(path || '').trim();
+  if (!raw) throw new Error('A cloud path is required, e.g. "/Documents/report.docx".');
+  const prefixed = raw.startsWith('/') ? raw : `/Documents/${raw}`;
+  const cleaned = '/' + prefixed.replace(/\\/g, '/').split('/').filter((s) => s && s !== '.' && s !== '..').join('/');
+  return /\.[a-z0-9]{1,8}$/i.test(cleaned) ? cleaned : `${cleaned}.docx`;
+};
+
+const saveDocAs = async (fs, path, { overwrite = true } = {}) => {
+  if (current?.kind !== 'editor' || !current.view?.doc) {
+    throw new Error('No document is currently open in the editor.');
+  }
+  const target = normalizeCloudDocPath(path);
+  const doc = current.view.doc;
+  const failure = await doc.saveAs(target, { overwrite });
+  if (failure) throw new Error(String(failure));
+  return {
+    ok: true,
+    path: doc.path || target,
+    name: doc.name,
+    size: doc.size || 0,
+    images: current.view.engine?.images?.size || 0,
+  };
+};
+
+const insertDocImage = async (fs, source, opts = {}) => {
+  if (current?.kind !== 'editor' || !current.view?.engine) {
+    throw new Error('No document is currently open in the editor.');
+  }
+  const engine = current.view.engine;
+  const file = await loadImageAsFile(fs, source);
+  const size = {};
+  if (opts?.alt) size.alt = String(opts.alt);
+  const widthEmu = opts?.widthPt > 0
+    ? Math.round(Number(opts.widthPt) * 12700)
+    : opts?.widthCm > 0
+      ? Math.round(Number(opts.widthCm) * 360000)
+      : 0;
+  const heightEmu = opts?.heightPt > 0
+    ? Math.round(Number(opts.heightPt) * 12700)
+    : opts?.heightCm > 0
+      ? Math.round(Number(opts.heightCm) * 360000)
+      : 0;
+  if (widthEmu > 0 && heightEmu > 0) {
+    size.width = widthEmu;
+    size.height = heightEmu;
+  } else if (widthEmu > 0) {
+    try {
+      const bmp = await createImageBitmap(file);
+      const ratio = bmp.width > 0 ? bmp.height / bmp.width : 0.75;
+      bmp.close();
+      size.width = widthEmu;
+      size.height = Math.max(12700, Math.round(widthEmu * ratio));
+    } catch {
+      size.width = widthEmu;
+      size.height = Math.round(widthEmu * 0.75);
+    }
+  }
+  const ok = await engine.insertImageFile(file, size);
+  if (!ok) throw new Error('Failed to insert image into the document.');
+  return {
+    ok: true,
+    images: engine.images?.size || 0,
+    widthPt: size.width ? Math.round(size.width / 12700) : null,
+    heightPt: size.height ? Math.round(size.height / 12700) : null,
+  };
+};
+
 const writeDocMarkdown = async (fs, markdown, path) => {
   const target = resolveDocPath(path);
-  const text = String(markdown ?? '');
+  const { text, embedded, failed } = await inlineMarkdownImages(fs, markdown);
+  if (/\.docx$/i.test(target)) {
+    const stem = (target.split('/').pop() || 'document.docx').replace(/\.docx$/i, '');
+    const mdFile = new File([text], `${stem}.md`, { type: 'text/markdown; charset=utf-8' });
+    current?.view?.doc?.discardEdits?.();
+    await nav.importFile(mdFile);
+    await waitForEditorReady();
+    const saved = await saveDocAs(fs, target, { overwrite: true });
+    return {
+      ok: true,
+      path: saved.path,
+      size: saved.size,
+      length: text.length,
+      liveTextLength: getLiveText().length,
+      images: saved.images,
+      embedded,
+      ...(failed.length ? { failedImages: failed } : {}),
+    };
+  }
   const blob = new Blob([text], { type: 'text/markdown; charset=utf-8' });
   await fs.write(target, blob, { overwrite: true });
   if (current?.kind === 'editor' && current.view?.doc?.path === target) {
@@ -607,7 +772,15 @@ const writeDocMarkdown = async (fs, markdown, path) => {
     nav.openPath(target);
   }
   await waitForEditorReady();
-  return { ok: true, path: target, length: text.length, liveTextLength: getLiveText().length };
+  return {
+    ok: true,
+    path: target,
+    length: text.length,
+    liveTextLength: getLiveText().length,
+    images: current?.view?.engine?.images?.size || 0,
+    embedded,
+    ...(failed.length ? { failedImages: failed } : {}),
+  };
 };
 
 const replaceInDocFile = async (fs, replacements, path) => {
@@ -675,8 +848,10 @@ window.wandesk?.app?.expose?.((fs) => ({
     return { ok: true, path: target, liveTextLength: getLiveText().length };
   },
   readFile: readDocText,
-  writeMarkdown: (markdown,path) => writeDocMarkdown(fs,markdown,path),
-  replaceInFile: (replacements,path) => replaceInDocFile(fs,replacements,path),
+  writeMarkdown: (markdown, path) => writeDocMarkdown(fs, markdown, path),
+  replaceInFile: (replacements, path) => replaceInDocFile(fs, replacements, path),
+  saveAs: (path, opts) => saveDocAs(fs, path, opts),
+  insertImage: (source, opts) => insertDocImage(fs, source, opts),
 }));
 
 start();
