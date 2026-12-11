@@ -12,8 +12,9 @@ export function closeAllModals() {
  * Bottom sheet on phones, centered dialog on larger screens.
  * openModal({ title, content, onClose, wide }) -> { close, panel }
  */
-export function openModal({ title, content, onClose, wide = false }) {
+export function openModal({ title, content, onClose, wide = false, purpose }) {
   const panel = el('div.modal-panel', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: -1 });
+  if (purpose) panel.dataset.dialogPurpose = purpose;
   if (wide) panel.classList.add('wide');
   // When it opened: a change made from it belongs to the command that opened it (the editor's undo step names).
   const rootNode = el('div.modal-root', { dataset: { opened: String(Date.now()) } },
@@ -126,7 +127,7 @@ export function openModal({ title, content, onClose, wide = false }) {
 }
 
 /** Confirm dialog. Resolves true/false (false on Escape, scrim, or X). */
-export function confirmDialog({ title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', danger = true }) {
+export function confirmDialog({ title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', danger = true, purpose }) {
   return new Promise((resolve) => {
     const content = el('div', {},
       el('p.modal-text', {}, message),
@@ -136,7 +137,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Delete', cancelL
           type: 'button',
           onclick: () => { resolve(true); modal.close(); },
         }, confirmLabel)));
-    const modal = openModal({ title, content, onClose: () => resolve(false) });
+    const modal = openModal({ title, content, purpose, onClose: () => resolve(false) });
   });
 }
 

@@ -12,8 +12,11 @@ import * as P from '../lib/cloud.js';
  * save it, as a desktop app does. Without this the window went at once, and a new document with it.
  */
 
-export const CLOSE_TITLE = 'Save before closing?';
-export const SAVE_CHANGES_TITLE = 'Save changes?';
+export const DOCUMENT_EXIT = 'document-exit';
+
+export function documentName(name) {
+  return el('strong', { 'data-no-i18n': '' }, name);
+}
 
 /**
  * Whether leaving the document has to ask about its changes first: with AutoSave off only Save writes the file,
@@ -29,12 +32,13 @@ export function asksToSave(doc) {
 export function saveChangesDialog(doc) {
   return new Promise((resolve) => {
     const content = el('div', {},
-      el('p.modal-text', {}, `AutoSave is off, so your changes to “${doc.name}” have not been saved. Save them before leaving?`),
+      el('p.modal-text', {}, documentName(doc.name)),
+      el('p.modal-text', {}, 'AutoSave is off. Save your changes before leaving?'),
       el('div.row.row-end', { style: { flexWrap: 'wrap' } },
         el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
         el('button.btn.btn-danger', { type: 'button', onclick: () => { resolve('discard'); modal.close(); } }, 'Don’t Save'),
         el('button.btn.btn-primary', { type: 'button', onclick: () => { resolve('save'); modal.close(); } }, 'Save')));
-    const modal = openModal({ title: SAVE_CHANGES_TITLE, content, onClose: () => resolve('stay') });
+    const modal = openModal({ title: 'Save changes?', content, purpose: DOCUMENT_EXIT, onClose: () => resolve('stay') });
   });
 }
 
@@ -43,14 +47,15 @@ export function closeDialog(doc) {
   return new Promise((resolve) => {
     const content = el('div', {},
       // A template or other file opened from the drive stays as it is: only the edits, which go to a new .docx, are at stake.
+      el('p.modal-text', {}, documentName(doc.path ? P.displayName(doc.path) : doc.name)),
       el('p.modal-text', {}, doc.path
-        ? `Your changes to “${P.displayName(doc.path)}” have not been saved yet. Save them as a new document to choose where it goes on Wandesk, or close without saving and lose them.`
-        : `“${doc.name}” has not been saved yet. Save it to choose where it goes on Wandesk, or close without saving and lose it.`),
+        ? 'Save your changes as a new document on Wandesk. Closing without saving discards your changes.'
+        : 'Save this document to Wandesk. Closing without saving discards the document.'),
       el('div.row.row-end', { style: { flexWrap: 'wrap' } },
         el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Cancel'),
         el('button.btn.btn-danger', { type: 'button', onclick: () => { resolve('close'); modal.close(); } }, 'Close without saving'),
         el('button.btn.btn-primary', { type: 'button', onclick: () => { resolve('save'); modal.close(); } }, 'Save…')));
-    const modal = openModal({ title: CLOSE_TITLE, content, onClose: () => resolve('stay') });
+    const modal = openModal({ title: 'Save before closing?', content, purpose: DOCUMENT_EXIT, onClose: () => resolve('stay') });
   });
 }
 
