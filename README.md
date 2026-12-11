@@ -14,7 +14,7 @@ Thanks to [Puter and the Everything contributors](https://github.com/HeyPuter/ev
 ## Scripts
 
 - `node scripts/generate-locales.mjs` — Generate 10-language UI dictionaries for apps using Kimi CLI.
-- Build the shell and SDK in the sibling `wandesk-next` checkout with `npm run build`. Run `node scripts/build-and-publish.mjs --skip-upload [appIds...]` here to generate app packages locally. Each package includes its runtime, `APP.md`, locale dictionaries and a release manifest.
+- Build the shell and SDK in the sibling `wandesk-online` checkout with `npm run build`. Run `node scripts/build-and-publish.mjs --skip-upload [appIds...]` here to generate app packages locally. Each package includes its runtime, `APP.md`, locale dictionaries and a release manifest.
 - `node scripts/build-and-publish.mjs --upload-only [appIds...]` verifies the packaged files, uploads them under their immutable release prefix and updates the app's `current` pointer after every upload succeeds.
 - An editor can expose a function with `wandesk.app.expose(fs => ({ ... }))` to use the filesystem supplied for each invocation. Explicit saves through this object carry the initiating task identity. The global `window.app` continues to operate on behalf of the editor user.
 

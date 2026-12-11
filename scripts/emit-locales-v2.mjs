@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 合并 v1 (2,520) + v2 (6,000) 全量 9 语词典缓存（约 8,520 条核心 UI 词条 × 9 语 = 76,680 译文），
 // 生成：
-// 1. 跨应用通用词典 -> ../wandesk-next/sdk/locales/<lang>.json
+// 1. 跨应用通用词典 -> ../wandesk-online/sdk/locales/<lang>.json
 // 2. 应用专属词典 -> apps/<appId>/locales/<lang>.json
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const APPS_DIR = path.join(ROOT, "apps");
 const CACHE_DIR = path.join(ROOT, "scripts/.i18n-cache");
-const SHARED_OUT = path.resolve(process.env.WANDESK_NEXT || path.resolve(ROOT, "../wandesk-next"), "sdk/locales");
+const SHARED_OUT = path.resolve(process.env.WANDESK_ONLINE || path.resolve(ROOT, "../wandesk-online"), "sdk/locales");
 
 const LANGS = ["zh-CN", "zh-TW", "ja", "ko", "es", "fr", "de", "pt", "ru"];
 

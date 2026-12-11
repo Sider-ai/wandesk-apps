@@ -9,7 +9,7 @@
  * directly (a one-shot script has no reason to carry the whole SDK).
  *
  *   WANDESK_TOKEN=<token> WANDESK_APP_UID=<app uid> npm run publish:mail-handler
- *   optional: WANDESK_API_ORIGIN (default https://next.wandesk.ai), --replace
+ *   optional: WANDESK_API_ORIGIN (default https://wandesk.ai), --replace
  *
  * REST contract (verified against backend/controllers/events/EventsController.ts
  * + EventsService.ts):
@@ -84,7 +84,7 @@ async function findExistingHash(origin, headers, appUid) {
 async function main() {
   const token = process.env.WANDESK_TOKEN;
   const appUid = process.env.WANDESK_APP_UID;
-  const origin = process.env.WANDESK_API_ORIGIN || 'https://next.wandesk.ai';
+  const origin = process.env.WANDESK_API_ORIGIN || 'https://wandesk.ai';
   const replace = process.argv.includes('--replace');
 
   if (!token) throw new PublishError('WANDESK_TOKEN is required (a WanDesk auth token for the account that owns this app).');

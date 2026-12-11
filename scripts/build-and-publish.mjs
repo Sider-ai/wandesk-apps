@@ -9,11 +9,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const APPS_DIR = path.join(ROOT, "apps");
-const WANDESK_NEXT = process.env.WANDESK_NEXT || path.resolve(ROOT, "../wandesk-next");
+const WANDESK_ONLINE = process.env.WANDESK_ONLINE || path.resolve(ROOT, "../wandesk-online");
 const EVERYTHING_SRC = process.env.EVERYTHING_SRC || path.resolve(ROOT, "../everything/src");
-const BUCKET = process.env.R2_BUCKET || "wandesk-next-files";
+const BUCKET = process.env.R2_BUCKET || "wandesk";
 const R2_PREFIX = "desktop-apps";
-const CF_CLI = path.join(WANDESK_NEXT, "node_modules/.bin/cf");
+const CF_CLI = path.join(WANDESK_ONLINE, "node_modules/.bin/cf");
 const R2_ACCOUNT_ID = process.env.CF_R2_ACCOUNT_ID;
 const R2_API_TOKEN = process.env.CF_R2_API_TOKEN;
 const USE_R2_API = Boolean(R2_ACCOUNT_ID && R2_API_TOKEN);
@@ -253,7 +253,7 @@ function uploadViaCli(key, filePath, contentType) {
         "--content-type",
         contentType,
       ],
-      { cwd: WANDESK_NEXT, stdio: ["ignore", "pipe", "pipe"] },
+      { cwd: WANDESK_ONLINE, stdio: ["ignore", "pipe", "pipe"] },
     );
     let err = "";
     let settled = false;
@@ -352,7 +352,7 @@ async function main() {
     throw new Error("Set both CF_R2_ACCOUNT_ID and CF_R2_API_TOKEN to upload through the R2 API");
   }
 
-  const runtimeDir=path.join(WANDESK_NEXT,"ui/dist/apps");
+  const runtimeDir=path.join(WANDESK_ONLINE,"ui/dist/apps");
   const runtime = uploadOnly ? [] : walkFiles(runtimeDir)
     .filter(f=>["wandesk-sdk.js","wandesk-run.js"].includes(f.rel) || f.rel.startsWith("locales/"))
     .map(f=>({rel:f.rel,bytes:fs.readFileSync(f.full)}));

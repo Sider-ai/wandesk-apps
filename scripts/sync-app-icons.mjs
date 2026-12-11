@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 将 wandesk-next 的官方 512×512 透明拟物图标（icons-skeuo-full/icons-512/*.png）
+// 将 wandesk-online 的官方 512×512 透明拟物图标（icons-skeuo-full/icons-512/*.png）
 // 批量同步替换到 wandesk-apps/apps/<appId>/ 内部所有 icon / favicon / splash / apple-touch-icon 素材，
 // 彻底清除 WanDesk 遗留的应用内图标。
 import { execFileSync } from "node:child_process";
@@ -12,7 +12,7 @@ const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const APPS_DIR = path.join(ROOT, "apps");
 const ICONS_512_DIR =
   process.env.WANDESK_ICONS_512 ||
-  path.resolve(ROOT, "../wandesk-next/docs/2026/12/08/prototypes/icons-skeuo-full/icons-512");
+  path.resolve(ROOT, "../wandesk-online/docs/2026/12/08/prototypes/icons-skeuo-full/icons-512");
 
 const TARGET_PATTERN =
   /(?:^|\/)(?:icon(?:-\d+x?\d*(?:-maskable)?|-maskable(?:-\d+)?)?|apple-touch-icon(?:-\d+x\d+)?|favicon(?:-\d+(?:x\d+)?)?|app-icon|pwa-\d+x\d+)\.(?:png|ico|svg)$/i;

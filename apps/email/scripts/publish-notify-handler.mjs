@@ -4,7 +4,7 @@
  * app, as its owner. See README, "Publishing the notification handler".
  *
  *   WANDESK_TOKEN=<token> WANDESK_APP_UID=<app uid> npm run publish:notify-handler
- *   optional: WANDESK_API_ORIGIN (default https://next.wandesk.ai), --replace
+ *   optional: WANDESK_API_ORIGIN (default https://wandesk.ai), --replace
  *
  * Plain Node against the Events REST API, as `wandesk.events.handlers` calls it:
  *   GET  {origin}/events/handlers/list?appUid=<uid> -> { handlers: [{ name, hash }] }
@@ -44,7 +44,7 @@ function readSource(path) {
 async function main() {
   const token = process.env.WANDESK_TOKEN;
   const appUid = process.env.WANDESK_APP_UID;
-  const origin = process.env.WANDESK_API_ORIGIN || 'https://next.wandesk.ai';
+  const origin = process.env.WANDESK_API_ORIGIN || 'https://wandesk.ai';
   const replace = process.argv.includes('--replace');
   if (!token) fail('WANDESK_TOKEN is required: a token for the account that owns the app.');
   if (!appUid) fail('WANDESK_APP_UID is required: the uid of the app to publish under.');
