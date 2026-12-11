@@ -45,10 +45,6 @@
   font-weight: 600;
   letter-spacing: 0.5px;
 }
-.splash-ver {
-  font-size: var(--fs);
-  opacity: 0.75;
-}
 .splash-cols {
   display: flex;
   gap: 14px;

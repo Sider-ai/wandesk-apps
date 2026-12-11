@@ -39,7 +39,6 @@ import './areawindow';
 import './screenshot';
 import './menuicons';
 import './moreicons';
-import { APP_VERSION } from '../scripting/wmops';
 import { mouseHints } from './statushints';
 
 const STATUSBAR_KEY = 'p3d.ui.statusbar';
@@ -357,7 +356,6 @@ export class Shell {
     if (prefs.show_statusbar_scene_duration) right.push(h('span', { key: 'dur', class: 'sb-duration' }, sceneDuration()));
     const mem = prefs.show_statusbar_memory ? memoryText() : '';
     if (mem) right.push(h('span', { key: 'mem', class: 'sb-memory' }, mem));
-    if (prefs.show_statusbar_version) right.push(h('span', { key: 'ver', class: 'sb-version' }, APP_VERSION));
     patch(this.status, [
       h('div', { class: 'sb-hints' }, m?.header ? h('span', { class: 'sb-modal' }, m.header()) : null, hints.map(([k, l]) => h('span', { class: 'sb-hint', key: k + l }, hintKey(k), l))),
       h('div', { class: 'sb-center' }, statusWidgets.map((w) => w()), showReport ? h('span', { class: `sb-report ${last.type.toLowerCase()}`, 'data-tip': 'Click to show the Info log', onclick: () => app.run('screen.info_log_show') }, icon(last.type === 'ERROR' ? 'error' : 'info_small'), last.message) : null),
@@ -403,7 +401,7 @@ function memoryText(): string {
 
 /** Right-click menu of the status bar: what its right side shows. */
 function statusMenu(sh: Shell): MenuItem[] {
-  const toggle = (key: 'show_statusbar_stats' | 'show_statusbar_scene_duration' | 'show_statusbar_memory' | 'show_statusbar_version') => () => {
+  const toggle = (key: 'show_statusbar_stats' | 'show_statusbar_scene_duration' | 'show_statusbar_memory') => () => {
     prefs[key] = !prefs[key];
     savePrefs();
     sh.drawStatus();
@@ -413,7 +411,6 @@ function statusMenu(sh: Shell): MenuItem[] {
     { label: 'Scene Statistics', checked: prefs.show_statusbar_stats, action: toggle('show_statusbar_stats') },
     { label: 'Scene Duration', checked: prefs.show_statusbar_scene_duration, action: toggle('show_statusbar_scene_duration') },
     ...(hasMemory ? [{ label: 'System Memory', checked: prefs.show_statusbar_memory, action: toggle('show_statusbar_memory') }] : []),
-    { label: 'App Version', checked: prefs.show_statusbar_version, action: toggle('show_statusbar_version') },
   ];
 }
 

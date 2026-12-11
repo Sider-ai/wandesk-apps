@@ -1,81 +1,10 @@
-/**
- * The user's address book, borrowed from the Contacts app.
- *
- * Inside the Wandesk desktop the calendar can talk to other apps: we launch
- * Contacts as a headless API server and talk to it over the AppConnection that
- * `wandesk.ui.launchApp` hands back (https://next.wandesk.ai).
- * Contacts only answers apps on its own allowlist, so this works because the
- * desktop tells it — from the calling process, not from anything we could
- * claim — that the caller is `calendar`.
- *
- * Why a snapshot rather than a query per keystroke: a launched app is a real
- * window, and holding one open for the length of someone's typing to round-trip
- * every character is both slower and messier than reading the directory once and
- * filtering it here. So we pull a lightweight list of everyone with an email
- * address, let the connection close again, and match locally.
- *
- * That snapshot is kept in localStorage as well as in memory, because launching
- * another app is the expensive part: without it, every calendar session paid for
- * one on the first guest keystroke. Restored from disk, suggestions work
- * immediately and most sessions launch nothing at all. The trade-off is a copy
- * of the address book — names, addresses, and companies, nothing else — sitting
- * device-locally under the calendar's own origin; it is scoped per user and
- * cleared on sign-out.
- *
- * ── Keeping it fresh ────────────────────────────────────────────────────────
- * A cached address book is only as good as its invalidation, and ours cannot
- * rely on being told. Contacts does post a `changed` notice, but it comes from
- * the *instance we launched*, which is a different process from the window the
- * user edits their contacts in — and we close our connection seconds after the
- * last call anyway. So `changed` covers writes we made ourselves and little
- * else. What actually keeps the snapshot current is re-reading it at the moments
- * where a stale copy would be felt, all of them cheap because they are throttled
- * and none of them in the typing path:
- *
- *   - the calendar opens (main.js), and again when it is brought back to the
- *     front after the address book has been used — "I just added someone in
- *     Contacts and switched back" is the case this exists for;
- *   - the event editor opens, and when the guest field is focused while empty;
- *   - after a query finds nobody, or after the user types in an address we have
- *     never heard of — both are evidence that the book moved on without us.
- *
- * Freshness is a *revalidation window* (REVALIDATE_MS), not a lifetime: an old
- * snapshot is still served immediately and replaced when the read lands, and
- * subscribers (`onChange`) re-render then, so a list that was empty a moment ago
- * fills in without the user touching the keyboard.
- *
- * An *empty* snapshot is the special case: "nobody yet" is a real answer, but
- * it is the one most likely to change under us — a brand-new user opens the
- * calendar once, imports their address book into Contacts, and comes straight
- * back. So an empty book is trusted for a minute (EMPTY_REFRESH_MS), not an
- * hour, and a query typed against it always counts as a miss.
- *
- * Everything here degrades to "no suggestions": on the open web there is no
- * desktop to launch anything (wandesk.env !== 'app'), Contacts may not be
- * installed, and the user may not have it. Suggestions come from the snapshot,
- * so they keep working when Contacts is briefly unreachable; and no call in this
- * module ever rejects into the guest field's typing path.
- */
-
-/* ---- The contract with the Contacts app ---------------------------------- */
-// Mirrored from contacts/src/api/protocol.js — a published contract between the
-// two apps. Change them together and bump VERSION when the shape changes.
-const CHANNEL = 'contacts-api';
-const VERSION = 1;
-const SERVICE_ARG = 'contacts-api';
-const APP_NAME = 'contacts';
-
+// Calendar guest suggestions use the signed-in account’s read-only address directory.
 const REFRESH_AFTER_MS = 60 * 60 * 1000; // a snapshot this old is always re-read
 const EMPTY_REFRESH_MS = 60 * 1000; // …but an *empty* one is only trusted this long
 const REVALIDATE_MS = 2 * 60 * 1000; // …and this old is re-read at a safe moment
 const MISS_REFRESH_MS = 60 * 1000; // shortest gap between "we look behind" reads
-const IDLE_CLOSE_MS = 5000; // close the service window this long after the last call
-const REQUEST_TIMEOUT_MS = 8000;
-const LAUNCH_TIMEOUT_MS = 12_000; // includes Contacts' own boot
 const RETRY_AFTER_MS = 60_000; // after a failure, don't try again for a while
 const MAX_RETRY_MS = 10 * 60 * 1000; // …doubling per failure, up to this
-const PAGE_SIZE = 1000; // contacts per `list` request
-const MAX_PAGES = 10; // …so a very large book is read in at most this many
 const DIRECTORY_MAX = 10_000; // hard ceiling on addresses held in memory
 
 /* ---- The stored snapshot -------------------------------------------------- */
@@ -215,7 +144,6 @@ function rank(entry, q) {
 
 export function createContacts({
   getWandesk = () => (typeof wandesk !== 'undefined' ? wandesk : null),
-  appName = APP_NAME,
   now = () => Date.now(),
   // Which user's snapshot this is. Without one nothing is written to disk: a
   // shared device must never show one account's contacts to the next.
@@ -224,20 +152,10 @@ export function createContacts({
   emptyRefreshMs = EMPTY_REFRESH_MS,
   revalidateMs = REVALIDATE_MS,
   missRefreshMs = MISS_REFRESH_MS,
-  idleCloseMs = IDLE_CLOSE_MS,
-  requestTimeoutMs = REQUEST_TIMEOUT_MS,
-  launchTimeoutMs = LAUNCH_TIMEOUT_MS,
   retryAfterMs = RETRY_AFTER_MS,
   maxRetryMs = MAX_RETRY_MS,
-  pageSize = PAGE_SIZE,
-  maxPages = MAX_PAGES,
 } = {}) {
-  let conn = null; // the live AppConnection, or null
-  let connecting = null; // in-flight connect(), so callers share one launch
-  let pending = new Map(); // request id -> { resolve, reject, timer }
-  let nextId = 1;
-  let idleTimer = null;
-  let generation = 0; // bumped by disconnect(), so a late launch is abandoned
+  let disposed = false;
   let entries = null; // the flattened directory snapshot
   let fetchedAt = 0;
   let restored = false; // have we tried the stored snapshot yet this session?
@@ -255,7 +173,7 @@ export function createContacts({
   /** Can we talk to other apps at all? Only true inside the Wandesk desktop. */
   function supported() {
     const p = getWandesk();
-    return Boolean(p && p.env === 'app' && p.ui && typeof p.ui.launchApp === 'function');
+    return typeof p?.contacts?.directory === 'function';
   }
 
   /** Is launching Contacts something we should try right now? */
@@ -273,53 +191,6 @@ export function createContacts({
     if (err) console.warn('[calendar] contacts unavailable:', err.message || err);
   }
 
-  function clearIdle() {
-    if (idleTimer) clearTimeout(idleTimer);
-    idleTimer = null;
-  }
-
-  /** Let the service window go once we've been quiet for a moment. */
-  function scheduleIdleClose() {
-    clearIdle();
-    if (!conn) return;
-    idleTimer = setTimeout(() => {
-      idleTimer = null;
-      if (pending.size) return scheduleIdleClose();
-      disconnect();
-    }, idleCloseMs);
-  }
-
-  function rejectPending(reason) {
-    const err = new Error(reason);
-    for (const { reject, timer } of pending.values()) {
-      clearTimeout(timer);
-      reject(err);
-    }
-    pending = new Map();
-  }
-
-  /** Drop the connection. `gone: true` means the service already closed itself,
-   *  so there is nothing left to close from this side. */
-  function disconnect({ gone = false } = {}) {
-    clearIdle();
-    generation++;
-    const c = conn;
-    conn = null;
-    connecting = null;
-    rejectPending('The contacts service closed');
-    if (c && !gone) closeQuietly(c);
-  }
-
-  function closeQuietly(connection) {
-    try {
-      connection.close();
-    } catch (_e) {
-      /* already gone */
-    }
-  }
-
-  /** Tell subscribers the snapshot changed. A listener that throws is its own
-   *  problem: this is called from the tail of a background read. */
   function announce() {
     for (const fn of [...listeners]) {
       try {
@@ -419,214 +290,27 @@ export function createContacts({
     if (had) announce();
   }
 
-  function onMessage(msg) {
-    if (!msg || typeof msg !== 'object' || msg.$ !== CHANNEL) return;
-    if (msg.type === 'changed') {
-      // The address book moved under us. Re-read it rather than just dropping
-      // what we have: this arrives while we are connected, so the read costs no
-      // launch, and a subscriber gets fresh suggestions instead of none. Should
-      // that read fail, then we do drop it — a copy we know is out of date is not
-      // one to keep, on disk least of all.
-      // (Note this only covers changes the instance we launched can see — see
-      // the freshness note at the top of the file.)
-      refresh({ force: true }).then((next) => {
-        if (!next) forget();
-      });
-      return;
-    }
-    const entry = msg.id ? pending.get(msg.id) : null;
-    if (!entry) return; // a reply we no longer care about, or the `ready` notice
-    pending.delete(msg.id);
-    clearTimeout(entry.timer);
-    if (msg.ok) entry.resolve(msg.result);
-    else entry.reject(new Error((msg.error && msg.error.message) || 'The request failed'));
-  }
-
-  /**
-   * Launch Contacts in service mode and wait for it to say hello. Resolves to
-   * the AppConnection; rejects (and backs off) if it never arrives.
-   */
-  function connect() {
-    if (conn) return Promise.resolve(conn);
-    if (connecting) return connecting;
-    if (!available()) return Promise.reject(new Error('Contacts is not available here'));
-
-    const p = getWandesk();
-    const gen = generation;
-    connecting = new Promise((resolve, reject) => {
-      let settled = false;
-      let opened = null; // set once launchApp resolves
-      let timer = null;
-
-      // Never leave a service window behind: if it opened but never said hello,
-      // close it on the way out.
-      const giveUp = (err) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        if (opened) closeQuietly(opened);
-        reject(err);
-      };
-      timer = setTimeout(() => giveUp(new Error('Contacts did not respond')), launchTimeoutMs);
-
-      // `background: true` asks the desktop not to show the window at all.
-      // Older desktops ignore it and show one, which Contacts then hides
-      // itself — a brief flash rather than a broken launch.
-      Promise.resolve(
-        p.ui.launchApp({ name: appName, args: { service: SERVICE_ARG }, background: true }),
-      )
-        .then((connection) => {
-          if (!connection || connection.usesSDK === false) {
-            throw new Error('Contacts did not open with messaging support');
-          }
-          opened = connection;
-          // Timed out, or torn down (dispose) while the launch was in flight.
-          // Either way the window is ours to clean up: giveUp() ran before we
-          // had anything to close.
-          if (settled || gen !== generation) {
-            closeQuietly(connection);
-            giveUp(new Error('Contacts was closed'));
-            return;
-          }
-          connection.on('message', onMessage);
-          connection.on('close', () => {
-            if (conn === connection) {
-              disconnect({ gone: true });
-              return;
-            }
-            // Closed before it ever said hello. That is the ordinary shape of
-            // "Contacts is not going to serve us" — not installed, not allowed,
-            // nobody signed in — because the service exits as soon as it works
-            // that out. Waiting out the launch timeout instead only delays the
-            // backoff, and blocks every caller sharing this launch for twelve
-            // seconds first. `giveUp` is a no-op once we're settled, so a close
-            // arriving after an idle disconnect changes nothing.
-            giveUp(new Error('Contacts closed before it was ready'));
-          });
-          // The service announces itself once it's listening; treat that as the
-          // handshake, so the first real request can't race its own listener.
-          const ready = (msg) => {
-            if (!msg || msg.$ !== CHANNEL || msg.type !== 'ready') return;
-            if (typeof connection.off === 'function') connection.off('message', ready);
-            if (settled) return;
-            // Torn down between the launch and the handshake: adopting the
-            // connection now would leave a window open (and a read running)
-            // for a client that has been disposed.
-            if (gen !== generation) {
-              closeQuietly(connection);
-              giveUp(new Error('Contacts was closed'));
-              return;
-            }
-            settled = true;
-            clearTimeout(timer);
-            conn = connection;
-            resolve(connection);
-          };
-          connection.on('message', ready);
-        })
-        .catch(giveUp);
-    })
-      .catch((err) => {
-        backOff(err);
-        throw err;
-      })
-      .finally(() => {
-        connecting = null;
-      });
-
-    return connecting;
-  }
-
-  /**
-   * Call a Contacts API method. Rejects on transport failure, on a timeout, or
-   * with the message Contacts sent back.
-   *
-   * @param {string} method e.g. 'search', 'create', 'update', 'delete'
-   * @param {object} [params]
-   */
-  async function call(method, params = {}) {
-    const connection = await connect();
-    const id = `c${nextId++}`;
-    clearIdle();
-    const result = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new Error(`Contacts timed out on "${method}"`));
-      }, requestTimeoutMs);
-      pending.set(id, { resolve, reject, timer });
-    });
-    try {
-      // postMessage can throw synchronously (the window closed under us before
-      // its `close` event was delivered). The pending entry must go with it, or
-      // its timer would later reject a promise nobody holds.
-      connection.postMessage({ $: CHANNEL, v: VERSION, id, method, params });
-      return await result;
-    } catch (err) {
-      const entry = pending.get(id);
-      if (entry) {
-        clearTimeout(entry.timer);
-        pending.delete(id);
-      }
-      throw err;
-    } finally {
-      scheduleIdleClose();
-    }
-  }
-
-  /** Whatever snapshot we have, restoring the stored one the first time. */
   function localEntries() {
     if (!entries && !restored) restore();
     return entries;
   }
 
-  /**
-   * Read the whole directory, a page at a time. Contacts caps a single `list`,
-   * so a book bigger than one page is followed with `offset` rather than
-   * quietly truncated at the first page's worth of people.
-   */
   async function readDirectory() {
     const collected = [];
-    // A page boundary is the one place the book can shift under us — someone
-    // saving a contact between two requests — which would otherwise show the
-    // same person twice. Counting people (not addresses) is also how we know
-    // whether we really reached the end.
-    const people = new Set();
-    // One entry per *address*, not per contact-and-address. Two people who
-    // share a mailbox would otherwise both be offered, and picking either adds
-    // the same guest — a choice with no difference behind it. Contacts answers
-    // its own `suggest` the same way, so the two paths to a suggestion cannot
-    // disagree; `list` is sorted, so which contact keeps a shared address is
-    // the same on both sides and the same on every read.
     const addresses = new Set();
-    let offset = 0;
-    let total = 0;
-    for (let page = 0; page < maxPages; page++) {
-      const result = await call('list', { limit: pageSize, offset });
-      const list = (result && Array.isArray(result.contacts) && result.contacts) || [];
-      total = Number(result && result.total) || total;
-      for (const summary of list) {
-        const id = text(summary && summary.id);
-        if (id) {
-          if (people.has(id)) continue;
-          people.add(id);
-        }
-        for (const entry of entriesFor(summary)) {
-          if (addresses.has(entry.email)) continue;
-          addresses.add(entry.email);
-          collected.push(entry);
+    let cursor = null;
+    do {
+      const page = await getWandesk().contacts.directory(cursor);
+      for (const person of page.contacts) {
+        for (const entry of entriesFor(person)) {
+          if (!addresses.has(entry.email)) {
+            addresses.add(entry.email);
+            collected.push(entry);
+          }
         }
       }
-      offset += list.length;
-      // A short page (or none at all) means we have reached the end. Guard
-      // against a service that ignores `offset`, too: the count still advances,
-      // so the loop ends instead of asking for the first page forever.
-      if (!list.length || list.length < pageSize || offset >= total) break;
-      if (collected.length >= DIRECTORY_MAX) break;
-    }
-    if (total > people.size) {
-      // Say so rather than silently suggesting from a partial address book.
-      console.warn(`[calendar] suggesting from ${people.size} of ${total} contacts`);
-    }
+      cursor = page.cursor;
+    } while (!disposed && cursor && collected.length < DIRECTORY_MAX);
     return collected.slice(0, DIRECTORY_MAX);
   }
 
@@ -649,6 +333,7 @@ export function createContacts({
     const before = signature(entries);
     loading = readDirectory()
       .then((next) => {
+        if (disposed) return null;
         failures = 0;
         blockedUntil = 0; // a working Contacts clears any earlier backoff
         entries = next;
@@ -891,22 +576,8 @@ export function createContacts({
      *  back to Contacts. Call this on sign-out: the copy is one user's. */
     invalidate: forget,
 
-    /* The rest of the Contacts API, for a caller that wants live data rather
-     * than the snapshot. Each opens the service if it isn't already open, and
-     * rejects with a readable message when Contacts is unreachable.
-     *
-     * Reads only, and deliberately: Contacts grants the calendar its read
-     * methods and nothing else, because an app that puts a name into a guest
-     * field has no business renaming or deleting the person behind it. Wrappers
-     * for `create`/`update`/`delete` would be wrappers around a refusal. */
-    call,
-    search: (query, opts = {}) => call('search', { query, ...opts }),
-    get: (id) => call('get', { id }).then((r) => r && r.contact),
-
-    /** Close the service window and drop the in-memory snapshot. The stored one
-     *  is left alone — that's what `invalidate()` is for. */
     dispose() {
-      disconnect();
+      disposed = true;
       listeners.clear();
       entries = null;
       fetchedAt = 0;

@@ -253,10 +253,7 @@ async function bootInner() {
     // — so it needs no store subscription, just its own record of what went
     // where (loaded by start(), below).
     const invites = createInvites({ kv, store, rsvp, user });
-    // Guest suggestions from the user's own address book, read from the Contacts
-    // app over an AppConnection. Inert outside the Wandesk desktop, where there is
-    // no other app to talk to. `userKey` scopes its cached snapshot to this
-    // account, exactly as the offline calendar snapshot is scoped.
+    // Keep this account’s guest suggestions separate from other desktop sessions.
     const contacts = createContacts({
       userKey: (user && (user.uuid || user.id || user.username)) || '',
     });

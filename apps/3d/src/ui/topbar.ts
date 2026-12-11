@@ -299,7 +299,7 @@ function splashBody(): Child {
       'div',
       { class: 'splash-hero', onclick: close },
       splashArt(),
-      h('div', { class: 'splash-brand' }, h('span', { class: 'splash-logo' }, appIcon(44)), h('div', null, h('div', { class: 'splash-name' }, '3D'), h('div', { class: 'splash-ver' }, `Version ${APP_VERSION}`))),
+      h('div', { class: 'splash-brand' }, h('span', { class: 'splash-logo' }, appIcon(44)), h('div', null, h('div', { class: 'splash-name' }, '3D'))),
     ),
     splashPage === 'setup'
       ? quickSetupBody(() => {

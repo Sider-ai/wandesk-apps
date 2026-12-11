@@ -76,7 +76,7 @@ export function renderHome(main, _route, { user } = {}) {
     el('div.pl-bar-head', {}, el('span.kpi-label', {}, label), el('span.money.priv', {}, formatMoney(value))),
     el('div.progress', { role: 'img', 'aria-label': `${label} ${formatMoney(value)}` }, el('span', { style: { width: `${Math.max(0, (value / maxBar) * 100)}%`, background: `var(${color})` } })));
   const pnlCard = card('Profit and loss', el('div.stack', {},
-    el('div', {}, el('div.kpi-label', {}, `Net profit for ${formatRange(pr.from, pr.to)}`), el(`div.kpi-value.priv${net < 0 ? '.neg' : ''}`, {}, formatMoney(net))),
+    el('div', {}, el('div.kpi-label', {}, el('span', {}, 'Net profit'), ' · ', new Intl.DateTimeFormat(window.wandesk.i18n.getLang(), {dateStyle:'medium', timeZone:'UTC'}).formatRange(new Date(pr.from), new Date(pr.to))), el(`div.kpi-value.priv${net < 0 ? '.neg' : ''}`, {}, formatMoney(net))),
     bar('Income', income, '--chart-1'),
     bar('Expenses', expenses, '--chart-2'),
     el('a.link-btn', { href: `#/report/pnl` }, 'View report')), { action: periodSelect(st, 'pnl', rerender) });

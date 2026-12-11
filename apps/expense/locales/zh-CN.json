@@ -26,5 +26,6 @@
   "TO RECONCILE": "待对账",
   "No expenses yet": "暂无支出",
   "Capture your first receipt and AI will read the merchant, date and total for you.": "拍摄收据，由 AI 读取商户、日期和总额。",
-  "Waiting for Wandesk": "正在等待 WanDesk"
+  "Waiting for Wandesk": "正在等待 WanDesk",
+  "Amount": "金额"
 }

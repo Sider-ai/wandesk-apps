@@ -6,6 +6,12 @@ import './style.css';
 
 type Ball = { x: number; y: number; vx: number; vy: number; num: number; color: string; stripe: boolean; alive: boolean };
 
+interface TableState { w: number; h: number; balls: Ball[] }
+declare const wandesk: { kv: {
+  get(key: string): Promise<TableState | null>
+  set(key: string, value: TableState): Promise<void>
+} }
+
 const COLORS: Record<number, string> = {
   1: '#e6b422', 2: '#1b4fa0', 3: '#c0392b', 4: '#6c3fa0', 5: '#d97a1e',
   6: '#1e8a54', 7: '#7a2b2b', 8: '#161616',
@@ -24,6 +30,14 @@ export default function Pool() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const balls = useRef<Ball[]>([]);
   const size = useRef({ w: 680, h: 380 });
+  const ready = useRef(false);
+  const writes = useRef(Promise.resolve());
+  const save = () => {
+    if (!ready.current) return;
+    const table = { ...size.current, balls: balls.current.map(b => ({...b})) };
+    writes.current = writes.current.then(() => wandesk.kv.set('table', table))
+      .catch(() => setToast('Could not save table'));
+  };
   const aim = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
   const [potted, setPotted] = useState(0);
   const [toast, setToast] = useState('');
@@ -187,23 +201,51 @@ export default function Pool() {
   useEffect(() => {
     const wrap = wrapRef.current!, cv = canvasRef.current!; const ctx = cv.getContext('2d')!;
     let raf = 0;
+    let disposed = false;
     const resize = () => {
       const r = wrap.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1;
+      if (r.width <= 88 || r.height <= 88) return;
+      const scaleX = (r.width - 88) / (size.current.w - 88);
+      const scaleY = (r.height - 88) / (size.current.h - 88);
+      for (const ball of balls.current) {
+        ball.x = 44 + (ball.x - 44) * scaleX;
+        ball.y = 44 + (ball.y - 44) * scaleY;
+      }
       size.current = { w: r.width, h: r.height };
       cv.width = r.width * dpr; cv.height = r.height * dpr; cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (balls.current.length === 0) rack();
     };
     const ro = new ResizeObserver(resize); ro.observe(wrap); resize();
-    const loop = () => { step(); draw(ctx); raf = requestAnimationFrame(loop); };
+    void wandesk.kv.get('table').then(table => {
+      if (disposed) return;
+      if (table) {
+        balls.current = table.balls;
+        size.current = {w: table.w, h: table.h};
+        resize();
+        const count = balls.current.filter(b => b.num && !b.alive).length;
+        setPotted(count);
+        setWon(count === 15);
+      }
+      ready.current = true;
+    }).catch(() => setToast('Could not load table'));
+    const loop = () => {
+      const rolling = moving();
+      if (balls.current.length) {
+        step();
+        draw(ctx);
+        if (rolling && !moving()) save();
+      }
+      raf = requestAnimationFrame(loop);
+    };
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    return () => { disposed = true; ready.current = false; cancelAnimationFrame(raf); ro.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const relPos = (e: React.PointerEvent) => { const r = canvasRef.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   function onDown(e: React.PointerEvent) {
-    if (moving()) return; const cue = balls.current[0]; if (!cue?.alive) return;
+    if (!ready.current || moving()) return; const cue = balls.current[0]; if (!cue?.alive) return;
     const p = relPos(e);
     aim.current = { active: true, x: p.x, y: p.y }; (e.target as HTMLElement).setPointerCapture(e.pointerId);
     setPower(0);
@@ -217,7 +259,7 @@ export default function Pool() {
     if (!aim.current.active) return; aim.current.active = false;
     const cue = balls.current[0]; const dx = cue.x - aim.current.x, dy = cue.y - aim.current.y;
     const p = Math.min(MAX_POWER, Math.hypot(dx, dy) / 8), len = Math.hypot(dx, dy) || 1;
-    if (p > 0.6) { cue.vx = (dx / len) * p; cue.vy = (dy / len) * p; }
+    if (p > 0.6) { cue.vx = (dx / len) * p; cue.vy = (dy / len) * p; save(); }
     setPower(0);
   }
 
@@ -226,12 +268,12 @@ export default function Pool() {
       <div className="pool-hud">
         <div className="pool-score"><span className="pool-score-lbl">POTTED</span><b>{potted}</b><span className="pool-score-sep">/</span><span className="pool-score-tot">15</span></div>
         <div className="pool-power"><i style={{ width: `${power}%` }} /></div>
-        <button className="pool-reset" onClick={rack}>Reset</button>
+        <button className="pool-reset" onClick={() => { if (ready.current) { rack(); save(); } }}>Reset</button>
       </div>
       <div className="pool-table" ref={wrapRef}>
         <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
         <div className={`pool-toast${toast ? ' show' : ''}`}>{toast}</div>
-        {won && <div className="pool-win"><div>🏆 Table cleared!</div><button onClick={rack}>Play again</button></div>}
+        {won && <div className="pool-win"><div>🏆 Table cleared!</div><button onClick={() => { if (ready.current) { rack(); save(); } }}>Play again</button></div>}
       </div>
     </div>
   );

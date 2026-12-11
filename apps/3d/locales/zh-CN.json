@@ -898,5 +898,21 @@
   "Parent Inverse Transform": "父级逆变换",
   "Relations": "关联",
   "Instancing": "实例化",
-  "Custom Properties": "自定义属性"
+  "Custom Properties": "自定义属性",
+  "Quick Setup": "首次设置",
+  "Pick a look and a few habits. Everything here can be changed later in Preferences.": "选择界面外观和操作方式。之后可在偏好设置中更改。",
+  "Theme": "主题",
+  "Interface Size": "界面大小",
+  "Spacebar": "空格键",
+  "Play": "播放",
+  "Tools": "工具",
+  "Continue": "继续",
+  "Small": "小",
+  "Normal": "标准",
+  "Large": "大",
+  "Compact": "紧凑",
+  "Larger": "特大",
+  "Space plays the animation": "按空格键播放动画",
+  "Space opens the tool menu": "按空格键打开工具菜单",
+  "Space searches commands": "按空格键搜索命令"
 }

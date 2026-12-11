@@ -51,5 +51,18 @@
   "Upload bank statement": "上传银行对账单",
   "Business at a glance": "业务概览",
   "You're all caught up": "暂无待处理事项",
-  "Overdue invoices, bills, and bank transactions": "逾期发票、账单和银行交易"
+  "Overdue invoices, bills, and bank transactions": "逾期发票、账单和银行交易",
+  "Profit and loss": "损益",
+  "This month": "本月",
+  "Last month": "上月",
+  "This quarter": "本季度",
+  "Last quarter": "上季度",
+  "This year to date": "年初至今",
+  "Last 365 days": "过去 365 天",
+  "Income": "收入",
+  "Expenses": "支出",
+  "View report": "查看报表",
+  "Last 12 months": "过去十二个月",
+  "Net profit": "净利润",
+  "Period": "期间"
 }

@@ -84,6 +84,7 @@ function buildRichBack(el) {
   ensureCardmeister();
   ensureColorTokens();
   const pc = document.createElement('playing-card');
+  pc.setAttribute('aria-hidden', 'true');
   pc.setAttribute('cid', 'back');
   pc.setAttribute('backcolor', richBackColor);
   el.appendChild(pc);
@@ -93,6 +94,10 @@ function buildRichBack(el) {
 // (the pile-rendered card) and animate.js (the flip/flight/celebration
 // faces), so rich and simple mode can never drift between the two.
 export function renderFaceInto(el, card, mode = 'simple') {
+  if (!card.faceUp) {
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', 'Face-down card');
+  }
   if (mode === 'rich') {
     if (card.faceUp) buildRichFace(el, card);
     else buildRichBack(el);

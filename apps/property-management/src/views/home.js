@@ -143,7 +143,7 @@ function kpis() {
   const collectedTile = h(
     'a.stat.kpi-collected',
     { href: '#/leases' },
-    h('span.stat-label', `Collected in ${formatDate(today, { month: 'long' })}`),
+    h('span.stat-label', h('span', 'Collected rent'), ' · ', formatDate(today, { month: 'long' })),
     h('span.stat-value', money(collected)),
     h('span.stat-sub', charged ? `${pct}% of ${money(charged)} charged` : 'No charges posted yet'),
     h('span.kpi-progress', { role: 'progressbar', 'aria-label': 'Share of this month’s charges collected', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: { width: `${pct}%` } })),
@@ -154,7 +154,7 @@ function kpis() {
     { 'aria-label': 'Key figures' },
     collectedTile,
     stat({ label: 'Outstanding balances', value: money(owed), sub: owing ? `${pluralize(owing, 'lease')} owe rent` : 'Everyone is paid up', tone: owing ? 'danger' : 'success', href: '#/balances' }),
-    stat({ label: 'Occupancy', value: `${Math.round(occ.rate * 100)}%`, sub: `${occ.occupied} of ${pluralize(occ.units, 'unit')} occupied`, href: '#/properties' }),
+    stat({ label: 'Occupancy', value: `${Math.round(occ.rate * 100)}%`, sub: h('span', h('span', 'Occupied units'), ` · ${occ.occupied}/${occ.units}`), href: '#/properties' }),
     stat({ label: 'Open work orders', value: String(wos.length), sub: urgent ? `${urgent} urgent` : 'None urgent', tone: urgent ? 'warning' : null, href: '#/work-orders' }),
   );
 }

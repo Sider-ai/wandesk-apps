@@ -27,7 +27,6 @@ export interface Preferences {
   show_statusbar_stats: boolean;
   show_statusbar_scene_duration: boolean;
   show_statusbar_memory: boolean;
-  show_statusbar_version: boolean;
   /** where F12 shows the render result */
   render_display_type: 'NONE' | 'AREA' | 'WINDOW' | 'SCREEN';
   use_text_antialiasing: boolean;
@@ -204,7 +203,6 @@ export const defaultPreferences = (): Preferences => ({
   show_statusbar_stats: true,
   show_statusbar_scene_duration: false,
   show_statusbar_memory: false,
-  show_statusbar_version: true,
   render_display_type: 'WINDOW',
   use_text_antialiasing: true,
   font_ui: '',

@@ -67,7 +67,6 @@ registerPrefSection({
         pBool('show_statusbar_stats', 'Scene Statistics', 'Object, vertex and face counts of the scene'),
         pBool('show_statusbar_scene_duration', 'Scene Duration', 'Length of the frame range as time and frames'),
         pBool('show_statusbar_memory', 'System Memory', 'Memory used by the application (where the browser reports it)'),
-        pBool('show_statusbar_version', 'Application Version'),
       ], { sub: true }),
       panel('pf-temp', 'Temporary Editors', () => [
         pEnum('render_display_type', 'Render In', [
