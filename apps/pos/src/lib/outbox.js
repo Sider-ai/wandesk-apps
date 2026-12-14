@@ -12,7 +12,7 @@
  * can never inherit each other's sales.
  */
 
-const PREFIX = 'pos:outbox:v1';
+const PREFIX = 'pos:space:outbox';
 
 /** Far more than any plausible outage; a guard against unbounded growth. */
 const MAX_ENTRIES = 500;

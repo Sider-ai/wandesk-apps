@@ -41,9 +41,11 @@ function encode(model, key, input) {
         shape.keys.push(name);
         if (object(v)) {
           const child = model.children?.[table + '.' + name] ?? 'details';
+          const map = model.maps?.[table + '.' + name];
           const many = Array.isArray(v);
-          Object.defineProperty(shape.nested, name, { value:many, enumerable:true });
-          (many ? v : [v]).forEach((item, i) => visit(item, child, rowKey, recordId, name, i, many));
+          const items = map ? Object.entries(v).map(([k,item]) => ({[map[0]]:k,[map[1]]:item})) : many ? v : [v];
+          Object.defineProperty(shape.nested, name, { value:map ?? many, enumerable:true });
+          items.forEach((item, i) => visit(item, child, rowKey, recordId, name, i, many || !!map));
         } else if (name === 'id' && v != null) {
           if (typeof v === 'number') shape.numeric.push(name);
         } else if (Object.hasOwn(cols,name) && (cols[name] === 'text' || typeof v !== 'string')) {
@@ -90,6 +92,7 @@ function decode(rows, many) {
       });
       return shape.array ? values.map(pair => pair[1]) : Object.fromEntries(values);
     });
+    if (Array.isArray(multiple)) return Object.fromEntries(items.map(item => [item[multiple[0]], item[multiple[1]]]));
     return multiple ? items : items[0];
   }
   return read('',root,many);
@@ -216,6 +219,7 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
   const pref = key => model.preference?.(key);
   const setting = key => 'space:' + key;
   const api = {
+    stamp(key) { return snapshots.get(key)?.head?.stamp ?? null; },
     get(key) {
       if (Array.isArray(key)) return Promise.all(key.map(k => api.get(k)));
       return pref(key) ? sdk().kv.get(setting(key)) : serialize(() => fetchOne(key));

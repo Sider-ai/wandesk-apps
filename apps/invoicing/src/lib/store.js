@@ -1,23 +1,4 @@
-/**
- * Data layer on top of WanDesk. Deliberately simpler than the accountant app:
- * no offline mirror, no learning engine, one event ('change').
- *
- * Storage design:
- *
- *  KV (small, hot, single-key reads; never kv.list() scans):
- *    invc:settings:v1   business profile, defaults, numbering counters
- *    invc:clients:v1    [{ id, name, company, email, phone, address }]
- *    invc:items:v1      saved line items (the price list) for the editor
- *    invc:recurring:v1  [{ id, ...invoice template, freq, anchorDay, nextDue, paused }]
- *    invc:years:v1      ["2026", ...] index of document files
- *
- *  FS (grows with history; one JSON file per issue year):
- *    invoicing-data/docs-YYYY.json  [document, ...]
- *
- * A few hundred documents per year keeps each file small, and reads scale
- * with the years you have, not with lifetime volume.
- */
-
+import { database } from '../database.js';
 import { uid, round2 } from './util.js';
 import {
   todayISO, addDays, daysBetween, yearOf, dueOccurrences, ruleCompleted, issuedCount,
@@ -37,7 +18,7 @@ const KV = {
 
 const DATA_DIR = 'invoicing-data';
 const ATTACH_DIR = `${DATA_DIR}/attachments`;
-const yearPath = (y) => `${DATA_DIR}/docs-${y}.json`;
+const yearPath = (y) => `year:${y}`;
 
 export { DATA_DIR, ATTACH_DIR };
 
@@ -307,11 +288,11 @@ class Store extends EventTarget {
   }
 
   async #kvGet(key, fallback) {
-    return Store.#decode(await wandesk.kv.get(key), fallback);
+    return Store.#decode(await database.get(key), fallback);
   }
 
   async #kvSet(key, value) {
-    await wandesk.kv.set(key, JSON.stringify(value));
+    await database.set(key, value);
   }
 
   /* ---------- Init ---------- */
@@ -492,8 +473,9 @@ class Store extends EventTarget {
    *  empty year). */
   async #readYear(year) {
     try {
-      const blob = await wandesk.fs.read(yearPath(year));
-      const parsed = JSON.parse(await blob.text());
+      const records = await database.get(yearPath(year));
+          if (records == null) throw new Error("Collection not found");
+      const parsed = records;
       // Element checks belong with the container check, exactly as the KV
       // lists above and the offline snapshot both do it: a year file is a
       // plain JSON file in the user's own cloud, and one junk entry in it
@@ -575,7 +557,7 @@ class Store extends EventTarget {
     // run time can persist changes that were rolled back in between.
     const body = JSON.stringify(this.#docs.get(year) || []);
     await this.#queueWrite(year, () =>
-      wandesk.fs.write(yearPath(year), body, { createMissingParents: true }));
+      database.set(yearPath(year), JSON.parse(body)));
   }
 
   /* ---------- Settings ---------- */
@@ -1734,7 +1716,7 @@ class Store extends EventTarget {
     const preserve = new Map();   // year -> previous file content, null = absent
     for (const y of new Set([...years, ...this.years])) {
       try {
-        preserve.set(y, await (await wandesk.fs.read(yearPath(y))).text());
+        preserve.set(y, JSON.stringify(await database.get(yearPath(y))));
       } catch (err) {
         if (!isMissingFileError(err)) throw err;
         preserve.set(y, null);
@@ -1744,11 +1726,11 @@ class Store extends EventTarget {
       // Write files first, then the indexes that make them visible.
       for (const y of years) {
         await this.#queueWrite(y, () =>
-          wandesk.fs.write(yearPath(y), JSON.stringify(data.docs[y] || []), { createMissingParents: true }));
+          database.set(yearPath(y), data.docs[y] || []));
       }
       // Remove stale year files that the new dataset doesn't cover.
       for (const y of this.years.filter((y) => !years.includes(y))) {
-        await wandesk.fs.delete(yearPath(y)).catch(() => {});
+        await database.del(yearPath(y)).catch(() => {});
       }
       const results = await Promise.allSettled([
         this.#kvSet(KV.years, years),
@@ -1766,8 +1748,8 @@ class Store extends EventTarget {
       // every KV key to the in-memory (pre-import) state, since some keys
       // may have committed even though another failed.
       await Promise.allSettled([...preserve].map(([y, body]) => (body == null
-        ? wandesk.fs.delete(yearPath(y))
-        : this.#queueWrite(y, () => wandesk.fs.write(yearPath(y), body, { createMissingParents: true })))));
+        ? database.del(yearPath(y))
+        : this.#queueWrite(y, () => database.set(yearPath(y), JSON.parse(body))))));
       await Promise.allSettled([
         this.#kvSet(KV.years, this.years),
         this.#kvSet(KV.clients, this.#allClients),

@@ -1,3 +1,4 @@
+import { database } from './database.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/shell.css';
@@ -228,7 +229,7 @@ async function boot() {
   }
   user = await currentUser();
   try { localStorage.setItem(LAST_USER, JSON.stringify({ username: user?.username, uuid: user?.uuid })); } catch {}
-  await openBooks(wandesk.kv);
+  await openBooks(database);
 }
 
 const LAST_USER = 'bookkeeping:lastUser';
@@ -251,7 +252,7 @@ async function bootOffline() {
 
 async function openBooks(kv, { offline = false } = {}) {
   root.replaceChildren(bootView(offline ? 'Opening your books from this device' : 'Opening your books'));
-  const cacheName = `bookkeeping:${user?.uuid || user?.username || 'me'}`;
+  const cacheName = `bookkeeping-space:${user?.uuid || user?.username || 'me'}`;
   const cache = await openCache(cacheName);
   sync = new Sync({ kv, cache, prefixes: Object.values(COLLECTIONS), singles: ['settings'], lockPrefix: cacheName });
   store.sync = sync;

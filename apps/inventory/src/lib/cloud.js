@@ -1,22 +1,5 @@
-/**
- * The store's gate to Wandesk KV, made offline-tolerant:
- *
- *   reads   — served from the cloud and mirrored locally; when the
- *             cloud is unreachable, the mirror answers instead, so the
- *             stockroom with no bars still browses its data.
- *   writes  — sent to the cloud; when unreachable, queued (latest value
- *             per key — each key holds a whole collection) and replayed
- *             on reconnect. Log entries carry their own timestamps in
- *             the values, so history stays truthful across the gap.
- *
- * Collection projections are last-write-wins. The store's immutable
- * operation journal preserves edits across sessions; a real API error
- * (not a network failure) still rejects so callers can react.
- *
- * `syncEvents` fires 'change' whenever the pending count moves, and
- * 'flushed' after a replay lands everything.
- */
-
+import { database } from '../database.js';
+import { apply } from './changes.js';
 import {
   cachePut, cacheGet, queuePut, queueGet, queueAll, queueClear, queueCount,
   clearOffline, getOwner, setOwner,
@@ -65,7 +48,7 @@ const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine ===
  * A failure worth queueing over: the browser says offline, or the
  * request itself died on the wire. Anything else is a real error.
  */
-const isNetworkError = (err) => isOffline() || err instanceof TypeError;
+const isNetworkError = (err) => isOffline() || err instanceof TypeError || /failed to fetch|network|RPC timeout/i.test(err.message);
 
 // KV values are JSON. Detach them at the persistence boundary so the
 // memory fallback and delayed writes have the same snapshot semantics
@@ -77,7 +60,7 @@ export async function kvSetConfirmed(key, value) {
   if (isOffline()) throw new Error('Connect to save a safety snapshot');
   const before = await queueGet(key);
   await chainWrite(key, async () => {
-    await wandesk.kv.set(key, copyValue(value));
+    await database.set(key, copyValue(value));
     await cachePut(key, copyValue(value));
     const current = await queueGet(key);
     if (current && current.id === before?.id) await queueClear([key]);
@@ -85,53 +68,21 @@ export async function kvSetConfirmed(key, value) {
   });
 }
 
-/** Immutable operation entries, including changes still on this device. */
-export async function kvList(prefix, knownRows = []) {
-  const mirrorKey = `list:${prefix}`;
-  let rows;
-  try {
-    if (isOffline()) throw new TypeError('Offline');
-    const keys = await wandesk.kv.list(`${prefix}*`);
-    if (!Array.isArray(keys) || keys.some((key) => typeof key !== 'string')) throw new Error('Invalid operation listing');
-    const known = new Map(knownRows.map((row) => [row.key, row.value]));
-    rows = await Promise.all(keys.map(async (key) => ({ key,
-      value: known.get(key) ?? (await cacheGet(key))?.value ?? await kvGet(key),
-    })));
-    await cachePut(mirrorKey, rows);
-  } catch (err) {
-    if (!isNetworkError(err)) throw err;
-    const cached = await cacheGet(mirrorKey);
-    if (!cached) throw err;
-    rows = cached.value;
-  }
-  const byKey = new Map(rows.map((row) => [row.key, row]));
-  for (const row of await queueAll()) {
-    if (!row.key.startsWith(prefix)) continue;
-    if (row.del) byKey.delete(row.key);
-    else byKey.set(row.key, { key: row.key, value: row.value });
-  }
-  return [...byKey.values()];
-}
-
 /* ---------- Reads ---------- */
 
 export async function kvGet(key) {
-  let value;
+  const local = (await queueAll()).flatMap(row => row.value.changes ?? []).filter(item => item.key === key);
+  if (local.length) return copyValue(local.at(-1).value);
   try {
-    value = await wandesk.kv.get(key);
+    const value = await database.get(key);
+    await cachePut(key, value).catch(() => {});
+    return value;
   } catch (err) {
-    // The mirror answers when the cloud can't; a queued local write is
-    // newer than anything mirrored.
-    const queued = await queueGet(key).catch(() => undefined);
-    if (queued) return queued.del ? null : copyValue(queued.value);
-    const cached = await cacheGet(key).catch(() => undefined);
-    if (cached !== undefined) return copyValue(cached.value);
-    throw err;
+    if (!isNetworkError(err)) throw err;
+    const cached = await cacheGet(key);
+    if (!cached) throw err;
+    return copyValue(cached.value);
   }
-  const queued = await queueGet(key).catch(() => undefined);
-  if (queued) return queued.del ? null : copyValue(queued.value); // local is newer until flushed
-  cachePut(key, value).catch(() => {});
-  return copyValue(value);
 }
 
 /* ---------- Writes ---------- */
@@ -166,139 +117,55 @@ function chainWrite(key, run) {
 const supersedes = (current, before, chain) => current
   && (current.id === before?.id || current.id === chain.queuedId);
 
-export async function kvSet(key, value) {
-  value = copyValue(value);
-  // The mirror holds the local truth first: even if everything after
-  // this fails, an offline reload still shows what the user just did.
-  await cachePut(key, value).catch(() => {});
-  // Queueing is local bookkeeping and must not wait behind a write
-  // already on the wire — the in-flight write's own guards read the
-  // queue to decide whether it has been superseded.
-  if (isOffline()) {
-    await queuePut(key, value);
-    await refreshPending();
-    return;
+// One immutable receipt per operation. Retrying after a lost reply cannot
+// apply a stock delta twice. Changes are rebased against the latest rows.
+async function sendBatch(key, { changes, at }) {
+  if (await database.get(key)) return;
+  const writes = [];
+  for (const item of changes) {
+    const value = apply(await database.get(item.key), item.patch);
+    writes.push({ key:item.key, value:item.remove ? undefined : value });
   }
-  // Snapshot the queue row now, not at send time: any row queued after
-  // this moment came from a later call and is newer than this value.
-  // The snapshot travels with the write so the superseded checks below
-  // compare against the right instant even when the send waited its
-  // turn in the chain.
-  const before = await queueGet(key).catch(() => undefined);
-  return chainWrite(key, (chain) => sendSet(key, value, before, chain));
+  await database.set([...writes, {key,value:{at}}]);
+  await Promise.all(writes.map(row => cachePut(row.key,row.value ?? null).catch(() => {})));
 }
 
-async function sendSet(key, value, before, chain) {
-  try {
-    await wandesk.kv.set(key, value);
-  } catch (err) {
-    if (!isNetworkError(err)) throw err;
-    // A request that hung before dying may be older than a value queued
-    // for this key in the meantime; requeueing over that would replay
-    // the stale value on reconnect. Queue this one only while the row
-    // is absent or still the one seen before the write went out.
-    const current = await queueGet(key).catch(() => undefined);
-    if (!current || supersedes(current, before, chain)) {
-      chain.queuedId = (await queuePut(key, value)).id;
-    }
-    await refreshPending();
-    scheduleRetry();
-    return;
+export async function commitChanges(changes) {
+  const key = 'inv:op:' + crypto.randomUUID();
+  const payload = {changes, at:Date.now()};
+  if (!isOffline() && !pending) {
+    try { await sendBatch(key, payload); return; }
+    catch (err) { if (!isNetworkError(err)) throw err; }
   }
-  // A direct write that landed supersedes any *older* queued value —
-  // replaying it later would clobber this newer one. But a value that
-  // went offline-queued mid-flight is newer than what just landed;
-  // clearing it would lose that change entirely. Only the row seen
-  // before the write went out is provably older.
-  const current = await queueGet(key).catch(() => undefined);
-  if (supersedes(current, before, chain)) await queueClear([key]).catch(() => {});
-  else if (current) scheduleRetry();
-  if (pending) await refreshPending();
+  await queuePut(key,payload);
+  await refreshPending();
+  scheduleRetry();
 }
 
-export async function kvDel(key) {
-  await cachePut(key, null).catch(() => {});
-  if (isOffline()) {
-    await queuePut(key, null, { del: true });
-    await refreshPending();
-    return;
-  }
-  const before = await queueGet(key).catch(() => undefined);
-  return chainWrite(key, (chain) => sendDel(key, before, chain));
-}
+export const kvDel = key => database.del(key);
 
-async function sendDel(key, before, chain) {
-  try {
-    await wandesk.kv.del?.(key);
-  } catch (err) {
-    if (!isNetworkError(err)) throw err;
-    // Same guard as kvSet: never bury a value queued mid-flight.
-    const current = await queueGet(key).catch(() => undefined);
-    if (!current || supersedes(current, before, chain)) {
-      chain.queuedId = (await queuePut(key, null, { del: true })).id;
-    }
-    await refreshPending();
-    scheduleRetry();
-    return;
-  }
-  // Same rule as kvSet: only clear the row this delete superseded, not
-  // one queued while it was on the wire.
-  const current = await queueGet(key).catch(() => undefined);
-  if (supersedes(current, before, chain)) await queueClear([key]).catch(() => {});
-  else if (current) scheduleRetry();
-  if (pending) await refreshPending();
-}
-
-/* ---------- Replay ---------- */
-
-/**
- * Push the queue to the cloud, oldest first. Stops quietly at the
- * first network failure (still offline). API rejections remain queued
- * for recovery while independent keys can still sync. Returns successes.
- */
-export async function flushQueue() {
+export function flushQueue() {
   if (flushing) return flushing;
   flushing = (async () => {
     let sent = 0;
     syncError = null;
     try {
-      const rows = await queueAll();
-      for (const row of rows) {
-        // Replay shares the direct-write chain in both directions:
-        // a save already in flight must finish before replay can start.
-        const proceed = await chainWrite(row.key, async () => {
-          // A preceding save may have superseded this queued snapshot.
-          const queued = await queueGet(row.key);
-          if (!queued || queued.id !== row.id) return true;
-          try {
-            if (row.del) await wandesk.kv.del?.(row.key);
-            else await wandesk.kv.set(row.key, row.value);
-          } catch (err) {
-            if (isNetworkError(err)) return false;
-            syncError = err;
-            syncEvents.dispatchEvent(new Event('error'));
-            return true;
-          }
-          // Keep any newer value queued while this replay was in flight.
-          const current = await queueGet(row.key).catch(() => undefined);
-          if (!current || current.id === row.id) await queueClear([row.key]);
-          sent++;
-          return true;
-        });
-        if (!proceed) break;
+      for (const row of await queueAll()) {
+        await sendBatch(row.key, row.value);
+        await queueClear([row.key]);
+        sent++;
+      }
+    } catch (error) {
+      if (!isNetworkError(error)) {
+        syncError = error;
+        syncEvents.dispatchEvent(new Event('error'));
       }
     } finally {
       await refreshPending();
       flushing = null;
     }
-    if (pending === 0) {
-      retryDelay = 4000;
-      clearTimeout(retryTimer);
-      retryTimer = null;
-    } else {
-      scheduleRetry();
-    }
-    if (sent && pending === 0) syncEvents.dispatchEvent(new Event('flushed'));
+    if (pending) scheduleRetry();
+    else if (sent) syncEvents.dispatchEvent(new Event('flushed'));
     return sent;
   })();
   return flushing;
@@ -313,9 +180,6 @@ export async function initSync() {
 }
 
 /* ---------- Account scoping ---------- */
-
-/** Where builds before the in-database marker kept the owner. */
-const OWNER_KEY = 'inventory:mirror-owner';
 
 /**
  * Bind the mirror and queue to the account that owns them. On a shared
@@ -334,15 +198,11 @@ export async function adoptAccount(userId) {
   const id = userId ? String(userId) : '';
   if (!id) return;
   let prev = await getOwner().catch(() => null);
-  if (!prev) {
-    try { prev = localStorage.getItem(OWNER_KEY); } catch {}
-  }
   if (prev && prev !== id) {
     await clearOffline();
     await refreshPending();
   }
   await setOwner(id).catch(() => {});
-  try { localStorage.removeItem(OWNER_KEY); } catch {}
 }
 
 /**
@@ -358,6 +218,5 @@ export async function releaseAccount() {
   } catch (err) {
     console.error('Sign-out could not clear the offline mirror', err);
   }
-  try { localStorage.removeItem(OWNER_KEY); } catch {}
   await refreshPending();
 }

@@ -1,22 +1,5 @@
-/**
- * Data layer on Wandesk. Small, hot documents live in KV; expenses live in one
- * file per month under the app's data folder so loading never scans history;
- * receipts are files next to them; statement lines share one file.
- *
- *   KV  exp:settings:v1     base currency, theme, flags (a few hundred bytes)
- *   KV  exp:categories:v1   category list
- *   KV  exp:months:v1       index of month files, newest first
- *   FS  expenses-data/exp-YYYY-MM.json     expenses, one file per month
- *   FS  expenses-data/reports.json         expense reports (expenses point at them by id)
- *   FS  expenses-data/statements.json      imported statement lines
- *   FS  expenses-data/receipts/<expenseId>.<ext>
- *
- * KV never holds files or growing documents: only small, hot values.
- *
- * Writes to the same file are serialised through a per-path queue so quick
- * successive edits cannot clobber each other.
- */
-
+import { model } from '../database.js';
+import { openSpace } from '../../../../shared/space.js';
 import { uid, round2, extensionFor } from './util.js';
 import { monthKey, todayISO } from './dates.js';
 import { DEFAULT_OCR_MODEL } from './ocr.js';
@@ -30,9 +13,9 @@ export const KV_KEYS = {
 
 export const DATA_DIR = 'expenses-data';
 export const RECEIPTS_DIR = `${DATA_DIR}/receipts`;
-export const STATEMENTS_PATH = `${DATA_DIR}/statements.json`;
-export const REPORTS_PATH = `${DATA_DIR}/reports.json`;
-export const monthPath = (key) => `${DATA_DIR}/exp-${key}.json`;
+export const STATEMENTS_PATH = 'exp:statements';
+export const REPORTS_PATH = 'exp:reports';
+export const monthPath = (key) => `month:${key}`;
 
 export const DEFAULT_SETTINGS = {
   baseCurrency: 'USD',
@@ -94,6 +77,7 @@ export class Store extends EventTarget {
   constructor(getSdk = () => globalThis.wandesk) {
     super();
     this.getSdk = getSdk;
+    this.database = openSpace(model, getSdk);
     this.settings = { ...DEFAULT_SETTINGS };
     this.categories = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
     this.reports = [];
@@ -115,12 +99,12 @@ export class Store extends EventTarget {
   /* ------------------------------------------------------------ boot */
 
   async init() {
-    const { kv, auth } = this.sdk;
+    const { auth } = this.sdk;
     const [user, settings, categories, months, reports] = await Promise.all([
       Promise.resolve().then(() => auth.getUser()).catch(() => null),
-      kv.get(KV_KEYS.settings),
-      kv.get(KV_KEYS.categories),
-      kv.get(KV_KEYS.months),
+      this.database.get(KV_KEYS.settings),
+      this.database.get(KV_KEYS.categories),
+      this.database.get(KV_KEYS.months),
       this._readJson(REPORTS_PATH, []),
     ]);
     this.user = user;
@@ -136,7 +120,7 @@ export class Store extends EventTarget {
   /* ------------------------------------------------------------ low-level io */
 
   async _kvSet(key, value) {
-    await this.sdk.kv.set(key, value);
+    await this.database.set(key, value);
   }
 
   /** Serialise writes per path: the next write waits for the previous. */
@@ -149,18 +133,11 @@ export class Store extends EventTarget {
   }
 
   async _readJson(path, fallback) {
-    try {
-      const blob = await this.sdk.fs.read(path);
-      const text = typeof blob === 'string' ? blob : await blob.text();
-      if (!text.trim()) return fallback;
-      return JSON.parse(text);
-    } catch {
-      return fallback;
-    }
+    return (await this.database.get(path)) ?? fallback;
   }
 
   _writeJson(path, data) {
-    return this._enqueue(path, () => this.sdk.fs.write(path, JSON.stringify(data), { createMissingParents: true, overwrite: true }));
+    return this._enqueue(path, () => this.database.set(path, data));
   }
 
   /* ------------------------------------------------------------ settings */
@@ -260,8 +237,8 @@ export class Store extends EventTarget {
     return this._enqueue(monthPath(key), async () => {
       const list = await this.loadMonth(key);
       const next = fn(list);
+      await this.database.set(monthPath(key), next);
       this._months.set(key, next);
-      await this.sdk.fs.write(monthPath(key), JSON.stringify(next), { createMissingParents: true, overwrite: true });
       return next;
     });
   }
@@ -290,12 +267,13 @@ export class Store extends EventTarget {
       }));
     } else {
       await this._ensureMonth(toKey);
-      await this._mutateMonth(fromKey, (list) => {
-        const found = list.find((e) => e.id === id) || current;
-        next = normalizeExpense({ ...found, ...patch, id, createdAt: found.createdAt });
-        return list.filter((e) => e.id !== id);
-      });
-      await this._mutateMonth(toKey, (list) => [next, ...list]);
+      const [from, to] = await Promise.all([this.loadMonth(fromKey), this.loadMonth(toKey)]);
+      next = normalizeExpense({ ...current, ...patch, id, createdAt: current.createdAt });
+      const before = from.filter(e => e.id !== id);
+      const after = [next, ...to];
+      await this.database.set([{key:monthPath(fromKey),value:before},{key:monthPath(toKey),value:after}]);
+      this._months.set(fromKey, before);
+      this._months.set(toKey, after);
     }
     if (!next) throw new Error('Expense not found');
     this.emit('expenses', { id });
@@ -517,7 +495,7 @@ export class Store extends EventTarget {
         return this._writeJson(monthPath(k), list);
       }),
       this._writeJson(STATEMENTS_PATH, this._statements),
-      ...stale.map((k) => this.sdk.fs.delete(monthPath(k)).catch(() => {})),
+      ...stale.map((k) => this.database.del(monthPath(k)).catch(() => {})),
     ]);
     this.emit('import');
   }

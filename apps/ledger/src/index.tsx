@@ -1,17 +1,12 @@
+import { database } from './database.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './style.css';
 
-const kv = () => (window as any).wandesk?.kv;
 async function readAllRows(): Promise<Row[]> {
-  try {
-    const raw = await kv()?.get('transactions');
-    return Array.isArray(raw) ? raw : typeof raw === 'string' ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+  return (await database.get('transactions')) ?? [];
 }
 async function writeAllRows(list: Row[]) {
-  await kv()?.set('transactions', list);
+  await database.set('transactions', list);
 }
 
 // Ledger — a skeuomorphic red leather passbook (ported from AIOS, rebuilt for the Wandesk architecture).
@@ -29,15 +24,6 @@ const fmtAmt = (n: number) =>
   (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtDate = (s: string) => (s ? `${s.slice(5, 7)}-${s.slice(8, 10)}` : '');
 
-// First open (table is empty): seed a few sample entries in the current month, as a quick demo
-const seedRows = (month: string): [Row['type'], number, string, string][] => [
-  ['income', 880000, 'Sold a meteorite that had been in the family for generations — turns out it was from Mars', `${month}-03T09:15:00`],
-  ['income', 5200, 'Designed a matching outfit for the neighborhood dance troupe, orders went through the roof', `${month}-08T11:00:00`],
-  ['income', 1500, 'Taught the barista downstairs latte art, he pays by the cup', `${month}-14T08:30:00`],
-  ['expense', 140000, 'Impulse-bought a retired racehorse, said I would jog with it', `${month}-20T14:30:00`],
-  ['expense', 299, 'Bought myself a copy of "How to Stop Overspending"', `${month}-26T15:30:00`],
-];
-
 export default function Finance({ appId }: { appId: string }) {
   void appId; // Data always goes through this app's own table
   const [month, setMonth] = useState(() => monthKey(new Date()));
@@ -47,7 +33,7 @@ export default function Finance({ appId }: { appId: string }) {
   const [saving, setSaving] = useState(false);
   const [edit, setEdit] = useState<Edit>(null);
   const [form, setForm] = useState({ date: '', note: '', withdraw: '', deposit: '' });
-  const seeded = useRef(false);
+
 
   const thisMonth = monthKey(new Date());
   const isCurrent = month === thisMonth;
@@ -68,16 +54,6 @@ export default function Finance({ appId }: { appId: string }) {
 
   useEffect(() => {
     (async () => {
-      if (!seeded.current) {
-        seeded.current = true;
-        const all = await readAllRows();
-        if (all.length === 0) {
-          const initial: Row[] = seedRows(thisMonth).map(([type, amount, note, date], idx) => ({
-            id: idx + 1, type, amount, note, date,
-          }));
-          await writeAllRows(initial);
-        }
-      }
       await load(month);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps

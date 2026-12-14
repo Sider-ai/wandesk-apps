@@ -1,5 +1,8 @@
 # Ledger (ledger)
 
+Read `help/database.md` with `app_help(app_id="ledger", topic="database")` for read-only Space queries before opening a window.
+
+
 A skeuomorphic black leather passbook: leather spine + gold-stamped title, metal binding,
 cream ledger pages + blue watermark pattern, dot-matrix printer font.
 Browse by month (◄ ►, can't go past the current month), a single transactions table,

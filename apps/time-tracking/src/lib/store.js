@@ -1,51 +1,4 @@
-/**
- * Data layer on top of WanDesk.
- *
- * Storage design, chosen for cost/scale characteristics:
- *
- *  KV (small, hot, single-key reads, never kv.list() scans):
- *    hourly:settings:v1  { currency, defaultRate, rounding, weekStart, theme,
- *                          onboarded, sampleData }
- *    hourly:clients:v1   [{ id, name, slot, rate (number, dated list, or
- *                          null), currency (or null = the global
- *                          default), billing rules (rounding, taxRate,
- *                          paymentTermsDays, minimumMinutes; null = the
- *                          global default), archived, createdAt }]
- *    hourly:projects:v1  [{ id, clientId, name, rate, billable, archived,
- *                          budget: { kind 'hours'|'amount', value,
- *                                    period 'total'|'monthly' } | null,
- *                          createdAt }]
- *    hourly:months:v1    ["2026-08", ...]   (index of month files)
- *    hourly:timer:v1     { startedAt, projectId, task, notes, billable } | null
- *
- *  FS (bulky, grows unbounded, one JSON file per month):
- *    hourly-data/entries-YYYY-MM.json  [entry, ...]
- *    hourly-data/logo-<ms>.<ext>       invoice logo (one file per upload,
- *                                      never overwritten: issued invoices
- *                                      point at the file they were issued
- *                                      with, so a rebrand cannot rewrite
- *                                      an old invoice's header)
- *
- *  Entry: { id, date "YYYY-MM-DD", projectId, task, notes, seconds,
- *           startedAt / endedAt (clock times in ms, or null: optional,
- *           and never the source of truth for billing — `seconds` is),
- *           billable, rate (override or null), invoicedAt (ms or null),
- *           lockedRate (rate frozen at invoicing, or null),
- *           lockedRounding (rounding minutes frozen at invoicing, or null),
- *           lockedMinimum (minimum billable minutes frozen at invoicing),
- *           lockedCurrency (currency frozen at invoicing, or null),
- *           createdAt, updatedAt }
- *
- *  Reads scale with the months you look at, not with total entries,
- *  and no KV listing is ever required.
- *
- *  One account, several devices: every document is written whole, so each
- *  write reconciles with the server copy first (by record id, newest write
- *  winning) instead of overwriting it, and refresh() pulls the other
- *  device's work in. See "reconciling two copies of the same list" below
- *  for how deletes stay deleted.
- */
-
+import { database } from '../database.js';
 import { uid, round2, sum, textMatches } from './util.js';
 import { monthKeyOf, monthDays, isoOf, addDays, daysApart, todayISO, roundSeconds, toHours } from './time.js';
 import { offline, isNetworkError } from './offline.js';
@@ -137,7 +90,7 @@ const LIST_PROP = {
 };
 
 const DATA_DIR = 'hourly-data';
-const monthPath = (key) => `${DATA_DIR}/entries-${key}.json`;
+const monthPath = (key) => `hourly:entries:${key}`;
 const backupPath = (date) => `${DATA_DIR}/backups/backup-${date}.json`;
 const BACKUP_KEEP = 8;
 
@@ -480,7 +433,7 @@ class Store extends EventTarget {
     }
     let value;
     try {
-      value = await wandesk.kv.get(key);
+      value = await database.get(key);
     } catch (err) {
       const cached = offline.getKV(key);
       if (cached === undefined) throw err;
@@ -498,7 +451,7 @@ class Store extends EventTarget {
    */
   async #kvReadRemote(key) {
     try {
-      const value = await wandesk.kv.get(key);
+      const value = await database.get(key);
       // A queued write's only durable copy lives in the mirror. Reading
       // the server for reconciliation must not replace it before the
       // merged write succeeds: a failed sync still needs that payload.
@@ -532,7 +485,7 @@ class Store extends EventTarget {
       }
       const str = payload == null ? null : JSON.stringify(payload);
       try {
-        await wandesk.kv.set(key, payload);
+        await database.set(key, payload);
       } catch (err) {
         if (!isNetworkError(err) || !offline.setKV(key, str)) throw err;
         offline.markDirty(`kv:${key}`, { replace: key === KV.months && !merge });
@@ -586,7 +539,7 @@ class Store extends EventTarget {
    */
   async #writeMonthFile(key, text, { replace = false } = {}) {
     try {
-      await wandesk.fs.write(monthPath(key), text, { createMissingParents: true });
+      await database.set(monthPath(key), JSON.parse(text));
     } catch (err) {
       if (!isNetworkError(err) || !offline.setMonth(key, text)) throw err;
       offline.markDirty(`fs:${key}`, { replace });
@@ -718,8 +671,9 @@ class Store extends EventTarget {
     for (const key of keys) {
       let remote;
       try {
-        const blob = await wandesk.fs.read(monthPath(key));
-        remote = JSON.parse(await blob.text());
+        const records = await database.get(monthPath(key));
+          if (records == null) throw new Error("Collection not found");
+        remote = records;
       } catch {
         continue; // unreachable or not written yet: nothing to reconcile
       }
@@ -780,7 +734,7 @@ class Store extends EventTarget {
               const remote = await this.#kvReadRemote(key);
               if (Array.isArray(remote)) value = [...new Set([...remote, ...value])].sort();
             }
-            await wandesk.kv.set(key, value);
+            await database.set(key, value);
             if (key === KV.months) {
               this.months = value;
               offline.setKV(key, JSON.stringify(value));
@@ -824,7 +778,7 @@ class Store extends EventTarget {
             } catch {
               merged = null; // fall through with the mirrored text
             }
-            await wandesk.fs.write(monthPath(key), payload, { createMissingParents: true });
+            await database.set(monthPath(key), JSON.parse(payload));
             // Landed: what was written is now both this device's copy and
             // its picture of the server.
             if (merged) {
@@ -1130,8 +1084,9 @@ class Store extends EventTarget {
       }
       if (text === undefined) {
         try {
-          const blob = await wandesk.fs.read(monthPath(key));
-          text = await blob.text();
+          const records = await database.get(monthPath(key));
+          if (records == null) throw new Error("Collection not found");
+          text = JSON.stringify(records);
           offline.setMonth(key, text);
         } catch (err) {
           if (isMissingFileError(err)) {
@@ -1187,8 +1142,9 @@ class Store extends EventTarget {
     if (!this.months.includes(key)) return entries;
     let remote;
     try {
-      const blob = await wandesk.fs.read(monthPath(key));
-      remote = JSON.parse(await blob.text());
+      const records = await database.get(monthPath(key));
+          if (records == null) throw new Error("Collection not found");
+      remote = records;
     } catch {
       return entries;
     }
@@ -2289,7 +2245,7 @@ class Store extends EventTarget {
       this.#monthCache.delete(key);
       offline.setMonth(key, null);
       offline.clearDirty(`fs:${key}`);
-      await wandesk.fs.delete(monthPath(key)).catch(() => {});
+      await database.del(monthPath(key)).catch(() => {});
     }
     const settings = (data.settings && typeof data.settings === 'object') ? data.settings : {};
     /* Stamped as a write, not with whatever the file carried. Settings

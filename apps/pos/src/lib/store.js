@@ -1,24 +1,4 @@
-/**
- * Data layer on top of WanDesk.
- *
- * Storage design (mirrors the Accountant app's cost/scale reasoning):
- *
- *  KV (small, hot, single-key reads - never kv.list() scans):
- *    pos:settings:v1    { storeName, address, receiptFooter, currency, theme,
- *                         pricesIncludeTax, defaultTaxId, nextReceipt,
- *                         onboarded, sampleData }
- *    pos:products:v1    [{ id, name, price, categoryId, sku, taxId, slot, stock }]
- *    pos:categories:v1  [{ id, name }]
- *    pos:taxes:v1       [{ id, name, rate }]
- *    pos:discounts:v1   [{ id, name, type, value }]   (named presets)
- *    pos:months:v1      ["2026-08", ...]              (index of sale files)
- *
- *  FS (bulky, grows unbounded - one JSON file per month):
- *    pos-data/sales-YYYY-MM.json  [receipt, ...]
- *
- *  Reads scale with the months a report looks at, not total sales volume.
- */
-
+import { database } from '../database.js';
 import { uid, round2, clamp } from './util.js';
 import { MAX_AMOUNT } from './money.js';
 import { computeCart, changeDue, discountCents, toCents, fromCents, sanitizeQty } from './totals.js';
@@ -96,17 +76,17 @@ const DRAFT_MIN_INTERVAL_MS = 900;
  * a register whose cloud is unreachable at boot can still open and sell.
  * Refreshed on every change, throttled like the draft.
  */
-const BOOT_CACHE_KEY = 'pos:boot-cache:v1';
+const BOOT_CACHE_KEY = 'pos:space:boot-cache';
 const BOOT_CACHE_MIN_INTERVAL_MS = 2000;
 
 const DATA_DIR = 'pos-data';
-const monthPath = (key) => `${DATA_DIR}/sales-${key}.json`;
+const monthPath = (key) => `pos:sales:${key}`;
 /** Drawer days are small and bounded, but follow the same per-month shape. */
-const drawerPath = (key) => `${DATA_DIR}/drawer-${key}.json`;
+const drawerPath = (key) => `pos:drawer:${key}`;
 /** Stock movements grow with trade, like sales - one file per month. */
-const stockPath = (key) => `${DATA_DIR}/stock-${key}.json`;
+const stockPath = (key) => `pos:stock:${key}`;
 /** Posted stocktakes: small, but they accumulate - same per-month shape. */
-const stocktakePath = (key) => `${DATA_DIR}/stocktake-${key}.json`;
+const stocktakePath = (key) => `pos:counts:${key}`;
 /**
  * Automatic snapshots. The name is built by lib/snapshots.js from a timestamp
  * and a known reason - never from anything typed - and checked here again
@@ -340,7 +320,7 @@ class Store extends EventTarget {
   #draftFlushedAt = 0;
   #draftRestored = false;
   /** Account-scoped localStorage key marking when a draft was last spent. */
-  #draftSpentKey = 'pos:draft-spent:v1:anon';
+  #draftSpentKey = 'pos:space:draft-spent:anon';
   /** Sales finished locally that haven't reached the cloud yet. */
   outbox = new Outbox();
   #syncing = null;
@@ -360,7 +340,7 @@ class Store extends EventTarget {
   #corruptKv = new Set();
 
   async #kvGet(key, fallback) {
-    const raw = await wandesk.kv.get(key);
+    const raw = await database.get(key);
     if (raw === null || raw === undefined) return fallback;
     if (typeof raw === 'string') {
       try {
@@ -372,7 +352,7 @@ class Store extends EventTarget {
         // cement the loss, and remember which keys must not be auto-seeded.
         console.error(`Unreadable value under ${key}; a copy was preserved`, err);
         this.#corruptKv.add(key);
-        wandesk.kv.set(`${key}:corrupt:${Date.now()}`, raw).catch(() => {});
+        database.set(`${key}:corrupt:${Date.now()}`, raw).catch(() => {});
         return fallback;
       }
     }
@@ -381,7 +361,7 @@ class Store extends EventTarget {
 
   async #kvSet(key, value) {
     if (key !== KV.products) {
-      await wandesk.kv.set(key, JSON.stringify(value));
+      await database.set(key, value);
       return;
     }
     // Any products write built from live state carries every stock move
@@ -389,7 +369,7 @@ class Store extends EventTarget {
     // payload was built. (importAll passes a new dataset instead - it also
     // clears the debt outright, so over-settling here is harmless.)
     const settled = this.#stockDebt.map((e) => e.id);
-    await wandesk.kv.set(key, JSON.stringify(value));
+    await database.set(key, value);
     if (settled.length) this.#dropStockDebt(settled);
   }
 
@@ -408,7 +388,7 @@ class Store extends EventTarget {
    * settles everything its payload carried.
    */
   #stockDebt = [];
-  #stockDebtKey = 'pos:stock-debt:v1:anon';
+  #stockDebtKey = 'pos:space:stock-debt:anon';
 
   #readStockDebt() {
     try {
@@ -521,10 +501,10 @@ class Store extends EventTarget {
   #useScope(scope) {
     this.#scope = scope;
     this.outbox = new Outbox(scope);
-    this.#draftSpentKey = `pos:draft-spent:v1:${scope}`;
-    this.#stockDebtKey = `pos:stock-debt:v1:${scope}`;
-    this.#stocktakePostedKey = `pos:stocktake-posted:v1:${scope}`;
-    this.#snapshotErrorKey = `pos:snapshot-error:v1:${scope}`;
+    this.#draftSpentKey = `pos:space:draft-spent:${scope}`;
+    this.#stockDebtKey = `pos:space:stock-debt:${scope}`;
+    this.#stocktakePostedKey = `pos:space:stocktake-posted:${scope}`;
+    this.#snapshotErrorKey = `pos:space:snapshot-error:${scope}`;
   }
 
   async init() {
@@ -636,7 +616,8 @@ class Store extends EventTarget {
   async #rebuildMonthIndexes() {
     let names = [];
     try {
-      const entries = await wandesk.fs.readdir(DATA_DIR);
+      const keys = await database.list('pos:*');
+      const entries = keys.map(key => ({name:key.replace(/^pos:(\w+):(\d{4}-\d{2})$/, '$1-$2.json')}));
       names = (Array.isArray(entries) ? entries : []).map((e) => String(e?.name ?? ''));
     } catch {
       return;   // can't list: the write-time read-merge still guards the files
@@ -1626,8 +1607,9 @@ class Store extends EventTarget {
       let sales = [];
       if (this.months.includes(key)) {
         try {
-          const blob = await wandesk.fs.read(monthPath(key));
-          const text = await blob.text();
+          const records = await database.get(monthPath(key));
+          if (records == null) throw new Error("Collection not found");
+          const text = JSON.stringify(records);
           let parsed = null;
           try {
             parsed = JSON.parse(text);
@@ -1733,8 +1715,9 @@ class Store extends EventTarget {
     if (this.#diskConfirmed.has(tag)) return;
     let text = null;
     try {
-      const blob = await wandesk.fs.read(path);
-      text = await blob.text();
+      const records = await database.get(path);
+      if (!records) throw new Error("Collection not found");
+      text = JSON.stringify(records);
     } catch (err) {
       if (!isMissingFileError(err)) throw err;
       this.#diskConfirmed.add(tag);   // confirmed absent - a blind write is safe
@@ -1788,7 +1771,7 @@ class Store extends EventTarget {
       const cached = this.#saleCache.get(key) || [];
       await this.#absorbUnreadFile(`sales:${key}`, monthPath(key), cached, (s) => s?.id, byNewest);
       const sales = cached.filter((s) => !s.pendingSync);
-      return wandesk.fs.write(monthPath(key), JSON.stringify(sales), { createMissingParents: true });
+      return database.set(monthPath(key), sales);
     });
   }
 
@@ -2231,8 +2214,9 @@ class Store extends EventTarget {
           await this.#queueWrite(key, async () => {
             let onDisk = [];
             try {
-              const blob = await wandesk.fs.read(monthPath(key));
-              const text = await blob.text();
+              const records = await database.get(monthPath(key));
+          if (records == null) throw new Error("Collection not found");
+              const text = JSON.stringify(records);
               let parsed = null;
               try {
                 parsed = JSON.parse(text);
@@ -2255,7 +2239,7 @@ class Store extends EventTarget {
               .filter((r) => !known.has(r.id))
               .map(({ pendingSync, ...rest }) => rest);
             const merged = [...onDisk, ...additions].sort(byNewest);
-            await wandesk.fs.write(monthPath(key), JSON.stringify(merged), { createMissingParents: true });
+            await database.set(monthPath(key), merged);
             // This read is ground truth for the session: anything on disk
             // the cache never saw (a month the index lost track of) is
             // folded in, so a later ordinary write can't drop it.
@@ -2537,8 +2521,9 @@ class Store extends EventTarget {
       let days = [];
       if (this.drawerMonths.includes(key)) {
         try {
-          const blob = await wandesk.fs.read(drawerPath(key));
-          const parsed = JSON.parse(await blob.text());
+          const records = await database.get(drawerPath(key));
+          if (records == null) throw new Error("Collection not found");
+          const parsed = records;
           // Wrong shape fails closed like a parse error: reading it as an
           // empty month would let the next drawer write replace the file.
           if (!Array.isArray(parsed)) throw new Error(`Unexpected shape in ${drawerPath(key)}`);
@@ -2590,7 +2575,7 @@ class Store extends EventTarget {
       const cached = this.#drawerCache.get(key) || [];
       await this.#absorbUnreadFile(`drawer:${key}`, drawerPath(key), cached,
         (d) => d?.date, (a, b) => (a.date < b.date ? 1 : -1));
-      return wandesk.fs.write(drawerPath(key), JSON.stringify(cached), { createMissingParents: true });
+      return database.set(drawerPath(key), cached);
     });
   }
 
@@ -2722,8 +2707,9 @@ class Store extends EventTarget {
       let movements = [];
       if (this.stockMonths.includes(key)) {
         try {
-          const blob = await wandesk.fs.read(stockPath(key));
-          const parsed = JSON.parse(await blob.text());
+          const records = await database.get(stockPath(key));
+          if (records == null) throw new Error("Collection not found");
+          const parsed = records;
           // Wrong shape fails closed, like the drawer months: an "empty"
           // read here would cost the ledger its file on the next write.
           if (!Array.isArray(parsed)) throw new Error(`Unexpected shape in ${stockPath(key)}`);
@@ -2756,7 +2742,7 @@ class Store extends EventTarget {
       const cached = this.#stockCache.get(key) || [];
       await this.#absorbUnreadFile(`stock:${key}`, stockPath(key), cached,
         (m) => m?.id, (a, b) => (b.at || 0) - (a.at || 0));
-      return wandesk.fs.write(stockPath(key), JSON.stringify(cached), { createMissingParents: true });
+      return database.set(stockPath(key), cached);
     });
   }
 
@@ -2868,7 +2854,7 @@ class Store extends EventTarget {
   /* ---------- Stocktake (count the shop, post the variances at once) ---------- */
 
   /** Account-scoped note of sessions this device has already posted. */
-  #stocktakePostedKey = 'pos:stocktake-posted:v1:anon';
+  #stocktakePostedKey = 'pos:space:stocktake-posted:anon';
 
   #postedStocktakeIds() {
     try {
@@ -3072,8 +3058,9 @@ class Store extends EventTarget {
       let records = [];
       if (this.stocktakeMonths.includes(key)) {
         try {
-          const blob = await wandesk.fs.read(stocktakePath(key));
-          const parsed = JSON.parse(await blob.text());
+          const stored = await database.get(stocktakePath(key));
+          if (stored == null) throw new Error("Collection not found");
+          const parsed = stored;
           // Wrong shape fails closed, like the drawer and ledger months: an
           // "empty" read would cost the file its history on the next write.
           if (!Array.isArray(parsed)) throw new Error(`Unexpected shape in ${stocktakePath(key)}`);
@@ -3106,7 +3093,7 @@ class Store extends EventTarget {
       const cached = this.#stocktakeCache.get(key) || [];
       await this.#absorbUnreadFile(`stocktake:${key}`, stocktakePath(key), cached,
         (r) => r?.id, (a, b) => (b.at || 0) - (a.at || 0));
-      return wandesk.fs.write(stocktakePath(key), JSON.stringify(cached), { createMissingParents: true });
+      return database.set(stocktakePath(key), cached);
     });
   }
 
@@ -3274,7 +3261,7 @@ class Store extends EventTarget {
    * recording the failure there would fail too. Settings reads this to warn -
    * a backup that quietly stopped working is worse than none.
    */
-  #snapshotErrorKey = 'pos:snapshot-error:v1:anon';
+  #snapshotErrorKey = 'pos:space:snapshot-error:anon';
 
   snapshotError() {
     try {
@@ -3648,10 +3635,10 @@ class Store extends EventTarget {
     // settings go last, so the currency, the receipt counter, and the
     // sample banner describe data that actually exists.
     await Promise.all([
-      ...newMonths.map((k) => wandesk.fs.write(monthPath(k), JSON.stringify(restored[k]), { createMissingParents: true })),
-      ...newDrawerMonths.map((k) => wandesk.fs.write(drawerPath(k), JSON.stringify(restoredDrawers[k]), { createMissingParents: true })),
-      ...newStockMonths.map((k) => wandesk.fs.write(stockPath(k), JSON.stringify(restoredStock[k]), { createMissingParents: true })),
-      ...newCountMonths.map((k) => wandesk.fs.write(stocktakePath(k), JSON.stringify(restoredCounts[k]), { createMissingParents: true })),
+      ...newMonths.map((k) => database.set(monthPath(k), restored[k])),
+      ...newDrawerMonths.map((k) => database.set(drawerPath(k), restoredDrawers[k])),
+      ...newStockMonths.map((k) => database.set(stockPath(k), restoredStock[k])),
+      ...newCountMonths.map((k) => database.set(stocktakePath(k), restoredCounts[k])),
     ]);
     await Promise.all([
       this.#kvSet(KV.months, newMonths),
@@ -3674,10 +3661,10 @@ class Store extends EventTarget {
     // Old month files not in the new dataset are best-effort deletes: the
     // index no longer references them, so a failure only leaves orphans.
     await Promise.all([
-      ...staleMonths.map((k) => wandesk.fs.delete(monthPath(k)).catch(() => {})),
-      ...staleDrawerMonths.map((k) => wandesk.fs.delete(drawerPath(k)).catch(() => {})),
-      ...staleStockMonths.map((k) => wandesk.fs.delete(stockPath(k)).catch(() => {})),
-      ...staleCountMonths.map((k) => wandesk.fs.delete(stocktakePath(k)).catch(() => {})),
+      ...staleMonths.map((k) => database.del(monthPath(k)).catch(() => {})),
+      ...staleDrawerMonths.map((k) => database.del(drawerPath(k)).catch(() => {})),
+      ...staleStockMonths.map((k) => database.del(stockPath(k)).catch(() => {})),
+      ...staleCountMonths.map((k) => database.del(stocktakePath(k)).catch(() => {})),
     ]);
 
     this.#loadGen++;

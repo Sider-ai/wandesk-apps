@@ -1,5 +1,8 @@
 # Expense (`expense`)
 
+Read `help/database.md` with `app_help(app_id="expense", topic="database")` for read-only Space queries before opening a window.
+
+
 Travel & business expense tracker supporting multi-currency line items, categories, expense reports, and approval workflows. Control via `desktop_app_run(app_id="expense", code)`.
 
 ## Exposed `app` API

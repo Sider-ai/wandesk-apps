@@ -454,8 +454,7 @@ export class Sync {
     const log = { key: logKey(rev), value: { keys: entries.map(([k]) => k), client: this.client, at: this.now() }, expireAt };
     // Deletes land before the log names them, so a device that reads
     // the log never fetches a record that is about to disappear.
-    await mapLimit(dels, CONCURRENCY, (k) => this.kv.del(k));
-    await this.kv.set([...sets, log]);
+    await Promise.all([...dels.map(k => this.kv.del(k)), this.kv.set([...sets, log])]);
     this.reservedRev = null;
   }
 

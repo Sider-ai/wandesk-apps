@@ -3,10 +3,10 @@
  * queue of writes made while unreachable.
  *
  * The mirror stores raw JSON strings, so it needs no schema knowledge:
- *   hourly:cache:v1:user            { uuid, username }  (cache owner)
- *   hourly:cache:v1:<uuid>:kv:<key> raw KV value ('null' = known-missing)
- *   hourly:cache:v1:<uuid>:fs:<mo>  month-file text ('null' = known-missing)
- *   hourly:cache:v1:<uuid>:dirty    ["kv:hourly:settings:v1", "fs:2026-08"]
+ *   hourly:space:cache:user            { uuid, username }  (cache owner)
+ *   hourly:space:cache:<uuid>:kv:<key> raw KV value ('null' = known-missing)
+ *   hourly:space:cache:<uuid>:fs:<mo>  month-file text ('null' = known-missing)
+ *   hourly:space:cache:<uuid>:dirty    ["kv:hourly:settings:v1", "fs:2026-08"]
  *
  * Every value is whole-document (KV values and month files are written in
  * full), so the queue is just a dirty set: replaying a write sends the
@@ -19,7 +19,7 @@
  * simply behaves as before (online-only).
  */
 
-const ROOT = 'hourly:cache:v1';
+const ROOT = 'hourly:space:cache';
 const META_KEY = `${ROOT}:user`;
 const MONTH_CAP = 24;
 

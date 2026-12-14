@@ -1,79 +1,4 @@
-/**
- * Data layer on top of WanDesk KV. Everything lives under a handful of
- * collection projections plus immutable inv:op:v1:<uuid> commits.
- * Boot and saves discover journal entries; unchanged entries are cached.
- * The journal merges session changes and recovers incomplete projections:
- *
- *   inv:settings:v1   { theme, currency, defaultLowStock, safetyDays,
- *                       coverageDays, onboarded, sampleData }
- *   inv:products:v2   [{ id, name, sku, barcode, category, unit, packSize, packName,
- *                        stock: { [locationId]: qty }, quantity, locationId,
- *                        supplierId, cost, price, lowStock, reorderQty, notes,
- *                        sources: [{ supplierId, code, price, packSize,
- *                                    leadTimeDays, preferred }],
- *                        trackExpiry, lots: { [locationId]: [{ date, qty }] },
- *                        min: { [locationId]: qty },
- *                        bin: { [locationId]: 'A3-12' },
- *                        kit: 'build' | 'sell',
- *                        components: [{ productId, qty }],
- *                        archived, createdAt, updatedAt }]
- *                     (lots exist only while trackExpiry is on; the stock
- *                      buckets stay the cached per-location totals)
- *                     (v1 held a single quantity/locationId pair and is
- *                      migrated on first read; `quantity` stays as the
- *                      cached total of `stock`.)
- *   inv:families:v1   [{ id, name, axes: ['Size'], category, unit,
- *                        supplierId, price, lowStock, reorderQty, packSize,
- *                        packName, trackExpiry, notes, imagePath,
- *                        locationId, createdAt, updatedAt }]
- *                     a variant family: the half of a product its
- *                     variants share. Each variant is an ordinary product
- *                     carrying `familyId` and `axes: { Size: 'M' }`, so
- *                     stock, history, counting and ordering all work at
- *                     the level of real things.
- *   inv:locations:v1  [{ id, name, note, createdAt }]
- *   inv:suppliers:v1  [{ id, name, contact, email, phone, website,
- *                        leadTimeDays, minOrder, notes, createdAt }]
- *   inv:activity:v1   [{ id, at, kind, productId, name, unit, delta, quantity,
- *                        note, reason, cost, price }]  (reason only on
- *                     'remove' entries; cost is the paid unit cost on an
- *                     'add' and the unit cost at the time on a priced
- *                     'remove'; price — what a unit sold for — only on
- *                     'remove', and only when it was recorded)
- *   inv:activity:v1:YYYY-MM  older activity, rolled into month buckets
- *   inv:archives:v1   [{ month, count }]  manifest of those buckets
- *   inv:orders:v1     [{ id, supplierId, supplierName, reference, status,
- *                        createdAt, orderedAt, receivedAt, closedAt,
- *                        cancelledAt, lines: [{ productId, name, sku, code,
- *                        unit, qty, received, price }] }]
- *                     (code and price are the supplier's own, frozen from
- *                      the product's source when the order was placed)
- *                     (status: ordered | partial | received | closed |
- *                      cancelled — closed means finished with undelivered
- *                      remainders; cancelled orders keep their record)
- *   inv:takeout:v1    one take-out basket in progress, or null:
- *                     { id, startedAt, updatedAt, reason, locationId,
- *                       note, lines: [{ id, productId, name, sku,
- *                       barcode, unit, qty, price, reason, locationId,
- *                       note }] }  (a line's reason/locationId/note
- *                     override the session's; locationId null means each
- *                     product's own default location)
- *   inv:counts:v1     one stocktake session in progress, or null:
- *                     { id, startedAt, updatedAt, scope: { locationId,
- *                       category, label }, blind, sortBy, rows: [{ productId,
- *                       name, sku, barcode, unit, bin, expected, counted }] }
- *   inv:stocktakes:v1 [{ id, startedAt, committedAt, scope, counted,
- *                        skipped, matched, unitsOver, unitsShort, value,
- *                        lines: [...] }]  one per committed count; older
- *                     records keep their totals and drop their lines
- *   inv:snapshots:v1  [{ date, products, units, value, low, out }]  one a day
- *   inv:backups:v1    [{ id, at, reason, counts }]  manifest of auto snapshots
- *   inv:backup:<id>   { app, version, exportedAt, data }  one snapshot
- *
- * The store is an EventTarget; every mutation dispatches 'change' after
- * the optimistic in-memory update, and persistence errors reject so
- * callers can surface them.
- */
+
 
 import { uid, round2, dateStamp } from './util.js';
 import { kvGet, kvDel, kvSetConfirmed } from './cloud.js';
@@ -174,9 +99,6 @@ const KV = {
   backups: 'inv:backups:v1',
 };
 
-/** Pre-per-location products, read once so v1 users are carried over. */
-const KV_PRODUCTS_V1 = 'inv:products:v1';
-
 const snapshotKey = (id) => `inv:backup:${id}`;
 const archiveKey = (month) => `${KV.activity}:${month}`;
 
@@ -250,13 +172,13 @@ class Store extends EventTarget {
       Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null),
     ]);
     this.settings = { ...DEFAULT_SETTINGS, ...(settings || {}) };
-    this.products = Array.isArray(products) ? products.map(migrateProduct) : [];
+    this.products = Array.isArray(products) ? products : [];
     this.families = Array.isArray(families) ? families : [];
     this.locations = Array.isArray(locations) ? locations : [];
     this.suppliers = Array.isArray(suppliers) ? suppliers : [];
     this.activity = Array.isArray(activity) ? activity : [];
     this.archives = Array.isArray(archives) ? archives : [];
-    this.orders = Array.isArray(orders) ? orders.map(migrateOrder) : [];
+    this.orders = Array.isArray(orders) ? orders : [];
     this.stocktake = counts && Array.isArray(counts.rows) ? counts : null;
     this.stocktakes = Array.isArray(stocktakes) ? stocktakes : [];
     this.takeout = takeout && Array.isArray(takeout.lines) ? takeout : null;
@@ -269,16 +191,6 @@ class Store extends EventTarget {
     // Families whose variants have all gone since last time.
     await this.#pruneFamilies().catch((err) => console.error('Family sweep failed', err));
 
-    /* One-time upgrade for accounts written before per-location stock:
-       each product's single quantity moves into its location's bucket.
-       v1 is left in place — an old build would still find its data. */
-    if (!Array.isArray(products)) {
-      const legacy = await this.#persistence.read(KV_PRODUCTS_V1).catch(() => null);
-      if (Array.isArray(legacy) && legacy.length) {
-        this.products = legacy.map(migrateProduct);
-        await this.#save('products', this.products).catch((err) => console.error('Migration failed', err));
-      }
-    }
   }
 
   #emit() {

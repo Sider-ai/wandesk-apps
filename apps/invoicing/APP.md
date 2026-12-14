@@ -1,5 +1,8 @@
 # Invoicing (`invoicing`)
 
+Read `help/database.md` with `app_help(app_id="invoicing", topic="database")` for read-only Space queries before opening a window.
+
+
 Invoice, quote, client, and payment tracker. Control via `desktop_app_run(app_id="invoicing", code)`.
 
 ## Exposed `app` API

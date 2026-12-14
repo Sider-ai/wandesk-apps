@@ -11,7 +11,7 @@
  * memory for the session is always better than failing.
  */
 
-const DB_NAME = 'inv-offline';
+const DB_NAME = 'inv-space';
 const DB_VERSION = 1;
 
 /**
