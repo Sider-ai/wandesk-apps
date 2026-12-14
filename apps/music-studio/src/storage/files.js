@@ -1,12 +1,9 @@
 // File operations behind the File menu: open, save, save as, download,
 // import audio and MIDI, recent files, and app.importAudio. The rules:
 //
-//   Signed out: Save keeps the project in this browser (IndexedDB, listed
-//   under Open) and offers a download; nothing touches WanDesk.
-//   Signed in: Save writes Projects/<name>.msproj in the app's WanDesk folder (new samples
-//   are uploaded once, on the first cloud save that needs them).
+// Projects live in Projects/. Each new sample uploads with the first save that needs it.
 //
-// Save state is shown through app.file ({ path?, local?, name }),
+// Save state is shown through app.file ({ path, name }),
 // app.saving (+ app 'saving' event) and store.markSaved().
 
 import * as wandesk from './cloud.js';
@@ -97,7 +94,7 @@ export class ProjectFiles {
   }
 
   setFile(file) {
-    this.app.file = file;
+    this.app.file = file?.path ? { projectName: this.store.project.name, ...file } : file;
     this.app.emit('file');
   }
 
@@ -109,7 +106,7 @@ export class ProjectFiles {
   /** Asks before replacing a project with unsaved changes (same wording as New). */
   async confirmDiscard() {
     if (!this.store.dirty && !this.lib.hasTemporarySamples?.(this.store.project)) return true;
-    return confirmDialog({ title: 'Open project', message: 'Discard the changes to the current project?', confirm: 'Discard', danger: true });
+    return this.save();
   }
 
   /** Replaces the open project and loads its samples in the background. */
@@ -170,8 +167,7 @@ export class ProjectFiles {
   }
 
   async open() {
-    if (this.hasDrive()) return this.openFromWandesk();
-    return this.app.openLocalProjects?.();
+    return this.openFromWandesk();
   }
 
   async openFromWandesk() {
@@ -202,15 +198,6 @@ export class ProjectFiles {
     return this.#finishOpen(attempt, project, { path, name });
   }
 
-  async openLocalKey(key) {
-    const attempt = this.#openAttempt();
-    if (!(await this.#approveOpen(attempt)) || !attempt.current()) return false;
-    const meta = (await this.lib.listLocal()).find((m) => m.key === key);
-    if (!attempt.current()) return false;
-    const project = await this.lib.loadLocal(key);
-    const dirty = (await this.lib.db()).persistent === false;
-    return this.#finishOpen(attempt, project, { local: key, name: meta?.name || project.name }, { dirty });
-  }
 
   /** File > Open from this device: a .msproj (or a .mid, imported into the current project). */
   async openDeviceFile() {
@@ -236,27 +223,20 @@ export class ProjectFiles {
   // ---------------------------------------------------------------- save
 
   /** File > Save. `auto` is the cloud autosave: never prompts, cloud files only. */
-  async save({ auto = false } = {}) {
-    if (this.app.saving) return false;
+  async save() {
+    while (this.app.saving) await this.whenIdle();
+    if (!this.store.dirty && !this.lib.hasTemporarySamples(this.store.project)) return true;
     const file = this.app.file;
-    if (this.hasDrive()) {
-      if (file?.path) return this.saveCloudTo(file.path, { auto });
-      if (auto) return false;
-      return this.saveAs();
-    }
-    if (auto) return false;
-    // A first save of a project nobody has named yet asks for a name.
-    if (!file?.local && this.store.project.name === 'Untitled') return this.saveAs();
-    return this.saveLocalProject(file?.local, file?.name || this.store.project.name);
+    return this.saveCloudTo(file?.path, { auto: true, fresh: !file?.path });
   }
 
   /** File > Save as: asks for a name and saves a new copy. */
   async saveAs() {
     const loads = this.loads;
-    const cloud = this.hasDrive();
+    if (!this.hasDrive()) return false;
     const name = await promptDialog({
       title: 'Save project as',
-      label: cloud ? 'Name (saved to your Wandesk cloud)' : 'Name (saved in this browser)',
+      label: 'Name (saved to your Wandesk cloud)',
       value: this.app.file?.name || this.store.project.name,
       confirm: 'Save',
       validate: (v) => (v.trim() ? '' : 'Enter a name.'),
@@ -266,47 +246,43 @@ export class ProjectFiles {
     await this.whenIdle();
     if (this.loads !== loads) return false;
     const clean = name.trim().slice(0, 120);
-    let path;
-    if (cloud) {
-      path = await this.lib.cloudPathFor(clean);
-      if (this.loads !== loads) return false;
-      if (path !== this.app.file?.path && (await wandesk.exists(path))) {
-        if (this.loads !== loads) return false;
-        const ok = await confirmDialog({ title: 'Replace project?', message: `A project named "${baseName(path)}" already exists in your Wandesk cloud. Replace it?`, confirm: 'Replace', danger: true });
-        if (!ok) return false;
-      }
-    }
-    // Cloud lookups and replacement prompts may outlast another autosave.
-    // Recheck after every wait: another queued Save As can start first.
+    const path = await this.lib.cloudPathFor(clean);
     while (this.app.saving) await this.whenIdle();
     if (this.loads !== loads) return false;
     this.renameProject(clean);
-    return cloud ? this.saveCloudTo(path) : this.saveLocalProject(undefined, clean);
+    return this.saveCloudTo(path, { fresh: true });
   }
 
   renameProject(name) {
     if (this.store.project.name !== name) this.store.apply('Rename project', (p) => E.setProjectProps(p, { name }));
   }
 
-  async saveCloudTo(path, { auto = false } = {}) {
+  async saveCloudTo(path, { auto = false, fresh = false } = {}) {
+    this.app.saveFailed = false;
     this.setSaving(true);
     const snapshot = this.snapshot();
     const loads = this.loads;
     try {
-      const r = await this.lib.saveCloud(snapshot, this.store.view, { path });
+      if (!path) path = await this.lib.cloudPathFor(snapshot.name);
+      else if (auto && this.app.file?.projectName && this.app.file.projectName !== snapshot.name) {
+        const moved = await wandesk.sdk().fs.rename(path, safeFileName(snapshot.name) + FILE_EXT);
+        path = moved.path;
+        this.setFile({ path, name: stripExtension(moved.name), projectName: snapshot.name });
+      }
+      const r = await this.lib.saveCloud(snapshot, this.store.view, { path, fresh });
       const name = stripExtension(baseName(r.path));
       this.addRecent({ path: r.path, name });
       // Another project was opened meanwhile: it keeps its own file and state.
       if (this.loads !== loads) return true;
       // Edits made while saving stay unsaved.
       if (this.store.project === snapshot) this.store.markSaved();
-      this.setFile({ path: r.path, name });
+      this.setFile({ path: r.path, name, projectName: snapshot.name });
       if (r.missing.length) this.app.notify(`Saved, but ${r.missing.length === 1 ? 'one sample is' : `${r.missing.length} samples are`} not on this device and could not be uploaded.`, { error: true });
-      else if (!auto) this.app.notify(`Saved to your Wandesk cloud`);
       return true;
     } catch (err) {
+      this.app.saveFailed = true;
       if (auto) {
-        console.warn('Music Studio: cloud autosave failed.', err);
+        this.app.notify('Save failed', { error: true });
         if (wandesk.isQuotaError(err)) this.app.notify(wandesk.errorMessage(err), { error: true });
         return false;
       }
@@ -317,64 +293,6 @@ export class ProjectFiles {
     }
   }
 
-  async saveLocalProject(key, name) {
-    this.setSaving(true);
-    const snapshot = this.snapshot();
-    const view = { ...this.store.view };
-    const loads = this.loads;
-    try {
-      const saved = await this.lib.saveLocal(snapshot, view, { key, name });
-      key = saved?.key ?? key;
-      this.addRecent({ local: key, name });
-      if (this.loads === loads) {
-        if (this.store.project === snapshot) {
-          // A session copy disappears on close; keep the durable-save warning active.
-          if (saved?.persistent === false) this.store.dirty = true;
-          else this.store.markSaved();
-        }
-        this.setFile({ local: key, name });
-      }
-    } catch (err) {
-      this.app.notify(err?.message || 'The project could not be saved in this browser.', { error: true, action: { label: 'Save to device', run: () => this.download() } });
-      return false;
-    } finally {
-      this.setSaving(false);
-    }
-    if (this.loads === loads) this.localSaveNotice({ project: snapshot, view, name });
-    return true;
-  }
-
-  /** After a signed-out save: explain where it went, once; later saves just confirm. */
-  async localSaveNotice({ project = this.store.project, view = { ...this.store.view }, name = this.app.file?.name || project.name } = {}) {
-    const loads = this.loads;
-    const download = () => this.download({ project, view, name });
-    const prefs = this.app.prefs;
-    const seen = prefs.get('dismissedNotices') || [];
-    const temporary = this.lib.hasTemporarySamples?.(project);
-    const persistent = (await this.lib.db()).persistent && !temporary;
-    if (this.loads !== loads) return;
-    if (seen.includes('localSave')) {
-      this.app.notify(persistent ? 'Saved in this browser' : 'Saved for this session only', { action: { label: 'Download', run: download } });
-      return;
-    }
-    prefs.set('dismissedNotices', [...seen, 'localSave']);
-    const r = await openDialog({
-      store: this.store,
-      title: persistent ? 'Saved in this browser' : 'Saved for this session only',
-      className: 'save-notice',
-      body: h(
-        'div.save-notice-body',
-        h('p', temporary ? 'Some audio could not be saved in this browser and is kept only for this session. Download a copy to keep it.' : persistent ? 'Your project is saved in this browser on this device. Find it again with File > Open.' : 'This browser blocks site storage, so the project is kept only until you close the tab. Download a copy to keep it.'),
-        h('p', 'To keep a copy elsewhere, save the project file to your device.'),
-      ),
-      buttons: [
-        { label: 'Save to your device', value: 'download' },
-        { label: 'OK', value: 'ok', primary: true },
-      ],
-    });
-    if (this.loads !== loads) return;
-    if (r === 'download') await download();
-  }
 
   /** File > Save to your device: downloads a self-contained .msproj. */
   async download({ project = this.store.project, view = { ...this.store.view }, name = this.app.file?.name || project.name } = {}) {
@@ -389,13 +307,13 @@ export class ProjectFiles {
   // ---------------------------------------------------------------- recent
 
   addRecent(file) {
-    const entry = file.path ? { path: file.path, name: file.name } : { local: file.local, name: file.name };
-    const list = (this.app.prefs.get('recent') || []).filter((r) => (entry.path ? r.path !== entry.path : r.local !== entry.local));
+    const entry = { path: file.path, name: file.name };
+    const list = (this.app.prefs.get('recent') || []).filter((r) => r.path !== entry.path);
     this.app.prefs.set('recent', [{ ...entry, at: Date.now() }, ...list].slice(0, RECENT_MAX));
   }
 
   recentMenuItems() {
-    const list = this.app.prefs.get('recent') || [];
+    const list = (this.app.prefs.get('recent') || []).filter((r) => r.path);
     const hasDrive = this.hasDrive();
     const items = list.map((r) => ({
       type: 'cmd',
@@ -411,10 +329,9 @@ export class ProjectFiles {
 
   async openRecent(r) {
     try {
-      if (r.path) await this.openPath(r.path);
-      else await this.openLocalKey(r.local);
+      await this.openPath(r.path);
     } catch (err) {
-      this.app.prefs.set('recent', (this.app.prefs.get('recent') || []).filter((x) => x !== r && !(x.path && x.path === r.path) && !(x.local && x.local === r.local)));
+      this.app.prefs.set('recent', (this.app.prefs.get('recent') || []).filter((x) => x !== r && !(x.path && x.path === r.path)));
       throw err;
     }
   }

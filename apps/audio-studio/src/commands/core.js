@@ -270,7 +270,7 @@ export function installCoreCommands(app) {
         for (const d of docs) if (!(await app.closeDocument(d, { batch }))) return;
       },
     },
-    { id: 'file.save', label: 'Save', shortcut: 'Mod+S', enabled: hasAudio, run: () => saveDocument(app, audio(app)) },
+    { id: 'file.save', label: 'Save', shortcut: 'Mod+S', enabled: hasAudio, run: () => audio(app)?.dirty && app.syncDocument(audio(app)) },
     { id: 'file.saveAs', label: 'Save As...', shortcut: 'Mod+Shift+S', enabled: hasAudio, run: () => saveDocument(app, audio(app), { saveAs: true }) },
     { id: 'file.saveCopy', label: 'Save a Copy...', enabled: hasAudio, run: () => saveDocument(app, audio(app), { copy: true }) },
     {

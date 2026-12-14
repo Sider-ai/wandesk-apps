@@ -382,5 +382,13 @@
   "Save As…": "Enregistrer sous…",
   "Save a copy": "Enregistrer une copie",
   "Save to Files": "Enregistrer dans Fichiers",
-  "Save to Files…": "Enregistrer dans Fichiers…"
+  "Save to Files…": "Enregistrer dans Fichiers…",
+  "Saving…": "Enregistrement…",
+  "Not saved": "Non enregistré",
+  "Edited": "Modifié",
+  "Personal board": "Tableau personnel",
+  "Cloud save failed": "Échec de l’enregistrement dans le cloud",
+  "Saving to Wandesk…": "Enregistrement dans Wandesk…",
+  "Saved to Wandesk": "Enregistré dans Wandesk",
+  "Download": "Télécharger"
 }

@@ -14,7 +14,8 @@
 import { isMissing } from './backends.js';
 import { baseName } from './naming.js';
 
-export const RECENT_KEY = 'recentFiles';
+import { recentList } from '../../../../../shared/recent.ts';
+export const recent = recentList('recentFiles');
 export const RECENT_MAX = 20;
 
 /** Stable short hash (FNV-1a) for cache keys. */
@@ -53,7 +54,7 @@ export class RecentFiles {
   }
 
   list() {
-    const raw = this.prefs.get(RECENT_KEY);
+    const raw = recent.read();
     if (!Array.isArray(raw)) return [];
     return raw.filter((e) => e && typeof e === 'object' && (e.kind === 'wandesk'
       ? typeof e.path === 'string' && e.path.length > 0
@@ -76,7 +77,7 @@ export class RecentFiles {
   }
 
   #store(list) {
-    this.prefs.set(RECENT_KEY, list.slice(0, this.limit));
+    recent.write(list.filter(e => e.kind === 'wandesk').slice(0, this.limit));
   }
 
   /** Add or move an entry to the top. Returns the stored entry. */

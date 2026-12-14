@@ -67,5 +67,8 @@
   "Synth presets": "合成器預設",
   "Drum presets": "鼓機預設",
   "Automation": "自動化",
-  "MY FILES": "我的檔案"
+  "MY FILES": "我的檔案",
+  "Save failed": "儲存失敗",
+  "Edited": "已編輯",
+  "Saving...": "正在儲存…"
 }

@@ -1343,5 +1343,12 @@
   "Save As…": "另存新檔…",
   "Save a copy": "儲存副本",
   "Save to Files": "儲存到檔案",
-  "Save to Files…": "儲存到檔案…"
+  "Save to Files…": "儲存到檔案…",
+  "Saving…": "正在儲存…",
+  "Not saved": "未儲存",
+  "Saved to Wandesk": "已儲存至 Wandesk",
+  "Could not save": "儲存失敗",
+  "Not saved yet": "尚未儲存",
+  "Offline. Changes will save when you reconnect": "已離線，重新連線後將儲存變更",
+  "Saved as .docx in your Wandesk cloud under ": "以 .docx 格式儲存於 Wandesk 雲端硬碟的 "
 }

@@ -1,3 +1,4 @@
+import { loadMade } from './lib/made.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -6,7 +7,7 @@ import { closeAllModals, confirmDialog } from './ui/modal.js';
 import { closeMenu } from './ui/menu.js';
 import { session } from './lib/session.js';
 import * as P from './lib/cloud.js';
-import { Doc, needsUnloadWarning, autosaveEnabled } from './lib/doc.js';
+import { Doc, needsUnloadWarning } from './lib/doc.js';
 import { errorView } from './views/gate.js';
 import { homeView } from './views/home.js';
 import { editorView } from './views/editor.js';
@@ -15,7 +16,7 @@ import { templateById } from './lib/templates.js';
 import { importFiles, nothingImportable } from './lib/importfiles.js';
 import { imageFilesFrom } from './lib/images.js';
 import { customTemplatePath } from './lib/customtemplates.js';
-import { DOCUMENT_EXIT, asksToSave, createCloseWindow, documentName, saveChangesDialog } from './views/window-close.js';
+import { DOCUMENT_EXIT, createCloseWindow, documentName } from './views/window-close.js';
 
 const appRoot = document.getElementById('app');
 let current = null; // { kind: 'home' | 'editor' | 'gate', view }
@@ -67,20 +68,8 @@ async function unmount(stillWanted = () => true) {
   if (leaving?.kind === 'editor') {
     const doc = leaving.view.doc;
     const ownHash = () => docHash(doc);
-    // With AutoSave off, leaving asks whether to save: Don't Save leaves the file as it was.
     leaving.view.engine?.finishComposition?.();
-    let discard = false;
-    if (asksToSave(doc)) {
-      history.replaceState(null, '', ownHash());
-      const choice = await saveChangesDialog(doc);
-      if (!stillWanted() || current !== leaving) return false;
-      const moved = location.hash !== ownHash();
-      if (choice === 'stay') { if (moved) history.replaceState(null, '', ownHash()); return false; }
-      if (!moved) history.replaceState(null, '', destination);
-      discard = choice === 'discard';
-    }
     for (;;) {
-      if (discard) break;
       const saved = await leaving.view.flush();
       if (!stillWanted() || current !== leaving) return false;
       if (saved) break;
@@ -125,11 +114,7 @@ function leaveDialog(doc, { unsaveable = false } = {}) {
       title: 'Leave without saving?',
       purpose: DOCUMENT_EXIT,
       // A document that never reached a file has no "latest changes" to speak of; the whole of it is at stake.
-      message: doc.waitsForPlace && doc.path
-        // Inside the Wandesk desktop a template or other file's edits wait for a Save to put them in a new .docx; the file stays as it is.
-        ? el('span', {}, documentName(P.displayName(doc.path)), el('br'),
-          el('span', {}, 'Keep editing to save your changes as a new document. Leaving discards your changes.'))
-        : doc.path || doc.lastSaved
+      message: doc.path || doc.lastSaved
         ? 'Your latest changes could not be saved. Keep editing to try again, or leave and discard those changes.'
         : 'This document has not been saved yet. Keep editing to try again, or leave and discard it.',
       confirmLabel: 'Leave without saving', cancelLabel: 'Keep editing',
@@ -362,8 +347,9 @@ async function start() {
     if (booted) nav.openPath(first.path);
     else launchedPath = first.path;
   });
-  // The Wandesk desktop window's close button waits for the document's edits, and asks about a never-saved one.
+  // Flush editor changes and pending writes before exiting.
   P.onWindowClose(createCloseWindow({ open: () => current, leaveDialog, exit: P.exitApp, asking: leaveQuestionOpen }));
+  await Promise.all([loadMade()]);
   await boot();
 }
 
@@ -456,8 +442,7 @@ function setupOfflineBanner() {
   let banner = null;
   const update = () => {
     if (!navigator.onLine && !banner) {
-      // With AutoSave off only Save writes, the reconnection included: the banner must not promise otherwise.
-      const text = autosaveEnabled() ? 'Offline. Changes will save when you reconnect' : 'Offline. Save your changes when you reconnect';
+      const text = 'Offline. Changes will save when you reconnect';
       banner = el('div.offline-banner', { html: icon('wifiOff', 15, 2) }, ` ${text}`);
       document.body.append(banner);
       announce(text);

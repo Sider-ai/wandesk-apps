@@ -16,13 +16,11 @@ export function createCommandPalette(api) {
     version,
     composing = false;
   let recent = [];
-  try {
-    const stored = JSON.parse(
-      localStorage.getItem("whiteboard-recent-boards") || "[]",
-    );
-    if (Array.isArray(stored))
-      recent = stored.filter((id) => typeof id === "string").slice(0, 20);
-  } catch {}
+  const key = "whiteboard-recent-boards";
+  const kv = globalThis.wandesk?.kv;
+  let queue = Promise.resolve(kv?.get(key)).then(stored => {
+    if (Array.isArray(stored)) recent = [...new Set([...recent, ...stored.filter(id => typeof id === "string")])].slice(0, 20);
+  }).catch(console.warn);
   const read = () => api.entries(recent);
   function close() {
     const d = dialog;
@@ -215,12 +213,7 @@ export function createCommandPalette(api) {
     refresh,
     recordBoard(id) {
       recent = [id, ...recent.filter((value) => value !== id)].slice(0, 20);
-      try {
-        localStorage.setItem(
-          "whiteboard-recent-boards",
-          JSON.stringify(recent),
-        );
-      } catch {}
+      queue = queue.then(() => kv?.set(key, recent)).catch(console.warn);
     },
     keydown(e) {
       if (

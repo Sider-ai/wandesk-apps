@@ -1,3 +1,4 @@
+import { recent } from './platform/files';
 import './styles/app.css';
 import { App } from './app/app';
 import { makeHooks, registerCommands } from './app/actions';
@@ -74,6 +75,7 @@ async function boot() {
   const startupDocument = app.documentSignal;
 
   await loadWandesk();
+    await recent.load();
   setWindowTitle(document.title);
   void refreshAccount(app);
   void app.loadRemoteSettings();

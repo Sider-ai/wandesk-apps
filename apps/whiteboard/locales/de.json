@@ -382,5 +382,13 @@
   "Save As…": "Speichern unter…",
   "Save a copy": "Kopie speichern",
   "Save to Files": "In Dateien speichern",
-  "Save to Files…": "In Dateien speichern…"
+  "Save to Files…": "In Dateien speichern…",
+  "Saving…": "Wird gespeichert…",
+  "Not saved": "Nicht gespeichert",
+  "Edited": "Bearbeitet",
+  "Personal board": "Persönliches Board",
+  "Cloud save failed": "Speichern in der Cloud fehlgeschlagen",
+  "Saving to Wandesk…": "Wird in Wandesk gespeichert…",
+  "Saved to Wandesk": "In Wandesk gespeichert",
+  "Download": "Herunterladen"
 }

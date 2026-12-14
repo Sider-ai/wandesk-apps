@@ -1,1 +1,11 @@
-{"Parametric":"Paramétrico","Mass Properties":"Propriedades de massa","To the start":"Para o início","To the end":"Até o fim","Study":"Estudo","Along X":"Ao longo de X","Along Y":"Ao longo de Y","Along Z":"Ao longo de Z","Machining time":"Tempo de usinagem","Selections":"Seleções","Blind":"Oculto","Mid Plane":"Plano médio","Distance 2":"Distância 2","Select two or more sketches in order":"Selecione dois ou mais esboços em ordem","Select the path sketch":"Selecionar o esboço do caminho","Direction 1":"Direção 1","Direction 2":"Direção 2","Profiles":"Perfis","Profile and Path":"Perfil e caminho","Side 1":"Lado 1","Side 2":"Lado 2"}
+{"Parametric":"Paramétrico","Mass Properties":"Propriedades de massa","To the start":"Para o início","To the end":"Até o fim","Study":"Estudo","Along X":"Ao longo de X","Along Y":"Ao longo de Y","Along Z":"Ao longo de Z","Machining time":"Tempo de usinagem","Selections":"Seleções","Blind":"Oculto","Mid Plane":"Plano médio","Distance 2":"Distância 2","Select two or more sketches in order":"Selecione dois ou mais esboços em ordem","Select the path sketch":"Selecionar o esboço do caminho","Direction 1":"Direção 1","Direction 2":"Direção 2","Profiles":"Perfis","Profile and Path":"Perfil e caminho","Side 1":"Lado 1","Side 2":"Lado 2",
+  "Saving…": "Salvando…",
+  "Saved": "Salvo",
+  "Save failed": "Falha ao salvar",
+  "Not saved": "Não salvo",
+  "Edited": "Editado",
+  "Could not save": "Falha ao salvar",
+  "Your parts": "Suas peças",
+  "No saved parts yet.": "Ainda não há peças salvas.",
+  "Save the part to your Wandesk cloud first, then share it.": "Salve a peça na nuvem do Wandesk antes de compartilhá-la."
+}

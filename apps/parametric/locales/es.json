@@ -1,1 +1,11 @@
-{"Parametric":"Paramétrico","Mass Properties":"Propiedades de masa","To the start":"Al principio","To the end":"Hasta el final","Study":"Estudio","Along X":"A lo largo de X","Along Y":"A lo largo de Y","Along Z":"A lo largo de Z","Machining time":"Tiempo de mecanizado","Selections":"Selecciones","Blind":"Persiana","Mid Plane":"Plano medio","Distance 2":"Distancia 2","Select two or more sketches in order":"Selecciona dos o más bocetos en orden","Select the path sketch":"Seleccionar el boceto de trayectoria","Direction 1":"Dirección 1","Direction 2":"Dirección 2","Profiles":"Perfiles","Profile and Path":"Perfil y trayectoria","Side 1":"Lado 1","Side 2":"Lado 2"}
+{"Parametric":"Paramétrico","Mass Properties":"Propiedades de masa","To the start":"Al principio","To the end":"Hasta el final","Study":"Estudio","Along X":"A lo largo de X","Along Y":"A lo largo de Y","Along Z":"A lo largo de Z","Machining time":"Tiempo de mecanizado","Selections":"Selecciones","Blind":"Persiana","Mid Plane":"Plano medio","Distance 2":"Distancia 2","Select two or more sketches in order":"Selecciona dos o más bocetos en orden","Select the path sketch":"Seleccionar el boceto de trayectoria","Direction 1":"Dirección 1","Direction 2":"Dirección 2","Profiles":"Perfiles","Profile and Path":"Perfil y trayectoria","Side 1":"Lado 1","Side 2":"Lado 2",
+  "Saving…": "Guardando…",
+  "Saved": "Guardado",
+  "Save failed": "Error al guardar",
+  "Not saved": "Sin guardar",
+  "Edited": "Editado",
+  "Could not save": "Error al guardar",
+  "Your parts": "Tus piezas",
+  "No saved parts yet.": "Aún no hay piezas guardadas.",
+  "Save the part to your Wandesk cloud first, then share it.": "Guarda la pieza en la nube de Wandesk antes de compartirla."
+}

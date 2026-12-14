@@ -1,1 +1,7 @@
-{"Audio Studio":"Аудиостудия","Browse...":"Обзор...","Bit Depth:":"Битовая глубина:","Dither:":"Дизеринг:","Format:":"Формат:","Channels:":"Каналы:","Format Settings:":"Параметры формата:","Preset name:":"Имя заготовки:","Left mix (percent)":"Левый микс (проценты)","Right mix (percent)":"Правый микс (проценты)","Conversion quality":"Качество преобразования","Conversion quality (percent)":"Качество преобразования (проценты)","Crossfade":"Кроссфейд","Quality:":"Качество:","Pre/Post Filter":"Пре-/пост-фильтр","Left Mix:":"Левый микс:","Right Mix:":"Правый микс:","Diagnostics":"Диагностика","Remix":"Ремикс"}
+{"Audio Studio":"Аудиостудия","Browse...":"Обзор...","Bit Depth:":"Битовая глубина:","Dither:":"Дизеринг:","Format:":"Формат:","Channels:":"Каналы:","Format Settings:":"Параметры формата:","Preset name:":"Имя заготовки:","Left mix (percent)":"Левый микс (проценты)","Right mix (percent)":"Правый микс (проценты)","Conversion quality":"Качество преобразования","Conversion quality (percent)":"Качество преобразования (проценты)","Crossfade":"Кроссфейд","Quality:":"Качество:","Pre/Post Filter":"Пре-/пост-фильтр","Left Mix:":"Левый микс:","Right Mix:":"Правый микс:","Diagnostics":"Диагностика","Remix":"Ремикс",
+  "Saving…": "Сохранение…",
+  "Saved": "Сохранено",
+  "Save failed": "Не удалось сохранить",
+  "Not saved": "Не сохранено",
+  "Download": "Скачать"
+}

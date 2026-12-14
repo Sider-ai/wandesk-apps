@@ -113,24 +113,8 @@ export async function saveContents(e: Editor, s: DocumentSession) {
 
 /** Closing a changed content tab offers to save into the parent first. */
 async function closeContents(e: Editor, s: DocumentSession): Promise<boolean> {
-  const o = owners.get(s);
   if (!s.dirty && !e.hasPendingChanges(s)) return true;
-  const { saveChangesDialog } = await import('../../ui/dialog');
-  const choice = await saveChangesDialog(
-    `Save changes to “${o?.name ?? s.doc.name}”?`,
-    o && e.sessions.includes(o.parent) ? `Saving updates the embedded object in ${o.parent.doc.name}.` : 'Unsaved changes will be lost.',
-  );
-  if (choice === 'cancel') return false;
-  if (choice === 'save') {
-    if (e.session !== s) await e.switchSession(s);
-    let saved = false;
-    const task = async () => {
-      await saveContents(e, s);
-      saved = !s.dirty;
-    };
-    if (e.busy) await task().catch((error) => e.message(error instanceof Error ? error.message : String(error)));
-    else await e.run(task);
-    return saved;
-  }
-  return true;
+  if (e.session !== s) await e.switchSession(s);
+  await saveContents(e, s);
+  return !s.dirty;
 }

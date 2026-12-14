@@ -29,7 +29,7 @@ export class ProjectsPanel {
     return [
       { command: 'project.addSheet' }, { command: 'project.addBoard' },
       { separator: true },
-      { command: 'project.rename' }, { command: 'file.save' }, { command: 'file.download' },
+      { command: 'project.rename' }, { command: 'file.download' },
       { separator: true },
       { command: 'project.compile' }, { command: 'sch.annotate' }, { command: 'project.updateBoard' },
       { separator: true },

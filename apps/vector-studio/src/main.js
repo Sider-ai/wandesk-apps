@@ -8,6 +8,8 @@ import { App } from './app.js';
 import { applyTheme } from './theme.js';
 import { installFeatures } from './features.js';
 import { svgToDocument, svgToNodes } from './features/io/svg-import.js';
+import { recent } from './features/files/recent.js';
+import { placeImported } from './features/io/place.js';
 import { editorSVG } from './features/io/svg-export.js';
 
 const prefs = new Prefs();
@@ -44,6 +46,7 @@ async function profile(wandesk) {
 async function boot() {
   const root = document.getElementById('app');
   const wandesk = await waitForWandesk();
+  await recent.load();
   const env = wandesk?.env || 'web';
   // In a browser tab the Wandesk desktop opened, the session is handed over a moment after load:
   // wait for it (briefly), so the app starts signed in and the file it was opened with can be read.
@@ -117,14 +120,8 @@ async function boot() {
     addSvgNodes(svgText) {
       if (!app.editor) throw new Error('No active document');
       const nodes = svgToNodes(svgText);
-      const doc = app.editor.doc;
-      const layer = doc.activeLayer || doc.layers?.[0];
-      if (!layer) throw new Error('No active layer');
-      doc.transact('AI Add SVG', () => {
-        for (const n of nodes) layer.children.push(n);
-      });
-      app.views.get(app.editor)?.invalidate?.();
-      return { ok: true, added: nodes.length };
+      const placed = placeImported(app, app.editor, nodes);
+      return { ok: !!placed, added: placed ? 1 : 0 };
     },
     exportSvg(opts = {}) {
       if (!app.editor) throw new Error('No active document');

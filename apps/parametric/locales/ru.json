@@ -1,1 +1,11 @@
-{"Parametric":"Параметрический","Mass Properties":"Массовые характеристики","To the start":"В начало","To the end":"В конец","Study":"Учёба","Along X":"Вдоль X","Along Y":"Вдоль Y","Along Z":"Вдоль Z","Machining time":"Время обработки","Selections":"Выделения","Blind":"Жалюзи","Mid Plane":"Средняя плоскость","Distance 2":"Расстояние 2","Select two or more sketches in order":"Выберите два или более эскиза по порядку","Select the path sketch":"Выберите эскиз траектории","Direction 1":"Направление 1","Direction 2":"Направление 2","Profiles":"Профили","Profile and Path":"Профиль и траектория","Side 1":"Сторона 1","Side 2":"Сторона 2"}
+{"Parametric":"Параметрический","Mass Properties":"Массовые характеристики","To the start":"В начало","To the end":"В конец","Study":"Учёба","Along X":"Вдоль X","Along Y":"Вдоль Y","Along Z":"Вдоль Z","Machining time":"Время обработки","Selections":"Выделения","Blind":"Жалюзи","Mid Plane":"Средняя плоскость","Distance 2":"Расстояние 2","Select two or more sketches in order":"Выберите два или более эскиза по порядку","Select the path sketch":"Выберите эскиз траектории","Direction 1":"Направление 1","Direction 2":"Направление 2","Profiles":"Профили","Profile and Path":"Профиль и траектория","Side 1":"Сторона 1","Side 2":"Сторона 2",
+  "Saving…": "Сохранение…",
+  "Saved": "Сохранено",
+  "Save failed": "Не удалось сохранить",
+  "Not saved": "Не сохранено",
+  "Edited": "Изменено",
+  "Could not save": "Не удалось сохранить",
+  "Your parts": "Ваши детали",
+  "No saved parts yet.": "Нет сохранённых деталей.",
+  "Save the part to your Wandesk cloud first, then share it.": "Сначала сохраните деталь в облаке Wandesk, затем поделитесь ей."
+}

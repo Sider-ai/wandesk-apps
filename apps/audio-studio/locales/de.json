@@ -1,1 +1,7 @@
-{"Audio Studio":"Audiostudio","Browse...":"Durchsuchen...","Bit Depth:":"Bittiefe:","Dither:":"Dithering:","Format:":"Format:","Channels:":"Kanäle:","Format Settings:":"Formateinstellungen:","Preset name:":"Vorgabename:","Left mix (percent)":"Mix links (Prozent)","Right mix (percent)":"Mix rechts (Prozent)","Conversion quality":"Konvertierungsqualität","Conversion quality (percent)":"Konvertierungsqualität (Prozent)","Crossfade":"Überblenden","Quality:":"Qualität:","Pre/Post Filter":"Vor-/Nachfilter","Left Mix:":"Mix links:","Right Mix:":"Mix rechts:","Diagnostics":"Diagnose","Remix":"Remix"}
+{"Audio Studio":"Audiostudio","Browse...":"Durchsuchen...","Bit Depth:":"Bittiefe:","Dither:":"Dithering:","Format:":"Format:","Channels:":"Kanäle:","Format Settings:":"Formateinstellungen:","Preset name:":"Vorgabename:","Left mix (percent)":"Mix links (Prozent)","Right mix (percent)":"Mix rechts (Prozent)","Conversion quality":"Konvertierungsqualität","Conversion quality (percent)":"Konvertierungsqualität (Prozent)","Crossfade":"Überblenden","Quality:":"Qualität:","Pre/Post Filter":"Vor-/Nachfilter","Left Mix:":"Mix links:","Right Mix:":"Mix rechts:","Diagnostics":"Diagnose","Remix":"Remix",
+  "Saving…": "Wird gespeichert…",
+  "Saved": "Gespeichert",
+  "Save failed": "Speichern fehlgeschlagen",
+  "Not saved": "Nicht gespeichert",
+  "Download": "Herunterladen"
+}

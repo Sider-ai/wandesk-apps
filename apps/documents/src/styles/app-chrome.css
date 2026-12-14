@@ -1,4 +1,4 @@
-/* Application chrome around the ribbon: the title bar (AutoSave, quick access, menu bar, document name,
+/* Application chrome around the ribbon: the title bar (quick access, menu bar, document name,
    command search, editing mode, comments, share), ribbon display modes and KeyTips, the File view,
    the status bar's additions, and the Preferences, Customize Keyboard, Language and Links dialogs. */
 
@@ -20,9 +20,7 @@
 /* Version History, Properties and Rename together are wider than the popover: they wrap rather than push it open. */
 .ed-title-popover > .row { flex-wrap: wrap; }
 
-/* AutoSave switch */
-.ed-autosave { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 0 6px 0 2px; font-size: 12px; color: var(--ed-ink-2); cursor: default; user-select: none; }
-.ed-autosave input, .pref-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pref-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .ed-switch {
   position: relative; flex: none; width: 30px; height: 16px; border-radius: 8px; border: 1px solid var(--ed-field); background: var(--ed-card);
   transition: background-color .15s, border-color .15s;
@@ -122,19 +120,17 @@ input:disabled + .ed-switch { opacity: .5; }
 .ed-header .canvas-save-status.signed-out svg { display: inline-block; flex: none; }
 .ed-header .canvas-save-status.signed-out .save-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The search box gives up the Apps button's width, so the name still shows whole at 1366px. */
-@media (max-width: 1480px) { .ed-mode-label, .ed-autosave-label { display: none; } .ed-header .ed-search { width: 112px; } }
+@media (max-width: 1480px) { .ed-mode-label { display: none; } .ed-header .ed-search { width: 112px; } }
 /* Below 1280px the menu bar no longer fits whole: Window and Help were cut off (out of reach of the pointer), so the
    menus take one button. */
 @media (max-width: 1279px) { .ed-header .ed-menubar { display: none; } .ed-menus-button { display: inline-flex; } }
 /* Below 1321px the search box is its magnifier until it has focus, which leaves the name whole at 1280px with the menu
    bar and Upgrade beside it. */
 @media (max-width: 1320px) { .ed-header .ed-search { width: 34px; padding: 0 8px; } .ed-header .ed-search:focus-within { width: 200px; } .ed-header .ed-search-input:not(:focus) { width: 0; } }
-/* A tablet held upright (768 to 880px) cut the name to a few letters: AutoSave and the quick access customize
-   button go first, as on phones (Preferences ▸ Save keeps AutoSave). */
-@media (max-width: 880px) { .ed-autosave, .ed-quick-customize { display: none; } }
+@media (max-width: 880px) { .ed-quick-customize { display: none; } }
 @media (max-width: 700px) {
   .ed-header .ed-titlebar { grid-template-columns: minmax(0, auto) minmax(64px, 1fr) auto; gap: 4px; }
-  .ed-autosave, .ed-quick-customize, .ed-title-details, .ed-comments-button, .ed-share { display: none; }
+  .ed-quick-customize, .ed-title-details, .ed-comments-button, .ed-share { display: none; }
   /* Auto-hide adds the show-ribbon button to a title bar with no room to spare: the undo history list (Undo stays)
      makes way for it, so the document's name keeps its room. */
   .ed-workspace.ribbon-auto-hide .ed-quick .ed-undo-arrow { display: none; }

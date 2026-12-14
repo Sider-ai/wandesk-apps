@@ -42,5 +42,8 @@
   "Block": "图块",
   "ByLayer": "随图层",
   "Match Properties": "匹配属性",
-  "Ready. Type a command, or pick a tool from the ribbon.": "已就绪。输入命令，或从功能区选择工具。"
+  "Ready. Type a command, or pick a tool from the ribbon.": "已就绪。输入命令，或从功能区选择工具。",
+  "Saving…": "正在保存…",
+  "Saved": "已保存",
+  "Save failed": "保存失败"
 }

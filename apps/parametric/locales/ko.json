@@ -1,1 +1,11 @@
-{"Parametric":"파라메트릭","Mass Properties":"질량 속성","To the start":"처음으로","To the end":"끝까지","Study":"학습","Along X":"X축 방향","Along Y":"Y축 방향","Along Z":"Z축 방향","Machining time":"가공 시간","Selections":"선택 영역","Blind":"블라인드","Mid Plane":"중간 평면","Distance 2":"거리 2","Select two or more sketches in order":"두 개 이상의 스케치를 순서대로 선택하세요","Select the path sketch":"경로 스케치 선택","Direction 1":"방향 1","Direction 2":"방향 2","Profiles":"프로필","Profile and Path":"프로필 및 경로","Side 1":"1면","Side 2":"2면"}
+{"Parametric":"파라메트릭","Mass Properties":"질량 속성","To the start":"처음으로","To the end":"끝까지","Study":"학습","Along X":"X축 방향","Along Y":"Y축 방향","Along Z":"Z축 방향","Machining time":"가공 시간","Selections":"선택 영역","Blind":"블라인드","Mid Plane":"중간 평면","Distance 2":"거리 2","Select two or more sketches in order":"두 개 이상의 스케치를 순서대로 선택하세요","Select the path sketch":"경로 스케치 선택","Direction 1":"방향 1","Direction 2":"방향 2","Profiles":"프로필","Profile and Path":"프로필 및 경로","Side 1":"1면","Side 2":"2면",
+  "Saving…": "저장 중…",
+  "Saved": "저장됨",
+  "Save failed": "저장 실패",
+  "Not saved": "저장되지 않음",
+  "Edited": "수정됨",
+  "Could not save": "저장 실패",
+  "Your parts": "내 부품",
+  "No saved parts yet.": "저장된 부품이 없습니다.",
+  "Save the part to your Wandesk cloud first, then share it.": "공유하기 전에 부품을 Wandesk 클라우드에 저장하세요."
+}

@@ -8,9 +8,9 @@ import { newAssembly, parseAnyDocument } from '../model/assembly';
 import {
   type Location, EXT, IMPORT_EXTS, clearRecovery, download, isIgesFile, isSolidWorksFile, isStepFile, listParts, loadText, locationLabel, newLocation,
   pickCloudFile, pickCloudSave, pickDeviceFile, claimRecovery, orphanRecoveries, removeRecovery, safeName, writeRecovery, writeRecoveryOnUnload, type FileEntry, deletePart, forgetRecent, rememberRecent,
-  newLocalLocation, localPartNames, onPartDeleted, onRenamedElsewhere, recentParts, onSavedElsewhere, sameLocation, acceptList, type FileVersion, cloudEntry, cloudVersion, loadPart, partFileName, readIndexEntry, renameCloudPart, savePart, versionChanged, versionOf,
+  onPartDeleted, onRenamedElsewhere, recentParts, onSavedElsewhere, sameLocation, acceptList, type FileVersion, cloudEntry, cloudVersion, loadPart, partFileName, renameCloudPart, savePart, versionChanged, versionOf,
 } from '../platform/files';
-import { type WandeskFSItem, cloudAvailable, env, isMissing, isNetworkError, isPermissionError, wandesk, storageError } from '../platform/sdk';
+import { type WandeskFSItem, cloudAvailable, env, isMissing, isPermissionError, wandesk, storageError } from '../platform/sdk';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { confirmDialog, dialogOpen, promptDialog, showDialog, toast } from '../ui/overlay';
@@ -43,6 +43,7 @@ export class FileOps {
    */
   private known: { path: string; version: FileVersion } | null = null;
 
+  private cloudTimer = 0;
   constructor(private app: App) {
     app.onDocumentChanged = (reason) => {
       if (reason === 'load') {
@@ -53,6 +54,10 @@ export class FileOps {
       }
       if (reason !== 'saved') this.revision++;
       this.scheduleRecovery();
+      clearTimeout(this.cloudTimer);
+      if (app.store.dirty && reason !== 'load') {
+        this.cloudTimer = window.setTimeout(() => void this.save(true), 1200);
+      }
     };
     // A hidden tab can be closed without notice (phones discard background tabs).
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.flushRecovery(); });
@@ -223,38 +228,19 @@ export class FileOps {
     return result;
   }
 
-  /** Asks to save or discard unsaved changes. Returns false to abort. */
-  async confirmDiscard(action: string, signal = this.app.documentSignal): Promise<boolean> {
+  async confirmDiscard(_action: string, signal = this.app.documentSignal): Promise<boolean> {
     if (signal.aborted) return false;
     const documentVersion = this.documentVersion;
     // A feature panel with changes not yet applied counts as unsaved work too.
     const panel = this.app.panel?.edited ? this.app.panel : null;
-    if (!this.app.store.dirty && !panel) return true;
-    const v = await showDialog({
-      title: 'Save changes?', signal,
-      body: h('p', {}, `"${this.app.store.doc.name}" has unsaved changes${panel ? ` (including ${panel.title}, which is still open)` : ''}. Save them before you ${action}?`),
-      buttons: [{ label: 'Cancel', value: 'cancel', left: true }, { label: "Don't save", value: 'discard' }, { label: 'Save', value: 'save', primary: true }],
-    });
-    if (documentVersion !== this.documentVersion || signal.aborted) return false;
-    if (v === 'save') {
-      // Apply the open panel first; a value it refuses keeps everything open.
-      if (panel) {
-        await this.app.closePanel(true);
-        if (this.app.panel || documentVersion !== this.documentVersion || signal.aborted) return false;
-      }
-      if (!(await this.save()) || documentVersion !== this.documentVersion || signal.aborted) return false;
-      // A successful write can still leave newer edits unsaved.
-      if (this.app.store.dirty || this.app.panel?.edited) {
-        toast({ kind: 'warning', message: 'More changes were made while saving. They are still open and unsaved.' });
-        return false;
-      }
-      return true;
+    if (panel) {
+      await this.app.closePanel(true);
+      if (this.app.panel || documentVersion !== this.documentVersion || signal.aborted) return false;
     }
-    if (v !== 'discard') return false;
-    // Discarded on purpose: do not offer it for recovery next time.
-    clearTimeout(this.recoveryTimer);
-    this.recoveryTimer = 0;
-    await this.clearRecoveryCopies();
+    if (this.app.sketchEditor) this.app.exitSketch(true);
+    while (this.app.store.dirty) {
+      if (!await this.save() || documentVersion !== this.documentVersion || signal.aborted) return false;
+    }
     return documentVersion === this.documentVersion && !signal.aborted;
   }
 
@@ -272,15 +258,18 @@ export class FileOps {
   }
 
   /** Save to the current location, or ask where for a new document. */
-  async save(): Promise<boolean> {
+  async save(auto = false): Promise<boolean> {
     const app = this.app;
-    if (app.sketchEditor) app.exitSketch(true);
+    if (!auto && app.sketchEditor) app.exitSketch(true);
+    if (!app.store.dirty) return true;
     const documentVersion = this.documentVersion;
     if (this.queuedSave?.documentVersion === documentVersion) return this.queuedSave.result;
     const result: Promise<boolean> = this.fileOperation(async () => {
       if (this.queuedSave?.result === result) this.queuedSave = null;
       if (documentVersion !== this.documentVersion) return false;
-      let loc = app.location;
+      if (!app.store.dirty) return true;
+      app.shell.docState.textContent = 'Saving…';
+      let loc: Location | null = app.location?.type === 'cloud' ? app.location : null;
       let isNew = !loc;
       if (!loc) loc = await newLocation(app.store.doc.name);
       if (documentVersion !== this.documentVersion) return false;
@@ -313,18 +302,14 @@ export class FileOps {
       const unchanged = revision === this.revision;
       if (fileName && fileName !== app.store.doc.name) app.store.change('Rename part', (d) => { d.name = fileName; });
       this.markSaved(unchanged ? this.revision : revision);
-      toast({ kind: 'success', message: `Saved to ${locationLabel(app.location)}`, timeout: 2500 });
-      if (saved.type === 'local' && !cloudAvailable()) {
-      }
+      app.shell.docState.textContent = unchanged ? 'Saved' : 'Edited';
       return true;
     }).catch((e) => {
       // The work is still only in this tab: offer a copy on the device meanwhile,
       // or, where the file may not be changed, a copy of one's own.
       const actions = [{ label: 'Download a copy', run: () => void this.exportAs('part') }];
-      // Signed out (in another tab, say), Save As keeps it in this browser, as the message says.
       if (isPermissionError(e) || (app.location?.type === 'cloud' && !cloudAvailable())) actions.unshift({ label: 'Save As...', run: () => void this.saveAs() });
-      // Offline, the cloud cannot be reached at all, Save As included: this browser can keep it.
-      else if (isNetworkError(e)) actions.unshift({ label: 'Save in this browser', run: () => void this.saveInBrowser() });
+      app.shell.docState.textContent = 'Save failed';
       toast({ kind: 'error', title: 'Could not save', message: storageError(e), actions, timeout: 15000 });
       return false;
     });
@@ -332,26 +317,6 @@ export class FileOps {
     return result;
   }
 
-  /** Keeps the part in this browser's storage, for when the cloud cannot be reached (offline). */
-  saveInBrowser() {
-    const app = this.app;
-    const documentVersion = this.documentVersion;
-    return this.fileOperation(async () => {
-      if (documentVersion !== this.documentVersion) return;
-      if (app.sketchEditor) app.exitSketch(true);
-      const doc = app.store.doc;
-      const revision = this.revision;
-      try {
-        const { location } = await savePart(newLocalLocation(), doc.name, serializeDocument(doc), true);
-        if (documentVersion !== this.documentVersion) return;
-        this.setLocation(location, null);
-        this.markSaved(revision);
-        toast({ kind: 'success', message: `Saved in this browser. Once you are online again, Save As puts "${doc.name}" back in your Wandesk cloud.`, timeout: 9000 });
-      } catch (e) {
-        toast({ kind: 'error', title: 'Could not save', message: storageError(e), actions: [{ label: 'Download a copy', run: () => void this.exportAs('part') }], timeout: 15000 });
-      }
-    });
-  }
 
   /** Where the open part now lives, and the version of its cloud file written or read there. */
   private setLocation(loc: Location, version: FileVersion | null) {
@@ -450,8 +415,6 @@ export class FileOps {
       // Gone (deleted or moved elsewhere): drop it from the recent parts too.
       const missing = isMissing(e);
       if (missing) forgetRecent(loc);
-      // A part kept in this browser whose file is gone leaves the parts lists too.
-      if (missing && loc.type === 'local') void deletePart(loc).catch(() => {});
       // A recent cloud part chosen while signed out opens after signing in.
       toast({
         kind: 'error', title: 'Could not open the part', message: missing ? `"${name || 'The part'}" no longer exists. It may have been moved or deleted.` : storageError(e),
@@ -492,7 +455,6 @@ export class FileOps {
   /** Open dialog listing cloud and browser-stored parts. */
   async open() {
     const signal = this.beginOpen();
-    // Parts in this browser stay listed when the cloud cannot be reached.
     let cloudError = '';
     // A slow connection can hold the dialog back for a while: say why nothing opens yet.
     let loaded: (() => void) | null = null;
@@ -505,7 +467,7 @@ export class FileOps {
     const list = h('div', { class: 'file-list', role: 'list' });
     const showEmpty = () => {
       list.removeAttribute('role');
-      list.replaceChildren(h('p', {}, cloudError ? 'No parts saved in this browser.' : cloudAvailable() ? 'No saved parts yet.' : 'No parts saved in this browser yet. Sign in to Wandesk to keep parts in your cloud storage.'));
+      list.replaceChildren(h('p', {}, 'No saved parts yet.'));
     };
     let chosen: FileEntry | null = null;
     let close: ((v: string | null) => void) | null = null;
@@ -935,7 +897,6 @@ export class FileOps {
   private async savedAfter(loc: Location | null, version: FileVersion | null, savedAt: number): Promise<boolean> {
     loc = validLocation(loc);
     if (!loc) return false;
-    if (loc.type === 'local') return (readIndexEntry(loc.id)?.modified ?? 0) > savedAt;
     const now = await cloudVersion(loc.path);
     if (!now) return false;
     // Copies made before versions were recorded compare times (the server's clock against this one's).
@@ -978,7 +939,6 @@ export class FileOps {
 function validLocation(loc: unknown): Location | null {
   const l = loc as { type?: unknown; path?: unknown; id?: unknown } | null;
   if (l?.type === 'cloud' && typeof l.path === 'string' && l.path) return { type: 'cloud', path: l.path };
-  if (l?.type === 'local' && typeof l.id === 'string' && l.id) return { type: 'local', id: l.id };
   return null;
 }
 
@@ -1045,7 +1005,7 @@ const untitledCounts: Record<string, number> = { Part: 1, Assembly: 0 };
  * one it would be confused with (or, saved, get "Part2 (2)").
  */
 function nextUntitled(current: string, prefix: 'Part' | 'Assembly' = 'Part'): string {
-  const taken = new Set([current, ...recentParts().map((r) => r.name), ...localPartNames()].map((n) => n.toLowerCase()));
+  const taken = new Set([current, ...recentParts().map((r) => r.name)].map((n) => n.toLowerCase()));
   let name: string;
   do name = `${prefix}${++untitledCounts[prefix]}`; while (taken.has(name.toLowerCase()));
   return name;

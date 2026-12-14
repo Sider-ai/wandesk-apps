@@ -39,7 +39,7 @@ export function buildShell(app) {
       h(
         'div.qat',
         { role: 'toolbar', 'aria-label': 'Quick access' },
-        h('span.hide-phone', { style: { display: 'contents' } }, qat('open'), qat('save')),
+        h('span.hide-phone', { style: { display: 'contents' } }, qat('open')),
         undoBtn,
         redoBtn,
         h('span.qat-sep.hide-phone'),

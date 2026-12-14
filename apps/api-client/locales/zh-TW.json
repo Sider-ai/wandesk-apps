@@ -46,5 +46,11 @@
   "Start with a request": "新增請求",
   "Build, send and test HTTP requests. Organize them in collections and switch between environments.": "建立、傳送及測試 HTTP 請求。使用集合管理請求，並在環境間切換。",
   "New request": "新增請求",
-  "New environment": "新增環境"
+  "New environment": "新增環境",
+  "Saved": "已儲存",
+  "Save failed": "儲存失敗",
+  "Not saved": "未儲存",
+  "My requests": "我的請求",
+  "Saving…": "正在儲存…",
+  "Synced to your Wandesk account": "已同步至你的 Wandesk 帳戶"
 }

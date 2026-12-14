@@ -1,1 +1,10 @@
-{}
+{
+  "Saved": "Gespeichert",
+  "Not saved": "Nicht gespeichert",
+  "Edited": "Bearbeitet",
+  "Saving...": "Wird gespeichert…",
+  "Could not save": "Speichern fehlgeschlagen",
+  "Not saved yet": "Noch nicht gespeichert",
+  "Download": "Herunterladen",
+  "You have no saved projects yet.": "Noch keine gespeicherten Projekte."
+}

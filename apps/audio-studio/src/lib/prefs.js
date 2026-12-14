@@ -1,3 +1,5 @@
+import { recentList } from '../../../../shared/recent.ts';
+const recent = recentList('recent');
 // User preferences persisted in localStorage (small settings only; files and
 // projects never go here). Unknown keys fall back to DEFAULTS.
 
@@ -219,6 +221,7 @@ export class Prefs extends Emitter {
   constructor(storage = globalThis.localStorage) {
     super();
     this.storage = storage;
+    this.recentReady = recent.load().then(() => this.emit("change", "recent", recent.read()));
     this.values = {};
     try {
       this.values = migrate(JSON.parse(storage?.getItem(KEY) || '{}') || {});
@@ -228,10 +231,16 @@ export class Prefs extends Emitter {
   }
 
   get(key) {
+    if (key === 'recent') return recent.read();
     return key in this.values ? this.values[key] : structuredClone(DEFAULTS[key]);
   }
 
   set(key, value) {
+    if (key === 'recent') {
+      recent.write(value.filter(entry => entry.path));
+      this.emit('change', key, value);
+      return;
+    }
     this.values[key] = value;
     this.#save();
     this.emit('change', key, value);

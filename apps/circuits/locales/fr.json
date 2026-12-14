@@ -1,1 +1,10 @@
-{}
+{
+  "Saved": "Enregistré",
+  "Not saved": "Non enregistré",
+  "Edited": "Modifié",
+  "Saving...": "Enregistrement…",
+  "Could not save": "Échec de l’enregistrement",
+  "Not saved yet": "Pas encore enregistré",
+  "Download": "Télécharger",
+  "You have no saved projects yet.": "Aucun projet enregistré."
+}

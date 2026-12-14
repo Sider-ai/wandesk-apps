@@ -670,20 +670,11 @@ function adoptLateUserMenu() {
   current.parentElement?.querySelector(".apps-btn")?.remove();
   current.replaceWith(...[accountButton(), sdkUserMenu()].filter(Boolean));
 }
-function saveButton() {
-  return button(
-    "Save",
-    "Cloud",
-    run(() => saveCloud()),
-    "secondary save-button",
-  );
-}
 // The header's account and save buttons follow the account; a focused button
 // keeps the focus through the swap.
 function refreshAccountUi() {
   for (const [selector, make] of [
     [".account-button", accountButton],
-    [".save-button", saveButton],
   ]) {
     const current = document.querySelector(selector);
     if (!current) continue;
@@ -1730,7 +1721,7 @@ async function leaveEditor() {
     // fails, or that finds the file changed elsewhere, is put to the person:
     // the draft keeps the edits if they leave anyway.
     if (
-      doc.path &&
+      !untouchedLanding() &&
       revision !== savedRevision &&
       !doc.leaveUnsaved
     ) {
@@ -1831,7 +1822,7 @@ async function newDeck(
             : "The big idea"),
       color,
     }),
-    options,
+    { pristine: template === "blank" && !name, ...options },
   );
 }
 // What the drive holds for the document's file, as of a read or a write: a
@@ -2415,7 +2406,7 @@ function scheduleSave(delay) {
   const target = doc;
   autosaveTimer = setTimeout(() => {
     // A file that changed elsewhere waits for the person's decision.
-    if (doc !== target || !target?.path || target.conflict) return;
+    if (doc !== target || !target || target.conflict) return;
     // The online listener saves once the connection returns.
     if (navigator.onLine === false) {
       target.saveError = { message: "You are offline.", offline: true };
@@ -2636,46 +2627,21 @@ function fileBytes(pres) {
 }
 // Resolves to whether the open presentation's latest revision is in Wandesk.
 // `force` writes over a file that changed elsewhere (the person chose to);
-// `quiet` leaves a conflict for the caller to put to the person. `chosen` is
-// the file Wandesk's Save dialog wrote for `chosen.target`: the save adopts it.
 async function saveCloud(
   explicit = true,
-  { force = false, quiet = false, chosen = null } = {},
+  { force = false, quiet = false } = {},
 ) {
-  const target = chosen?.target ?? doc;
+  const target = doc;
   await settled();
-  if (!target || (doc !== target && !chosen)) return false;
-  // Inside the Wandesk desktop the first file goes where the person chooses in
-  // Wandesk's Save dialog, which writes it; closing the dialog saves nothing.
-  // Autosave and its retries never open it: a presentation without a file
-  // waits, in its draft, for a Save. The dialog is not kept in the queue,
-  // since it may never answer.
-  if (!chosen && !target.path && cloud.asksWhereToSave()) {
-    if (!explicit) return false;
-    return cloud.oneDialog(`first:${target.id}`, async () => {
-      const rev = revision;
-      const bytes = await fileBytes(target.pres);
-      if (doc !== target) return false;
-      const file = await cloud.saveFileAs(
-        new Blob([bytes], { type: MIME }),
-        `${cleanName(target.name, { stripExtension: false, maxLength: Infinity })}.pptx`,
-      );
-      if (!file) return false;
-      return saveCloud(true, { chosen: { target, file, bytes, rev } });
-    });
-  }
+  if (!target || doc !== target || untouchedLanding()) return false;
   const accountVersion = accountRequest;
   const saved = await saveQueue.run(async () => {
-    // An autosave that waited behind a save of the same revision has nothing
-    // left to upload. A file the dialog wrote is adopted even when another
-    // presentation has been opened since, as a first save's is.
-    if (doc !== target && !chosen) return false;
-    if (!explicit && (!target.path || savedRevision === revision))
-      return savedRevision === revision;
+    if (doc !== target) return false;
+    if (!force && savedRevision === revision) return true;
     savingDocument = target;
     updateSaveStatus();
-    const rev = chosen ? chosen.rev : revision;
-    const firstSave = !target.path || !!chosen;
+    const rev = revision;
+    const firstSave = !target.path;
     try {
       if (!firstSave && !force) {
         // Each check answers afresh; one that fails leaves no stale answer.
@@ -2687,9 +2653,9 @@ async function saveCloud(
           return false;
         }
       }
-      const bytes = chosen?.bytes ?? (await fileBytes(target.pres));
+      const bytes = await fileBytes(target.pres);
       const file =
-        chosen?.file ?? (await cloud.saveFile(bytes, target.name, target.path));
+        await cloud.saveFile(bytes, target.name, target.path);
       target.path = file.path || target.path;
       if (!target.path)
         throw new Error("Wandesk did not return the saved file location.");
@@ -2712,23 +2678,12 @@ async function saveCloud(
         target.owner = owner();
         // A file the dialog put outside the Presentations folder is listed
         // in the library as one opened from elsewhere on the drive is.
-        if (chosen) rememberOpened(target);
         savedRevision = rev;
         // Autosave skipped edits made during a first save, the document
         // having no file to save them to yet.
         if (firstSave && revision !== rev) scheduleSave();
-        const recovered = await persistDraft().then(
-          () => true,
-          () => false,
-        );
-        // The dialog's folder is named, so the file can be found there.
-        const where = chosen
-          ? `Saved to ${cloud.folderName(target.path) || "Home"} in your Wandesk cloud.`
-          : "Saved to your Wandesk cloud.";
-        if (explicit)
-          toast(recovered ? where : `${where} Local recovery is unavailable.`);
+        await persistDraft().catch(() => {});
       } else if (firstSave) {
-        if (chosen) rememberOpened(target);
         // The draft left behind takes the file's baseline, so a later save
         // from it notices a change made since; it is the saved version only
         // when it holds the revision just written.
@@ -2751,7 +2706,7 @@ async function saveCloud(
         message: cloud.errorMessage(error) || "WanDesk could not save the file.",
         offline: navigator.onLine === false,
       };
-      if (doc === target && target.path) {
+      if (doc === target) {
         retryDelay = Math.min(
           retryDelay ? retryDelay * 2 : RETRY_MS,
           RETRY_MAX_MS,
@@ -3029,10 +2984,9 @@ function updateSaveStatus() {
   if (!status || !doc) return;
   const busy = savingDocument === doc;
   const cloudSaved = savedRevision === revision;
-  const onDevice = draftRevision === revision;
   // What keeps the edits of a presentation in Wandesk from reaching it.
   const problem =
-    !busy && !cloudSaved && doc.path
+    !busy && !cloudSaved
       ? doc.conflict ||
         (doc.saveError?.offline ? "offline" : doc.saveError && "error")
       : null;
@@ -3048,19 +3002,15 @@ function updateSaveStatus() {
             ? [
                 "offline",
                 "CloudOff",
-                onDevice ? "Offline · saved on this device" : "Offline",
+                "Offline",
               ]
             : problem === "error"
               ? [
                   "error",
                   "CircleAlert",
-                  onDevice
-                    ? "Not saved to Wandesk · on this device"
-                    : "Not saved",
+                  "Not saved",
                 ]
-              : onDevice
-                ? ["device", "Monitor", "Saved on this device"]
-                : untouchedLanding()
+              : untouchedLanding()
                   ? ["new", "CloudOff", "Not saved yet"]
                   : ["unsaved", "CloudOff", "Unsaved changes"];
   const hint =
@@ -3073,7 +3023,7 @@ function updateSaveStatus() {
           : problem === "error"
             ? `WanDesk could not save: ${sentence(doc.saveError.message)} Trying again shortly.`
             : doc.path ||
-              "Save to access this presentation on other devices.";
+              label;
   if (
     status.dataset.state === state &&
     status.title === hint &&
@@ -3718,15 +3668,6 @@ function editorTopbar() {
           role: "toolbar",
           "aria-label": "Quick Access Toolbar",
         },
-        quick(
-          "Save",
-          "save",
-          run(() => saveCloud()),
-          {
-            title: `Save (${MOD_KEY}+S)`,
-            class: "qat-btn qat-save",
-          },
-        ),
         quick("Undo", "undo", () => undo(), {
           id: "undo",
           title: `Undo (${MOD_KEY}+Z)`,
@@ -3760,7 +3701,6 @@ function editorTopbar() {
         "div",
         { class: "header-right topbar-actions" },
         commandSearch(),
-        saveButton(),
         button("Present", "Play", run(present), "primary present-button", {
           "data-tip-title": "Present (F5)",
         }),
@@ -7912,12 +7852,6 @@ function fileMenu(anchor, collect = null) {
       { label: "Import PPTX", icon: "Upload", onSelect: pickLocal },
       { separator: true },
       {
-        label: "Save",
-        icon: "Save",
-        shortcut: `${M}+S`,
-        onSelect: run(() => saveCloud()),
-      },
-      {
         label: "Save As",
         icon: "CopyPlus",
         shortcut: `${M}+Shift+S`,
@@ -8471,13 +8405,6 @@ async function aboutDialog() {
         "p",
         {},
         "A clean, responsive presentation editor. Every presentation is a real PowerPoint file (.pptx) that opens in PowerPoint, Keynote, and Google Slides.",
-      ),
-      el(
-        "p",
-        { class: "muted" },
-        cloud.asksWhereToSave()
-          ? "Saved presentations live in your own Wandesk cloud, in the folder you choose when you first save them. Recovery drafts stay on this device."
-          : "Saved presentations live in your own Wandesk cloud under Presentations/. Recovery drafts stay on this device.",
       ),
     ),
     cancel: null,
@@ -18671,7 +18598,6 @@ window.addEventListener("beforeunload", (e) => {
     (pendingInput ||
       pendingMutations > 0 ||
       (revision !== savedRevision &&
-        revision !== draftRevision &&
         !untouchedLanding()))
   ) {
     e.preventDefault();
@@ -18800,7 +18726,7 @@ window.addEventListener("online", () => {
   if (!doc) return;
   if (doc.saveError?.offline) doc.saveError = null;
   updateSaveStatus();
-  if (doc.path && revision !== savedRevision && !doc.conflict)
+  if (!untouchedLanding() && revision !== savedRevision && !doc.conflict)
     saveCloud(false).catch(fail);
 });
 window.addEventListener("offline", () => {
@@ -18891,61 +18817,22 @@ async function openLaunched(items) {
   }
 }
 // The Wandesk desktop window's close button waits for this. A presentation
-// kept in Wandesk saves what autosave has not sent yet, and asks, as leaving it
-// for the library does, when that save cannot go through; one never saved to
-// WanDesk asks whether to save it, as a desktop app does. Without this the
-// window went at once, leaving the edits to a recovery draft nobody was told
-// about.
 let closing = null;
 function closeWindow() {
-  if (closing) {
-    // Pressed again while the way out is still saving, with no question up:
-    // the draft holds the edits, so a save that will not finish cannot keep
-    // the window open.
-    if (!document.querySelector("dialog[open]") && draftRevision === revision)
-      cloud.exitApp();
-    return;
-  }
+  if (closing) return closing;
   closing = readyToClose()
     .then(
       (ok) => ok && cloud.exitApp(),
       (error) => fail(error),
     )
     .finally(() => (closing = null));
+  return closing;
 }
 async function readyToClose() {
   if (view !== "editor" || !doc) return true;
   const target = doc;
   await settled();
   if (doc !== target) return false;
-  if (!target.path && !untouchedLanding() && revision !== savedRevision) {
-    if (revision !== draftRevision) await persistDraft().catch(() => {});
-    if (doc !== target) return false;
-    const kept = revision === draftRevision;
-    const choice = await dialog({
-      title: `Save “${target.name}” to Wandesk before closing?`,
-      body: el(
-        "p",
-        { class: "dialog-body" },
-        kept
-          ? "If you don't save, your changes stay on this device and are listed under Your presentations."
-          : "If you don't save, your changes are lost.",
-      ),
-      actions: [
-        { label: "Cancel", value: "stay" },
-        {
-          label: "Don't save",
-          value: "discard",
-          kind: kept ? "secondary" : "danger",
-        },
-        { label: "Save", value: "save", kind: "primary" },
-      ],
-    });
-    if (doc !== target) return false;
-    if (choice === "discard") return true;
-    if (choice !== "save") return false;
-    if (!(await saveCloud(true))) return false;
-  }
   return leaveEditor();
 }
 // What the app was launched with is handed over as soon as the handler is
@@ -18955,6 +18842,7 @@ let booting = true;
 // The first screen waits for Wandesk's SDK, but not for ever (cloud.sdkReady);
 // one that arrives later is taken up then.
 const sdkOnTime = await cloud.sdkReady();
+if (sdkOnTime) await recent.load();
 function connectCloud({ late = false } = {}) {
   cloud.onLaunch((items) => {
     if (booting) launchItems = items;

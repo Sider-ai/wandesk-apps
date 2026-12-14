@@ -101,48 +101,8 @@ function quitNow() {
 }
 
 function confirmQuit() {
-  if (!app.dirty) return quitNow();
-  openDialog({
-    id: 'quit-confirm',
-    title: 'Save changes before quitting?',
-    width: 420,
-    body: () =>
-      h(
-        'div',
-        { class: 'quit-note' },
-        h('p', null, `"${app.filename}" has unsaved changes.`),
-        h(
-          'div',
-          { class: 'op-dialog-buttons quit-buttons' },
-          h('button', { class: 'btn', onclick: () => closeDialog('quit-confirm') }, 'Cancel'),
-          h(
-            'button',
-            {
-              class: 'btn',
-              onclick: () => {
-                closeDialog('quit-confirm');
-                quitNow();
-              },
-            },
-            "Don't Save",
-          ),
-          h(
-            'button',
-            {
-              class: 'btn primary',
-              onclick: () => {
-                closeDialog('quit-confirm');
-                app.run('wm.save_mainfile', {}, { invoke: false });
-                // writable folders save asynchronously: wait until the file is clean
-                const t0 = performance.now();
-                const wait = () => (!app.dirty || performance.now() - t0 > 4000 ? quitNow() : setTimeout(wait, 100));
-                wait();
-              },
-            },
-            'Save & Quit',
-          ),
-        ),
-      ),
+  void import('../io/files').then(async ({ flushScene }) => {
+    if (await flushScene()) quitNow();
   });
 }
 

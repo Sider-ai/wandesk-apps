@@ -143,10 +143,7 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
         el('h2.home-h2', {}, 'Your documents'),
         listTools),
       list, listStatus),
-    // Inside the Wandesk desktop a new document is saved where the user chooses; the list shows those with the app folder's own.
-    el('footer.home-foot', {}, ...(P.asksWhereToSave()
-      ? ['Listed here: the app’s own ', el('code', {}, `${P.FOLDER}/`), ' folder and the documents saved elsewhere on Wandesk from this device. Save asks where to keep a new document.']
-      : ['Saved as .docx in your Wandesk cloud under ', el('code', {}, `${P.FOLDER}/`)])));
+    el('footer.home-foot', {}, 'Saved as .docx in your Wandesk cloud under ', el('code', {}, `${P.FOLDER}/`)));
 
   /* Drag and drop anywhere on the home screen imports documents. */
   let dragDepth = 0;

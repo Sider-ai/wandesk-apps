@@ -307,10 +307,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   let engine = null, pkg = null, decodedPictures = null, destroyed = false, failed = false, pageSetupModal = null, paragraphModal = null, styleModal = null, tableModal = null, imageModal = null, fontPopover = null, colorPalette = null, highlightPalette = null, baselineModal = null, characterSpacingModal = null, textWidthModal = null, kerningModal = null, underlineModal = null;
   const releasePictures = () => { for (const image of decodedPictures?.values() || []) image.close(); decodedPictures?.clear(); decodedPictures = null; };
   const title = el('input.canvas-title', { value: doc.name, 'aria-label': 'Document name', title: `${doc.name} — Rename`, dir: 'auto', maxLength: 120 });
-  const status = el('button.canvas-save-status.save-status', { type: 'button', 'aria-live': 'polite', onclick: () => {
-    if (pkg?.readOnly) return;
-    if (doc.exporter) save();
-  } }, 'Opening…');
+  const status = el('span.canvas-save-status.save-status', { role: 'status', 'aria-live': 'polite' }, 'Opening…');
   // The Apps button and the account button, or Settings and wandesk.js's <wandesk-user-menu>. A local file's window has neither.
   const account = local ? null : accountControls({ label: 'Account', buttonClass: 'user-btn' });
   const stats = el('span.ed-status-item.ed-page-count', {}, '');
@@ -364,14 +361,11 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       if (pkg.readOnly) { P.downloadBlob(doc.blob, originalName()); return; }
       engine.finishComposition();
       P.downloadBlob(engine.export(pkg), P.ensureDocx(title.value || 'Untitled document'));
-      // On this device the download is the save. A copy of a document on Wandesk leaves its file as it was: the status
-      // still says whether that file has the edits ("Unsaved changes" with AutoSave off).
       if (local) renderStatus('Downloaded', 'download');
     } catch (e) { error(e); }
   };
   const save = async () => {
-    if (pkg?.readOnly) return download();
-    if (local) return download();
+    if (pkg?.readOnly || local) return;
     try {
       await ready;
       if (!engine || destroyed) return;
@@ -779,7 +773,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   const insertTab = tool('Insert tab', 'tab', () => engine?.insertTab(), { title: 'Insert tab (Tab)' });
   const exportButton = button('Download .docx', download, { disabled: true, className: 'btn btn-primary' });
   const printButton = button('Print / Save as PDF', printDocument, { disabled: true });
-  const saveButton = button('Save', save, { disabled: true });
   const templateButton = button('Save as template…', saveTemplate, { disabled: true });
   // Choosing any other zoom leaves View → Multiple Pages.
   const singlePages = () => engine?.pages.classList.remove('is-multipage');
@@ -1094,8 +1087,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     } : null,
     openRecent: path => openPath?.(path),
     documentLocation: () => ({ location: local ? 'This device' : doc.path ? `WanDesk › ${doc.path.replace(/^(?:\/[^/]+|~)\//, '')}` : 'WanDesk (not saved yet)' }),
-    autosaveEnabled: () => doc.autosave !== false,
-    setAutosave: cloud ? on => { doc.setAutosave?.(on); updateStatus(); } : null,
     preferences: section => openPreferencesDialog(section),
     customizeKeyboard: () => openCustomizeKeyboard({ entries: () => chrome.entries(), keymap, onClose: () => queueMicrotask(() => engine?.focus()) }),
     shortcutFor: id => keymap?.shortcutFor(id) ?? null,
@@ -1126,10 +1117,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
         { type: 'toggle', label: 'Check spelling as you type', get: () => proofing.enabled, set: on => proofing.setEnabled(on) },
         { type: 'button', label: 'Recheck the document', hint: 'Forget words you chose to ignore and check again.', action: 'Recheck', run: () => proofing.recheck() },
         { type: 'button', label: 'Language of the selection', hint: 'Mark text as another language, or exclude it from spelling.', action: 'Language…', run: () => statusBar?.openLanguageDialog() },
-      ] },
-      { id: 'saving', label: 'Save', controls: [
-        cloud ? { type: 'toggle', label: 'AutoSave', hint: 'Save every change to Wandesk as you work. When off, use Save (' + MOD_KEY + '+S).', get: () => doc.autosave !== false, set: on => { doc.setAutosave?.(on); updateStatus(); chrome.refresh(); } }
-          : { type: 'button', label: 'Documents on this device', hint: 'Changes stay in this tab until you download the document.', action: 'Download', run: download },
       ] },
       { id: 'view', label: 'View', controls: [
         { type: 'toggle', label: 'Ruler', get: () => rulers?.visible ?? true, set: on => { if ((rulers?.visible ?? true) !== on) rulers?.toggle(); } },
@@ -1230,7 +1217,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     compare: original => openCompareDialog({ mode: 'compare', editor: () => engine, pkg: () => pkg, documentName: () => title.value, author: () => session.username, openDocument: file => importFile?.(file),
       currentBytes: async () => new Uint8Array(await exportDocxBlob().then(b => b.arrayBuffer())), error, original }) });
   if (!local) doc.versionMeta = () => ({ author: session.username });
-  Object.assign(editorCommands, { autoSave: ({ enabled } = {}) => editorCommands.setAutosave?.(!!enabled) });
   if (cloud && versioning.enabled) editorCommands.versionHistory = () => versionHistory.open();
   const chrome = createCanvasChrome({ title, status, account: account?.nodes, local, focusEditor: () => engine?.focus(), commands: editorCommands,
     controls: { undo, redo, find, paragraphStyle, editStyle, newStyle, clearParagraphFormatting, outline, outlineLevel,
@@ -1240,7 +1226,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       bullets, numbers, restart, hyperlink, unlink, bookmarks, insertImage, imageProperties, insertTable, tableActions,
       tableProperties, cellAlignment, cellShading, cellBorders, cellMargins, rowHeight, keepRow, outdent, indent,
       paragraphGeometry, paragraphBorders, paragraphShading, insertTab, pageSetup, pageBreak, pageBreakBefore,
-      paginationTools: paginationTools.map(t => t.button), exportButton, printButton, saveButton, templateButton, zoom, textMode },
+      paginationTools: paginationTools.map(t => t.button), exportButton, printButton, templateButton, zoom, textMode },
     rulers: { get visible() { return rulers?.visible ?? true; }, toggle: () => rulers?.toggle(), get unit() { return rulers?.unit ?? 'in'; }, setUnit: unit => rulers?.setUnit(unit) },
     actions: { loadFontFiles: () => { if (engine) { const fontEditor = engine; fontPopover = openFontFiles({ anchor: document.activeElement, onFontsAvailable: () => refreshAvailableFonts(fontEditor) }); } }, closeFind: () => finder.close(), closeOutline: () => { outlinePanel.hide(); outline.setAttribute('aria-expanded', 'false'); }, openSearch, goHome: () => goHome?.(), newDocument: () => newDoc?.(), openDocument: () => openInput.click(),
       selectAll: () => { if (engine) { engine.finishComposition(); engine.model.select(0, engine.model.text.length); engine.focus(); update(); } },
@@ -1751,20 +1737,14 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   }
   function updateStatus() {
     if (destroyed || failed) return;
-    if (pkg?.readOnly) { renderStatus('Read only', 'monitor'); status.disabled = true; saveButton.disabled = true; return; }
+    if (pkg?.readOnly) { renderStatus('Read only', 'monitor'); return; }
     const [label, name, state] = doc.status === 'saving' ? ['Saving…', 'spinner', 'saving']
       : doc.status === 'error' ? ['Not saved', 'alert', 'error']
       : doc.status === 'offline' ? ['Offline', 'wifiOff', 'offline']
       : doc.writes === false ? (local ? ['Shared in this browser', 'monitor', 'local'] : ['Shared · saved by the owner', 'cloud', 'saved'])
-      // Inside the Wandesk desktop a new document's edits wait for a first Save to ask where they go: AutoSave cannot write them yet.
-      : doc.waitsForPlace ? ['Not saved yet', 'cloudOff', 'unsaved']
       : doc.dirty ? ['Unsaved changes', 'cloudOff', 'unsaved']
-      : local ? ['On this device', 'monitor', 'local']
       : doc.path ? ['Saved to Wandesk', 'cloud', 'saved'] : ['Not saved yet', 'cloud', 'unsaved'];
     renderStatus(label, name, state);
-    if (label === 'Not saved yet' && doc.waitsForPlace) status.title = 'Not saved yet. Save to choose where it goes; AutoSave starts then';
-    status.disabled = (!doc.exporter || doc.status === 'saving');
-    if (doc.exporter) saveButton.disabled = false;
     refreshTitle();
   }
   // A name typed in the title and not confirmed yet (Enter, or the keyboard leaving the field, confirms it).
@@ -2096,7 +2076,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     // update() may already have run while the editor attached; the script-font notice it added was just replaced.
     scriptMetricSignature = undefined;
     showNotices();
-    exportButton.disabled = false; saveButton.disabled = false; printButton.disabled = false; templateButton.disabled = !!pkg.readOnly;
+    exportButton.disabled = false; printButton.disabled = false; templateButton.disabled = !!pkg.readOnly;
     update(); updateStatus();
     // Take the keyboard, unless it is in a text field elsewhere on the page (the user is typing there).
     const active = document.activeElement;

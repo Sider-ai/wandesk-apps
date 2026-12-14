@@ -360,7 +360,7 @@ export function createToolbar(app) {
   syncers.push(() => {
     projName.textContent = app.store.project.name;
     const saving = app.saving;
-    projState.textContent = saving ? 'Saving...' : app.store.dirty ? 'Edited' : app.file?.path ? 'Saved' : app.file?.local ? 'Saved on this device' : '';
+    projState.textContent = saving ? 'Saving...' : app.saveFailed ? 'Save failed' : app.store.dirty ? 'Edited' : app.file?.path ? 'Saved' : '';
     project.setAttribute('aria-label', `Project: ${app.store.project.name}. ${projState.textContent}. Open project settings`);
     document.title = `${app.store.dirty ? '• ' : ''}${app.store.project.name} - Music Studio`;
   });

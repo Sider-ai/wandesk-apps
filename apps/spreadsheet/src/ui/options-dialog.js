@@ -41,7 +41,7 @@ export const OPTION_SECTIONS = [
 const FONTS = FONT_LIST.filter(([key]) => key !== 'default').map(([, name]) => name);
 
 /**
- * Open the dialog on `section`. `ctx` is the editor's: wb, run, flags, ribbon, setAutoSave, accountName.
+ * Open the dialog on `section`. `ctx` is the editor's: wb, run, flags, ribbon, accountName.
  * Returns the modal ({ close }) with `show(section)` and `body` for tests.
  */
 export function openOptionsDialog(ctx, { section = 'general' } = {}) {
@@ -326,8 +326,6 @@ export function openOptionsDialog(ctx, { section = 'general' } = {}) {
 
     save() {
       return [
-        group('optionsDialog.save.savingToWandesk',
-          check('autoSave', 'optionsDialog.save.autoSave', 'optionsDialog.save.autoSaveHint', { onChange: (on) => ctx.setAutoSave?.(on) })),
         group('optionsDialog.save.recovery',
           choose('draftDelay', 'optionsDialog.save.draftDelay', 'optionsDialog.save.draftDelayHint')),
       ];

@@ -71,13 +71,9 @@ export async function shareDialog(app: App, files: FileOps) {
     // A part already in the cloud whose save was cancelled or failed (and said why) needs no other advice.
     if (!ok && originalLocation?.type === 'cloud') return;
     if (!ok || app.location?.type !== 'cloud') {
-      // Save keeps a part where it is: a part kept in this browser needs Save As to reach the cloud.
-      const local = ok && app.location?.type === 'local';
       toast({
         title: 'Share',
-        message: local ? 'This part is saved in this browser. Save a copy to your Wandesk cloud, then share it.' : 'Save the part to your Wandesk cloud first, then share it.',
-        actions: local ? [{ label: 'Save As...', primary: true, run: () => void Promise.resolve(files.saveAs()).then(() => { if (app.location?.type === 'cloud') return shareDialog(app, files); }) }] : undefined,
-        timeout: local ? 12000 : undefined,
+        message: 'Save the part to your Wandesk cloud first, then share it.',
       });
       return;
     }

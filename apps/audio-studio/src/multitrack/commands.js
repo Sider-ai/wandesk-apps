@@ -1839,7 +1839,7 @@ export function installMultitrackCommands(app) {
 
   // Shared commands as they apply to sessions.
   const overrides = {
-    'file.save': { enabled: hasSession, run: () => saveSession(app, session(app)) },
+    'file.save': { enabled: hasSession, run: () => session(app)?.dirty && app.syncDocument(session(app)) },
     'file.saveAs': { enabled: hasSession, run: () => saveSession(app, session(app), { saveAs: true }) },
     'file.saveCopy': { enabled: hasSession, run: () => saveSession(app, session(app), { copy: true, saveAs: true }) },
     'file.download': {

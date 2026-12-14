@@ -87,7 +87,7 @@ export class Library extends Emitter {
         if (!err?.unreadable) throw err;
       }
     }
-    await this.backend.writeJSON('index.json', out).catch(() => {});
+    if (out.length) await this.backend.writeJSON('index.json', out).catch(() => {});
     return out;
   }
 
@@ -157,7 +157,6 @@ export class Library extends Emitter {
 
   async createProject(opts) {
     const project = createProject(opts);
-    await this.saveProject(project);
     return project;
   }
 
@@ -761,6 +760,7 @@ export class AutoSaver extends Emitter {
       }
       if (!this.store.dirty) return;
     }
+    if (!this.store.dirty) return;
     const revision = this.store.revision;
     const snapshot = this.store.projectForSave ? this.store.projectForSave() : structuredClone(this.store.project);
     this._set('saving');

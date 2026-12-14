@@ -128,18 +128,6 @@ export async function confirmDialog({ title, message, confirm = 'OK', cancel = '
   return r === true;
 }
 
-/** Three-way question: resolves 'save' | 'discard' | null (cancel). */
-export async function saveChangesDialog(name) {
-  return openDialog({
-    title: 'Save changes?',
-    body: h('p', { style: { margin: 0, maxWidth: '420px' } }, `Save changes to "${name}" before closing?`),
-    buttons: [
-      { label: "Don't Save", value: 'discard', danger: true },
-      { label: 'Cancel', value: null },
-      { label: 'Save', value: 'save', primary: true },
-    ],
-  });
-}
 
 export async function promptDialog({ title, label, value = '', confirm = 'OK', validate, store, isCurrent }) {
   const input = h('input.input', { type: 'text', value, 'aria-label': label, style: { width: '100%' } });

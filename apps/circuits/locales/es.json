@@ -1,1 +1,10 @@
-{}
+{
+  "Saved": "Guardado",
+  "Not saved": "Sin guardar",
+  "Edited": "Editado",
+  "Saving...": "Guardando…",
+  "Could not save": "Error al guardar",
+  "Not saved yet": "Aún sin guardar",
+  "Download": "Descargar",
+  "You have no saved projects yet.": "Aún no hay proyectos guardados."
+}

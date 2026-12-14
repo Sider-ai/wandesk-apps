@@ -1,1 +1,11 @@
-{"Parametric":"Paramétrique","Mass Properties":"Propriétés massiques","To the start":"Au début","To the end":"À la fin","Study":"Étude","Along X":"Selon X","Along Y":"Selon Y","Along Z":"Selon Z","Machining time":"Temps d’usinage","Selections":"Sélections","Blind":"À l'aveugle","Mid Plane":"Plan médian","Distance 2":"Distance 2","Select two or more sketches in order":"Sélectionnez au moins deux esquisses dans l’ordre","Select the path sketch":"Sélectionner l’esquisse de trajectoire","Direction 1":"Direction 1","Direction 2":"Direction 2","Profiles":"Profils","Profile and Path":"Profil et trajectoire","Side 1":"Côté 1","Side 2":"Côté 2"}
+{"Parametric":"Paramétrique","Mass Properties":"Propriétés massiques","To the start":"Au début","To the end":"À la fin","Study":"Étude","Along X":"Selon X","Along Y":"Selon Y","Along Z":"Selon Z","Machining time":"Temps d’usinage","Selections":"Sélections","Blind":"À l'aveugle","Mid Plane":"Plan médian","Distance 2":"Distance 2","Select two or more sketches in order":"Sélectionnez au moins deux esquisses dans l’ordre","Select the path sketch":"Sélectionner l’esquisse de trajectoire","Direction 1":"Direction 1","Direction 2":"Direction 2","Profiles":"Profils","Profile and Path":"Profil et trajectoire","Side 1":"Côté 1","Side 2":"Côté 2",
+  "Saving…": "Enregistrement…",
+  "Saved": "Enregistré",
+  "Save failed": "Échec de l’enregistrement",
+  "Not saved": "Non enregistré",
+  "Edited": "Modifié",
+  "Could not save": "Échec de l’enregistrement",
+  "Your parts": "Vos pièces",
+  "No saved parts yet.": "Aucune pièce enregistrée.",
+  "Save the part to your Wandesk cloud first, then share it.": "Enregistrez la pièce dans votre cloud Wandesk avant de la partager."
+}

@@ -314,7 +314,11 @@ export class App extends Emitter {
       this.#onEditorEvent(editor);
       this.#scheduleDescribe(editor);
     });
-    editor.on('doc-change', (e) => this.#onEditorEvent(editor, e));
+    editor.on('doc-change', (e) => {
+      this.#onEditorEvent(editor, e);
+      clearTimeout(editor.saveTimer);
+      if (editor.doc.dirty) editor.saveTimer = setTimeout(() => this.files.service.save(editor), 1200);
+    });
     editor.on('style', () => this.#onEditorEvent(editor));
     editor.on('view', () => this.#onViewEvent(editor));
     editor.on('artboard', () => this.#onEditorEvent(editor));
@@ -410,26 +414,9 @@ export class App extends Emitter {
     if (!editor) return true;
     // Finish against the outgoing editor before checking whether its file needs saving.
     if (this.editor === editor) this.#restorePanelFocus(this.#finishDocumentInteraction());
-    if (!force && editor.doc.dirty) {
-      const save = await openDialog({
-        title: 'Vector Studio',
-        body: h('p.dialog-message', `Save changes to "${editor.name}" before closing?`),
-        buttons: [
-          { label: "Don't Save", value: 'discard', left: true },
-          { label: 'Cancel', value: null },
-          { label: 'Save', value: 'save', primary: true },
-        ],
-      });
-      if (!save) return false;
-      if (save === 'save') {
-        const nodeVersion = editor.doc.nodes.version;
-        const commentsRevision = editor.doc.commentsRevision;
-        const ok = await this.commands.run('file.save', { editor });
-        if (!ok) return false;
-        // Edited while the file was being written (the prompt was already gone): ask again.
-        const changed = editor.doc.nodes.version !== nodeVersion || editor.doc.commentsRevision !== commentsRevision;
-        if (changed && editor.doc.dirty && this.editors.includes(editor)) return this.closeDocument(editor);
-      }
+    clearTimeout(editor.saveTimer);
+    while (!force && editor.doc.dirty) {
+      if (!await this.files.service.save(editor)) return false;
     }
     const i = this.editors.indexOf(editor);
     // Closed meanwhile (a second close while the save prompt or the save was pending).
@@ -465,7 +452,7 @@ export class App extends Emitter {
     const tabs = this.editors.map((ed) => {
       const active = ed === this.editor;
       const zoom = Math.round(ed.view.zoom * 100 * 100) / 100;
-      const label = `${ed.name}${ed.doc.dirty ? '*' : ''} @ ${zoom}% (${ed.doc.root.colorMode === 'CMYK' ? 'CMYK' : 'RGB'}/${ed.viewOptions.mode === 'outline' ? 'Outline' : 'Preview'})`;
+      const label = `${ed.name}${ed.doc.dirty ? '*' : ''} ${ed.syncState || ''} @ ${zoom}% (${ed.doc.root.colorMode === 'CMYK' ? 'CMYK' : 'RGB'}/${ed.viewOptions.mode === 'outline' ? 'Outline' : 'Preview'})`;
       // Close button before the title.
       const tab = h(
         'div.doc-tab',

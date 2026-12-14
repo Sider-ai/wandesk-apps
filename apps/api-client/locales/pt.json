@@ -1,1 +1,9 @@
-{"API Client":"Cliente de API","Globals":"Globais","WS":"WS","Clear history?":"Limpar histórico?"}
+{"API Client":"Cliente de API","Globals":"Globais","WS":"WS","Clear history?":"Limpar histórico?",
+  "Saved": "Salvo",
+  "Save failed": "Falha ao salvar",
+  "Not saved": "Não salvo",
+  "My requests": "Minhas solicitações",
+  "Saving…": "Salvando…",
+  "Download": "Baixar",
+  "Synced to your Wandesk account": "Sincronizado com sua conta Wandesk"
+}

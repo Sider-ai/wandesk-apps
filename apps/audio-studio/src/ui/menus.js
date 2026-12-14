@@ -77,7 +77,6 @@ export const MENUS = [
       'file.closeUnused',
       'file.closeSessionMedia',
       '-',
-      'file.save',
       'file.saveAs',
       'file.saveCopy',
       'file.saveSelectionAs',

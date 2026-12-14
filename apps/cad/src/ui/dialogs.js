@@ -164,50 +164,6 @@ export async function formatChoice(app, doc) {
   return r || null;
 }
 
-export async function saveAsDialog(app, doc) {
-  const name = h('input.input', { type: 'text', value: doc.name, spellcheck: 'false', 'aria-required': 'true' });
-  const err = h('p.field-error', { role: 'alert' });
-  const where = radios(
-    'where',
-    [
-      ['cloud', 'Wandesk Drive', `Saved in ${storage.CLOUD_DIR} and available anywhere`],
-      ['device', 'This device', 'Download or save a file on your computer'],
-    ],
-    doc.file?.source === 'device' ? 'device' : 'cloud',
-  );
-  const fmt = radios(
-    'fmt',
-    [
-      ['dwg', 'DWG (.dwg)', 'For AutoCAD and other CAD programs. Recommended.'],
-      ['dxf', 'DXF (.dxf)', 'For other CAD programs'],
-    ],
-    saveFormat(doc),
-  );
-  const body = h('form', { onSubmit: (e) => e.preventDefault() }, field('File name', name), err, h('fieldset.fs', h('legend', 'Location'), where), h('fieldset.fs', h('legend', 'Format'), fmt));
-  const r = await openDialog({
-    title: 'Save drawing as',
-    body,
-    size: 'md',
-    actions: [
-      { label: 'Cancel' },
-      {
-        label: 'Save',
-        primary: true,
-        onClick: () => {
-          const v = name.value.trim().replace(/\.(cad|dxf|dwg)$/i, '');
-          if (!v || /[\\/:*?"<>|]/.test(v)) {
-            err.textContent = 'Enter a file name without \\ / : * ? " < > or |.';
-            name.setAttribute('aria-invalid', 'true');
-            return false;
-          }
-          return { name: v, source: radioValue(body, 'where'), kind: radioValue(body, 'fmt') };
-        },
-      },
-    ],
-  });
-  return r || null;
-}
-
 // Display lists for output -------------------------------------------------------------
 
 /**

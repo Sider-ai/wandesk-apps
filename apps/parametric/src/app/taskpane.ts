@@ -1,7 +1,7 @@
 // Task pane (right side): parts browser, appearance and getting-started help.
 
 import { listParts, locationLabel, onPartsChanged, recentParts } from '../platform/files';
-import { cloudAvailable, storageError } from '../platform/sdk';
+import { storageError } from '../platform/sdk';
 import { h, titleWhenClipped } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { attachTooltip } from '../ui/overlay';
@@ -105,7 +105,7 @@ export class TaskPane {
         h('button', { class: 'btn small', type: 'button', onclick: () => this.app.commands.run('open') }, icon('open', 14), 'Open')),
     );
     const list = h('div', { class: 'file-list', role: 'list', 'aria-busy': 'true' }, h('div', { class: 'field-label' }, 'Loading...'));
-    body.append(h('div', { class: 'field-label' }, cloudAvailable() ? 'Your parts' : 'Parts in this browser'), list);
+    body.append(h('div', { class: 'field-label' }, 'Your parts'), list);
     try {
       let cloudError = '';
       const parts = await listParts((e) => { cloudError = storageError(e); });
@@ -115,7 +115,7 @@ export class TaskPane {
       // A list role needs list items: the empty message is shown without it.
       if (!parts.length) {
         list.removeAttribute('role');
-        list.append(h('div', { class: 'field-label' }, cloudError ? 'No parts saved in this browser.' : 'No saved parts yet.'));
+        list.append(h('div', { class: 'field-label' }, 'No saved parts yet.'));
       }
       for (const p of parts.slice(0, 50)) {
         // Buttons keep their role; list items wrap them (as in the Open dialog).
@@ -180,7 +180,7 @@ export function renderHelp(body: HTMLElement) {
     ['3. Constrain', 'Use Smart Dimension (D) to set sizes, and the Constrain group of the Sketch tab (Coincident, Parallel, Tangent...) to fix how geometry relates. Convert Entities projects model edges into the sketch, linked to the model. Blue geometry can still move; black is fully defined; red conflicts.'],
     ['4. Build', 'Exit the sketch and use Extruded Boss, Revolved Boss or a Cut. Then add fillets, chamfers, holes, shells and patterns.'],
     ['5. Change', 'Double-click a feature in the design tree or a face in the model to edit it. Everything after it rebuilds.'],
-    ['6. Save and share', 'Save to your Wandesk cloud (or this browser), or export STEP, IGES and STL files.'],
+    ['6. Save and share', 'Wandesk · STEP · STL'],
   ];
   for (const [t, d] of steps) body.append(h('div', {}, h('div', { style: { fontWeight: '600' } }, t), h('div', { class: 'field-label' }, d)));
   body.append(h('div', { class: 'field-label' }, 'Navigate: middle or right drag to rotate, Ctrl + middle or Shift + right drag to pan, wheel to zoom, F to fit. Press F1 for all shortcuts.'));

@@ -1,9 +1,9 @@
 /**
- * The Quick Access Toolbar: the AutoSave switch, then the commands the person keeps there (Save, Undo and Redo
+ * The Quick Access Toolbar: the commands the person keeps there (Undo and Redo
  * to begin with), then the arrow that customizes it. It sits in the title row, or in a row of its own under the
  * ribbon, with or without the commands' names (lib/customize.js keeps the choice for the person).
  *
- * Save, Undo and Redo are the editor's own buttons (Undo's history arrow included); any other command is a
+ * Undo and Redo are the editor's own buttons (Undo's history arrow included); any other command is a
  * button made here from the command catalog, greyed and pressed as the menus have it.
  */
 import { el } from './dom.js';
@@ -20,21 +20,19 @@ const MENU_COMMANDS = new Set(['functionMenu', 'cellStylesMenu', 'shapesMenu', '
 
 /** The commands offered with a tick in the customize menu, for adding or removing at once (with their labels' keys). */
 const COMMON = [
-  ['new', 'quickAccess.newSpreadsheet'], ['open', 'common.open'], ['save', 'common.save'], ['print', 'quickAccess.print'], ['spelling', 'quickAccess.spelling'],
+  ['new', 'quickAccess.newSpreadsheet'], ['open', 'common.open'], ['print', 'quickAccess.print'], ['spelling', 'quickAccess.spelling'],
   ['undo', 'common.undo'], ['redo', 'common.redo'], [commandId('sort', 'asc'), 'quickAccess.sortAscending'], [commandId('sort', 'desc'), 'quickAccess.sortDescending'],
   ['find', 'quickAccess.find'], ['insertChart', 'quickAccess.insertChart'], ['filter', 'quickAccess.filter'],
 ];
 
 /**
- * `root` is the toolbar element (already holding the AutoSave switch, Save, and the Undo and Redo the ribbon put
+ * `root` is the toolbar element (already holding the Undo and Redo the ribbon put
  * there); `place(below)` moves it above or below the ribbon. Returns { el, refresh, render, destroy }.
  */
 export function createQuickAccess(ctx, { root, place = () => {} }) {
   const fixed = new Map(); // id → the editor's own elements for it
-  const autoSave = root.querySelector('.autosave-switch');
   for (const node of root.children) {
-    // The editor's Save is the one toolbar button it does not tag (its name is translated, so it is not read).
-    const id = node.dataset.qat || (node.getAttribute('aria-label') === 'Save' || node.classList.contains('qat-btn') ? 'save' : null);
+    const id = node.dataset.qat;
     if (!id) continue;
     if (!fixed.has(id)) fixed.set(id, []);
     fixed.get(id).push(node);
@@ -67,8 +65,9 @@ export function createQuickAccess(ctx, { root, place = () => {} }) {
   function render() {
     catalog = null;
     const qat = quickAccessStore.get();
-    const kids = [autoSave].filter(Boolean);
+    const kids = [];
     for (const id of qat.items) {
+      if (id === 'save') continue;
       if (fixed.has(id)) { kids.push(...fixed.get(id)); continue; }
       if (!made.has(id)) made.set(id, button(id));
       kids.push(made.get(id));

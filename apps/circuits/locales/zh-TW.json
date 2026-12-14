@@ -48,5 +48,11 @@
   "Reports": "報告",
   "No project open. Create one or open an existing project from the File menu.": "未開啟專案。請在「檔案」選單新增或開啟專案。",
   "Design circuit boards in your browser": "設計電路板",
-  "Draw schematics, lay out and route boards, pour copper, check design rules and export Gerber files for manufacturing.": "繪製電路圖、佈局走線、鋪銅、檢查設計規則，並匯出製造所需的 Gerber 檔案。"
+  "Draw schematics, lay out and route boards, pour copper, check design rules and export Gerber files for manufacturing.": "繪製電路圖、佈局走線、鋪銅、檢查設計規則，並匯出製造所需的 Gerber 檔案。",
+  "Not saved": "未儲存",
+  "Edited": "已編輯",
+  "Saving...": "正在儲存…",
+  "Could not save": "儲存失敗",
+  "Not saved yet": "尚未儲存",
+  "You have no saved projects yet.": "尚無已儲存的專案。"
 }

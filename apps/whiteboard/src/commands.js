@@ -831,13 +831,6 @@ export function commandEntries({
       "Ctrl/Cmd+Alt/Option+Shift+H",
     );
     add(
-      "cloud-save",
-      "Save",
-      "Board",
-      "save backup cloud sauvegarder nuage",
-      "Ctrl/Cmd+S",
-    );
-    add(
       "home",
       "Back to boards",
       "Navigate",

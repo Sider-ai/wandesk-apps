@@ -325,5 +325,7 @@
   "Save As…": "另存为…",
   "Save a copy": "保存副本",
   "Save to Files": "保存到文件",
-  "Save to Files…": "保存到文件…"
+  "Save to Files…": "保存到文件…",
+  "Save failed": "保存失败",
+  "Saving...": "正在保存…"
 }

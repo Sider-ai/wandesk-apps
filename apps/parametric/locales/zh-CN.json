@@ -72,5 +72,13 @@
   "Lofted Cut": "放样切除",
   "Hole": "孔",
   "Fillet": "圆角",
-  "Linear Pattern": "线性阵列"
+  "Linear Pattern": "线性阵列",
+  "Saving…": "正在保存…",
+  "Save failed": "保存失败",
+  "Not saved": "未保存",
+  "Edited": "已编辑",
+  "Could not save": "保存失败",
+  "Your parts": "我的零件",
+  "No saved parts yet.": "暂无已保存的零件。",
+  "Save the part to your Wandesk cloud first, then share it.": "请先将零件保存到 Wandesk 云盘，再分享。"
 }

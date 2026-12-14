@@ -1,3 +1,4 @@
+import { closeAfterSync } from '../../../shared/cloud';
 import { newDocument, findLayer, allLayers, MAX_LAYERS, type PhotoDocument, type Layer } from './model/document';
 import { ImageEngine } from './engine/engine';
 import { Renderer } from './renderer/renderer';
@@ -263,9 +264,7 @@ export class Editor {
     if (!force && s.closeHandler) {
       if (!(await s.closeHandler())) return false;
     } else if (!force && (s.dirty || this.hasPendingChanges(s))) {
-      const { saveChangesDialog } = await import('./ui/dialog');
-      const choice = await saveChangesDialog(`Save changes to “${s.doc.name}” before closing?`, 'Your changes will be lost if you don’t save them.');
-      if (choice === 'cancel' || (choice === 'save' && !(await this.saveBeforeClose(s)))) return false;
+      if (!await this.saveBeforeClose(s)) return false;
     }
     // Another request (a second click on the close button) closed it meanwhile.
     if (!this.sessions.includes(s)) return true;
@@ -287,45 +286,25 @@ export class Editor {
     this.update();
     return true;
   }
-  /** Save a document that is about to close; resolves whether it was saved.
-   * A first save asks where in a WanDesk picker that never answers when it is
-   * dismissed, so anything else done in the workspace meanwhile gives up on
-   * closing (the document stays open). */
+  private timers = new WeakMap<DocumentSession, number>();
   private async saveBeforeClose(s: DocumentSession) {
-    const save = findCommand('file.save');
-    if (!save) return false;
-    if (s !== this.session) await this.switchSession(s);
-    let failed = false;
-    const task = async () => {
-      try {
-        this.transform.apply();
-        await Promise.all([this.modal?.apply(), s.waitForEdits()]);
-        await save.run(this);
-      } catch (error) {
-        failed = true;
-        throw error;
-      }
-    };
-    let saved!: (value: boolean) => void;
-    const answer = new Promise<boolean>((resolve) => (saved = resolve));
-    const hook = (x: DocumentSession) => x === s && saved(true);
-    const other = () => saved(false);
-    const cancelled = (x: DocumentSession) => x === s && saved(false);
-    this.saveHooks.push(hook);
-    this.saveCancelHooks.push(cancelled);
+    clearTimeout(this.timers.get(s));
     try {
-      if (this.busy) await task().catch((error) => this.message(error instanceof Error ? error.message : String(error)));
-      else await this.run(task);
-      if (failed || !this.sessions.includes(s)) return false;
-      if (!s.dirty) return true;
-      document.addEventListener('pointerdown', other, true);
-      document.addEventListener('keydown', other, true);
-      return (await answer) && !s.dirty;
-    } finally {
-      this.saveHooks.splice(this.saveHooks.indexOf(hook), 1);
-      this.saveCancelHooks.splice(this.saveCancelHooks.indexOf(cancelled), 1);
-      document.removeEventListener('pointerdown', other, true);
-      document.removeEventListener('keydown', other, true);
+      if (s === this.session) {
+        this.transform.apply();
+        await this.modal?.apply();
+      }
+      await s.waitForEdits();
+      const { save } = await import('./features/files/save');
+      while (s.dirty) {
+        const before = s.doc;
+        await save(this, s);
+        if (s.dirty && s.doc === before) return false;
+      }
+      return true;
+    } catch (error) {
+      this.message(error instanceof Error ? error.message : String(error));
+      return false;
     }
   }
   /** Session for a newly opened document: reuse an untouched empty workspace. */
@@ -411,6 +390,8 @@ export class Editor {
   }
   // ----- Startup -----
   async start() {
+    const { recent } = await import('./features/files/recent');
+    await recent.load();
     installFeatures(this);
     this.menubar = new MenuBar(this, this.el('.menubar'));
     this.toolbar = new Toolbar(this, this.el('.toolbar'));
@@ -614,6 +595,19 @@ export class Editor {
     return this.transform.document ?? this.modal?.document ?? this.doc;
   }
   update() {
+    const session = this.session;
+    clearTimeout(this.timers.get(session));
+    if (session.dirty && !session.saveHandler) {
+      this.timers.set(session, window.setTimeout(async () => {
+        if (!this.sessions.includes(session)) return;
+        try {
+          const { save } = await import('./features/files/save');
+          await save(this, session);
+        } catch (error) {
+          this.message(error instanceof Error ? error.message : String(error));
+        }
+      }, 1200));
+    }
     const display = this.displayDoc;
     const ids = [...this.selectedIds].filter((id) => findLayer(this.doc.layers, id));
     this.selectLayers(ids.length || !this.selectedIds.size ? ids : this.doc.layers.slice(-1).map((l) => l.id));
@@ -987,6 +981,10 @@ export class Editor {
       this.view();
       this.overlay();
     }).observe(viewport);
+    closeAfterSync(async () => {
+      for (const s of [...this.sessions].reverse()) if (!await this.saveBeforeClose(s)) return false;
+      return true;
+    });
     window.addEventListener('beforeunload', (e) => {
       if (import.meta.env.DEV) return;
       if (this.sessions.some((s) => s.dirty || s.hasPendingEdits) || this.hasPendingChanges()) {

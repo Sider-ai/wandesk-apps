@@ -111,5 +111,9 @@
   "Open, record or create": "開啟、錄製或建立音訊",
   "Nothing is open yet. Pick a way to start:": "尚未開啟音訊。選擇開始方式：",
   "Audio from your WanDesk files": "從 WanDesk 檔案中選取音訊",
-  "From WanDesk...": "從 WanDesk..."
+  "From WanDesk...": "從 WanDesk...",
+  "Saving…": "正在儲存…",
+  "Saved": "已儲存",
+  "Save failed": "儲存失敗",
+  "Not saved": "未儲存"
 }

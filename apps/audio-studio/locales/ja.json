@@ -1,1 +1,7 @@
-{"Audio Studio":"Audio Studio","Browse...":"参照...","Bit Depth:":"ビット深度:","Dither:":"ディザ:","Format:":"形式:","Channels:":"チャンネル:","Format Settings:":"書式設定:","Preset name:":"プリセット名:","Left mix (percent)":"左ミックス (%)","Right mix (percent)":"右ミックス (%)","Conversion quality":"変換品質","Conversion quality (percent)":"変換品質 (%)","Crossfade":"クロスフェード","Quality:":"品質:","Pre/Post Filter":"プリ/ポスト フィルター","Left Mix:":"左ミックス:","Right Mix:":"右ミックス:","Diagnostics":"診断","Remix":"リミックス"}
+{"Audio Studio":"Audio Studio","Browse...":"参照...","Bit Depth:":"ビット深度:","Dither:":"ディザ:","Format:":"形式:","Channels:":"チャンネル:","Format Settings:":"書式設定:","Preset name:":"プリセット名:","Left mix (percent)":"左ミックス (%)","Right mix (percent)":"右ミックス (%)","Conversion quality":"変換品質","Conversion quality (percent)":"変換品質 (%)","Crossfade":"クロスフェード","Quality:":"品質:","Pre/Post Filter":"プリ/ポスト フィルター","Left Mix:":"左ミックス:","Right Mix:":"右ミックス:","Diagnostics":"診断","Remix":"リミックス",
+  "Saving…": "保存中…",
+  "Saved": "保存済み",
+  "Save failed": "保存に失敗しました",
+  "Not saved": "未保存",
+  "Download": "ダウンロード"
+}

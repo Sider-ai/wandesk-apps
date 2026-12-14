@@ -11,30 +11,11 @@ import {
   isPptxName,
 } from "./cloud.js";
 
-const KEY = "presentation:recent:";
-const LIMIT = 8;
-const storage = () => {
-  try {
-    return globalThis.localStorage || null;
-  } catch {
-    return null;
-  }
-};
-function read(owner) {
-  try {
-    const list = JSON.parse(storage()?.getItem(KEY + owner) || "[]");
-    return Array.isArray(list)
-      ? list.filter((r) => r && typeof r.path === "string")
-      : [];
-  } catch {
-    return [];
-  }
-}
-function write(owner, list) {
-  try {
-    storage()?.setItem(KEY + owner, JSON.stringify(list.slice(0, LIMIT)));
-  } catch {}
-}
+import { recentList } from '../../../shared/recent.ts';
+const records = recentList('presentation:recent');
+export const load = records.load;
+const read = records.read;
+const write = (_, list) => records.write(list.slice(0, 8));
 // Files in the app folder are listed from the folder itself.
 export function recentFiles(owner) {
   return read(owner).filter((r) => !inAppFolder(r.path));

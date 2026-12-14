@@ -1,1 +1,7 @@
-{"Audio Studio":"오디오 스튜디오","Browse...":"찾아보기...","Bit Depth:":"비트 심도:","Dither:":"디더:","Format:":"형식:","Channels:":"채널:","Format Settings:":"서식 설정:","Preset name:":"사전 설정 이름:","Left mix (percent)":"왼쪽 믹스(%)","Right mix (percent)":"오른쪽 믹스(%)","Conversion quality":"변환 품질","Conversion quality (percent)":"변환 품질(%)","Crossfade":"크로스페이드","Quality:":"품질:","Pre/Post Filter":"전/후 필터","Left Mix:":"왼쪽 믹스:","Right Mix:":"오른쪽 믹스:","Diagnostics":"진단","Remix":"리믹스"}
+{"Audio Studio":"오디오 스튜디오","Browse...":"찾아보기...","Bit Depth:":"비트 심도:","Dither:":"디더:","Format:":"형식:","Channels:":"채널:","Format Settings:":"서식 설정:","Preset name:":"사전 설정 이름:","Left mix (percent)":"왼쪽 믹스(%)","Right mix (percent)":"오른쪽 믹스(%)","Conversion quality":"변환 품질","Conversion quality (percent)":"변환 품질(%)","Crossfade":"크로스페이드","Quality:":"품질:","Pre/Post Filter":"전/후 필터","Left Mix:":"왼쪽 믹스:","Right Mix:":"오른쪽 믹스:","Diagnostics":"진단","Remix":"리믹스",
+  "Saving…": "저장 중…",
+  "Saved": "저장됨",
+  "Save failed": "저장 실패",
+  "Not saved": "저장되지 않음",
+  "Download": "다운로드"
+}

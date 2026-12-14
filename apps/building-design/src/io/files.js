@@ -1,3 +1,4 @@
+import { createFile } from '../../../../shared/cloud.ts';
 /**
  * Opening, saving and recovering projects: Wandesk cloud files, device files
  * and IndexedDB recovery copies (so work survives reloads without an
@@ -5,7 +6,7 @@
  */
 import { h, clear } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { openDialog as modal, toast, unsavedDialog, promptDialog, confirmDialog } from '../ui/dialog.js';
+import { openDialog as modal, toast, confirmDialog } from '../ui/dialog.js';
 import { encodeProject, decodeProject, baseName, safeFileName, NATIVE_EXT } from './native.js';
 import {
   cloudList,
@@ -13,7 +14,6 @@ import {
   cloudWrite,
   isExistsError,
   deviceOpen,
-  deviceSave,
   download,
   recovery,
   acquireSessionLock,
@@ -81,11 +81,7 @@ export async function recover(app) {
 // Opening ------------------------------------------------------------------------------------
 
 export async function confirmDiscard(app) {
-  if (!app.doc?.modified) return true;
-  // Projects kept only in this browser are safe in the recovery store, but ask anyway.
-  const r = await unsavedDialog(app.file?.name || app.doc.project.name || 'Untitled');
-  if (r === 'save') return (await save(app)) !== false;
-  return r === 'discard';
+  return save(app);
 }
 
 async function loadBuffer(app, buffer, file) {
@@ -220,21 +216,46 @@ function fileItem(name, meta, ic, onClick) {
 // Saving --------------------------------------------------------------------------------------
 
 export async function save(app) {
-  if (!app.doc) return false;
-  const f = app.file;
-  if (f?.source === 'cloud' && f.path) return writeCloud(app, f.path, f.name);
-  if (f?.source === 'device' && f.handle) return writeDevice(app, f.name, f.handle);
-  return saveAs(app);
+  const doc = app.doc;
+  if (!doc) return true;
+  while (doc === app.doc && doc.modified) {
+    if (!doc.pendingSave) {
+      const f = app.file;
+      const path = f?.source === 'cloud' ? f.path : null;
+      doc.syncState = 'Saving…';
+      app.updateTitle();
+      doc.pendingSave = writeCloud(app, path, path ? f.name : doc.project.name || f?.name || 'Untitled')
+        .finally(() => { doc.pendingSave = null; });
+    }
+    const ok = await doc.pendingSave;
+    doc.syncState = ok ? 'Saved' : 'Save failed';
+    app.updateTitle();
+    if (!ok) return false;
+  }
+  return true;
 }
 
 async function writeCloud(app, path, name) {
-  // A project open from the cloud: merge in what others saved, then write.
+  const projectName = app.doc.project.name;
+  if (path && projectName && app.file.projectName !== projectName) {
+    try {
+      const moved = await wandesk.fs.rename(path, safeFileName(projectName) + NATIVE_EXT);
+      path = moved.path;
+      name = baseName(moved.name);
+      app.file = { ...app.file, name, path, projectName };
+      app.sync.attach(app.sync.base, null, true);
+      addRecent({ name, path, source: 'cloud' });
+    } catch (err) {
+      toast(err.message, { kind: 'error' });
+      return false;
+    }
+  }
   if (app.sync.active && app.sync.path === path) {
     const ok = await app.sync.sync({ quiet: true });
     if (ok) {
       app.updateTitle();
       scheduleRecovery(app);
-      toast(`Saved ${name} to Wandesk.`, { kind: 'success' });
+
     }
     return ok;
   }
@@ -243,15 +264,20 @@ async function writeCloud(app, path, name) {
     const rev = doc.revision;
     const snapshot = new Map(doc.items);
     const blob = await encodeProject(doc);
-    await cloudWrite(path, blob, true);
+    if (path) await cloudWrite(path, blob, true);
+    else {
+      const item = await createFile(CLOUD_DIR, safeFileName(name) + NATIVE_EXT, blob);
+      path = item.path;
+      name = baseName(item.name);
+    }
     doc.markSaved(rev);
     if (doc !== app.doc) return true;
-    app.file = { ...app.file, name, path, source: 'cloud' };
+    app.file = { ...app.file, name, path, projectName, source: 'cloud' };
     app.sync.attach(snapshot);
     addRecent({ name, path, source: 'cloud' });
     app.updateTitle();
     scheduleRecovery(app);
-    toast(`Saved ${name} to Wandesk.`, { kind: 'success' });
+
     return true;
   } catch (err) {
     toast(`Could not save: ${err.message || err}`, { kind: 'error' });
@@ -259,25 +285,10 @@ async function writeCloud(app, path, name) {
   }
 }
 
-async function writeDevice(app, name, handle) {
-  const doc = app.doc;
-  const rev = doc.revision;
-  const blob = await encodeProject(doc);
-  const r = await deviceSave(blob, `${safeFileName(name)}${NATIVE_EXT}`, handle);
-  if (!r) return false;
-  doc.markSaved(rev);
-  if (doc !== app.doc) return true;
-  app.file = { ...app.file, name: baseName(r.name), handle: r.handle || null, source: 'device' };
-  app.updateTitle();
-  scheduleRecovery(app);
-  toast(r.downloaded ? `Downloaded ${r.name}.` : `Saved ${r.name}.`, { kind: 'success' });
-  return true;
-}
-
 export async function saveAs(app) {
   if (!app.doc) return false;
   const name0 = app.file?.name || app.doc.project.name || 'Untitled';
-  if (useWandeskPickers()) {
+  {
     try {
       const doc = app.doc;
       const rev = doc.revision;
@@ -287,7 +298,7 @@ export async function saveAs(app) {
       if (!r) return false;
       doc.markSaved(rev);
       if (doc !== app.doc) return true;
-      app.file = { ...app.file, name: baseName(r.name), path: r.path, source: 'cloud', handle: null };
+      app.file = { name: baseName(r.name), path: r.path, projectName: doc.project.name, source: 'cloud' };
       app.sync.attach(snapshot);
       addRecent({ name: app.file.name, path: r.path, source: 'cloud' });
       app.updateTitle();
@@ -299,33 +310,6 @@ export async function saveAs(app) {
       return false;
     }
   }
-  const choice = await modal({
-    title: 'Save Project',
-    size: 'sm',
-    body: h(
-      'div.open-sources',
-      h('button.btn.big', { type: 'button', onClick: () => document.querySelector('dialog[open]')._close('cloud') }, icon('cloud', 22), h('span', h('strong', 'Wandesk cloud'), h('small', 'Save to your WanDesk storage.'))),
-      h('button.btn.big', { type: 'button', onClick: () => document.querySelector('dialog[open]')._close('device') }, icon('device', 22), h('span', h('strong', 'This device'), h('small', 'Save a .bdp file on this computer or phone.'))),
-    ),
-    actions: [{ label: 'Cancel', value: null }],
-  });
-  if (choice === 'device') return writeDevice(app, name0, null);
-  if (choice !== 'cloud') return false;
-  const name = await promptDialog('Save', 'Project name', name0, { okLabel: 'Save', validate: (v) => (!v ? 'Enter a name.' : null) });
-  if (!name) return false;
-  const path = `${CLOUD_DIR}/${safeFileName(name)}${NATIVE_EXT}`;
-  try {
-    const blob = await encodeProject(app.doc);
-    await cloudWrite(path, blob, false);
-  } catch (err) {
-    if (isExistsError(err)) {
-      if (!(await confirmDialog('Replace project?', `"${name}" already exists in Wandesk. Replace it?`, { confirm: 'Replace', danger: true }))) return false;
-    } else {
-      toast(`Could not save: ${err.message || err}`, { kind: 'error' });
-      return false;
-    }
-  }
-  return writeCloud(app, path, safeFileName(name));
 }
 
 // Import ---------------------------------------------------------------------------------------

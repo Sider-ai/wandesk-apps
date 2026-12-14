@@ -1,3 +1,4 @@
+import { closeAfterSync } from '../../../../shared/cloud.ts';
 /**
  * Application shell: header, sidebar, tabs, the active editor, console and
  * status bar. Owns the open tabs, the active environment, script sandbox and
@@ -16,7 +17,7 @@ import { icon } from './icons.js';
 import { prefs, setTheme } from './prefs.js';
 import { toast } from './toast.js';
 import { menuButton, closeMenu } from './menu.js';
-import { confirmDialog, openDialog, promptDialog } from './dialog.js';
+import { confirmDialog, promptDialog } from './dialog.js';
 import { refreshVarInputs } from './var-input.js';
 import { refreshEditorVariables } from './code-editor.js';
 import { Sidebar } from './sidebar.js';
@@ -109,11 +110,22 @@ export class App {
       this.#flushEdits();
       this.sidebar.saveExpanded.flush();
     });
+    closeAfterSync(async () => {
+      this.#flushEdits();
+      for (const tab of this.tabs) {
+        if ((tab.writing || this.isDirty(tab)) && !await this.saveTab(tab)) return false;
+      }
+      await Promise.all([this.sync?.flush(), this.shared?.flush()]);
+      return this.sync?.status !== 'error' && !this.shared?.pending;
+    });
     window.addEventListener('beforeunload', (e) => {
       this.#flushEdits();
-      const syncing = this.sync?.status === 'pending' || this.sync?.status === 'syncing';
+      const syncing = ['pending', 'syncing', 'error'].includes(this.sync?.status);
+      for (const tab of this.tabs) {
+        if (this.isDirty(tab) && !tab.writing) void this.saveTab(tab);
+      }
       // Edits to a collection shared with you upload on their own schedule, apart from your sync.
-      if (syncing || this.shared?.pending) {
+      if (syncing || this.shared?.pending || this.tabs.some(tab => tab.writing)) {
         this.sync?.flush();
         this.shared?.flush();
         e.preventDefault();
@@ -363,16 +375,16 @@ export class App {
 
   #renderSync() {
     if (!this.sync) {
-      fill(this.syncEl, h('span.sync-local', { title: 'Saved in this browser only.' }, icon('cloudOff', 15), h('span.sr-only', 'Saved in this browser only')));
+      fill(this.syncEl, h('span.sync-local', { title: 'Save failed' }, icon('cloudOff', 15), h('span.sr-only', 'Save failed')));
       return;
     }
     const status = this.sync?.status || 'idle';
     const map = {
       idle: ['cloud', 'Synced with Wandesk'],
-      synced: ['cloudCheck', 'All changes saved to Wandesk'],
-      pending: ['cloud', 'Saving changes...'],
-      syncing: ['refresh', 'Syncing with Wandesk...'],
-      error: ['cloudOff', 'Could not reach WanDesk. Changes are kept on this device and will sync later.'],
+      synced: ['cloudCheck', 'Saved'],
+      pending: ['cloud', 'Saving…'],
+      syncing: ['refresh', 'Saving…'],
+      error: ['cloudOff', 'Save failed'],
     };
     const [ic, text] = map[status] || map.idle;
     fill(this.syncEl, h(`span.sync-state${status === 'syncing' ? '.spin' : ''}${status === 'error' ? '.error' : ''}`, { title: text }, icon(ic, 15), h('span.sr-only', text)));
@@ -493,7 +505,7 @@ export class App {
   isDirty(tab) {
     if (!DRAFT_KINDS.has(tab.kind)) return false;
     // A history entry still in preview is untouched: any edit or send keeps the tab.
-    if (!tab.refId) return !(tab.historyId && tab.preview);
+    if (!tab.refId) return !tab.preview && !isPristine(tab.draft);
     if (tab.savedKey == null) {
       const saved = this.ws.locate(tab.refId)?.item;
       tab.savedKey = saved ? draftKey(saved) : NOTHING_SAVED;
@@ -578,20 +590,8 @@ export class App {
   async closeTab(id, { force = false, focus = true } = {}) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return false;
-    if (!force && this.isDirty(tab) && !(!tab.refId && isPristine(tab.draft))) {
-      // A second close while the first is still asking (a double-click) is ignored.
-      if (tab.closing) return false;
-      tab.closing = true;
-      try {
-        const choice = await this.#confirmClose(tab);
-        if (choice === 'cancel') return false;
-        if (choice === 'save' && !(await this.saveTab(tab))) return false;
-      } finally {
-        tab.closing = false;
-      }
-      // Closed some other way while the prompt was open.
-      if (!this.tabs.includes(tab)) return false;
-    }
+    if (!force && (tab.writing || this.isDirty(tab)) && !await this.saveTab(tab)) return false;
+    clearTimeout(tab.syncTimer);
     tab.abort?.abort();
     const i = this.tabs.indexOf(tab);
     this.tabs.splice(i, 1);
@@ -614,18 +614,6 @@ export class App {
     for (const id of ids) if (!(await this.closeTab(id))) return;
   }
 
-  #confirmClose(tab) {
-    return new Promise((resolve) => {
-      let dlg;
-      const btn = (label, value, cls = '') => h(`button.btn${cls}`, { type: 'button', onclick: () => dlg.close(value) }, label);
-      dlg = openDialog({
-        title: 'Save changes?',
-        body: h('p', { style: { margin: 0, color: 'var(--text-muted)' } }, `"${this.tabTitle(tab)}" has unsaved changes.`),
-        footer: [btn("Don't save", 'discard'), h('span.spacer'), btn('Cancel', 'cancel'), btn('Save', 'save', '.primary')],
-      });
-      dlg.result.then((v) => resolve(v || 'cancel'));
-    });
-  }
 
   #destroyView(id) {
     this.views.get(id)?.destroy?.();
@@ -644,6 +632,8 @@ export class App {
   /** Called by request views after every edit. */
   draftChanged(tab) {
     if (tab.preview) tab.preview = false;
+    clearTimeout(tab.syncTimer);
+    if (this.isDirty(tab)) tab.syncTimer = setTimeout(() => this.saveTab(tab), 800);
     this.tabbar.render();
     this.persistTabs();
   }
@@ -658,19 +648,50 @@ export class App {
 
   async saveTab(tab = this.activeTab) {
     if (!tab || !DRAFT_KINDS.has(tab.kind)) return false;
-    if (!tab.refId || !this.ws.locate(tab.refId)) return this.saveTabAs(tab);
-    const owner = this.ws.locate(tab.refId).collection;
+    clearTimeout(tab.syncTimer);
+    while (tab.writing) if (!await tab.writing) return false;
+    tab.writing = this.#syncRequest(tab).catch(error => {
+      toast({ kind: 'error', title: 'Save failed', text: error.message });
+      return false;
+    }).finally(() => { tab.writing = null; });
+    return tab.writing;
+  }
+
+  async #personalCollection() {
+    const key = 'defaultCollection';
+    const id = await window.wandesk.kv.get(key);
+    const current = this.ws.collections.find(c => c.id === id && !c.shared);
+    if (current) return current;
+    const collection = await this.ws.addCollection({ name: 'My requests' });
+    await window.wandesk.kv.set(key, collection.id);
+    return collection;
+  }
+
+  async #syncRequest(tab) {
+    if (!tab.refId && this.isDirty(tab)) {
+      this.defaultCollection ??= this.#personalCollection().finally(() => { this.defaultCollection = null; });
+      const collection = await this.defaultCollection;
+      const item = normalizeDraft(structuredClone(tab.draft));
+      await this.ws.addItem(collection.id, collection.id, item);
+      tab.refId = item.id;
+      tab.savedKey = null;
+      this.sidebar.reveal(item.id);
+    }
+    if (!tab.refId) return true;
+    const owner = this.ws.locate(tab.refId)?.collection;
+    if (!owner) return false;
     if (owner.shared && !['write', 'manage'].includes(owner.shared.mode)) {
       toast({ kind: 'warning', title: 'View only', text: `"${owner.name}" is shared with you as view only.`, actions: [{ label: 'Save a copy', run: () => this.saveTabAs(tab) }] });
       return false;
     }
-    await this.ws.saveRequest(tab.draft);
+    if (this.isDirty(tab)) await this.ws.saveRequest(structuredClone(tab.draft));
+    await Promise.all([this.sync?.flush(), this.shared?.flush()]);
+    if (!this.sync || this.sync.status === 'error' || this.shared?.pending) return false;
     tab.savedKey = null;
     tab.preview = false;
     this.tabbar.render();
     this.views.get(tab.id)?.onSaved?.();
     this.persistTabs();
-    announce('Saved');
     return true;
   }
 
@@ -1131,7 +1152,7 @@ export class App {
 const NOTHING_SAVED = { json: '', long: [], name: null };
 
 function isPristine(draft) {
-  if (draft.type === 'websocket') return !draft.url && draft.messages.every((m) => !m.body);
+  if (draft.type === 'websocket') return draft.name === 'Untitled WebSocket' && !draft.url && draft.messages.every((m) => !m.body);
   const blank = newRequest({ name: 'Untitled Request' });
   return draft.url === '' && draft.method === 'GET' && draft.name === blank.name && draft.headers.length === 0 && draft.params.length === 0 && draft.body.mode === 'none' && !draft.scripts.pre && !draft.scripts.post && draft.auth.type === 'inherit';
 }

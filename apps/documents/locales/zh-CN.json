@@ -1343,5 +1343,12 @@
   "Save As…": "另存为…",
   "Save a copy": "保存副本",
   "Save to Files": "保存到文件",
-  "Save to Files…": "保存到文件…"
+  "Save to Files…": "保存到文件…",
+  "Saving…": "正在保存…",
+  "Not saved": "未保存",
+  "Saved to Wandesk": "已保存到 Wandesk",
+  "Could not save": "保存失败",
+  "Not saved yet": "尚未保存",
+  "Offline. Changes will save when you reconnect": "已离线，重新连接后将保存更改",
+  "Saved as .docx in your Wandesk cloud under ": "以 .docx 格式保存在 Wandesk 云盘的 "
 }

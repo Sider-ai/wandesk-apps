@@ -259,5 +259,8 @@
   "Files you open or save appear here.": "你開啟或儲存的檔案會顯示在這裡。",
   "Files you save with Save As appear here.": "另存的檔案會顯示在這裡。",
   "No selection": "未選擇物件",
-  "Open or create a document to see its properties.": "開啟或新建文件以檢視屬性。"
+  "Open or create a document to see its properties.": "開啟或新建文件以檢視屬性。",
+  "Saving…": "正在儲存…",
+  "Save failed": "儲存失敗",
+  "Not saved yet": "尚未儲存"
 }

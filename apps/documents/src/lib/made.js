@@ -7,27 +7,18 @@
  */
 
 import * as P from './cloud.js';
-import { accountKey } from './account-key.js';
 import { documentPathKey } from './document-paths.js';
 
 const KEY = 'documents:made';
 // Enough for years of documents; past it the oldest record goes.
 const LIMIT = 1000;
 
-function browserStorage() {
-  try { return globalThis.localStorage || null; } catch { return null; }
-}
+import { recentList } from '../../../../shared/recent.ts';
+const records = recentList(KEY);
+export const loadMade = records.load;
+const read = records.read;
+const write = list => records.write(list.slice(0, LIMIT));
 
-function read(storage) {
-  try {
-    const list = JSON.parse(storage.getItem(accountKey(KEY, storage)) || '[]');
-    return Array.isArray(list) ? list.filter((r) => r && typeof r.path === 'string' && r.path) : [];
-  } catch { return []; }
-}
-
-function write(storage, list) {
-  try { storage.setItem(accountKey(KEY, storage), JSON.stringify(list.slice(0, LIMIT))); } catch { /* storage unavailable */ }
-}
 
 const parentOf = (path) => path.slice(0, path.lastIndexOf('/'));
 
@@ -43,19 +34,19 @@ export function inTrash(path) {
 }
 
 /** Note a document the app made outside its folder (`file` is { path, uid }); a record of the same file is replaced. */
-export function rememberMade(file, storage = browserStorage()) {
+export function rememberMade(file) {
   const { path, uid = null } = file || {};
-  if (!storage || !path || inAppFolder(path)) return;
-  const others = read(storage).filter((r) => r.path !== path && !(uid && r.uid === uid));
-  write(storage, [{ path, ...(uid ? { uid } : {}) }, ...others]);
+  if (!path || inAppFolder(path)) return;
+  const others = read().filter((r) => r.path !== path && !(uid && r.uid === uid));
+  write([{ path, ...(uid ? { uid } : {}) }, ...others]);
 }
 
 /** The file was deleted (`to` null), or renamed here to `to`: its record goes, or follows it. */
-export function forgetMade(path, to = null, storage = browserStorage()) {
-  if (!storage || !path) return;
-  const list = read(storage);
+export function forgetMade(path, to = null) {
+  if (!path) return;
+  const list = read();
   const next = to ? list.map((r) => (r.path === path ? { ...r, path: to } : r)) : list.filter((r) => r.path !== path);
-  if (JSON.stringify(next) !== JSON.stringify(list)) write(storage, next);
+  if (JSON.stringify(next) !== JSON.stringify(list)) write(next);
 }
 
 /**
@@ -66,10 +57,9 @@ export function forgetMade(path, to = null, storage = browserStorage()) {
  * file that cannot be asked about just now (offline, say) keeps its record and is left out: its path is in
  * `unreachable`, so that nothing else is forgotten on its account.
  */
-export async function madeFiles(storage = browserStorage()) {
+export async function madeFiles() {
   const result = Object.assign([], { unreachable: [] });
-  if (!storage) return result;
-  const before = read(storage);
+  const before = read();
   if (!before.length) return result;
   const folders = new Map([...new Set(before.map((r) => parentOf(r.path)))].map((dir) => [dir, P.listFolder(dir).catch(() => null)]));
   const found = await Promise.all(before.map(async (r) => {
@@ -87,7 +77,7 @@ export async function madeFiles(storage = browserStorage()) {
   const looked = new Map(before.map((r, i) => [`${r.path}\n${r.uid || ''}`, found[i]]));
   const next = [];
   const seen = new Set();
-  const current = read(storage);
+  const current = read();
   for (const r of current) {
     const key = `${r.path}\n${r.uid || ''}`;
     const kept = looked.has(key) ? looked.get(key)?.keep : r;
@@ -95,7 +85,7 @@ export async function madeFiles(storage = browserStorage()) {
     seen.add(kept.path);
     next.push(kept);
   }
-  if (JSON.stringify(next) !== JSON.stringify(current)) write(storage, next);
+  if (JSON.stringify(next) !== JSON.stringify(current)) write(next);
   const shown = new Set();
   for (const f of found) {
     if (f?.unreachable) { result.unreachable.push(f.keep.path); continue; }

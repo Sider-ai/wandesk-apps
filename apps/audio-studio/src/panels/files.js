@@ -283,7 +283,6 @@ export function filesPanel(app) {
     if (app.panels.has('batch')) items.push({ type: 'cmd', label: 'Send to Batch Process', enabled: audio.length > 0, run: () => sendToBatch(docs) });
     items.push(
       { type: 'sep' },
-      { type: 'cmd', label: 'Save', enabled: Boolean(one), run: () => onDoc(one, 'file.save') },
       { type: 'cmd', label: 'Save As...', enabled: Boolean(one), run: () => onDoc(one, 'file.saveAs') },
     );
     if (app.commands.commands.has('file.revealInMedia')) {

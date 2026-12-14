@@ -23,7 +23,7 @@ import { validDrawing } from './validate-drawing';
 export const ASSEMBLY_FORMAT = 'parametric-assembly';
 
 /** Where a part file lives (the same shape as platform/files Location). */
-export type PartSource = { type: 'cloud'; path: string } | { type: 'local'; id: string };
+export type PartSource = { type: 'cloud'; path: string };
 
 /** Rigid placement of a component: world = rotate(q, local) + p. */
 export interface Placement {
@@ -314,7 +314,7 @@ function validMotor(v: unknown, comps: Set<string>, mates: Set<string>): boolean
 }
 
 function validSource(v: unknown): v is PartSource | null {
-  return v === null || (isObj(v) && ((v.type === 'cloud' && isStr(v.path)) || (v.type === 'local' && isStr(v.id))));
+  return v === null || (isObj(v) && v.type === 'cloud' && isStr(v.path));
 }
 
 /**

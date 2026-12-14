@@ -23,7 +23,6 @@ export const MENUS = [
       '-',
       'file.close',
       'file.closeAll',
-      'file.save',
       'file.saveAs',
       'file.saveCopy',
       'file.saveSlices',

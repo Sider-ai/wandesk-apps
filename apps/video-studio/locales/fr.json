@@ -217,5 +217,8 @@
   "Save As…": "Enregistrer sous…",
   "Save a copy": "Enregistrer une copie",
   "Save to Files": "Enregistrer dans Fichiers",
-  "Save to Files…": "Enregistrer dans Fichiers…"
+  "Save to Files…": "Enregistrer dans Fichiers…",
+  "Save failed": "Échec de l’enregistrement",
+  "Saving...": "Enregistrement…",
+  "Download": "Télécharger"
 }

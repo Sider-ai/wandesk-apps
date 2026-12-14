@@ -145,7 +145,7 @@ export function buildShell(cmds: CommandRegistry, menus: { label: string; items:
   });
 
   const quick = h('div', { class: 'quick', role: 'toolbar', 'aria-label': 'Quick access' },
-    commandButton(cmds, 'new'), commandButton(cmds, 'open'), commandButton(cmds, 'save'),
+    commandButton(cmds, 'new'), commandButton(cmds, 'open'),
     h('span', { class: 'tb-sep hide-mobile' }),
     commandButton(cmds, 'undo'), commandButton(cmds, 'redo'),
     h('span', { class: 'tb-sep hide-mobile' }),

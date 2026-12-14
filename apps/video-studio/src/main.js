@@ -9,7 +9,7 @@ import { h } from './lib/dom.js';
 import { icon, appIcon } from './lib/icons.js';
 import { applyTheme } from './ui/prefs.js';
 import { Library } from './storage/library.js';
-import { wandeskBackend, opfsBackend, opfsAvailable, memoryBackend } from './storage/backends.js';
+import { wandeskBackend } from './storage/backends.js';
 import { Home } from './ui/home.js';
 import { importProjectBundle } from './storage/bundle.js';
 import { toast, confirmDialog } from './ui/dialog.js';
@@ -60,6 +60,7 @@ function cantLoad(err, what) {
 }
 
 function showHome() {
+  window.wandesk?.app?.expose?.({ library, createProject, openProject });
   navigation++;
   view?.dispose?.();
   if (/#(project)=/.test(location.hash)) history.replaceState(null, '', `${location.pathname}${location.search}`);
@@ -76,7 +77,7 @@ function openProject(id, files) {
   return navigate((current) => openProjectNow(id, files, current));
 }
 
-async function openProjectNow(id, files, current) {
+async function openProjectNow(id, files, current, blank = null) {
   // Asked for while an editor is open (an old "Open" button on a Home message): its last
   // edits are saved first, and the user can stay when they cannot be.
   if (view?.prepareToLeave && !view._disposed && !(await view.prepareToLeave())) return;
@@ -88,7 +89,8 @@ async function openProjectNow(id, files, current) {
   let claim;
   try {
     // Read once claimed: something written into the file meanwhile stays (see openForEditing).
-    ({ project, claim } = await library.openForEditing(id));
+    if (blank) { project = blank; claim = await library.claimProject(id); }
+    else ({ project, claim } = await library.openForEditing(id));
   } catch (err) {
     if (!current()) return;
     toast(err?.message || "Couldn't open the project.", { kind: 'error' });
@@ -170,7 +172,7 @@ async function createProjectNow(opts, files, current) {
   try {
     const project = await library.createProject({ name: await library.nextProjectName(), ratio: opts.ratio || 'original' });
     if (!current()) return;
-    await openProject(project.id, files);
+    await openProjectNow(project.id, files, current, project);
   } catch (err) {
     if (!current()) return;
     console.error(err);
@@ -298,19 +300,6 @@ async function leavePage() {
   return true;
 }
 
-function startLocal(env) {
-  library = new Library(opfsAvailable() ? opfsBackend() : memoryBackend());
-  account = {
-    user: null,
-    env,
-    picture: null,
-    onSessionChange: sessionChanged,
-  };
-  watchWindowClose();
-  route();
-  if (typeof wandesk !== 'undefined') installLaunchOpen(wandesk, openHandedOver);
-}
-
 function route() {
   const m = /#project=([^&]+)/.exec(location.hash);
   if (m) {
@@ -326,15 +315,10 @@ function route() {
 }
 
 async function boot() {
-  if (import.meta.env.DEV && new URLSearchParams(location.search).has('local')) {
-    startLocal('web');
-    return;
-  }
   // Wait briefly for the Wandesk SDK script.
   for (let i = 0; i < 50 && typeof wandesk === 'undefined'; i++) await new Promise((r) => setTimeout(r, 100));
   if (typeof wandesk === 'undefined') {
-    // Offline or blocked: still usable, saving in this browser.
-    startLocal('web');
+    errorScreen('Save failed', 'Wandesk', () => location.reload(), 'Try again');
     return;
   }
   if (typeof wandesk.openerLaunch_?.then === 'function') {

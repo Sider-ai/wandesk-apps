@@ -1,1 +1,11 @@
-{"Parametric":"Parametrisch","Mass Properties":"Masseneigenschaften","To the start":"Zum Anfang","To the end":"Zum Ende","Study":"Lernen","Along X":"Entlang X","Along Y":"Entlang Y","Along Z":"Entlang Z","Machining time":"Bearbeitungszeit","Selections":"Auswahlen","Blind":"Jalousie","Mid Plane":"Mittelebene","Distance 2":"Abstand 2","Select two or more sketches in order":"Zwei oder mehr Skizzen der Reihe nach auswählen","Select the path sketch":"Pfadskizze auswählen","Direction 1":"Richtung 1","Direction 2":"Richtung 2","Profiles":"Profile","Profile and Path":"Profil und Pfad","Side 1":"Seite 1","Side 2":"Seite 2"}
+{"Parametric":"Parametrisch","Mass Properties":"Masseneigenschaften","To the start":"Zum Anfang","To the end":"Zum Ende","Study":"Lernen","Along X":"Entlang X","Along Y":"Entlang Y","Along Z":"Entlang Z","Machining time":"Bearbeitungszeit","Selections":"Auswahlen","Blind":"Jalousie","Mid Plane":"Mittelebene","Distance 2":"Abstand 2","Select two or more sketches in order":"Zwei oder mehr Skizzen der Reihe nach auswählen","Select the path sketch":"Pfadskizze auswählen","Direction 1":"Richtung 1","Direction 2":"Richtung 2","Profiles":"Profile","Profile and Path":"Profil und Pfad","Side 1":"Seite 1","Side 2":"Seite 2",
+  "Saving…": "Wird gespeichert…",
+  "Saved": "Gespeichert",
+  "Save failed": "Speichern fehlgeschlagen",
+  "Not saved": "Nicht gespeichert",
+  "Edited": "Bearbeitet",
+  "Could not save": "Speichern fehlgeschlagen",
+  "Your parts": "Deine Teile",
+  "No saved parts yet.": "Noch keine gespeicherten Teile.",
+  "Save the part to your Wandesk cloud first, then share it.": "Speichere das Teil vor dem Teilen in deiner Wandesk-Cloud."
+}

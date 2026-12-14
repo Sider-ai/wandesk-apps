@@ -1,1 +1,11 @@
-{"Parametric":"パラメトリック","Mass Properties":"質量特性","To the start":"先頭へ","To the end":"末尾へ","Study":"学習","Along X":"X 軸方向","Along Y":"Y 軸方向","Along Z":"Z 軸方向","Machining time":"加工時間","Selections":"選択範囲","Blind":"ブラインド","Mid Plane":"中間面","Distance 2":"距離 2","Select two or more sketches in order":"2 つ以上のスケッチを順番に選択してください","Select the path sketch":"パス スケッチを選択","Direction 1":"方向 1","Direction 2":"方向 2","Profiles":"プロファイル","Profile and Path":"プロファイルとパス","Side 1":"面 1","Side 2":"面 2"}
+{"Parametric":"パラメトリック","Mass Properties":"質量特性","To the start":"先頭へ","To the end":"末尾へ","Study":"学習","Along X":"X 軸方向","Along Y":"Y 軸方向","Along Z":"Z 軸方向","Machining time":"加工時間","Selections":"選択範囲","Blind":"ブラインド","Mid Plane":"中間面","Distance 2":"距離 2","Select two or more sketches in order":"2 つ以上のスケッチを順番に選択してください","Select the path sketch":"パス スケッチを選択","Direction 1":"方向 1","Direction 2":"方向 2","Profiles":"プロファイル","Profile and Path":"プロファイルとパス","Side 1":"面 1","Side 2":"面 2",
+  "Saving…": "保存中…",
+  "Saved": "保存済み",
+  "Save failed": "保存に失敗しました",
+  "Not saved": "未保存",
+  "Edited": "編集済み",
+  "Could not save": "保存に失敗しました",
+  "Your parts": "自分の部品",
+  "No saved parts yet.": "保存済みの部品はありません。",
+  "Save the part to your Wandesk cloud first, then share it.": "共有する前に部品を Wandesk クラウドに保存してください。"
+}

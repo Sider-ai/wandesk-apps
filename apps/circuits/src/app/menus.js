@@ -19,7 +19,7 @@ export function buildMenus(app) {
       { label: 'Open &recent', icon: 'history', items: recent },
       { command: 'file.openExample' },
       { separator: true },
-      { command: 'file.save' }, { command: 'file.saveAs' }, { command: 'file.download' },
+      { command: 'file.saveAs' }, { command: 'file.download' },
       { command: 'file.history' }, { command: 'file.share' },
       { separator: true },
       { command: 'file.import' },

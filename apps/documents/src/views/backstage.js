@@ -18,7 +18,7 @@ export function createBackstage(api) {
     ['new', 'New', 'filePlus'],
     ['open', 'Open', 'folderOpen'],
     ['info', 'Info', 'info'],
-    ['save', local ? 'Download' : 'Save', local ? 'download' : 'save'],
+    ['save', local ? 'Download' : 'Save As…', local ? 'download' : 'save'],
     ['print', 'Print', 'print'],
     ['export', 'Export', 'pdf'],
   ];
@@ -237,7 +237,6 @@ export function createBackstage(api) {
     const copyWhere = el('div', {}, el('p.bs-muted', {}, 'Choose where on Wandesk to keep a copy. You then edit the copy, and the original stays as it is.'), el('div.bs-actions', {}, copy));
     return [...heading('Save', api.saveStatus?.()),
       el('section.bs-section', {}, el('div.bs-tiles', {},
-        tile('Save now', 'save', act(() => api.save()), { primary: true, hint: `${MOD_KEY}+S` }),
         api.download ? tile('Download a copy', 'download', act(() => api.download()), { hint: '.docx file' }) : null,
         api.saveTemplate ? tile('Save as template', 'template', act(() => api.saveTemplate()), { disabled: !!api.readOnly?.() }) : null,
         api.rename ? tile('Rename', 'rename', act(() => api.rename())) : null)),

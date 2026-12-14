@@ -4,7 +4,6 @@
 
 import { h } from '../lib/dom.js';
 import { openDialog } from '../ui/dialog.js';
-import * as wandesk from '../storage/cloud.js';
 
 const LATENCY = [
   { value: 'interactive', label: 'Lowest latency', hint: 'Best for playing live. Needs a fast device.' },
@@ -161,28 +160,10 @@ export async function openPreferences(app, { section = 'general' } = {}) {
     audio.append(checkRow('MIDI keyboard input', Boolean(app.commands.checked('options.midiInput')), () => app.commands.run('options.midiInput'), 'Play instruments from a connected MIDI keyboard.'));
   }
 
-  // ---------------------------------------------------------------- saving
-  const hasDrive = wandesk.sdk()?.fs;
-  const where = h('p.pref-note', hasDrive ? 'Projects save to your Wandesk cloud (Music Studio files, Projects). Your current session is also kept in this browser, so a reload never loses work.' : 'Projects save in this browser on this device. Your current session is kept automatically, so a reload never loses work.');
-  const saving = h(
-    'div.pref-section',
-    where,
-    checkRow('Autosave cloud projects', prefs.get('cloudAutosave') !== false, (v) => prefs.set('cloudAutosave', v), 'Saves a project that is in your Wandesk cloud a minute after you stop editing, and when you leave the page.'),
-  );
-  const usage = h('div.pref-hint');
-  saving.append(h('div.pref-row', h('span.pref-label', 'This browser'), h('div.pref-control', usage)));
-  navigator.storage
-    ?.estimate?.()
-    .then((e) => {
-      if (e?.usage !== undefined) usage.textContent = `${(e.usage / 1024 / 1024).toFixed(1)} MB used by Music Studio and other data for this site.`;
-    })
-    .catch(() => {});
-
   // ---------------------------------------------------------------- tabs
   const sections = [
     { id: 'general', label: 'General', el: general },
     { id: 'audio', label: 'Audio', el: audio },
-    { id: 'saving', label: 'Saving', el: saving },
   ];
   const tabs = h('div.pref-tabs', { role: 'tablist', 'aria-label': 'Preferences', 'aria-orientation': 'vertical' });
   const panels = h('div.pref-panels');

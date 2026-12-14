@@ -1,3 +1,5 @@
+import { recent } from './io/storage.js';
+import { closeAfterSync } from '../../../shared/cloud.ts';
 /**
  * The application: one open project (document + scene), its open views,
  * the selection, the active tool, panels, settings and file handling.
@@ -100,6 +102,7 @@ export class App {
   // Startup ------------------------------------------------------------------------------
 
   async start() {
+    await recent.load();
     // 暴露建筑设计 BIM 核心实例与原生工具给 desktop_app_run
     const self = this;
     window.wandesk?.app?.expose?.({
@@ -133,8 +136,9 @@ export class App {
     this.sync.on(() => this.renderCollab());
     this.buildPhonebar();
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.applyTheme());
+    closeAfterSync(() => files.save(this));
     window.addEventListener('beforeunload', (e) => {
-      if (this.doc?.modified && this.file?.source !== 'local') {
+      if (this.doc?.modified) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -188,7 +192,7 @@ export class App {
     // Dimension constraints follow every edit.
     doc.solver = (drivers) => new Set([...applyGlobals(doc, drivers), ...solveConstraints(doc, this.scene?.walls, drivers), ...applyScopeBoxes(doc, drivers)]);
     this.doc = doc;
-    this.file = file;
+    this.file = file && { ...file, projectName: doc.project.name };
     this.docId = file?.recoveryId || newId('doc');
     this.scene = new Scene(doc);
     this.selection.clear();
@@ -297,6 +301,8 @@ export class App {
       this.updateTitle();
       this.renderViewbar();
       files.scheduleRecovery(this);
+      clearTimeout(this.saveTimer);
+      if (this.doc.modified) this.saveTimer = setTimeout(() => files.save(this), 1200);
     }
     if (selChanged) this.selectionChanged();
     this.flagsVersion++;
@@ -1571,7 +1577,7 @@ export class App {
     }
     const name = this.file?.name || this.doc.project.name || 'Untitled';
     t.append(h('span.title-name', name));
-    if (this.doc.modified) t.append(h('span.title-dot', { 'aria-label': 'Unsaved changes', role: 'img' }));
+    if (this.doc.syncState || this.file?.path) t.append(h('small', this.doc.syncState || 'Saved'));
     const v = this.activeView;
     if (v) t.append(h('span.title-view', `- ${this.viewName(v)}`));
     document.title = `${this.doc.modified ? '* ' : ''}${name} - Building Design`;
@@ -1775,7 +1781,6 @@ export class App {
         { label: 'Open...', icon: 'folder-open', shortcut: `${MOD}+O`, action: () => this.run('open') },
         recent.length ? { label: 'Recent', icon: 'history', submenu: recent.map((r) => ({ label: r.name, icon: r.source === 'cloud' ? 'cloud' : 'device', action: () => files.openRecent(this, r) })) } : null,
         { separator: true },
-        { label: 'Save', icon: 'save', shortcut: `${MOD}+S`, action: () => this.run('save') },
         { label: 'Save As...', icon: 'save-all', action: () => this.run('saveAs') },
         { label: 'Export...', icon: 'download', action: () => this.run('export') },
         { label: 'Print or Export PDF...', icon: 'printer', shortcut: `${MOD}+P`, action: () => this.run('print') },

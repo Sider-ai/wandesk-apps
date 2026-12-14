@@ -107,27 +107,3 @@ export function information(title: string, html: string) {
   d.innerHTML = `<form method="dialog"><h2>${escapeXML(title)}</h2>${html}<div class="dialog-actions"><button class="primary">Done</button></div></form>`;
   d.showModal();
 }
-/** Ask whether to save changes before closing: Save (the default button),
- * Don't Save, or Cancel (also Escape). */
-export function saveChangesDialog(title: string, message: string): Promise<'save' | 'discard' | 'cancel'> {
-  const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
-  return new Promise((resolve) => {
-    dialog.innerHTML = `<form method="dialog"><h2>${escapeXML(title)}</h2><p>${escapeXML(message)}</p><div class="dialog-actions"><button type="button" data-choice="discard" class="dialog-discard">Don’t Save</button><button type="button" data-choice="cancel">Cancel</button><button type="submit" class="primary" data-choice="save">Save</button></div></form>`;
-    const form = dialog.querySelector('form')!;
-    const finish = settleOnce<'save' | 'discard' | 'cancel'>(dialog, form, resolve, 'cancel');
-    form.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((b) =>
-      b.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        finish(b.dataset.choice as 'save' | 'discard' | 'cancel');
-        dialog.close();
-      }),
-    );
-    form.onsubmit = (ev) => {
-      ev.preventDefault();
-      finish('save');
-      dialog.close();
-    };
-    dialog.showModal();
-    form.querySelector<HTMLButtonElement>('[data-choice="save"]')!.focus();
-  });
-}

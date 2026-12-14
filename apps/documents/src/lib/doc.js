@@ -6,9 +6,7 @@
  *
  * Edits autosave after a short pause. A document that has never been saved
  * gets a file in the app folder the first time it changes, so nothing typed
- * is ever only in memory for long. Inside the Wandesk desktop it waits for the
- * first Save instead, which asks where the file goes (Wandesk's Save dialog,
- * which writes it); autosaves and retries never ask. Files opened from
+ * is ever only in memory for long. Files opened from
  * outside the app folder (the WanDesk file picker, "Open with") save back to
  * where they came from.
  *
@@ -30,7 +28,6 @@ export const MAX_RETRY_MS = 5 * 60_000;
 export const UNTITLED = 'Untitled document';
 /** Save pressed without a connection: what happens to the changes, rather than the browser's "Failed to fetch". */
 export const OFFLINE_SAVE = 'You are offline. Your changes will save when you reconnect';
-export const OFFLINE_SAVE_MANUAL = 'You are offline. Save again when you reconnect';
 /** Markdown, HTML, and plain text are read and converted on the main thread; a novel is about a megabyte. */
 export const MAX_TEXT_IMPORT_BYTES = 20 * 1024 * 1024;
 const TEXT_TOO_LARGE = 'This file is too large to import as text. Files up to 20 MB can be imported';
@@ -46,14 +43,6 @@ export const versioning = { enabled: true };
  * Whether leaving the page now could lose work: edits not yet written, or a
  * write still in flight. Used for the browser's "leave site?" prompt.
  */
-const AUTOSAVE_KEY = 'documents:autosave';
-/** Whether edits save themselves (they do, until AutoSave is turned off on this device). */
-export function autosaveEnabled() {
-  try { return globalThis.localStorage?.getItem(AUTOSAVE_KEY) !== '0'; } catch { return true; }
-}
-export function setAutosaveEnabled(on) {
-  try { if (on) globalThis.localStorage?.removeItem(AUTOSAVE_KEY); else globalThis.localStorage?.setItem(AUTOSAVE_KEY, '0'); } catch { /* storage unavailable */ }
-}
 
 export function needsUnloadWarning(doc) {
   if (!doc) return false;
@@ -195,7 +184,7 @@ export class Doc extends EventTarget {
     // Saves and exports still receive an initialization failure; observe it
     // here as well in case the user has not asked to export yet.
     this._ready?.catch(() => {});
-    if (this.dirty && this.autosave) this._schedule(this.autosaveDelay);
+    if (this.dirty) this._schedule(this.autosaveDelay);
   }
 
   /** Nothing on screen is worth saving (a file the engine could not open, a reopen): no edits pending, and the status says so. */
@@ -255,20 +244,12 @@ export class Doc extends EventTarget {
     this._retries = 0;
     if (this.writes === false) { this.savedVersion = this.version; return; }
     this._setStatus('unsaved');
-    if (this.exporter && this.autosave) {
+    if (this.exporter) {
       // A pause in the typing saves. Typing that never pauses that long (a long passage typed or dictated without
       // stopping) still saves within MAX_AUTOSAVE_MS of its first unsaved edit, or a crash would take all of it.
       this._pendingSince ??= Date.now();
       this._schedule(Math.max(0, Math.min(this.autosaveDelay, this._pendingSince + MAX_AUTOSAVE_MS - Date.now())));
     }
-  }
-
-  /** AutoSave (on unless turned off in the title bar): edits save themselves; off, they wait for Save. */
-  get autosave() { return autosaveEnabled(); }
-  setAutosave(on) {
-    setAutosaveEnabled(on);
-    if (on && this.dirty && this.exporter) this._schedule(0);
-    else if (!on && !this._saving) { clearTimeout(this._timer); this._timer = null; }
   }
 
   /**
@@ -280,15 +261,14 @@ export class Doc extends EventTarget {
     return Math.min(MAX_AUTOSAVE_MS, Math.max(AUTOSAVE_MS, 3 * (this._lastSaveMs || 0)));
   }
 
-  /** Finish all pending edits before leaving the editor; failures keep it open. Resolves false when the Save dialog was cancelled. */
+  /** Wait for edits and the version snapshot of the last write. */
   async flush() {
-    while (this.dirty || this._saving) {
+    while (this.dirty || this._saving || this._snapshotting) {
+      if (this._snapshotting) { await this._snapshotting; continue; }
       // A clean document only waits for the operation holding the lock (a
       // rename, say); saving it again could turn a clean .dotx into a copy.
       if (!this.dirty) { try { await this._saving; } catch { /* that operation reported its own failure */ } continue; }
       if (await this.save()) continue;
-      // Nowhere was chosen for the file: nothing went wrong, and leaving asks what to do with the document.
-      if (this.exporter && this._needsPlace()) return false;
       throw new Error('The document is still opening. Try again in a moment');
     }
     return true;
@@ -305,12 +285,6 @@ export class Doc extends EventTarget {
     this._timer = null;
     if (this._deleted || this.writes === false) return true;
     if (this._closed) return false;
-    // With AutoSave off only Save writes: not the page going to the background, a reconnection, a sign-in or a retry.
-    if (auto && !this.autosave) {
-      // The connection came back: the edits wait for Save, and "Offline" would no longer be true.
-      if (this.status === 'offline' && globalThis.navigator?.onLine !== false) this._setStatus(this.dirty ? 'unsaved' : 'saved');
-      return false;
-    }
     while (this._saving) {
       try {
         await this._saving;
@@ -326,19 +300,16 @@ export class Doc extends EventTarget {
         return false;
       }
       if (this._deleted) return true;
-      if (!this.dirty && this.path) { this._settled(); return true; }
+      if (!this.dirty) { this._settled(); return true; }
       // Edits landed during that save. An autosave waits for the usual pause
       // rather than writing twice in a row; an explicit save goes now.
       if (auto && !now) { this._schedule(this.autosaveDelay); return false; }
     }
     // Nothing to write, a clean template included: saving one again would only make a copy of it.
-    if (!this.dirty && this.path) { this._settled(); return true; }
+    if (!this.dirty) { this._settled(); return true; }
     if (!this.exporter) return false;
     // A pause inside an IME composition is not a failed save: try again after the usual pause.
     if (auto && this._busy?.()) { this._schedule(AUTOSAVE_MS); return false; }
-    // A new file inside the Wandesk desktop goes where the user puts it. Only Save asks; an autosave or a retry
-    // writes nothing until then, since a dialog nobody asked for would come up in the middle of the typing.
-    if (this._needsPlace()) return auto ? false : !!await this._placeFile(this.fileName, { copy: !!this.path, first: true });
     // The save that held the file may have planned another for these edits: this is it.
     clearTimeout(this._timer);
     this._timer = null;
@@ -416,7 +387,7 @@ export class Doc extends EventTarget {
       this._setStatus(this.dirty ? 'unsaved' : 'saved');
       this._autoFailures = 0;
       this._retries = 0;
-      if (this.dirty && this.autosave) this._schedule(this.autosaveDelay);
+      if (this.dirty) this._schedule(this.autosaveDelay);
       return true;
     } catch (e) {
       console.error(e);
@@ -426,7 +397,7 @@ export class Doc extends EventTarget {
       if (this.writes === false) { this._setStatus('saved'); return true; }
       const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
       this._setStatus(offline ? 'offline' : 'error', e?.message || String(e));
-      if (!auto) throw offline ? new Error(this.autosave ? OFFLINE_SAVE : OFFLINE_SAVE_MANUAL, { cause: e }) : e;
+      if (!auto) throw offline ? new Error(OFFLINE_SAVE, { cause: e }) : e;
       // Nothing retries a file another window took over, and nobody pressed Save to hear of it: the view says so.
       if (e?.conflict) this.dispatchEvent(new CustomEvent('conflict', { detail: { message: e.message } }));
       // Try again later; a transient failure should not lose the edit. Offline,
@@ -697,18 +668,6 @@ export class Doc extends EventTarget {
     return null;
   }
 
-  /**
-   * Whether saving has to make a new file through Wandesk's Save dialog: inside the Wandesk desktop, a document
-   * with no file of its own, or a template or other non-docx source whose edits go to a fresh .docx.
-   */
-  _needsPlace() {
-    return (!this.path || !this.isDocxPath) && P.asksWhereToSave();
-  }
-
-  /** Whether edits are waiting for a first Save to ask where they go: nothing writes them until then, autosave included. */
-  get waitsForPlace() {
-    return this.dirty && !!this.exporter && this.writes !== false && !this._deleted && this._needsPlace();
-  }
 
   /**
    * Whether Wandesk's Save dialog is open for this document, so a save waiting on it is waiting on the user. Not the
@@ -777,7 +736,7 @@ export class Doc extends EventTarget {
         if (first) this._snapshot(blob);
         // Edits made while the dialog was open keep the doc dirty, and now have a file to autosave to.
         this._setStatus(this.dirty ? 'unsaved' : 'saved');
-        if (this.dirty && this.autosave) this._schedule(this.autosaveDelay);
+        if (this.dirty) this._schedule(this.autosaveDelay);
       });
       return item;
     })().finally(() => { if (this._choosing === choosing) this._choosing = null; });

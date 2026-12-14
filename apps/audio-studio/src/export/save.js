@@ -221,7 +221,7 @@ export async function saveDocument(app, doc, { saveAs = false, copy = false } = 
       const state = doc.state;
       const chunks = wavChunksOf(doc);
       const name = doc.name;
-      const blob = await encodeWithProgress(doc, options, {}, `Saving ${name}`);
+      const blob = await encodeDoc(doc, options);
       if (!blob) return false;
       const item = await write(`Saving ${name}`, blob);
       // Save As may have moved this document while the old write was pending.
@@ -234,7 +234,19 @@ export async function saveDocument(app, doc, { saveAs = false, copy = false } = 
       app.emit?.('documents');
     });
   }
-  return saveFlow(app, doc, { mode: copy ? 'copy' : 'saveAs' });
+  if (saveAs || copy) return saveFlow(app, doc, { mode: copy ? 'copy' : 'saveAs' });
+  const state = doc.state;
+  const chunks = wavChunksOf(doc);
+  const options = optionsForSave(doc, 'wav');
+  const blob = await encodeDoc(doc, options);
+  const name = doc.name.replace(/\.[^.]+$/, '') + '.wav';
+  const item = await wandesk.writeFile('Audio/' + name, blob, { overwrite: false, dedupeName: true });
+  doc.source = { type: 'wandesk', path: item.path, uid: item.uid };
+  if (doc.name !== item.name) doc.rename(item.name);
+  const identity = await writtenDestination(destinationPaths(app, item.path), item);
+  markWritten(app, doc, { path: item.path, identity, state, options, size: blob.size, chunks, associate: true });
+  rememberRecent(app, { name: item.name, path: item.path });
+  return true;
 }
 
 /**

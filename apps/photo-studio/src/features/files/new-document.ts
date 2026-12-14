@@ -108,7 +108,6 @@ export async function createDocument(e: Editor, spec: DocSpec) {
     e.selected = l.id;
   }
   s.hasDocument = true;
-  s.saved = undefined;
   // Color profile and mode are applied to the new state, which then becomes
   // the start of the document's history.
   if (spec.profile !== 'working' || spec.mode !== 'rgb') {
@@ -129,6 +128,7 @@ export async function createDocument(e: Editor, spec: DocSpec) {
     }
   }
   rememberSpec(spec);
+  s.saved = s.doc;
   e.fit();
   e.update();
   void emitAppEvent('new-document', s);

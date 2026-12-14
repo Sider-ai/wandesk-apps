@@ -293,5 +293,11 @@
   "Save As…": "另存为…",
   "Save a copy": "保存副本",
   "Save to Files": "保存到文件",
-  "Save to Files…": "保存到文件…"
+  "Save to Files…": "保存到文件…",
+  "Saving…": "正在保存…",
+  "Save failed": "保存失败",
+  "Not saved": "未保存",
+  "Edited": "已编辑",
+  "Saved to Wandesk": "已保存到 Wandesk",
+  "Download": "下载"
 }

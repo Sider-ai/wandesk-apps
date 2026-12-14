@@ -146,6 +146,8 @@ async function saveSessionNow(app, doc, { saveAs = false, copy = false, media = 
   if (wandesk.sdk()) {
     let path = !saveAs && !copy && doc.source?.type === 'wandesk' && /\.asesx$/i.test(doc.source.path || '') ? doc.source.path : null;
     let name = withExt(doc.name);
+    const fresh = !path && !saveAs && !copy;
+    if (fresh) path = 'Audio/' + name;
     if (!path) {
       const item = await sessionSaveDialog(app, doc, { copy });
       if (!item) return false;
@@ -157,7 +159,7 @@ async function saveSessionNow(app, doc, { saveAs = false, copy = false, media = 
     // complete preparation/upload sequence before waiting for any media work.
     return orderedDestination(app, path, async (paths) => {
       await prepareSessionMedia(doc);
-      return writeCloudSession(app, doc, { path, name, copy, paths, media });
+      return writeCloudSession(app, doc, { path, name, copy, paths, media, fresh });
     });
   }
   if (app.prefs?.get('sessionIncludeOpenFiles')) await referenceOpenFiles(app, doc);
@@ -180,7 +182,7 @@ export async function referenceOpenFiles(app, doc) {
   }
 }
 
-async function writeCloudSession(app, doc, { path, name, copy, paths, media: convert = null }) {
+async function writeCloudSession(app, doc, { path, name, copy, paths, fresh, media: convert = null }) {
   // Converted copies (an export in another format or rate) never reuse or replace cached media.
   const converted = converts(convert, doc.sampleRate);
   const dir = dirOf(path);
@@ -224,7 +226,8 @@ async function writeCloudSession(app, doc, { path, name, copy, paths, media: con
     // A completed upload is reusable even if the following manifest write fails.
     if (!converted) onDisk.set(m.id, m);
   }
-  const item = await wandesk.writeFile(path, new Blob([text], { type: 'application/json' }));
+  const item = await wandesk.writeFile(path, new Blob([text], { type: 'application/json' }), fresh ? { dedupeName: true, overwrite: false } : {});
+  if (fresh) { path = item.path; name = item.name; }
   const writtenPath = typeof item?.path === 'string' && item.path.startsWith('/') ? normalizePath(item.path) : null;
   // A tab may have opened or moved to an alias during the upload.
   // Failure here cannot undo the committed write or invalidate known matches.

@@ -94,19 +94,6 @@ export async function confirmDialog(title, message, { confirm = 'OK', cancel = '
   return r === true;
 }
 
-/** Three-way choice used for unsaved changes. Returns 'save' | 'discard' | null. */
-export function unsavedDialog(name) {
-  return openDialog({
-    title: 'Save changes?',
-    body: h('p.dialog-text', `"${name}" has changes that are not saved.`),
-    size: 'sm',
-    actions: [
-      { label: 'Cancel', value: null },
-      { label: "Don't save", danger: true, value: 'discard' },
-      { label: 'Save', primary: true, value: 'save' },
-    ],
-  });
-}
 
 export async function promptDialog(title, label, value = '', { placeholder = '', okLabel = 'OK', validate } = {}) {
   const input = h('input.input', { type: 'text', value, placeholder, 'aria-label': label, spellcheck: 'false' });

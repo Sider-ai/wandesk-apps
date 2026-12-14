@@ -1,6 +1,7 @@
 // Recently used files list (pure helpers, shared by the session store and tests).
 export interface RecentEntry {
   name: string;
+  path: string;
   time: number;
   size: number;
 }

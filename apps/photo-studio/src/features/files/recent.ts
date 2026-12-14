@@ -1,31 +1,24 @@
-// File → Open Recent and the start screen's recent files. WanDesk paths persist
-// in localStorage; files opened from this device are kept in browser storage
-// (up to a size and count limit) so they can be reopened after a reload, and
-// each entry keeps a thumbnail captured when it was opened or saved.
+import { recentList } from '../../../../../shared/recent';
 import type { Editor } from '../../editor';
 import { commands, registerCommand } from '../../app/registry';
 import { localStore } from '../../persistence/local-store';
 
-export type RecentSource = { kind: 'wandesk'; path: string } | { kind: 'local'; blob: Blob } | { kind: 'stored'; key: string };
+export type RecentSource = { kind: 'wandesk'; path: string } | { kind: 'local'; blob: Blob };
 export type RecentEntry = { name: string; source: RecentSource; time?: number };
 type Entry = RecentEntry;
-const KEY = 'photo-studio-recent';
-// Local files larger than this, or beyond this many, stay in memory only.
-const STORE_MAX_BYTES = 64 * 1024 * 1024;
-const STORE_MAX_FILES = 8;
+export const recent = recentList<{ name: string; path?: string; time?: number }>('photo-studio-recent');
 let entries: Entry[] | undefined;
 
 function load(): Entry[] {
   if (entries) return entries;
   entries = [];
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]') as { name: string; path?: string; stored?: string; time?: number }[];
+    const saved = recent.read();
     if (Array.isArray(saved))
       for (const s of saved) {
         if (typeof s?.name !== 'string') continue;
         const time = typeof s.time === 'number' ? s.time : undefined;
         if (typeof s.path === 'string') entries.push({ name: s.name, source: { kind: 'wandesk', path: s.path }, time });
-        else if (typeof s.stored === 'string') entries.push({ name: s.name, source: { kind: 'stored', key: s.stored }, time });
       }
   } catch {
     /* Recent files are optional. */
@@ -34,19 +27,19 @@ function load(): Entry[] {
 }
 function persist() {
   try {
-    const kept = load().flatMap((x): { name: string; path?: string; stored?: string; time?: number }[] =>
-      x.source.kind === 'wandesk' ? [{ name: x.name, path: x.source.path, time: x.time }] : x.source.kind === 'stored' ? [{ name: x.name, stored: x.source.key, time: x.time }] : [],
+    const kept = load().flatMap((x): { name: string; path?: string; time?: number }[] =>
+      x.source.kind === 'wandesk' ? [{ name: x.name, path: x.source.path, time: x.time }] : [],
     );
-    localStorage.setItem(KEY, JSON.stringify(kept));
+    recent.write(kept.filter(record => record.path));
   } catch {
     /* Optional. */
   }
 }
 const same = (a: RecentSource, b: RecentSource) =>
-  a.kind === 'wandesk' ? b.kind === 'wandesk' && a.path === b.path : a.kind === 'stored' ? b.kind === 'stored' && a.key === b.key : b.kind === 'local' && a.blob === b.blob;
+  a.kind === 'wandesk' ? b.kind === 'wandesk' && a.path === b.path : b.kind === 'local' && a.blob === b.blob;
 
 /** Key of an entry's thumbnail in browser storage. */
-export const thumbKey = (s: RecentSource) => (s.kind === 'wandesk' ? `wandesk:${s.path}` : s.kind === 'stored' ? `stored:${s.key}` : '');
+export const thumbKey = (s: RecentSource) => (s.kind === 'wandesk' ? `wandesk:${s.path}` : '');
 
 export function recentEntries() {
   return load();
@@ -63,7 +56,6 @@ export function onRecentNoted(f: (entry: Entry) => void) {
 }
 /** Delete what browser storage keeps for an entry leaving the list. */
 function forget(x: Entry) {
-  if (x.source.kind === 'stored') void localStore().delete('blobs', `recent:${x.source.key}`).catch(() => undefined);
   const k = thumbKey(x.source);
   if (k) void localStore().delete('thumbs', k).catch(() => undefined);
 }
@@ -76,37 +68,7 @@ export function noteRecent(e: Editor, name: string, source: RecentSource) {
   list.unshift(entry);
   entries = list;
   syncRecentCommands(e);
-  if (source.kind === 'local') void keepLocal(e, entry, source.blob);
   for (const f of notedListeners) f(entry);
-}
-// Keep a local file in browser storage so the entry survives a reload.
-async function keepLocal(e: Editor, entry: Entry, blob: Blob) {
-  if (blob.size > STORE_MAX_BYTES || !e.preferences.recentCount) return;
-  const key = crypto.randomUUID();
-  try {
-    await localStore().put('blobs', `recent:${key}`, blob);
-  } catch {
-    return;
-  }
-  // The in-memory entry keeps its blob; storage takes over after a reload.
-  entry.source = { kind: 'stored', key };
-  // Replaced while the copy was being written.
-  if (!load().includes(entry)) return forget(entry);
-  persist();
-  pruneStored(e);
-}
-function pruneStored(e: Editor) {
-  const stored = load().filter((x) => x.source.kind === 'stored');
-  for (const old of stored.slice(STORE_MAX_FILES)) {
-    entries = load().filter((x) => x !== old);
-    forget(old);
-  }
-  if (stored.length > STORE_MAX_FILES) syncRecentCommands(e);
-  else persist();
-}
-/** The file behind a stored entry. */
-export async function storedBlob(key: string): Promise<Blob | undefined> {
-  return localStore().get<Blob>('blobs', `recent:${key}`);
 }
 /** Take one entry off the list (its file can no longer be read). */
 export function removeRecent(e: Editor, entry: Entry) {

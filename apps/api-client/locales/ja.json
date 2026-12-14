@@ -1,1 +1,9 @@
-{"API Client":"API クライアント","Globals":"グローバル","WS":"WS","Clear history?":"履歴を消去しますか？"}
+{"API Client":"API クライアント","Globals":"グローバル","WS":"WS","Clear history?":"履歴を消去しますか？",
+  "Saved": "保存済み",
+  "Save failed": "保存に失敗しました",
+  "Not saved": "未保存",
+  "My requests": "マイリクエスト",
+  "Saving…": "保存中…",
+  "Download": "ダウンロード",
+  "Synced to your Wandesk account": "Wandesk アカウントに同期済み"
+}

@@ -84,7 +84,6 @@ export function createTopbar(ctx) {
     cmd('scriptToVideo', { icon: 'script', label: 'Script to video...' }),
     cmd('findHighlights', { icon: 'highlights', label: 'Find highlights...' }),
     cmd('export', { icon: 'export', label: 'Export...' }),
-    cmd('save', { icon: 'cloudCheck' }),
     'separator',
     cmd('undo', { icon: 'undo' }),
     cmd('redo', { icon: 'redo' }),
@@ -112,7 +111,6 @@ export function createTopbar(ctx) {
       'separator',
       cmd('export', { icon: 'export', label: 'Export...' }),
       ctx.exportStill ? { label: 'Export frame as image', icon: 'image', onSelect: () => ctx.exportStill() } : null,
-      cmd('save', { icon: 'cloudCheck' }),
       'separator',
       { label: 'Project settings...', icon: 'settings', onSelect: () => ctx.openProjectSettings() },
     ].filter(Boolean),
@@ -243,13 +241,12 @@ export function createTopbar(ctx) {
   const storageFull = (err) => err?.name === 'QuotaExceededError' || /storage_limit|quota|not enough (storage|space)|storage (is )?full|capacity/i.test(`${err?.code || ''} ${err?.message || ''}`);
   const setStatus = ({ status: s, at, error }) => {
     const full = s === 'error' && storageFull(error);
-    const local = ctx.library.backend.kind === 'local';
     status.classList.toggle('error', s === 'error');
     if (s === 'saving') statusText = status.textContent = 'Saving...';
     else if (s === 'error') statusText = status.textContent = full ? 'Storage is full. Free up space to save.' : "Couldn't save. Retrying...";
     else if (s === 'pending') statusText = status.textContent = 'Unsaved changes';
     else {
-      const where = local ? 'Saved in this browser' : 'Auto saved';
+      const where = 'Saved';
       statusText = `${where}: ${fmt(at)}`;
       status.replaceChildren(h('span.save-status-long', `${where}: `), h('span.save-status-short', { 'aria-hidden': 'true' }, 'Saved '), fmt(at));
     }

@@ -464,7 +464,7 @@ export async function openProjectDialog(app) {
       listHost.append(h('h3', { style: { fontSize: 'var(--fs-md)', margin: '0 0 6px' } }, 'Shared with me'), ul, h('h3', { style: { fontSize: 'var(--fs-md)', margin: '0 0 6px' } }, 'My projects'));
     }
     if (!items.length) {
-      listHost.append(h('p.muted', cloudAvailable() ? 'You have no saved projects yet.' : 'No projects are stored in this browser yet. Sign in to see projects saved in your Wandesk cloud.'));
+      listHost.append(h('p.muted', 'You have no saved projects yet.'));
       return;
     }
     const ul = h('ul.recent-list');
@@ -520,7 +520,6 @@ export async function preferencesDialog(app) {
     { key: 'units', label: 'Units', type: 'select', value: s.get('units'), options: [['mm', 'Millimetres'], ['mil', 'Mils (thousandths of an inch)']] },
     { key: 'wheel', label: 'Mouse wheel', type: 'select', value: s.get('wheel'), options: [['scroll', `Scrolls (${modKey()}+wheel zooms)`], ['zoom', 'Zooms']] },
     { key: 'routingMode', label: 'Interactive routing', type: 'select', value: s.get('routingMode'), options: [['stop', 'Stop at the first obstacle'], ['ignore', 'Ignore obstacles']] },
-    { key: 'autosaveMinutes', label: 'Autosave every (minutes, 0 = off)', type: 'number', value: s.get('autosaveMinutes'), min: 0, max: 60, error: 'enter a number from 0 to 60' },
     { key: 'onlineDrc', label: 'Check design rules while editing', type: 'bool', value: s.get('onlineDrc') },
     { key: 'autoRepour', label: 'Repour polygons automatically', type: 'bool', value: s.get('autoRepour') },
     { key: 'padLabels', label: 'Show net names on pads', type: 'bool', value: s.get('padLabels') },

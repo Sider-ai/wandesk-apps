@@ -839,18 +839,8 @@ export function openSettingsDialog(app, section = 'general') {
       historyCount.textContent = plural(app.ws.history?.length || 0, 'entry', 'entries');
     };
     counts();
-    const user = app.session?.user?.username;
-    const storage = app.sync
-      ? h('div.callout', { dataset: { kind: 'info' } }, icon('cloud', 16), h('div', h('strong', 'Synced to your Wandesk account'), h('div', `Collections, environments and history are saved on this device and synced to ${user ? `${user}'s` : 'your'} Wandesk account. Saved responses stay on this device.`)))
-      : h(
-          'div.callout',
-          icon('database', 16),
-          h(
-            'div',
-            h('strong', 'Saved in this browser only'),
-            h('div', 'Your work is stored on this device. Clearing site data removes it.'),
-          ),
-        );
+    const storage = h('div.callout', icon('cloud', 16), h('strong', app.sync?.status === 'synced'
+      ? 'Synced to your Wandesk account' : app.sync?.status === 'error' || !app.sync ? 'Save failed' : 'Wandesk'));
     const action = (title, text, btn) => h('div.st-row', h('div.st-row-text', h('span.st-row-label', title), h('p.field-hint', text)), btn);
     return h(
       'div.st-section',

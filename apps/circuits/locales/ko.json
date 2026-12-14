@@ -1,1 +1,10 @@
-{}
+{
+  "Saved": "저장됨",
+  "Not saved": "저장되지 않음",
+  "Edited": "수정됨",
+  "Saving...": "저장 중…",
+  "Could not save": "저장 실패",
+  "Not saved yet": "아직 저장되지 않음",
+  "Download": "다운로드",
+  "You have no saved projects yet.": "저장된 프로젝트가 없습니다."
+}

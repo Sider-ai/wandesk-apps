@@ -11,7 +11,7 @@
 // Gesture previews (drags in progress) are skipped; their commit follows.
 
 export class Autosave {
-  constructor({ store, writeDraft, writeCloud, cloudEnabled = () => false, delay = 2000, cloudDelay = 60000, cloudMaxWait = 300000, timers = globalThis, now = () => Date.now() }) {
+  constructor({ store, writeDraft, writeCloud, cloudEnabled = () => false, delay = 2000, cloudDelay = 1200, cloudMaxWait = 15000, timers = globalThis, now = () => Date.now() }) {
     this.store = store;
     this.writeDraft = writeDraft;
     this.writeCloud = writeCloud;

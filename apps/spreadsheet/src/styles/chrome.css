@@ -454,15 +454,6 @@ button.chg-place { text-decoration: underline; text-underline-offset: 2px; text-
 .quick-access .qat-arrow { width: 14px; min-width: 14px; margin-left: -4px; }
 .quick-access .qat-arrow:disabled { opacity: 0.4; }
 
-/* The AutoSave switch at the head of the title row */
-.autosave-switch { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 4px; border-radius: 5px; color: var(--chrome-ink); font-size: 12.5px; }
-@media (hover: hover) { .autosave-switch:hover { background: rgba(0, 0, 0, 0.06); } }
-.autosave-track { position: relative; width: 30px; height: 16px; border-radius: 8px; border: 1px solid var(--chrome-ink); background: transparent; transition: background 0.15s; }
-.autosave-knob { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--chrome-ink); transition: transform 0.15s; }
-.autosave-switch[aria-checked="true"] .autosave-track { background: var(--xl-green); border-color: var(--xl-green); }
-.autosave-switch[aria-checked="true"] .autosave-knob { transform: translateX(14px); background: #fff; }
-@media (max-width: 900px) { .autosave-switch { display: none; } }
-
 /* Ribbon scaling: a group squeezed for room keeps its small buttons' icons and drops their names (they become tooltips). */
 .ribbon-group.ribbon-compact .tb-btn:not(.ribbon-large) .ribbon-button-label { display: none; }
 .ribbon-group.ribbon-compact .tb-btn:not(.ribbon-large) { min-width: 26px; justify-content: center; }

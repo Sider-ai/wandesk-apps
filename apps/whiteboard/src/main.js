@@ -2770,7 +2770,7 @@ function save({ outlined = false } = {}) {
   if (!facilitation.beforeSave(null)) return;
   minimap.invalidate();
   boardSearch.refresh();
-  current.updated = Date.now();
+  current.updated = Math.max(Date.now(), current.updated + 1);
   // Some changes are made in place and saved without passing through
   // mutate(); the outline catches up with them here.
   if (!outlined) {
@@ -2803,9 +2803,7 @@ function save({ outlined = false } = {}) {
         // nothing about that board's state.
         current?.id === snapshot.id &&
         status(
-          cloudIds.has(snapshot.id)
-            ? "Saving to Wandesk…"
-            : "Saved on this device",
+          pendingCloud.has(snapshot.id) ? "Saving to Wandesk…" : "Saved to Wandesk",
         )
       );
     })
@@ -2821,7 +2819,8 @@ function save({ outlined = false } = {}) {
       if (current?.id === snapshot.id) status("Storage full");
       toast("Could not save locally. Export your board to keep a copy.");
     });
-  if (cloudIds.has(snapshot.id) && !snapshot.shared) {
+  if (!snapshot.shared && window.wandesk?.fs) {
+    cloudIds.add(snapshot.id);
     pendingCloud.set(snapshot.id, snapshot.updated);
     clearTimeout(cloudTimer);
     cloudTimer = setTimeout(() => sync(snapshot), 1500);
@@ -2835,12 +2834,13 @@ function sync(snapshot) {
 async function upload(snapshot) {
   // One that waited behind an upload that found a newer copy goes no
   // further.
-  if (!cloud || !cloudIds.has(snapshot.id)) return;
+  if (!cloudIds.has(snapshot.id)) return;
   // A save that finishes after another board was opened says nothing
   // about that board's state.
   const report = (text) => current?.id === snapshot.id && status(text);
   let writing = false;
   try {
+    await connect();
     report("Saving to Wandesk…");
     if (cloudStamps.has(snapshot.id)) {
       // Another device may have saved this board since this page last
@@ -2858,11 +2858,8 @@ async function upload(snapshot) {
         remote.updated !== cloudAttempts.get(snapshot.id)
       ) {
         // This device's copy is not the one in Wandesk now.
-        cloudStamps.delete(snapshot.id);
+        // Preserve the known timestamp and pending edits until the conflict is resolved.
         cloudVersions.delete(snapshot.id);
-        cloudIds.delete(snapshot.id);
-        cloudIndex.delete(snapshot.id);
-        pendingCloud.delete(snapshot.id);
         report("Newer copy in Wandesk");
         renderBoardTag();
         refreshLibrary();
@@ -2888,7 +2885,9 @@ async function upload(snapshot) {
     cloudIndex.add(snapshot.id);
     if (pendingCloud.get(snapshot.id) <= snapshot.updated)
       pendingCloud.delete(snapshot.id);
+    unsavedLocal.delete(snapshot.id);
     report("Saved to Wandesk");
+    renderBoardTag();
   } catch {
     // A write whose answer was lost may still have landed: the copy in
     // WanDesk may be this one, which the next check must not take for
@@ -2898,9 +2897,7 @@ async function upload(snapshot) {
       cloudVersions.delete(snapshot.id);
     }
     report("Cloud save failed");
-    toast(
-      "Cloud save failed. Your local copy is safe. Use Save to retry.",
-    );
+    toast("Cloud save failed");
   }
 }
 // A local undo step holds the objects, the tags, and the board's planning
@@ -3523,12 +3520,8 @@ async function newBoard(template = "blank") {
 // WanDesk rather than silently kept in memory alone.
 async function adoptBoard(b) {
   boards.push(b);
-  try {
-    await local.save(b);
-  } catch {
-    toast("Could not save locally. Export your board to keep a copy.");
-  }
   await openBoard(b);
+  if (b.items.length) save();
 }
 // When frames began to record their contents (25 September 2026).
 const FRAME_MEMBERSHIP_SINCE = Date.UTC(2026, 8, 26);
@@ -3724,7 +3717,7 @@ function editor() {
   // controls in the order they are laid out: header, top row, rail, then the
   // zoom controls at the bottom. Comment pins and link badges, which can
   // number hundreds, come after all of them.
-  app.innerHTML = `<main class="editor"><h1 id="board-heading" class="sr-only" data-user-content>${escape(current.title)}</h1><p id="board-announcer" class="sr-only" role="status" aria-live="polite"></p><header class="editor-header"><div class="editor-heading">${button("arrow-left", "Back to boards", "home")}<span class="mini-brand">${brandImage}</span><div><input id="board-title" aria-label="Board name" maxlength="200" value="${escape(current.title)}"><span id="save-state" role="status" aria-live="polite" title="${saveState}"${saveTone ? ` data-tone="${saveTone}"` : ""}>${saveState}</span></div></div><div class="editor-actions">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}<details class="preferences"><summary class="icon-btn" aria-label="${t("Preferences")}" title="${t("Preferences")}">${icon("settings-2")}</summary><div class="preferences-menu" role="group" aria-label="${t("Preferences")}">${themeControl(true)}${navigator.maxTouchPoints > 0 ? `<label class="preferences-check"><input type="checkbox" id="pen-only" ${penOnly ? "checked" : ""}><span>${t("After a pen, fingers only move the board")}</span></label>` : ""}</div></details>${button(boardStorage(current) === "cloud" ? "cloud-check" : "cloud-upload", cloudSaveLabel(current), "cloud-save", `data-storage="${boardStorage(current)}"`)}${button("history", "Version history (Ctrl/Cmd Alt/Option Shift H)", "history")}${button("download", "Export board", "export")}${button("ellipsis", "More tools", "more-tools")}${accountCorner()}</div></header><div class="canvas-wrap"><canvas id="canvas" role="img" aria-label="Whiteboard canvas. Use Board objects to select and edit objects with the keyboard." tabindex="0"></canvas><div id="hover-outline" class="hover-outline" aria-hidden="true" hidden></div><div id="board-outline" class="sr-only" role="group" aria-label="Canvas objects" aria-describedby="board-outline-hint"></div><p id="board-outline-hint" class="sr-only">Arrow keys, Home and End move between objects. Page Down and Page Up move to the next or previous frame.</p><div class="canvas-top"><span class="board-tag" data-storage="${boardStorage(current)}" title="${escape(storageLabel(current))}">${storageTag(current)}</span><div class="canvas-navigation">${button("tags", "Tags", "tags", 'id="tag-access" hidden')}${button("columns-3", "Table cells", "table-cells", 'id="table-cell-access" hidden')}${button("arrow-up-right", "Object link", "object-link", 'id="object-link-access" hidden')}${button("link", "Text links", "text-links", 'id="text-link-access" hidden')}<button type="button" class="icon-btn timer-access" data-action="timer" data-timer-access aria-label="${t("Timer")}" title="${t("Timer")}" aria-controls="workshop-timer" aria-expanded="false">${icon("timer")}<span class="timer-badge" hidden></span></button><button type="button" class="icon-btn facilitation-access" data-action="facilitation" aria-label="${t("Facilitation")}" title="${t("Facilitation")}" aria-controls="facilitation-panel" aria-expanded="false">${icon("vote")}</button>${button("sparkles", "AI assistant", "ai")}${button("message-square", "Comments", "comments", 'aria-expanded="false" aria-controls="comments-panel"')}${button("search", "Find on board (Ctrl/Cmd F)", "board-search", 'aria-expanded="false" aria-controls="board-search"')}${button("map", "Minimap (M)", "minimap", 'aria-controls="minimap" aria-expanded="false" aria-pressed="false"')}${button("scan", "Frames and navigation", "frames", 'aria-expanded="false" aria-controls="frames-panel"')}${button("list", "Board objects", "objects")}${button("presentation", "Presentation", "present")}</div></div><div class="left-rail"><div class="tools panel" role="toolbar" aria-label="Drawing tools">${tools.map(([key, ic, label, shortcut]) => button(ic, `${label} (${shortcut})`, `tool-${key}`, `aria-pressed="${tool === key}"`)).join("")}<span class="tool-divider"></span>${button("layout-template", "Templates", "templates")}${button("shapes", "Shapes (S)", "shapes")}${button("image-plus", "Add image", "image")}${button("circle-plus", "Add content", "add-content", 'aria-haspopup="dialog"')}</div><div class="panel history-tools">${button("undo-2", "Undo (Ctrl/Cmd Z)", "undo")}${button("redo-2", "Redo (Ctrl/Cmd Shift Z)", "redo")}${button("magnet", "Snap to objects", "toggle-snapping", `aria-pressed="${snapping}"`)}</div></div><div class="drop-hint" aria-hidden="true"><strong>Drop content here</strong><span>Images, files, text, and links</span></div><div id="selection-tools" class="selection-tools panel" role="toolbar" aria-label="${t("Selection tools")}" hidden></div><div id="quick-ports" role="group" hidden></div><section id="minimap" class="minimap panel" hidden></section><div class="canvas-bottom"><span id="tool-hint" class="tool-hint">Select and move · Double-click to edit · Space to pan</span><div class="panel zoom-tools">${button("maximize", "Fit board to screen", "fit")}<span class="tool-divider"></span>${button("minus", "Zoom out", "zoom-out")}<button class="zoom-label" data-action="reset-zoom" title="Reset zoom to 100 percent">100%</button>${button("plus", "Zoom in", "zoom-in")}<span class="tool-divider"></span>${button("circle-help", "Help and training", "help-center")}</div></div><div id="object-link-badges" class="object-link-badges" role="group" aria-label="Object links"></div><div id="comment-pins" class="comment-pins" role="group" aria-label="Board comments"></div></div></main>`;
+  app.innerHTML = `<main class="editor"><h1 id="board-heading" class="sr-only" data-user-content>${escape(current.title)}</h1><p id="board-announcer" class="sr-only" role="status" aria-live="polite"></p><header class="editor-header"><div class="editor-heading">${button("arrow-left", "Back to boards", "home")}<span class="mini-brand">${brandImage}</span><div><input id="board-title" aria-label="Board name" maxlength="200" value="${escape(current.title)}"><span id="save-state" role="status" aria-live="polite" title="${saveState}"${saveTone ? ` data-tone="${saveTone}"` : ""}>${saveState}</span></div></div><div class="editor-actions">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}<details class="preferences"><summary class="icon-btn" aria-label="${t("Preferences")}" title="${t("Preferences")}">${icon("settings-2")}</summary><div class="preferences-menu" role="group" aria-label="${t("Preferences")}">${themeControl(true)}${navigator.maxTouchPoints > 0 ? `<label class="preferences-check"><input type="checkbox" id="pen-only" ${penOnly ? "checked" : ""}><span>${t("After a pen, fingers only move the board")}</span></label>` : ""}</div></details>${button("history", "Version history (Ctrl/Cmd Alt/Option Shift H)", "history")}${button("download", "Export board", "export")}${button("ellipsis", "More tools", "more-tools")}${accountCorner()}</div></header><div class="canvas-wrap"><canvas id="canvas" role="img" aria-label="Whiteboard canvas. Use Board objects to select and edit objects with the keyboard." tabindex="0"></canvas><div id="hover-outline" class="hover-outline" aria-hidden="true" hidden></div><div id="board-outline" class="sr-only" role="group" aria-label="Canvas objects" aria-describedby="board-outline-hint"></div><p id="board-outline-hint" class="sr-only">Arrow keys, Home and End move between objects. Page Down and Page Up move to the next or previous frame.</p><div class="canvas-top"><span class="board-tag" data-storage="${boardStorage(current)}" title="${escape(storageLabel(current))}">${storageTag(current)}</span><div class="canvas-navigation">${button("tags", "Tags", "tags", 'id="tag-access" hidden')}${button("columns-3", "Table cells", "table-cells", 'id="table-cell-access" hidden')}${button("arrow-up-right", "Object link", "object-link", 'id="object-link-access" hidden')}${button("link", "Text links", "text-links", 'id="text-link-access" hidden')}<button type="button" class="icon-btn timer-access" data-action="timer" data-timer-access aria-label="${t("Timer")}" title="${t("Timer")}" aria-controls="workshop-timer" aria-expanded="false">${icon("timer")}<span class="timer-badge" hidden></span></button><button type="button" class="icon-btn facilitation-access" data-action="facilitation" aria-label="${t("Facilitation")}" title="${t("Facilitation")}" aria-controls="facilitation-panel" aria-expanded="false">${icon("vote")}</button>${button("sparkles", "AI assistant", "ai")}${button("message-square", "Comments", "comments", 'aria-expanded="false" aria-controls="comments-panel"')}${button("search", "Find on board (Ctrl/Cmd F)", "board-search", 'aria-expanded="false" aria-controls="board-search"')}${button("map", "Minimap (M)", "minimap", 'aria-controls="minimap" aria-expanded="false" aria-pressed="false"')}${button("scan", "Frames and navigation", "frames", 'aria-expanded="false" aria-controls="frames-panel"')}${button("list", "Board objects", "objects")}${button("presentation", "Presentation", "present")}</div></div><div class="left-rail"><div class="tools panel" role="toolbar" aria-label="Drawing tools">${tools.map(([key, ic, label, shortcut]) => button(ic, `${label} (${shortcut})`, `tool-${key}`, `aria-pressed="${tool === key}"`)).join("")}<span class="tool-divider"></span>${button("layout-template", "Templates", "templates")}${button("shapes", "Shapes (S)", "shapes")}${button("image-plus", "Add image", "image")}${button("circle-plus", "Add content", "add-content", 'aria-haspopup="dialog"')}</div><div class="panel history-tools">${button("undo-2", "Undo (Ctrl/Cmd Z)", "undo")}${button("redo-2", "Redo (Ctrl/Cmd Shift Z)", "redo")}${button("magnet", "Snap to objects", "toggle-snapping", `aria-pressed="${snapping}"`)}</div></div><div class="drop-hint" aria-hidden="true"><strong>Drop content here</strong><span>Images, files, text, and links</span></div><div id="selection-tools" class="selection-tools panel" role="toolbar" aria-label="${t("Selection tools")}" hidden></div><div id="quick-ports" role="group" hidden></div><section id="minimap" class="minimap panel" hidden></section><div class="canvas-bottom"><span id="tool-hint" class="tool-hint">Select and move · Double-click to edit · Space to pan</span><div class="panel zoom-tools">${button("maximize", "Fit board to screen", "fit")}<span class="tool-divider"></span>${button("minus", "Zoom out", "zoom-out")}<button class="zoom-label" data-action="reset-zoom" title="Reset zoom to 100 percent">100%</button>${button("plus", "Zoom in", "zoom-in")}<span class="tool-divider"></span>${button("circle-help", "Help and training", "help-center")}</div></div><div id="object-link-badges" class="object-link-badges" role="group" aria-label="Object links"></div><div id="comment-pins" class="comment-pins" role="group" aria-label="Board comments"></div></div></main>`;
   bindShared();
   account.bind();
   appsPanel.bind();
@@ -9495,14 +9488,14 @@ function cardDate(updated) {
 function boardStorage(b) {
   return b.shared
     ? "shared"
-    : cloudIds.has(b.id) || (!b.shared && cloudIndex.has(b.id))
+    : cloudIndex.has(b.id)
       ? "cloud"
-      : "device";
+      : "pending";
 }
 const STORAGE_TAGS = {
   shared: ["users", "Shared board"],
   cloud: ["cloud", "Saved to Wandesk"],
-  device: ["hard-drive", "On this device"],
+  pending: ["cloud", "Personal board"],
 };
 // A shared board this person may not change says so for as long as that
 // lasts, beside where it is kept.
@@ -9531,15 +9524,7 @@ function storageTag(b) {
 function savedStatus(b) {
   return boardStorage(b) === "cloud"
     ? "Saved to Wandesk"
-    : "Saved on this device";
-}
-// The header's cloud button says whether the board is already in Wandesk.
-function cloudSaveLabel(b) {
-  return b.shared
-    ? "Save shared changes now"
-    : boardStorage(b) === "cloud"
-      ? "Saved to Wandesk · Save again"
-      : "Save";
+    : "";
 }
 function renderBoardTag() {
   const tag = document.querySelector(".board-tag");
@@ -9554,15 +9539,6 @@ function renderBoardTag() {
     else delete tag.dataset.access;
     tag.innerHTML = storageTag(current);
     tag.title = storageLabel(current);
-    changed = true;
-  }
-  const save = document.querySelector('[data-action="cloud-save"]');
-  if (save && save.dataset.storage !== kind) {
-    save.dataset.storage = kind;
-    const label = t(cloudSaveLabel(current));
-    save.setAttribute("aria-label", label);
-    save.title = label;
-    save.innerHTML = icon(kind === "cloud" ? "cloud-check" : "cloud-upload");
     changed = true;
   }
   if (changed) iconsRefresh();
@@ -9693,6 +9669,10 @@ async function openCloudBoard(f, { replace = false } = {}) {
     delete kept.favorite;
     boards.push(kept);
     await local.save(kept);
+    pendingCloud.delete(existing.id);
+    cloudIds.add(kept.id);
+    pendingCloud.set(kept.id, kept.updated);
+    await sync(clone(kept));
     toast(
       "Opened the copy from Wandesk. The edits made on this device are kept as their own board.",
     );
@@ -10117,6 +10097,9 @@ function boardOptions(b) {
           button.disabled = false;
           return toast("Could not save the copy on this device.");
         }
+        cloudIds.add(copy.id);
+        pendingCloud.set(copy.id, copy.updated);
+        await sync(clone(copy));
         // A completed copy stays in the library. A closed dialog no longer
         // owns navigation or focus on the user's next board.
         if (!d.open || !d.isConnected) {
@@ -10816,8 +10799,6 @@ async function action(a) {
       return help();
     case "feedback":
       return sendFeedback();
-    case "cloud-save":
-      return cloudSave();
     case "migrate-miro":
       return openMigration();
     case "ai":
@@ -11099,7 +11080,7 @@ document.addEventListener("keydown", (e) => {
     if (e.target === title && title.value !== current.title)
       title.dispatchEvent(new Event("change"));
     pointerUp();
-    cloudSave();
+    void flushBoards();
     return;
   }
   if (!document.querySelector("dialog[open]") && boardSearch.keydown(e)) return;
@@ -11636,14 +11617,32 @@ window.addEventListener("blur", () => {
   space = false;
   pointerUp();
 });
+async function flushBoards() {
+  flushNudgeSave();
+  canvasNavigation.finish();
+  pointerUp();
+  finishTextEdit();
+  const title = document.querySelector("#board-title");
+  if (title && title.value !== current?.title) title.dispatchEvent(new Event("change"));
+  clearTimeout(cloudTimer);
+  await saveChain;
+  await cloudChain;
+  for (const id of pendingCloud.keys()) {
+    const b = boards.find(b => b.id === id);
+    if (b) await sync(clone(b));
+  }
+  return !pendingCloud.size;
+}
+window.wandesk?.ui?.onWindowClose?.(async () => {
+  if (await flushBoards()) window.wandesk.exit();
+});
 window.addEventListener("beforeunload", (e) => {
   flushNudgeSave();
   canvasNavigation.finish();
   pointerUp();
   finishTextEdit();
   if (
-    pendingCloud.size ||
-    unsavedLocal.size
+    pendingCloud.size
   ) {
     e.preventDefault();
     e.returnValue = "";
@@ -11741,14 +11740,15 @@ try {
         b.items = args.items.slice(0, 200).map(sanitizeWbItem);
       }
       await adoptBoard(b);
-      if (current?.items?.length) fit();
-      save();
-      await saveChain.catch(() => {});
-      if (window.wandesk?.fs) await cloudSave().catch(() => {});
+      if (current?.items?.length || String(args.title || '').trim()) {
+        if (current.items.length) fit();
+        save();
+        await flushBoards();
+      }
       return {
         id: b.id,
         title: b.title,
-        cloudSynced: Boolean(cloudIds.has(b.id)),
+        cloudSynced: cloudStamps.has(b.id) && !pendingCloud.has(b.id),
         itemCount: b.items.length,
         items: b.items.map((i) => ({ id: i.id, type: i.type, x: i.x, y: i.y, w: i.w, h: i.h, text: i.text })),
       };
@@ -11795,7 +11795,7 @@ try {
         boardId: current.id,
         added: created.map((i) => ({ id: i.id, type: i.type, text: i.text })),
         totalItems: current.items.length,
-        cloudSynced: Boolean(cloudIds.has(current.id)),
+        cloudSynced: cloudStamps.has(current.id) && !pendingCloud.has(current.id),
       };
     }
     if (action === "update_items") {
@@ -11831,7 +11831,7 @@ try {
         }
       });
       if (window.wandesk?.fs) await cloudSave().catch(() => {});
-      return { boardId: current.id, updatedIds, cloudSynced: Boolean(cloudIds.has(current.id)) };
+      return { boardId: current.id, updatedIds, cloudSynced: cloudStamps.has(current.id) && !pendingCloud.has(current.id) };
     }
     if (action === "delete_items") {
       if (!current) throw new Error("No board is currently open.");

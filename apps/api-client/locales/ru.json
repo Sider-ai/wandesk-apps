@@ -1,1 +1,9 @@
-{"API Client":"API-клиент","Globals":"Глобальные","WS":"WS","Clear history?":"Очистить историю?"}
+{"API Client":"API-клиент","Globals":"Глобальные","WS":"WS","Clear history?":"Очистить историю?",
+  "Saved": "Сохранено",
+  "Save failed": "Не удалось сохранить",
+  "Not saved": "Не сохранено",
+  "My requests": "Мои запросы",
+  "Saving…": "Сохранение…",
+  "Download": "Скачать",
+  "Synced to your Wandesk account": "Синхронизировано с аккаунтом Wandesk"
+}

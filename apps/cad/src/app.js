@@ -1,3 +1,5 @@
+import { recent } from './io/storage.js';
+import { createFile } from '../../../shared/cloud.ts';
 /**
  * Application controller: open drawings, the active view, panels, files,
  * settings, theme, account and keyboard shortcuts.
@@ -5,7 +7,7 @@
 import { h, clear, MOD } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { showMenu, closeMenus } from './ui/menu.js';
-import { toast, unsavedDialog, confirmDialog, promptDialog, openDialog } from './ui/dialog.js';
+import { toast, confirmDialog, promptDialog, openDialog } from './ui/dialog.js';
 import { installTooltips } from './ui/tooltip.js';
 import { buildShell, renderDocTabs, PHONE_GROUPS, REPO_URL } from './ui/shell.js';
 import { Ribbon } from './ui/ribbon.js';
@@ -74,6 +76,7 @@ export class App {
   // Boot ------------------------------------------------------------------------
 
   async start() {
+    await recent.load();
     const shell = buildShell(this);
     this.shell = shell;
     this.root.append(shell.root);
@@ -321,7 +324,7 @@ export class App {
       return;
     }
     clear(this.shell.title).append(h('span.title-name', d.name));
-    if (d.drawing.modified) this.shell.title.append(h('span.title-mod', 'Edited'));
+    if (d.syncState || d.file?.path) this.shell.title.append(h('span.title-mod', d.syncState || 'Saved'));
     document.title = `${d.drawing.modified ? '* ' : ''}${d.name} - CAD`;
     try {
       if (platform.wandeskEnv() === 'app') wandesk.ui.setWindowTitle?.(`${d.name} - CAD`);
@@ -367,18 +370,7 @@ export class App {
   async closeDrawing(arg) {
     const doc = arg instanceof Doc ? arg : this.doc;
     if (!doc || doc._closing) return;
-    if (doc.drawing.modified) {
-      // Guard only the prompt: Wandesk's save picker never settles when cancelled.
-      doc._closing = true;
-      let r;
-      try {
-        r = await unsavedDialog(doc.name);
-      } finally {
-        doc._closing = false;
-      }
-      if (r === null) return;
-      if (r === 'save' && !(await this.save(doc))) return;
-    }
+    if (!await this.flushDrawing(doc)) return;
     const i = this.docs.indexOf(doc);
     // Already closed while the prompt or save was pending.
     if (i < 0) return;
@@ -438,6 +430,7 @@ export class App {
       setTimeout(() => {
         this._autosaveTimers.delete(doc.id);
         this.autosave(doc);
+        if (doc.drawing.modified) void this.save(doc);
       }, AUTOSAVE_MS),
     );
   }
@@ -713,47 +706,41 @@ export class App {
     return new Blob([bytes], { type: 'image/vnd.dwg' });
   }
 
-  /** Save; returns true when saved. */
+  async flushDrawing(doc) {
+    while (doc._saving || doc.drawing.modified) {
+      if (!await this.save(doc)) return false;
+    }
+    return true;
+  }
+
   async save(arg) {
     const doc = arg instanceof Doc ? arg : this.doc;
     if (!doc) return false;
-    // Saving again while the file is written: wait, then write only newer edits.
-    if (doc._saving && (await this.afterSaving(doc)) && doc.file && !doc.drawing.modified) {
-      return true;
-    }
-    // A .cad file from an earlier version is never written: save it as a new DWG (or DXF) file.
-    if (!doc.file || (!doc.file.path && !doc.file.handle) || doc.file.kind === 'native') return this.saveAs(doc);
-    if (doc.file.dropped) {
-      const file = doc.file,
-        dropped = file.dropped;
-      const choice = await (doc._askDropped ??= this.askDropped(doc).finally(() => (doc._askDropped = null)));
-      if (choice === 'copy') return this.saveAs(doc);
-      if (choice !== 'replace') return false;
-      if (doc._saving && (await this.afterSaving(doc)) && !doc.drawing.modified) return true;
-      const ok = await this.writing(doc, () => this.writeFile(doc));
-      // The original still has them when the write failed: ask again next time.
-      if (!ok && doc.file === file) file.dropped = dropped;
-      return ok;
-    }
-    return this.writing(doc, () => this.writeFile(doc));
-  }
-
-  /** Ask once before saving over an imported file that had objects this app could not open. */
-  async askDropped(doc) {
-    const name = doc.file.name || doc.name;
-    const choice = await openDialog({
-      title: `Save over ${name}?`,
-      size: 'sm',
-      body: h('p.dialog-text', `The original file has objects this app could not open (${doc.file.dropped}). Saving over it removes them. Save a copy to keep the original as it is.`),
-      actions: [
-        { label: 'Cancel' },
-        { label: 'Replace', danger: true, value: 'replace' },
-        { label: 'Save a copy...', primary: true, value: 'copy' },
-      ],
+    if (doc._saving && !await this.afterSaving(doc)) return false;
+    if (!doc.drawing.modified) return true;
+    doc.syncState = 'Saving…';
+    this.updateTitle();
+    const ok = await this.writing(doc, async () => {
+      // A lossy import must leave its source untouched.
+      if (doc.file?.source === 'cloud' && doc.file.path && doc.file.kind !== 'native' && !doc.file.dropped)
+        return this.writeFile(doc);
+      try {
+        const rev = doc.drawing.revision;
+        const kind = doc.file?.kind === 'dxf' ? 'dxf' : 'dwg';
+        const item = await createFile(storage.CLOUD_DIR, doc.name + kindExt(kind), await this.encode(doc, kind));
+        doc.file = { source: 'cloud', path: item.path, kind, name: item.name };
+        doc.name = baseName(item.name);
+        storage.addRecent(doc.file);
+        this.saved(doc, rev, item.name);
+        return true;
+      } catch (error) {
+        this.fileError('save', error);
+        return false;
+      }
     });
-    // Asked once: after replacing, the file no longer has them.
-    if (choice === 'replace' && doc.file) doc.file.dropped = undefined;
-    return choice;
+    doc.syncState = ok ? 'Saved' : 'Save failed';
+    this.updateTitle();
+    return ok;
   }
 
   /** Wait until no save of the drawing is being written; resolves with the last result. */
@@ -778,16 +765,13 @@ export class App {
     const rev = doc.drawing.revision;
     try {
       const blob = await this.encode(doc, kind);
-      let downloaded = false;
-      if (doc.file.source === 'cloud') {
-        await this.cloudWrite(doc.file.path, blob, true, doc.file.name || doc.name);
-      } else {
-        const r = await storage.deviceSave(blob, doc.file.name || `${doc.name}${kindExt(kind)}`, doc.file.handle);
-        if (!r) return false;
-        doc.file.handle = r.handle;
-        downloaded = !!r.downloaded;
+      if (doc.file.name && baseName(doc.file.name) !== doc.name) {
+        const moved = await wandesk.fs.rename(doc.file.path, doc.name + kindExt(kind));
+        Object.assign(doc.file, { path: moved.path, name: moved.name });
+        storage.addRecent(doc.file);
       }
-      this.saved(doc, rev, doc.file.name || doc.name, downloaded);
+      await this.cloudWrite(doc.file.path, blob, true, doc.file.name || doc.name);
+      this.saved(doc, rev, doc.file.name || doc.name, false);
       return true;
     } catch (err) {
       if (err?.name === 'AbortError') return false;
@@ -800,77 +784,27 @@ export class App {
     doc.drawing.markSaved(rev);
     this.refreshAll();
     this.autosave(doc);
-    toast(downloaded ? `Downloaded ${name}. Find it in your downloads folder.` : `Saved ${name}`, { kind: 'success' });
+    if (downloaded) toast(`Downloaded ${name}. Find it in your downloads folder.`, { kind: 'success' });
   }
 
   async saveAs(arg) {
     const doc = arg instanceof Doc ? arg : this.doc;
     if (!doc) return false;
-    if (storage.useWandeskPickers()) {
-      const kind = await dialogs.formatChoice(this, doc);
-      if (!kind) return false;
-      const rev = doc.drawing.revision;
-      try {
-        const blob = await this.encode(doc, kind);
-        // The picker never settles when cancelled, so nothing after it may hold state.
-        const item = await storage.wandeskSavePicker(blob, `${doc.name}${kindExt(kind)}`);
-        if (!item) return false;
-        doc.file = { source: 'cloud', path: item.path, kind, name: item.name };
-        doc.name = baseName(item.name);
-        storage.addRecent({ name: item.name, path: item.path, source: 'cloud' });
-        this.saved(doc, rev, item.name, false);
-        return true;
-      } catch (err) {
-        this.fileError('save', err);
-        return false;
-      }
-    }
     await this.afterSaving(doc);
-    const target = await dialogs.saveAsDialog(this, doc);
-    if (!target) return false;
-    await this.afterSaving(doc);
-    return this.writing(doc, () => this.writeFileAs(doc, target));
-  }
-
-  async writeFileAs(doc, target) {
+    const kind = await dialogs.formatChoice(this, doc);
+    if (!kind) return false;
     const rev = doc.drawing.revision;
     try {
-      const blob = await this.encode(doc, target.kind);
-      const fileName = `${target.name}${kindExt(target.kind)}`;
-      let downloaded = false;
-      if (target.source === 'cloud') {
-        const path = `${storage.CLOUD_DIR}/${fileName}`;
-        const same = !!doc.file?.path && (doc.file.path === path || doc.file.path.endsWith(`/${path}`));
-        let item;
-        try {
-          item = await this.cloudWrite(path, blob, same, fileName);
-        } catch (err) {
-          if (!storage.isExistsError(err)) throw err;
-          const ok = await confirmDialog('Replace file?', `"${fileName}" already exists in your drive. Replace it?`, { confirm: 'Replace', danger: true });
-          if (!ok) return false;
-          item = await this.cloudWrite(path, blob, true, fileName);
-        }
-        doc.file = { source: 'cloud', path: item?.path || path, kind: target.kind, name: fileName };
-        storage.addRecent({ name: fileName, path: doc.file.path, source: 'cloud' });
-      } else {
-        const r = await storage.deviceSave(blob, fileName, null);
-        if (!r) return false;
-        // Named with the other format's extension in the picker: write that format instead.
-        let kind = target.kind;
-        const picked = fileKind(r.name);
-        if (r.handle && (picked === 'dwg' || picked === 'dxf') && picked !== kind) {
-          kind = picked;
-          await storage.deviceSave(await this.encode(doc, kind), r.name, r.handle);
-        }
-        doc.file = { source: 'device', handle: r.handle, kind, name: r.name, path: null };
-        downloaded = !!r.downloaded;
-      }
-      // The system save picker lets the user rename the file.
-      doc.name = baseName(doc.file.name);
-      this.saved(doc, rev, doc.file.name, downloaded);
+      const blob = await this.encode(doc, kind);
+      // The picker never settles when cancelled, so nothing after it may hold state.
+      const item = await storage.wandeskSavePicker(blob, `${doc.name}${kindExt(kind)}`);
+      if (!item) return false;
+      doc.file = { source: 'cloud', path: item.path, kind, name: item.name };
+      doc.name = baseName(item.name);
+      storage.addRecent({ name: item.name, path: item.path, source: 'cloud' });
+      this.saved(doc, rev, item.name, false);
       return true;
     } catch (err) {
-      if (err?.name === 'AbortError') return false;
       this.fileError('save', err);
       return false;
     }
@@ -1022,11 +956,7 @@ export class App {
       // Closing the desktop window asks about unsaved drawings first.
       wandesk.ui.onWindowClose?.(async () => {
         await this.flushAutosave();
-        const unsaved = this.docs.filter((d) => d.drawing.modified);
-        if (unsaved.length && (!this.ownsSession || this.recoveryFailed)) {
-          const ok = await confirmDialog('Close with unsaved drawings?', `${unsaved.length} drawing${unsaved.length === 1 ? ' has' : 's have'} changes that are not saved and will be lost.`, { confirm: 'Close anyway', danger: true });
-          if (!ok) return;
-        }
+        for (const doc of this.docs) if (!await this.flushDrawing(doc)) return;
         wandesk.exit();
       });
     } catch {
@@ -1671,7 +1601,6 @@ export class App {
             submenu: recent.map((r) => ({ label: r.name, icon: r.source === 'cloud' ? 'cloud' : 'file', action: () => this.openRecent(r) })),
           }
         : null,
-      { label: 'Save', icon: 'save', shortcut: `${MOD}+S`, action: () => this.run('SAVE') },
       { label: 'Save as...', icon: 'save-all', shortcut: `${MOD}+Shift+S`, action: () => this.run('SAVEAS') },
       { separator: true },
       { label: 'Import DXF or DWG...', icon: 'upload', action: () => this.run('IMPORT') },

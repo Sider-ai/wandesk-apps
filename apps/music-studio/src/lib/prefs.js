@@ -1,3 +1,5 @@
+import { recentList } from '../../../../shared/recent.ts';
+const recent = recentList('recent');
 // User preferences persisted in localStorage (small settings only; projects
 // and audio never go here). Unknown keys fall back to DEFAULTS.
 
@@ -65,6 +67,7 @@ export class Prefs extends Emitter {
   constructor(storage = globalThis.localStorage) {
     super();
     this.storage = storage;
+    this.recentReady = recent.load().then(() => this.emit("change", "recent", recent.read()));
     this.values = {};
     try {
       const values = JSON.parse(storage?.getItem(KEY) || '{}');
@@ -75,6 +78,7 @@ export class Prefs extends Emitter {
   }
 
   get(key) {
+    if (key === 'recent') return recent.read();
     if (key in this.values) {
       const d = DEFAULTS[key];
       const v = this.values[key];
@@ -86,6 +90,11 @@ export class Prefs extends Emitter {
   }
 
   set(key, value) {
+    if (key === 'recent') {
+      recent.write(value.filter(entry => entry.path));
+      this.emit('change', key, value);
+      return;
+    }
     this.values[key] = value;
     this.#save();
     this.emit('change', key, value);

@@ -1,3 +1,4 @@
+import { recentList } from '../../../../shared/recent';
 /**
  * Where drawings live:
  *   cloud   the user's Wandesk Drive (needs sign-in)
@@ -325,11 +326,12 @@ export function acquireSessionLock() {
 // Recent files (this browser) -----------------------------------------------------
 
 const RECENT_KEY = 'cad.recent';
+export const recent = recentList(RECENT_KEY);
 
 /** The stored list, without anything that is not a file entry (another version or a damaged value). */
 export function recentFiles() {
   try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const list = recent.read();
     if (!Array.isArray(list)) return [];
     return list.filter((r) => r && typeof r.name === 'string' && typeof r.path === 'string');
   } catch {
@@ -342,7 +344,7 @@ export function addRecent(entry) {
   const list = recentFiles().filter((r) => r.path !== entry.path);
   list.unshift({ name: entry.name, path: entry.path, source: entry.source, at: Date.now() });
   try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 12)));
+    recent.write(list.slice(0, 12));
   } catch {
     /* ignore */
   }
@@ -350,7 +352,7 @@ export function addRecent(entry) {
 
 export function removeRecent(path) {
   try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(recentFiles().filter((r) => r.path !== path)));
+    recent.write(recentFiles().filter((r) => r.path !== path));
   } catch {
     /* ignore */
   }

@@ -16,7 +16,6 @@ export const DEFAULTS = {
   pcbGridStyle: 'lines',      // 'lines' | 'dots'
   snapToObjects: true,
   showHud: true,
-  autosaveMinutes: 2,
   routingMode: 'stop',        // 'stop' at first obstacle | 'ignore' obstacles
   cornerStyle: '45start',     // 45start | 45end | 90start | 90end | any
   schCorner: '90start',

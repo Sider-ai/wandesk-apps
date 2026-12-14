@@ -10,11 +10,9 @@ import { openAbout } from './about.js';
 import { startTour, offerTourFromAlphaNotice } from './tour.js';
 import { openHistory, openTapTempo, purgeCommand } from './tools.js';
 import { openExportDialog } from './export.js';
-import { openLocalProjects } from './open-local.js';
 
 export function installDialogs(app) {
   const run = (fn) => () => Promise.resolve(fn()).catch((err) => app.reportError(err));
-  app.openLocalProjects = () => openLocalProjects(app);
   app.openPreferences = (section) => openPreferences(app, { section });
   app.startTour = () => startTour(app);
   app.commands.register(

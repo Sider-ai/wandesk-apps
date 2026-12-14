@@ -152,7 +152,7 @@ import { openShortcuts } from '../ui/shortcuts.js';
 import { session } from '../lib/session.js';
 import * as P from '../lib/cloud.js';
 import { trackEvent } from '../lib/analytics.js';
-import { viewOnlyText, CANCELLED, THEIRS_NOT_KEPT, autoSaveEnabled } from '../lib/doc.js';
+import { viewOnlyText, CANCELLED, THEIRS_NOT_KEPT } from '../lib/doc.js';
 import { cellName, colName, normalizeRange, rangeName, parseRange, parseKey } from '../core/cell.js';
 import { parseRefText, selectionName, MAX_ROW, MAX_COL } from '../core/refs.js';
 import { formatValue, todaySerial, formatDate, fontStack, indentWidth, parseInput, MAX_DECIMAL_PLACES, AUTOMATIC_FORMAT, cellCurrency, currencyDecimals, localeInfo, editText, hasDecimalPlaces } from '../core/format.js';
@@ -1660,7 +1660,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       wb, run, flags: commandFlags, ribbon: toolbar, docName: () => doc.name,
       accountName: () => session.user?.username || '',
       openLocale: openLocaleDialog,
-      setAutoSave: (on) => { doc.setAutoSave?.(on); autoSaveSwitch.setAttribute('aria-checked', String(on)); },
       afterCalcChange: () => { grid.refresh(); notify(); },
       afterErrorChecking: () => { grid.redraw(); errorTag.sync(); },
       onOptionsClosed: () => keepFocus(),
@@ -5928,17 +5927,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     automate?.flush();
     if (doc.status === 'saved' && !doc.hasPendingWrites) return true;
     doc.writeDraft();
-    // A new file is saved where the user puts it, in Wandesk's Save dialog (see doc.asksWhereToSave). On the way
-    // out leaving is offered beside it, the draft keeping the edits: the dialog alone would be no way out but saving.
-    const asked = wb.dirty && doc.asksWhereToSave;
-    if (asked && leaving) {
-      if (abandoned) return true;
-      const choice = await unsavedLeaveDialog(doc.draftKept !== false);
-      if (destroyed) return false;
-      if (choice === 'leave') { abandoned = true; return true; }
-      if (choice !== 'save') { keepFocus(); return false; }
-      if (grid.editing && !grid.commitEdit()) return false;
-    }
     // This flush's own marker: "Overwrite with mine" and "Try again" run another flush, which installs
     // one of its own, and this one must leave that in place on the way out — cleared, the conflict that
     // flush's save raises lands in the dialog that cannot leave, after the navigation was already refused.
@@ -5948,10 +5936,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     if (leaving && abandoned && doc.hasPendingWrites) return true;
     try {
       if (leaving) leavingSave = mine;
-      // The Save dialog is the user's to take time over: no "Still saving" question is put while it is open.
-      let saved = await (leaving && !asked ? whileSaving(doc.save()) : doc.save());
-      if (saved === LEAVE_NOW) { abandoned = true; return true; }
-      if (saved === STAY) { keepFocus(); return false; }
+      let saved = await doc.save();
       while (saved) {
         // A save can finish while a new entry is still in the cell editor.
         // Commit and validate that entry before deciding navigation is safe.
@@ -5991,46 +5976,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     } finally { if (leavingSave === mine) leavingSave = null; }
   }
 
-  // A save on the way out still going after this long (a slow or stalled connection) offers to leave anyway: left
-  // alone, the editor sat there with nothing said for as long as the request hung, Back pressed again doing nothing.
-  const SLOW_LEAVE_MS = 10_000;
-  const LEAVE_NOW = Symbol('leave');
-  const STAY = Symbol('stay');
-  /** The save on the way out (`saving`), or LEAVE_NOW or STAY when it takes so long that the user is asked and answers. */
-  async function whileSaving(saving) {
-    const settled = saving.then(() => true, () => true);
-    for (;;) {
-      let timer;
-      const done = await Promise.race([settled, new Promise((resolve) => { timer = setTimeout(resolve, SLOW_LEAVE_MS, false); })]);
-      clearTimeout(timer);
-      if (done || destroyed) return saving;
-      // The draft follows the edits made while it waited: leaving now leaves them on this device.
-      const ask = stillSavingDialog(!wb.dirty || doc.writeDraft());
-      const choice = await Promise.race([ask.answer, settled.then(() => 'saved')]);
-      ask.close();
-      if (destroyed || choice === 'saved') return saving;
-      if (choice === 'leave') return LEAVE_NOW;
-      if (choice === 'stay') return STAY;
-      // 'wait': asked again if it still has not finished a while later.
-    }
-  }
-
-  /** The save on the way out is taking long: wait for it, keep editing (it goes on), or leave (the local draft keeps the edits). */
-  function stillSavingDialog(kept) {
-    let resolve;
-    const answer = new Promise((done) => { resolve = done; });
-    const content = el('div', {},
-      el('p.modal-text', {}, kept
-        ? t('editor.stillSaving.kept', { name: doc.name })
-        : t('editor.stillSaving.notKept', { name: doc.name })),
-      el('div.row.row-end', { style: { flexWrap: 'wrap' } },
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, t('editor.leave.keepEditing')),
-        el(`button.btn${kept ? '' : '.btn-danger'}`, { type: 'button', onclick: () => { resolve('leave'); modal.close(); } }, kept ? t('editor.leave.leave') : t('editor.leave.leaveWithoutSaving')),
-        el('button.btn.btn-primary', { type: 'button', onclick: () => { resolve('wait'); modal.close(); } }, t('editor.stillSaving.wait'))));
-    const modal = openModal({ title: t('editor.stillSaving.title'), content, onClose: () => resolve('stay') });
-    return { answer, close: () => modal.close() };
-  }
-
   /**
    * The save on the way out found the file changed elsewhere, moved or deleted, or not to be checked: leave
    * (the local draft keeps the edits, to be offered again), keep editing, or write this version over what is there.
@@ -6050,26 +5995,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
           el(`button.btn${kept ? '' : '.btn-danger'}`, { type: 'button', onclick: () => { resolve('leave'); modal.close(); } }, kept ? t('editor.leave.leave') : t('editor.leave.leaveWithoutSaving')),
           el(`button.btn${missing || unchecked ? '.btn-primary' : '.btn-danger'}`, { type: 'button', onclick: () => { resolve('overwrite'); modal.close(); } }, missing ? t('editor.conflict.keepItHere') : unchecked ? t('editor.conflict.saveAnyway') : t('editor.conflict.overwriteWithMine'))));
       const modal = openModal({ title: missing ? t('editor.conflict.missingTitle') : unchecked ? t('editor.conflict.uncheckedTitle') : t('editor.conflict.changedTitle'), content, onClose: () => resolve('stay') });
-    });
-  }
-
-  /**
-   * A new spreadsheet, never saved, is left: save it (Wandesk's Save dialog asks where), keep editing, or leave (the local
-   * draft keeps the edits). A file of another kind opened from the drive (a .csv) is on Wandesk already, and its draft is
-   * kept under its address, offered again when it is opened, not listed under Unsaved spreadsheets.
-   */
-  function unsavedLeaveDialog(kept) {
-    return new Promise((resolve) => {
-      const file = doc.path ? P.displayName(doc.path) : null;
-      const content = el('div', {},
-        el('p.modal-text', {}, file
-          ? (kept ? t('editor.unsaved.fileKept', { file }) : t('editor.unsaved.fileNotKept', { file }))
-          : kept ? t('editor.unsaved.newKept', { name: doc.name }) : t('editor.unsaved.newNotKept', { name: doc.name })),
-        el('div.row.row-end', { style: { flexWrap: 'wrap' } },
-          el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, t('editor.leave.keepEditing')),
-          el(`button.btn${kept ? '' : '.btn-danger'}`, { type: 'button', onclick: () => { resolve('leave'); modal.close(); } }, kept ? t('editor.leave.leave') : t('editor.leave.leaveWithoutSaving')),
-          el('button.btn.btn-primary', { type: 'button', onclick: () => { resolve('save'); modal.close(); } }, t('editor.unsaved.save'))));
-      const modal = openModal({ title: t('editor.unsaved.title'), content, onClose: () => resolve('stay') });
     });
   }
 
@@ -6128,8 +6053,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     automate?.flush();
     // Saving needs a session; Wandesk's own dialog asks for it, then the save goes ahead.
     try {
-      const saved = await doc.save();
-      if (saved && !wb.dirty) toast(t('editor.save.saved'), { icon: 'cloud', duration: 1200 });
+      await doc.save();
     } catch (e) {
       toast(P.unreachable(e) ? P.failureText(e, t('editor.saveFailed.title')) : t('editor.save.failedWith', { error: e?.message || t('editor.unknownError') }), { icon: 'alert', duration: 5000 });
     }
@@ -6351,22 +6275,12 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   // Beside the name while several sheets are grouped: what is typed lands on all of them.
   const groupBadge = el('span.doc-group-badge', { hidden: true, title: t('editor.title.groupTip') }, t('editor.title.groupBadge'));
   // A plain status while signed in; without a session it is the button that starts the sign-in and the save.
-  const status = el('button.save-status', { type: 'button', 'aria-live': 'polite', disabled: true, onclick: () => { if (doc.asksWhereToSave) run('save'); } });
+  const status = el('span.save-status', { 'aria-live': 'polite' });
   const searchBtn = el('button.icon-btn.desktop-only', { type: 'button', html: icon('search', 20), 'aria-label': t('editor.topbar.searchMenus'), title: t('editor.topbar.searchMenusTip', { mod: MOD_KEY }), onclick: () => run('palette') });
   const account = accountControls({ onOptions: () => run('options'), label: t('editor.topbar.accountMenu') });
 
   // Save, Undo and Redo stand in the title row as a quick access toolbar; the ribbon fills it.
-  // The AutoSave switch leads the row: off, edits wait for Save (they are still kept in this browser's draft).
-  const autoSaveSwitch = el('button.autosave-switch', { type: 'button', role: 'switch', 'aria-label': t('editor.autoSave.label'), 'aria-checked': String(autoSaveEnabled()),
-    title: t('editor.autoSave.tip'), onclick: () => {
-      const on = autoSaveSwitch.getAttribute('aria-checked') !== 'true';
-      doc.setAutoSave?.(on);
-      autoSaveSwitch.setAttribute('aria-checked', String(on));
-      statusBar?.announce(on ? t('editor.autoSave.on') : t('editor.autoSave.off', { mod: MOD_KEY }));
-    } }, el('span.autosave-label', {}, t('editor.autoSave.label')), el('span.autosave-track', { 'aria-hidden': 'true' }, el('span.autosave-knob')));
-  const quickAccess = el('div.quick-access', { role: 'toolbar', 'aria-label': t('editor.topbar.quickAccess') },
-    autoSaveSwitch,
-    el('button.icon-btn.qat-btn.qat-save', { type: 'button', html: icon('save', 18), 'aria-label': t('common.save'), title: t('editor.topbar.saveTip', { mod: MOD_KEY }), onclick: () => run('save') }));
+  const quickAccess = el('div.quick-access', { role: 'toolbar', 'aria-label': t('editor.topbar.quickAccess') });
   ctx.quickAccess = quickAccess;
   // The menu bar sits in the title row, left of the centred name;
   // its menus are built from the moment's state when opened. After Escape the menu has put focus back on its title, and
@@ -6386,10 +6300,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   const header = el('header.editor-header', {}, topbar);
 
   function refreshStatus() {
-    // A new file waits for Save, which asks where it goes (see doc.asksWhereToSave): AutoSave does not write it,
-    // so the pill says it is not saved yet, rather than that changes are on their way, and is the Save.
-    const unplaced = doc.status === 'unsaved' && doc.asksWhereToSave;
-    status.disabled = !unplaced;
     status.removeAttribute('aria-label');
     const map = {
       saved: ['cloud', t('editor.save.saved')],
@@ -6402,7 +6312,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     };
     // Shared only to view: said at rest, and in place of a save that was refused (not while offline, which passes).
     if (doc.viewOnly && (doc.status === 'saved' || doc.status === 'error')) map[doc.status] = ['eye', doc.status === 'saved' ? t('editor.status.viewOnly') : t('editor.status.viewOnlyNotSaved')];
-    if (unplaced) map.unsaved = ['clock', t('editor.details.notSaved')];
     const [ic, base] = map[doc.status] || map.saved;
     // Unsaved edits are normally copied into this browser's draft; when they could not be (the book
     // outgrew local storage), the pill says so, since a closed tab would then lose them.
@@ -6410,7 +6319,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     const label = noCopy ? t('editor.status.noCopy', { status: base }) : base;
     status.className = `save-status ${doc.status}`;
     status.replaceChildren(el('span', { html: icon(ic, 14, 2), className: ic === 'spinner' ? 'spin' : '' }), el('span.save-label', {}, label));
-    status.title = doc.error ? t('editor.status.withDetail', { label, detail: doc.error }) : doc.viewOnly ? t('editor.status.withDetail', { label, detail: viewOnlyText() }) : unplaced ? t('editor.status.unplacedTip', { label, mod: MOD_KEY }) : (doc.path ? t('editor.status.withPath', { label, path: doc.path }) : label);
+    status.title = doc.error ? t('editor.status.withDetail', { label, detail: doc.error }) : doc.viewOnly ? t('editor.status.withDetail', { label, detail: viewOnlyText() }) : (doc.path ? t('editor.status.withPath', { label, path: doc.path }) : label);
   }
 
   function refreshTitle() {
@@ -6803,9 +6712,8 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     syncChangeAuthor();
     account.refresh();
     refreshStatus();
-    // Edits made before signing in now have a place to go; with AutoSave off they wait for Save, as any edit does
     // (the session also changes when a preference kept with the account does, choosing a theme, say).
-    if (wb.dirty && autoSaveEnabled()) doc.save({ auto: true }).catch(() => {});
+    if (wb.dirty) doc.save({ auto: true }).catch(() => {});
   };
   session.addEventListener?.('change', onSession);
 
@@ -6817,8 +6725,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     automate?.flush();
     if (doc.status === 'saved' && !doc.hasPendingWrites && !grid.editing) return;
     doc.writeDraft();
-    // A new file waits for Wandesk's Save dialog, which is not to be opened by a page on its way out: the draft keeps it.
-    if (!doc.asksWhereToSave) doc.save().catch(() => {});
+    doc.save().catch(() => {});
     e.preventDefault();
     e.returnValue = '';
   };

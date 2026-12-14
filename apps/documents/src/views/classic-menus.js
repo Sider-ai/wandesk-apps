@@ -49,7 +49,7 @@ export function classicMenus(ctx) {
     w.recentDocuments && { label: 'Open Recent', icon: 'history', submenu: (from, { focusFirst } = {}) => recentMenu(from, focusFirst) },
     sep,
     { label: 'Close', icon: 'close', onSelect: () => a.goHome?.() },
-    !local ? control(c.saveButton, 'Save', { icon: 'save', shortcut: `${MOD_KEY}+S` }) : control(c.exportButton, 'Download .docx', { icon: 'download' }),
+    local && control(c.exportButton, 'Download .docx', { icon: 'download' }),
     !local && opt(w.saveAs, 'Save As…', { shortcut: sc('file.saveAs', `${MOD_KEY}+Shift+S`), disabled: !ready() }),
     opt(w.saveCopy, 'Download a Copy', { icon: 'download', disabled: !ready() }),
     !local ? control(c.templateButton, 'Save as Template…', { icon: 'template' }) : null,

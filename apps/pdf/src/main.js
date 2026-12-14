@@ -314,44 +314,6 @@ async function canLeave(signal) {
   const generation = openGeneration;
   const isCurrent = () =>
     !signal?.aborted && editor === leavingEditor && generation === openGeneration;
-    // Saving is offered right here, as a desktop editor does, rather than sending the reader
-    // back to find the Save button and then leave again.
-    const choice = await new Promise((resolve) => {
-      const dialog = modal(
-        'Leave this PDF?',
-        el(
-          'p',
-          {},
-          `${leavingEditor.name} has unsaved changes. Save them to Wandesk before leaving, or leave and discard them.`,
-        ),
-        [
-          button('Cancel', null, () => dialog.close()),
-          button(
-            'Leave without saving',
-            null,
-            () => {
-              resolve('leave');
-              dialog.close();
-            },
-            'btn danger',
-          ),
-          button(
-            'Save and leave',
-            null,
-            () => {
-              resolve('save');
-              dialog.close();
-            },
-            'btn primary',
-          ),
-        ],
-        { signal },
-      );
-      dialog.classList.add('leave-save-dialog');
-      dialog.addEventListener('close', () => resolve('stay'), { once: true });
-    });
-    if (!isCurrent()) return false;
-    if (choice !== 'save') return choice === 'leave';
     try {
       await leavingEditor.save();
     } catch (error) {
@@ -1256,12 +1218,8 @@ const initWandesk = async () => {
   }
   if (P.isApp()) {
     // The desktop already has a session. File and close events must not wait for its profile.
-    // A second press of the close button while its question is open must not stack another
-    // on top; the first answer decides. Only the question counts: a save it started that
-    // never settles must not leave the button dead.
     P.onWindowClose(
       run(async () => {
-        if (document.querySelector('dialog.leave-save-dialog[open]')) return;
         if (await canLeave()) P.exitApp();
       }),
     );

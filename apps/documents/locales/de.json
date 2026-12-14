@@ -1226,5 +1226,13 @@
   "Save As…": "Speichern unter…",
   "Save a copy": "Kopie speichern",
   "Save to Files": "In Dateien speichern",
-  "Save to Files…": "In Dateien speichern…"
+  "Save to Files…": "In Dateien speichern…",
+  "Saving…": "Wird gespeichert…",
+  "Not saved": "Nicht gespeichert",
+  "Saved to Wandesk": "In Wandesk gespeichert",
+  "Could not save": "Speichern fehlgeschlagen",
+  "Not saved yet": "Noch nicht gespeichert",
+  "Download": "Herunterladen",
+  "Offline. Changes will save when you reconnect": "Offline. Änderungen werden nach dem Wiederverbinden gespeichert",
+  "Saved as .docx in your Wandesk cloud under ": "Als .docx in deiner Wandesk-Cloud gespeichert unter "
 }

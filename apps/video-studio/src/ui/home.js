@@ -200,9 +200,7 @@ export class Home {
     const backend = this.library.backend.kind;
     const where = backend === 'wandesk'
       ? [icon('cloudCheck', 16), 'Saved to your Wandesk cloud']
-      : backend === 'local'
-        ? [icon('drive', 16), 'Saved in this browser only']
-        : [icon('alert', 16), 'Not saved: temporary storage'];
+      : [icon('alert', 16), 'Save failed'];
     const user = this.account?.user;
     // Where wandesk.js has <wandesk-user-menu>, it holds the account at the top of the page, after Settings
     // for the theme; the sidebar's account row stands down.

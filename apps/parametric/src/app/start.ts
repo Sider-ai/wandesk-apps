@@ -3,7 +3,7 @@
 import { UNIT_SYSTEMS } from '../model/units';
 import type { UnitSystem } from '../model/types';
 import { locationLabel, recentParts, sameLocation } from '../platform/files';
-import { cloudAvailable, getProfilePicture, getUser } from '../platform/sdk';
+import { getProfilePicture, getUser } from '../platform/sdk';
 import { getThemeChoice, setThemeChoice } from '../platform/theme';
 import { h, nextDomId } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -54,7 +54,7 @@ export class StartScreen {
           this.hide();
           app.newDocument('Part1');
         }),
-        action('open', 'Open', cloudAvailable() ? 'Open a part from your Wandesk cloud or this browser' : 'Open a part saved in this browser', () => { this.hide(); void this.files.open(); }),
+        action('open', 'Open', 'Wandesk', () => { this.hide(); void this.files.open(); }),
         action('upload', 'Open from device', 'Open a part file, or a STEP, IGES or SolidWorks file', () => { this.hide(); void this.files.openFromDevice(); }),
       ),
       h('div', { class: 'row' }, h('label', { class: 'field-label', for: unitSel.id }, 'Units for new parts'), unitSel),
@@ -75,7 +75,6 @@ export class StartScreen {
       }))) : null,
       h('div', { class: 'start-section' }, h('h2', {}, 'Examples'), examples),
       h('div', { class: 'start-foot' },
-        h('span', {}, 'You can use Parametric without an account; parts are then saved in this browser.'),
         h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Open source on GitHub')),
     );
     this.el = h('div', { class: 'start' }, card);

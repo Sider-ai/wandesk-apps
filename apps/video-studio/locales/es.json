@@ -217,5 +217,8 @@
   "Save As…": "Guardar como…",
   "Save a copy": "Guardar una copia",
   "Save to Files": "Guardar en Archivos",
-  "Save to Files…": "Guardar en Archivos…"
+  "Save to Files…": "Guardar en Archivos…",
+  "Save failed": "Error al guardar",
+  "Saving...": "Guardando…",
+  "Download": "Descargar"
 }

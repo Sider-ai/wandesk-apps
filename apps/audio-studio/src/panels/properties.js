@@ -83,7 +83,7 @@ export function propertiesPanel(app) {
     const name = h('input.input', { type: 'text', value: doc.name, 'aria-label': 'File name' });
     name.addEventListener('change', () => {
       const v = name.value.trim();
-      if (v) doc.rename(v);
+      if (v) void app.renameDocument(doc, v);
       else name.value = doc.name;
     });
     name.addEventListener('keydown', (e) => e.stopPropagation());

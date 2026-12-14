@@ -16,7 +16,7 @@ import {
 } from '../../model/assembly';
 import { type Geo, fittingMates, initialMateSettings, mateProblem, placeGeo, relativePlacement } from '../../assembly/solver';
 import {
-  EXT, IMPORT_EXTS, acceptList, cloudVersion, download, isIgesFile, isSolidWorksFile, isStepFile, listParts, loadPart, locationLabel, pickCloudFile, pickDeviceFile, readIndexEntry, safeName, sameLocation, versionChanged,
+  EXT, IMPORT_EXTS, acceptList, cloudVersion, download, isIgesFile, isSolidWorksFile, isStepFile, listParts, loadPart, locationLabel, pickCloudFile, pickDeviceFile, safeName, sameLocation, versionChanged,
   type FileEntry, type FileVersion, type Location,
 } from '../../platform/files';
 import { cloudAvailable, wandesk, storageError } from '../../platform/sdk';
@@ -40,12 +40,6 @@ interface PickedPart {
   partId?: Id;
 }
 
-/** Version of a part file to compare with later (cloud: its time and size; this browser: its listing). */
-export function localVersion(loc: Location): FileVersion | null {
-  if (loc.type !== 'local') return null;
-  const e = readIndexEntry(loc.id);
-  return e ? { modified: e.modified, size: e.size } : null;
-}
 
 /** Reads a part file's text as a part (an assembly or another file is refused with why). */
 function partFrom(text: string, name: string): PartDocument | null {
@@ -98,7 +92,7 @@ export async function pickPart(app: App): Promise<PickedPart | null> {
       const doc = partFrom(read.text, e.name);
       if (!doc || signal.aborted) return null;
       if (e.location.type === 'cloud') doc.name = e.name;
-      return { doc, source: e.location, version: read.version ?? localVersion(e.location) ?? (e.modified ? { modified: e.modified, size: e.size ?? null } : null) };
+      return { doc, source: e.location, version: read.version ?? (e.modified ? { modified: e.modified, size: e.size ?? null } : null) };
     } catch (err) {
       toast({ kind: 'error', title: 'Could not insert the part', message: storageError(err) });
       return null;
@@ -1130,15 +1124,9 @@ export async function updateParts(mode: AssemblyMode, force = false): Promise<{ 
     if (!src) continue;
     let newer = force;
     if (!force) {
-      if (src.type === 'cloud') {
         const now = await cloudVersion(src.path);
         if (now === null) { missing.push(p.name); missingIds.add(p.id); continue; }
         newer = !!now && (!p.version || versionChanged(now, p.version));
-      } else {
-        const e = readIndexEntry(src.id);
-        if (!e) { missing.push(p.name); missingIds.add(p.id); continue; }
-        newer = !p.version || e.modified > p.version.modified;
-      }
     }
     if (!newer) continue;
     try {
@@ -1147,7 +1135,7 @@ export async function updateParts(mode: AssemblyMode, force = false): Promise<{ 
       const pd = parseDocument(read.text);
       const text = serializeDocument(pd);
       if (text === doc.blobs[p.blob]) continue;
-      updates.push({ id: p.id, blob: newPartBlobId(doc), text, version: read.version ?? localVersion(src), name: src.type === 'cloud' ? (src.path.split('/').pop() ?? p.name).replace(/\.(parametric|json)$/i, '') : pd.name });
+      updates.push({ id: p.id, blob: newPartBlobId(doc), text, version: read.version, name: src.type === 'cloud' ? (src.path.split('/').pop() ?? p.name).replace(/\.(parametric|json)$/i, '') : pd.name });
     } catch {
       missing.push(p.name);
       missingIds.add(p.id);

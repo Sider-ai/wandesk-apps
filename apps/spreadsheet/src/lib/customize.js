@@ -52,7 +52,7 @@ function store(pref, normalize, fallback) {
 
 /* ---------- Quick Access Toolbar ---------- */
 
-export const DEFAULT_QUICK_ACCESS = Object.freeze({ items: ['save', 'undo', 'redo'], below: false, labels: false });
+export const DEFAULT_QUICK_ACCESS = Object.freeze({ items: ['undo', 'redo'], below: false, labels: false });
 
 export function normalizeQuickAccess(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};

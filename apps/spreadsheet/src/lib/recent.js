@@ -6,57 +6,46 @@
  * record follows it there rather than pointing at where it used to be.
  */
 
-import { accountStorageKey } from './account-storage.js';
 import { inAppFolder, inTrash, statByUid } from './cloud.js';
 
 const KEY = 'spreadsheet:recent';
 const LIMIT = 8;
 
-function browserStorage() {
-  try { return globalThis.localStorage || null; } catch { return null; }
-}
+import { recentList } from '../../../../shared/recent.ts';
+const records = recentList(KEY);
+export const loadRecent = records.load;
+const read = records.read;
+const write = list => records.write(list.slice(0, LIMIT));
 
-function read(storage) {
-  try {
-    const list = JSON.parse(storage.getItem(accountStorageKey(KEY)) || '[]');
-    return Array.isArray(list) ? list.filter((x) => x && typeof x.path === 'string') : [];
-  } catch { return []; }
-}
-
-function write(storage, list) {
-  try { storage.setItem(accountStorageKey(KEY), JSON.stringify(list.slice(0, LIMIT))); } catch { /* no storage */ }
-}
 
 const fileName = (path) => path.split('/').pop();
 
 /** The list, newest first. */
-export function recentFiles(storage = browserStorage()) {
-  if (!storage) return [];
-  return read(storage);
+export function recentFiles() {
+  return read();
 }
 
 /**
  * Note that a file was opened (moving it to the front). `file` is its address, or
  * { path, uid } when its id on the drive is known.
  */
-export function rememberRecent(file, name, storage = browserStorage()) {
+export function rememberRecent(file, name) {
   const { path, uid = null } = typeof file === 'string' ? { path: file } : (file || {});
-  if (!storage || !path) return;
+  if (!path) return;
   // The same file under an older address is the same entry.
-  const others = read(storage).filter((x) => x.path !== path && !(uid && x.uid === uid));
+  const others = read().filter((x) => x.path !== path && !(uid && x.uid === uid));
   // Files in the app folder are always in the list on the home screen; only those opened
   // from elsewhere need remembering, and they must not be pushed out by ordinary opens.
   if (inAppFolder(path)) {
-    if (uid && others.length !== read(storage).length) write(storage, others); // moved into the app folder: listed there now
+    if (uid && others.length !== read().length) write(others); // moved into the app folder: listed there now
     return;
   }
-  write(storage, [{ path, name: name || fileName(path), ...(uid ? { uid } : {}), at: Date.now() }, ...others]);
+  write([{ path, name: name || fileName(path), ...(uid ? { uid } : {}), at: Date.now() }, ...others]);
 }
 
 /** Drop a file that no longer opens. */
-export function forgetRecent(path, storage = browserStorage()) {
-  if (!storage) return;
-  write(storage, read(storage).filter((x) => x.path !== path));
+export function forgetRecent(path) {
+  write(read().filter((x) => x.path !== path));
 }
 
 /**
@@ -66,9 +55,8 @@ export function forgetRecent(path, storage = browserStorage()) {
  * that fails for another reason (offline, say) is no answer about the file and leaves its
  * record as it was; so does a record from before ids were kept. Resolves to the list.
  */
-export async function refreshRecent(storage = browserStorage()) {
-  if (!storage) return [];
-  const before = read(storage);
+export async function refreshRecent() {
+  const before = read();
   const found = await Promise.all(before.map(async (r) => {
     if (!r.uid) return r;
     let st;
@@ -80,7 +68,7 @@ export async function refreshRecent(storage = browserStorage()) {
   // only the records looked up are replaced (or dropped).
   const key = (r) => `${r.path}\n${r.uid || ''}\n${r.at}`;
   const looked = new Map(before.map((r, i) => [key(r), found[i]]));
-  const now = read(storage);
+  const now = read();
   const next = [];
   const seen = new Set();
   for (const r of now) {
@@ -89,6 +77,6 @@ export async function refreshRecent(storage = browserStorage()) {
     seen.add(updated.path);
     next.push(updated);
   }
-  if (JSON.stringify(next) !== JSON.stringify(now)) write(storage, next);
+  if (JSON.stringify(next) !== JSON.stringify(now)) write(next);
   return next;
 }

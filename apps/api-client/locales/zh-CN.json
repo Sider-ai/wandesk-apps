@@ -46,5 +46,11 @@
   "Start with a request": "新建请求",
   "Build, send and test HTTP requests. Organize them in collections and switch between environments.": "创建、发送和测试 HTTP 请求。按集合管理请求，并在不同环境之间切换。",
   "New request": "新建请求",
-  "New environment": "新建环境"
+  "New environment": "新建环境",
+  "Saved": "已保存",
+  "Save failed": "保存失败",
+  "Not saved": "未保存",
+  "My requests": "我的请求",
+  "Saving…": "正在保存…",
+  "Synced to your Wandesk account": "已同步到你的 Wandesk 账户"
 }

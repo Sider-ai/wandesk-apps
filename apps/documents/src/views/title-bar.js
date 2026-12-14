@@ -8,7 +8,7 @@ import { localStore } from '../lib/storage.js';
 
 const QUICK_STORE = 'documents:quick-access';
 const RECENT_STORE = 'documents:recent-commands';
-export const DEFAULT_QUICK = ['home', 'save', 'undo', 'redo', 'print'];
+export const DEFAULT_QUICK = ['home', 'undo', 'redo', 'print'];
 export const EDITING_MODES = [
   ['editing', 'Editing', 'pencil', 'Edit the document directly.'],
   ['reviewing', 'Reviewing', 'trackChanges', 'Edits become tracked changes.'],
@@ -21,7 +21,7 @@ function readList(key, fallback) {
 function writeList(key, list) { try { localStore()?.setItem(key, JSON.stringify(list)); } catch { /* storage unavailable */ } }
 
 /**
- * The title bar: AutoSave, the quick access toolbar (customizable), the classic menu bar, the document's
+ * The title bar: the quick access toolbar (customizable), the classic menu bar, the document's
  * name with its details, and on the right the command search box, the Editing / Reviewing / Viewing
  * switch, Comments, Share, the Apps button and the account button (`account`: both, or Settings and
  * wandesk.js's <wandesk-user-menu>, see accountControls).
@@ -30,7 +30,6 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
   /* ---- Quick access ---- */
   small(c.undo, { icon: 'undo' }); small(c.redo, { icon: 'redo' });
   const homeButton = command('All Documents', 'home', () => a.goHome?.());
-  const saveQuick = command(local ? 'Download .docx' : 'Save', 'save', () => (local ? c.exportButton : c.saveButton).click(), { shortcut: local ? null : `${MOD_KEY}+S` });
   const printQuick = command('Print', 'print', () => c.printButton.click(), { shortcut: `${MOD_KEY}+P` });
   // Undo's arrow lists what can be undone; choosing an entry undoes it and everything after it.
   const undoArrow = el('button.ribbon-split-arrow.ed-undo-arrow', { type: 'button', 'aria-label': 'Undo history', title: 'Undo history', 'aria-haspopup': 'menu',
@@ -55,8 +54,8 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
     readAloud: () => w.readAloud && command('Read Aloud', 'readAloud', () => w.readAloud()),
     repeat: () => w.repeat && command('Repeat', 'redo', () => w.repeat(), { shortcut: 'F4' }),
   };
-  const base = { home: homeButton, save: local ? null : saveQuick, undo: undoSplit, redo: c.redo, print: printQuick };
-  const LABELS = { home: 'All Documents', save: 'Save', undo: 'Undo', redo: 'Redo', print: 'Print', new: 'New Document', open: 'Open', find: 'Find', spelling: 'Spelling',
+  const base = { home: homeButton, undo: undoSplit, redo: c.redo, print: printQuick };
+  const LABELS = { home: 'All Documents', undo: 'Undo', redo: 'Redo', print: 'Print', new: 'New Document', open: 'Open', find: 'Find', spelling: 'Spelling',
     pdf: 'Save as PDF', marks: 'Show Formatting Marks', comment: 'New Comment', track: 'Track Changes', wordCount: 'Word Count', readAloud: 'Read Aloud', repeat: 'Repeat' };
   const built = new Map();
   const nodeFor = id => {
@@ -81,7 +80,7 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
   }
   const overflowed = () => chosen.filter(id => nodeFor(id)?.classList.contains('is-overflow'));
   const quickButton = id => { const node = nodeFor(id); return node?.matches('button') ? node : node?.querySelector('button'); };
-  for (const b of [homeButton, saveQuick, printQuick]) b.addEventListener('mousedown', e => e.preventDefault());
+  for (const b of [homeButton, printQuick]) b.addEventListener('mousedown', e => e.preventDefault());
   const customize = el('button.ed-quick-customize', { type: 'button', 'aria-label': 'Customize Quick Access Toolbar', title: 'Customize Quick Access Toolbar', 'aria-haspopup': 'menu',
     onclick: e => openMenu({ anchor: customize, label: 'Customize Quick Access Toolbar', minWidth: 240, pointer: !!e.detail, onClose: e.detail ? focusEditor : null, items: [
       ...(overflowed().length ? [{ header: 'No room in the title bar' },
@@ -115,10 +114,6 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
     e.preventDefault(); list[(next + list.length) % list.length].focus();
   });
 
-  /* ---- AutoSave (documents saved to the cloud) ---- */
-  const autosaveInput = el('input', { type: 'checkbox', role: 'switch', checked: w.autosaveEnabled?.() ?? true, 'aria-label': 'AutoSave',
-    onchange: () => { w.setAutosave?.(autosaveInput.checked); focusEditor(); } });
-  const autosave = !local && w.setAutosave ? el('label.ed-autosave', { title: 'Save every change automatically' }, el('span.ed-autosave-label', {}, 'AutoSave'), autosaveInput, el('span.ed-switch', { 'aria-hidden': 'true' })) : null;
 
   /* ---- Menu bar ---- */
   // A menu's items with the shortcuts the keymap runs now (Customize Keyboard can move a chord to another command).
@@ -220,7 +215,7 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
     onclick: () => w.toggleReviewingPane() }, commandIconEl('comment', 16)) : null;
   comments?.addEventListener('mousedown', e => e.preventDefault());
 
-  const left = el('div.ed-title-left', {}, autosave, quick, customize, menubar.el, allMenus);
+  const left = el('div.ed-title-left', {}, quick, customize, menubar.el, allMenus);
   const middle = el('div.canvas-title-wrap', {}, title, details, status);
   const right = el('div.canvas-title-actions', {}, search, modeButton, comments, local ? c.exportButton : account);
   const node = el('div.ed-titlebar', {}, left, middle, right);
@@ -242,7 +237,6 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
     modeButton.disabled = !a.hasDocument?.();
     if (comments) { comments.setAttribute('aria-pressed', String(!!w.reviewingPaneShown?.())); comments.disabled = !a.hasDocument?.(); }
     for (const node of built.values()) if (node) node.disabled = !a.hasDocument?.();
-    if (autosave) autosaveInput.checked = w.autosaveEnabled?.() ?? true;
   }
 
   return {

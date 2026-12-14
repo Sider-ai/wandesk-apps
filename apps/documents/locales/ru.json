@@ -1226,5 +1226,13 @@
   "Save As…": "Сохранить как…",
   "Save a copy": "Сохранить копию",
   "Save to Files": "Сохранить в Файлы",
-  "Save to Files…": "Сохранить в Файлы…"
+  "Save to Files…": "Сохранить в Файлы…",
+  "Saving…": "Сохранение…",
+  "Not saved": "Не сохранено",
+  "Saved to Wandesk": "Сохранено в Wandesk",
+  "Could not save": "Не удалось сохранить",
+  "Not saved yet": "Ещё не сохранено",
+  "Download": "Скачать",
+  "Offline. Changes will save when you reconnect": "Нет сети. Изменения сохранятся при подключении",
+  "Saved as .docx in your Wandesk cloud under ": "Файлы .docx сохраняются в облаке Wandesk в папке "
 }

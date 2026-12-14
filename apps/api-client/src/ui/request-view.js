@@ -70,8 +70,6 @@ export class RequestView {
     this.id = domId('req');
     this.persist = debounce(() => {
       app.draftChanged(tab);
-      // Save turns on with the first edit (and off when edits are undone) without rebuilding the header.
-      if (this.saveBtn) this.saveBtn.disabled = !!tab.refId && !app.isDirty(tab);
     }, 120);
     this.el = h('div.req-view');
     this.build();
@@ -208,10 +206,9 @@ export class RequestView {
       const viewOnly = !['write', 'manage'].includes(shared.mode);
       name.after(h('span.badge.shared-badge', { title: `Shared by ${shared.owner}${viewOnly ? '. Save a copy to keep changes.' : ''}` }, icon(viewOnly ? 'lock' : 'users', 12), viewOnly ? 'View only' : `Shared by ${shared.owner}`));
     }
-    this.saveBtn.disabled = !!this.tab.refId && !this.app.isDirty(this.tab);
   }
 
-  /** The name field and the Save and actions buttons, made once per build. */
+  /** The name field and the actions menu, made once per build. */
   #buildHead() {
     const name = h('input.req-name', { type: 'text', value: this.draft.name, 'aria-label': 'Request name', spellcheck: false, size: Math.max(8, Math.min(48, this.draft.name.length + 1)) });
     name.addEventListener('input', () => {
@@ -233,11 +230,8 @@ export class RequestView {
     });
     this.nameInput = name;
     this.crumbsEl = h('nav.crumbs', { 'aria-label': 'Location' }, name);
-    const save = h('button.btn.sm', { type: 'button', title: `Save (${shortcut('Mod+S')})`, onclick: () => this.app.saveTab(this.tab) }, icon('save', 14), h('span', 'Save'));
-    this.saveBtn = save;
     const saveMore = h('button.btn.sm', { type: 'button', 'aria-label': 'More save options' }, icon('chevronDown', 14));
     menuButton(saveMore, () => [
-      { label: 'Save', icon: 'save', kbd: shortcut('Mod+S'), run: () => this.app.saveTab(this.tab) },
       { label: 'Save as...', icon: 'copy', kbd: shortcut('Mod+Shift+S'), run: () => this.app.saveTabAs(this.tab) },
       this.tab.refId && this.app.isDirty(this.tab) ? { label: 'Revert changes', icon: 'refresh', run: () => this.revert() } : null,
     ], { align: 'end', label: 'Save options' });
@@ -249,7 +243,7 @@ export class RequestView {
       this.tab.refId ? '-' : null,
       this.tab.refId ? { label: 'Delete', icon: 'trash', danger: true, run: () => this.app.deleteItem(this.tab.refId) } : null,
     ], { align: 'end', label: 'Request actions' });
-    fill(this.head, this.crumbsEl, h('div.req-head-actions', h('div.split-btn', save, saveMore), more));
+    fill(this.head, this.crumbsEl, h('div.req-head-actions', saveMore, more));
   }
 
   onSaved() {

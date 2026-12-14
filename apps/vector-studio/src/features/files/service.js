@@ -1,3 +1,4 @@
+import { createFile } from '../../../../../shared/cloud.ts';
 /**
  * FileService: opening and saving documents.
  *
@@ -224,40 +225,29 @@ export class FileService {
 
   async #save(editor) {
     const f = editor.file;
-    // Only a .ai file is written in place: a document from another kind of file saves as a new one.
-    const inPlace = isNativeFile(f) && ((f.kind === 'wandesk' && f.path && this.wandesk?.fs) || (f.kind === 'local' && f.handle));
-    if (inPlace && f.foreign) {
-      const choice = await this.#confirmReplace(f);
-      if (!choice) return false;
-      if (choice === 'saveAs') return this.saveAs(editor);
-      delete f.foreign;
-    }
-    if (inPlace && f.kind === 'wandesk') return this.#writeCloud(editor, f);
-    if (inPlace) return this.#writeHandle(editor, f);
-    if (f?.kind === 'download') {
+    if (!editor.doc.dirty) return true;
+    const report = text => { editor.syncState = text; this.app.renderTabs(); };
+    report('Saving…');
+    try {
+      if (isNativeFile(f) && f.kind === 'wandesk' && f.path && !f.foreign) {
+        if (f.documentName && f.documentName !== editor.doc.root.name) {
+          const moved = await this.wandesk.fs.rename(f.path, suggestFileName(editor.doc.root.name));
+          Object.assign(f, { name: moved.name, path: moved.path, documentName: editor.doc.root.name });
+        }
+        const saved = await this.#writeCloud(editor, f);
+        report(saved ? 'Saved' : 'Save failed');
+        return saved;
+      }
       const enc = await this.encode(editor);
-      downloadBytes(enc.bytes, f.name);
-      this.#markSaved(editor, enc, f, f);
+      const item = await createFile(await this.defaultDir(), suggestFileName(editor.doc.root.name), blobOf(enc.bytes));
+      this.#markSaved(editor, enc, { kind: 'wandesk', name: item.name, path: item.path }, f);
+      report('Saved');
       return true;
+    } catch (error) {
+      report('Save failed');
+      this.app.notify(errorText(error));
+      return false;
     }
-    return this.saveAs(editor);
-  }
-
-  /** Saving over a .ai file another program made keeps only what was imported: ask first (once). */
-  #confirmReplace(file) {
-    return openDialog({
-      title: 'Save',
-      body: h(
-        'div',
-        h('p.dialog-message', `"${file.name}" was made in another program. Saving replaces it with the artwork as it opened here.`),
-        h('p.dialog-message.muted', 'Anything that did not open with it is not kept in the file. Use Save As to keep the original.'),
-      ),
-      buttons: [
-        { label: 'Save As...', value: 'saveAs', left: true },
-        { label: 'Cancel', value: null },
-        { label: 'Replace', value: 'replace', primary: true },
-      ],
-    });
   }
 
   async #writeCloud(editor, file, enc = null) {
@@ -325,7 +315,7 @@ export class FileService {
       this.#remember(file, enc.thumb);
       return;
     }
-    // Every window showing the document now saves to this file.
+    file.documentName = doc.root.name;
     for (const ed of new Set([editor, ...this.app.editors])) if (ed.doc === doc) ed.file = file;
     doc.savedRevision = enc.rev;
     const state = this.#saveStates.get(doc);
@@ -337,7 +327,7 @@ export class FileService {
     this.app.renderTabs();
     this.app.emit('file-saved', editor);
     if (enc.plain) this.app.notify(`Saved "${file.name}" without a preview: other programs will show blank pages. The document itself is complete.`, { timeout: 8000 });
-    else this.app.notify(`Saved "${file.name}"`, { polite: true });
+
   }
 
   async #remember(file, thumb) {
@@ -705,6 +695,7 @@ export class FileService {
     const { doc, meta, migrated, repaired } = parsed;
     // Files without a location to write back to (dropped, picked with a file input) save with Save As.
     const fileInfo = file || { kind: 'import', format: 'native', name };
+    if (fileInfo) fileInfo.documentName = doc.root.name;
     const editor = this.app.addDocument(doc, { file: fileInfo });
     if (file) this.#remember(file, meta.thumbnail);
     if (repaired) this.app.notify(`"${name}" had ${repaired} damaged item${repaired === 1 ? '' : 's'}, which were removed.`, { error: true, timeout: 6000 });

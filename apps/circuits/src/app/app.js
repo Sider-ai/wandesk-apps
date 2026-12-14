@@ -1,3 +1,5 @@
+import { recent } from './storage.js';
+import { closeAfterSync } from '../../../../shared/cloud.ts';
 // Application shell: layout, documents and tabs, panels, project files,
 // account, and the glue between editors, the kernel and the exporters.
 
@@ -68,7 +70,6 @@ const fileError = (err) =>
 
 export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/circuits';
 const ALPHA_KEY = 'circuits:alpha-notice-seen';
-const LAST_KEY = 'circuits:last-project';
 const COMPACT = '(max-width: 900px)';
 
 const LEFT_PANELS = ['projects', 'navigator'];
@@ -113,6 +114,7 @@ export class App extends Emitter {
   // ---------- Startup ----------
 
   async init() {
+    await recent.load();
     applyTheme(this.settings.get('theme'));
     setMenuCommands(this.commands);
     registerCommands(this);
@@ -131,10 +133,10 @@ export class App extends Emitter {
     let opened = false;
     // Started from the Wandesk desktop with files: those open instead of the last project or the start page.
     const launched = !!sdk?.ui?.wasLaunchedWithItems?.();
-    const last = (() => { try { return JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch { return null; } })();
+    const last = storage.recentProjects()[0]?.location;
     // The menus work while a slow wandesk.js is awaited above: a project opened
     // or created meanwhile stays.
-    if (!launched && last && !this.project && this.settings.get('openOnStart') === 'last' && (last.type === 'local' || P.cloudAvailable())) {
+    if (!launched && last && !this.project && this.settings.get('openOnStart') === 'last' && last.type === 'cloud' && P.cloudAvailable()) {
       opened = await this.openLocation(last, { quiet: true });
     }
     if (!launched && !opened && !this.project) this.showStart();
@@ -178,6 +180,7 @@ export class App extends Emitter {
   }
 
   _wireGlobal() {
+    closeAfterSync(() => this._confirmLeave());
     this.settings.on('change', ({ key }) => {
       // The button shows the choice (light, dark or system), which can change
       // without the resolved theme changing, so redraw it here as well.
@@ -353,7 +356,7 @@ export class App extends Emitter {
       h('button.icon-btn.mobile-only', { type: 'button', 'aria-label': 'Menu', onClick: (e) => this._mobileMenu(e) }, icon('menu', 20)),
       h('div.app-mark', h('img.logo', { src: './favicon-32.png', alt: '' }), h('span.phone-hide', 'Circuits')),
       h('span.sep.phone-hide'),
-      quick('file.new', 'new', 'New project', '.phone-hide'), quick('file.open', 'open', 'Open project', '.phone-hide'), quick('file.save', 'save', 'Save', '.phone-hide'),
+      quick('file.new', 'new', 'New project', '.phone-hide'), quick('file.open', 'open', 'Open project', '.phone-hide'),
       h('span.sep.phone-hide'),
       quick('edit.undo', 'undo', 'Undo'), quick('edit.redo', 'redo', 'Redo'),
       h('button.icon-btn.compact-only.phone-hide', { type: 'button', 'aria-label': 'Project panels', 'data-tip': 'Project panels', onClick: () => this._toggleDrawer('left') }, icon('panel-left', 17)),
@@ -647,15 +650,6 @@ export class App extends Emitter {
     el.append(btn);
   }
 
-  async moveToCloud() {
-    if (!this.project || !P.cloudAvailable()) return;
-    const old = this.location;
-    this.location = await storage.newLocation(this.project.name, this.project.id);
-    await this.save();
-    if (old?.type === 'local' && this.location.type === 'cloud') await storage.deleteProject(old).catch(() => {});
-    toast('Project moved to your Wandesk cloud.', { kind: 'success' });
-    this.panels.projects.refresh();
-  }
 
   applyPreferences() {
     applyTheme(this.settings.get('theme'));
@@ -674,6 +668,7 @@ export class App extends Emitter {
     this.panels.messages.set([], '');
     this.project = project;
     this.location = location;
+    this.projectName = project.name;
     this.saveState = project.dirty ? 'dirty' : 'saved';
     // Autosave and version timing belong to one project; start afresh.
     clearTimeout(this._autosaveTimer);
@@ -687,7 +682,6 @@ export class App extends Emitter {
       project.on('library', () => { this.panels.components.refresh(); }),
     ];
     this._unsubProject = () => offs.forEach((f) => f());
-    try { if (location) localStorage.setItem(LAST_KEY, JSON.stringify(location)); } catch { /* storage unavailable */ }
     const first = project.sheets[0] || project.docs[0];
     this.hideStart();
     if (first) this.openDoc(first.id); else this.showStart();
@@ -712,18 +706,11 @@ export class App extends Emitter {
 
   _scheduleAutosave() {
     clearTimeout(this._autosaveTimer);
-    const minutes = Number(this.settings.get('autosaveMinutes'));
-    if (!this.project || !this.location || !(minutes > 0) || !this.project.dirty) return;
-    // Save shortly after edits pause, and at least every N minutes while editing.
-    const now = Date.now();
-    this._dirtySince ||= now;
-    const maxWait = minutes * 60_000;
-    const delay = Math.max(0, Math.min(4000, maxWait - (now - this._dirtySince)));
-    this._autosaveTimer = setTimeout(() => this.save({ auto: true }), delay);
+    if (this.project?.dirty) this._autosaveTimer = setTimeout(() => this.save({ auto: true }), 1200);
   }
 
   _flushSave() {
-    if (this.project?.dirty && this.location && Number(this.settings.get('autosaveMinutes')) > 0) this.save({ auto: true });
+    if (this.project?.dirty) this.save({ auto: true });
   }
 
   updateTitle() {
@@ -733,7 +720,7 @@ export class App extends Emitter {
     if (!p) { this.docTitle.append('Start'); document.title = 'Circuits'; this.saveBadge.textContent = ''; return; }
     this.docTitle.append(h('strong', p.name), doc ? ` . ${doc.name}` : '');
     document.title = `${doc ? `${doc.name} - ` : ''}${p.name} - Circuits`;
-    const state = this.saveState === 'saving' ? 'Saving...' : this.saveState === 'error' ? 'Not saved' : p.dirty ? 'Edited' : this.location ? `Saved${this.location.type === 'local' ? ' in this browser' : ''}` : 'Not saved yet';
+    const state = this.saveState === 'saving' ? 'Saving...' : this.saveState === 'error' ? 'Not saved' : p.dirty ? 'Edited' : this.location ? 'Saved' : 'Not saved yet';
     this.saveBadge.textContent = state;
     this.saveBadge.classList.toggle('sev-error', this.saveState === 'error');
   }
@@ -743,10 +730,8 @@ export class App extends Emitter {
     const name = await promptDialog({ title: 'New project', label: 'Project name', value: 'Untitled', confirm: 'Create', validate: (v) => (!v ? 'Enter a name' : null) });
     if (!name) return;
     const project = new Project(newProjectData(name));
-    let location = null;
-    try { location = await storage.newLocation(name, project.id); } catch (err) { toast(`Could not prepare storage: ${err.message}`, { kind: 'warning' }); }
-    this.setProject(project, location);
-    if (location) await this.save({ quiet: true });
+    project.markSaved();
+    this.setProject(project, null);
     announce(`Project ${name} created`);
   }
 
@@ -758,7 +743,6 @@ export class App extends Emitter {
     this.setProject(project, null);
     this.saveState = 'dirty';
     this.updateTitle();
-    toast('This is an example project. Save it to keep your changes.', { title: 'LED Blinker example', timeout: 6000, actions: [{ label: 'Save', primary: true, run: () => this.save() }] });
   }
 
   async openLocation(location, { quiet = false } = {}) {
@@ -844,10 +828,7 @@ export class App extends Emitter {
   async save({ auto = false, quiet = false } = {}) {
     const p = this.project;
     if (!p) return false;
-    if (!this.location) {
-      if (auto) return false;
-      try { this.location = await storage.newLocation(p.name, p.id); } catch (err) { toast(err.message, { kind: 'error' }); return false; }
-    }
+    if (!p.dirty && !this.location) return true;
     if (this._saving) {
       if (auto) { this._saveAgain = true; return this._saving; }
       // Asked for by the user: once this write is done, write again what was edited after it began.
@@ -864,20 +845,27 @@ export class App extends Emitter {
     const run = (async () => {
       try {
         const text = JSON.stringify(p.toJSON());
-        const location = await storage.saveText(this.location, p.name, text);
+        const name = p.name;
+        if (this.location && name !== this.projectName) {
+          const previous = this.location;
+          this.location = await storage.renameCloud(previous, name);
+          this.projectName = name;
+          storage.forgetRecent(previous);
+        }
+        const location = await storage.saveText(this.location, name, text);
         // Only mark saved if nothing changed while writing.
         if (!metaChanged && p.docs.every((d, i) => d.store.revision === revisions[i])) p.markSaved();
         // Another project may have opened while writing: the location, the
         // badge and the timers are its own now.
         if (this.project !== p) { recordVersion(location, p.id, text); return true; }
         this.location = location;
+        this.projectName = name;
         this.saveState = p.dirty ? 'dirty' : 'saved';
         this._dirtySince = 0;
         this._saveErrorShown = false; // a later failure is a new problem to report
-        try { localStorage.setItem(LAST_KEY, JSON.stringify(this.location)); } catch { /* storage unavailable */ }
         if (!auto && !quiet) announce('Project saved');
         // Keep a restorable version (throttled while autosaving).
-        recordVersion(this.location, p.id, text, { auto, lastAt: this._lastVersionAt || 0 }).then((at) => { if (this.project === p) this._lastVersionAt = at; });
+        await recordVersion(this.location, p.id, text, { auto, lastAt: this._lastVersionAt || 0 }).then((at) => { if (this.project === p) this._lastVersionAt = at; });
         return true;
       } catch (err) {
         if (this.project !== p) return false;
@@ -909,6 +897,7 @@ export class App extends Emitter {
         const loc = await storage.pickCloudSave(text, p.name);
         if (!loc) return;
         this.location = loc;
+        this.projectName = p.name;
         p.markSaved();
         this.saveState = 'saved';
         storage.rememberRecent({ location: loc, name: p.name });
@@ -932,6 +921,7 @@ export class App extends Emitter {
     p.rename(name);
     p.id = id;
     this.location = location;
+    this.projectName = name;
     await this.save();
     this.panels.projects.refresh();
   }
@@ -946,28 +936,20 @@ export class App extends Emitter {
     const name = await promptDialog({ title: 'Rename project', label: 'Project name', value: p.name, validate: (v) => (!v ? 'Enter a name' : null) });
     if (!name || name === p.name) return;
     p.rename(name);
-    if (this.location?.type === 'cloud') {
-      try { this.location = await storage.renameCloud(this.location, name); } catch (err) { toast(`The file kept its old name: ${err.message}`, { kind: 'warning' }); }
-    }
     await this.save({ quiet: true });
     this.panels.projects.refresh();
     this.updateTitle();
   }
 
-  /** Asks before replacing a project with unsaved changes. */
+  /** Flush open component editors before the project snapshot. */
   async _confirmLeave() {
     // Components open in the editor first: saving one changes the project.
     for (const id of [...this._libDocs.keys()]) if (!(await this._confirmCloseLib(id))) return false;
     const p = this.project;
+    if (this._saving && !await this._saving) return false;
     if (!p || !p.dirty) return true;
-    if (this.location) { await this.save({ quiet: true }); if (!p.dirty) return true; }
-    const r = await choiceDialog({
-      title: 'Unsaved changes',
-      message: `${p.name} has changes that are not saved.`,
-      choices: [{ label: 'Cancel', value: 'cancel' }, { label: 'Discard changes', value: 'discard', danger: true }, { label: 'Save', value: 'save', primary: true }],
-    });
-    if (r === 'save') return this.save();
-    return r === 'discard';
+    while (p.dirty) if (!await this.save({ quiet: true })) return false;
+    return true;
   }
 
   async closeProject(force = false) {
@@ -977,7 +959,6 @@ export class App extends Emitter {
     this.project = null;
     this.location = null;
     this.panels.messages.set([], '');
-    try { localStorage.removeItem(LAST_KEY); } catch { /* storage unavailable */ }
     this.showStart();
     this.panels.projects.refresh();
     this.updateTitle();
@@ -1138,7 +1119,7 @@ export class App extends Emitter {
       h('div.start-actions',
         card('new', 'New project', 'A schematic sheet and a board, ready to go', () => this.newProject()),
         card('chip', 'Open the example', 'A 555 LED blinker with its board', () => this.openExample()),
-        card('open', 'Open a project', P.cloudAvailable() ? 'From your Wandesk cloud or this browser' : 'Stored in this browser', () => this.openProjectDialog()),
+        card('open', 'Open a project', 'Wandesk', () => this.openProjectDialog()),
         card('upload', 'Open a file', 'A .circuits project, or KiCad schematic and board files', () => this.importFromDevice())),
       recent.length ? h('section.start-section', h('h2', 'Recent'), list) : null,
     ));
@@ -1329,13 +1310,7 @@ export class App extends Emitter {
   async _confirmCloseLib(id) {
     const d = this._libDocs.get(id);
     if (!d?.dirty) return true;
-    const r = await choiceDialog({
-      title: 'Unsaved component',
-      message: `${d.name} has changes that are not saved to the project library.`,
-      choices: [{ label: 'Cancel', value: 'cancel' }, { label: 'Discard changes', value: 'discard', danger: true }, { label: 'Save', value: 'save', primary: true }],
-    });
-    if (r === 'save') return this.editors.get(id)?.save() ?? true;
-    return r === 'discard';
+    return this.editors.get(id)?.save() ?? false;
   }
 
   // ---------- Cross probing ----------

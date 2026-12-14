@@ -601,5 +601,10 @@
   "Save As…": "다른 이름으로 저장…",
   "Save a copy": "사본 저장",
   "Save to Files": "파일에 저장",
-  "Save to Files…": "파일에 저장…"
+  "Save to Files…": "파일에 저장…",
+  "Saving…": "저장 중…",
+  "Not saved": "저장되지 않음",
+  "Saved to Wandesk": "Wandesk에 저장됨",
+  "Not saved yet": "아직 저장되지 않음",
+  "Download": "다운로드"
 }

@@ -206,7 +206,7 @@ export function installEditExtraCommands(app) {
         if (doc.kind === 'session' && app.commands.isEnabled('clip.rename')) return app.commands.run('clip.rename');
         const name = await promptDialog({ title: 'Rename', label: 'Name:', value: doc.name, validate: (v) => (v.trim() ? '' : 'Enter a name.') });
         if (!name || name.trim() === doc.name) return;
-        doc.rename(name.trim());
+        await app.renameDocument(doc, name.trim());
       },
     },
     {

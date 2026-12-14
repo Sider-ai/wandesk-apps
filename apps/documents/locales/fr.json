@@ -1226,5 +1226,13 @@
   "Save As…": "Enregistrer sous…",
   "Save a copy": "Enregistrer une copie",
   "Save to Files": "Enregistrer dans Fichiers",
-  "Save to Files…": "Enregistrer dans Fichiers…"
+  "Save to Files…": "Enregistrer dans Fichiers…",
+  "Saving…": "Enregistrement…",
+  "Not saved": "Non enregistré",
+  "Saved to Wandesk": "Enregistré dans Wandesk",
+  "Could not save": "Échec de l’enregistrement",
+  "Not saved yet": "Pas encore enregistré",
+  "Download": "Télécharger",
+  "Offline. Changes will save when you reconnect": "Hors ligne. Les modifications seront enregistrées à la reconnexion",
+  "Saved as .docx in your Wandesk cloud under ": "Enregistré au format .docx dans votre cloud Wandesk sous "
 }

@@ -789,5 +789,8 @@
   "Save As": "Speichern unter",
   "Save a copy": "Kopie speichern",
   "Save to Files": "In Dateien speichern",
-  "Save to Files…": "In Dateien speichern…"
+  "Save to Files…": "In Dateien speichern…",
+  "Saving…": "Wird gespeichert…",
+  "Save failed": "Speichern fehlgeschlagen",
+  "Download": "Herunterladen"
 }

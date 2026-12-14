@@ -1,6 +1,5 @@
-// Session files kept in the browser: recently opened/saved projects (Open Recent, Revert),
-// the user's startup file (File ▸ Defaults ▸ Save Startup File) and timed autosave snapshots
-// (File ▸ Recover ▸ Auto Save…). Everything lives in IndexedDB; failures degrade to no-ops.
+import { recentList } from '../../../../shared/recent';
+import { openWandeskPath, wandeskSaveTarget } from './desktop-files';
 import { app, onAppReady } from '../app/app';
 import { prefs, formatDate } from '../app/prefs';
 import { encodeDocument, decodeDocument, otherRecoveries, readRecovery } from './native';
@@ -24,11 +23,6 @@ export interface Snapshot {
 const DB = 'p3d-session';
 const FILES = 'files';
 const KV = 'kv';
-/** Larger files are not kept for Open Recent / Revert. */
-const MAX_STORED_BYTES = 96 * 1024 * 1024;
-/** Total size of the recent files kept in the browser; older ones are dropped beyond it. */
-const MAX_RECENT_TOTAL = 256 * 1024 * 1024;
-const fileKey = (name: string) => `recent:${name}`;
 export const MAX_SNAPSHOTS = 5;
 const MAX_SNAPSHOT_TOTAL = 512 * 1024 * 1024;
 
@@ -86,47 +80,26 @@ export function recentFiles(): readonly RecentEntry[] {
 }
 
 /** The stored list (other tabs may have changed it since this one read it), else this tab's. */
-const storedRecent = async () => (await get<RecentEntry[]>(KV, 'recent')) ?? recent;
+const records = recentList<RecentEntry>('recent');
 
 export async function recordRecent(name: string, bytes: Uint8Array) {
-  // read-modify-write of the stored list, so tabs do not drop each other's entries
-  recent = await storedRecent();
-  if (bytes.length > MAX_STORED_BYTES) {
-    // too large to keep: an older copy of the file must not come back through Open Recent / Revert
-    if (!recent.some((e) => e.name === name)) return;
-    recent = recent.filter((e) => e.name !== name);
-    notify();
-    await del(FILES, fileKey(name));
-    await put(KV, 'recent', recent);
-    return;
-  }
-  const bumped = bumpRecent(recent, { name, time: Date.now(), size: bytes.length });
-  const dropped = [...bumped.dropped];
-  // keep the stored total within budget (the newest file always stays)
-  let total = 0;
-  const kept = bumped.list.filter((e, i) => {
-    total += e.size;
-    if (i > 0 && total > MAX_RECENT_TOTAL) {
-      dropped.push(e.name);
-      return false;
-    }
-    return true;
-  });
-  recent = kept;
+  const path = openWandeskPath();
+  if (!path) return;
+  recent = bumpRecent(recent, { name, path, time: Date.now(), size: bytes.length }).list;
   notify();
-  for (const n of dropped) await del(FILES, fileKey(n));
-  await put(FILES, fileKey(name), bytes);
-  await put(KV, 'recent', recent);
+  await records.write(recent);
 }
 
 export async function recentBytes(name: string): Promise<Uint8Array | null> {
-  return (await get<Uint8Array>(FILES, fileKey(name))) ?? null;
+  const path = recent.find(entry => entry.name === name)?.path;
+  if (!path) return null;
+  const sdk = (globalThis as typeof globalThis & { wandesk: { fs: { read(path: string): Promise<Blob> } } }).wandesk;
+  return new Uint8Array(await (await sdk.fs.read(path)).arrayBuffer());
 }
 
 export async function clearRecent() {
-  for (const e of recent) await del(FILES, fileKey(e.name));
   recent = [];
-  await put(KV, 'recent', recent);
+  await records.write(recent);
   notify();
 }
 
@@ -142,16 +115,12 @@ export function loadProjectBytes(bytes: Uint8Array, name: string, reason = 'Befo
 }
 
 export async function openRecent(name: string): Promise<boolean> {
-  const bytes = await recentBytes(name);
-  if (!bytes) {
-    app.report('ERROR', `"${name}" is no longer available`);
-    recent = (await storedRecent()).filter((e) => e.name !== name);
-    await put(KV, 'recent', recent);
-    notify();
-    return false;
-  }
   try {
+    const bytes = await recentBytes(name);
+    if (!bytes) return false;
     loadProjectBytes(bytes, name);
+    const path = recent.find(entry => entry.name === name)?.path;
+    if (path) fileEvents.saveTarget = wandeskSaveTarget(path, name);
     void recordRecent(name, bytes);
     app.report('INFO', `Opened "${name}"`);
     return true;
@@ -255,7 +224,8 @@ function snapshotTick() {
 // startup
 
 async function init() {
-  recent = (await get<RecentEntry[]>(KV, 'recent')) ?? [];
+  await records.load();
+  recent = records.read();
   startup = (await get<Uint8Array>(KV, 'startup')) ?? null;
   notify();
 }
@@ -264,7 +234,8 @@ export const sessionReady = typeof window === 'undefined' ? Promise.resolve() : 
 
 /** Read the recent files list again (another tab may have changed it). */
 export async function reloadRecent() {
-  recent = (await get<RecentEntry[]>(KV, 'recent')) ?? [];
+  await records.load();
+  recent = records.read();
   notify();
 }
 

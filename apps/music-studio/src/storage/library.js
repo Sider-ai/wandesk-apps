@@ -64,55 +64,6 @@ export class Library {
     return this.dbReady;
   }
 
-  // ---------------------------------------------------------------- local projects
-
-  /** Projects saved on this device, newest first: [{ key, name, modified, size }]. */
-  async listLocal() {
-    const db = await this.db();
-    return (await db.all('projects')).map(([, v]) => v).filter(Boolean).sort((a, b) => b.modified - a.modified);
-  }
-
-  /** An omitted key creates a new copy; an explicit key updates that project. */
-  async saveLocal(project, view, { key, name = project.name } = {}) {
-    const db = await this.db();
-    const json = serializeProject(project, view);
-    const create = key === undefined, used = new Set();
-    const type = create ? 'add' : 'put';
-    for (;;) {
-      if (create) key = reserveId(used);
-      try {
-        await db.batch([
-          { type, store: 'projectData', key, value: json },
-          { type, store: 'projects', key, value: { key, name, modified: this.now(), size: json.length } },
-        ]);
-        return { key, name, persistent: db.persistent !== false };
-      } catch (err) {
-        if (!create || err?.name !== 'ConstraintError') throw err;
-      }
-    }
-  }
-
-  async loadLocal(key) {
-    const db = await this.db();
-    const json = await db.get('projectData', key);
-    if (!json) throw new Error('That project is no longer saved on this device.');
-    return parseProject(json);
-  }
-
-  async deleteLocal(key) {
-    const db = await this.db();
-    await db.batch([
-      { type: 'delete', store: 'projectData', key },
-      { type: 'delete', store: 'projects', key },
-    ]);
-  }
-
-  async renameLocal(key, name) {
-    const db = await this.db();
-    const meta = await db.get('projects', key);
-    if (meta) await db.put('projects', key, { ...meta, name });
-  }
-
   // ---------------------------------------------------------------- samples
 
   /** Stores imported audio bytes on this device (kept for every sample, also when signed in). */
@@ -300,11 +251,11 @@ export class Library {
   }
 
   /** Saves to a WanDesk path (uploading new samples first). Resolves { path, missing }. */
-  async saveCloud(project, view, { path }) {
+  async saveCloud(project, view, { path, fresh = false }) {
     this.wandesk.requireSignedIn();
     const { samples, missing } = await this.uploadSamples(project);
     const json = serializeProject({ ...project, samples }, view);
-    const item = await this.wandesk.writeFile(path, new Blob([json], { type: 'application/json' }));
+    const item = await this.wandesk.writeFile(path, new Blob([json], { type: 'application/json' }), fresh ? { overwrite: false, dedupeName: true } : {});
     return { path: item?.path || path, missing, samples };
   }
 

@@ -42,5 +42,8 @@
   "Block": "圖塊",
   "ByLayer": "依圖層",
   "Match Properties": "比對性質",
-  "Ready. Type a command, or pick a tool from the ribbon.": "準備就緒。輸入指令，或從功能區選取工具。"
+  "Ready. Type a command, or pick a tool from the ribbon.": "準備就緒。輸入指令，或從功能區選取工具。",
+  "Saving…": "正在儲存…",
+  "Saved": "已儲存",
+  "Save failed": "儲存失敗"
 }

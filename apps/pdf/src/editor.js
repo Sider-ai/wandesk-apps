@@ -297,6 +297,7 @@ export function createEditor({
     activeMatch = -1; // index of the current match across the document
   // The cloud file as it was last read or written here: saving checks it is still that file.
   let remote = initialRemote;
+  let saveTimer, failedRevision = null;
   let cloudRevision = path ? session.revision : null,
     downloadedRevision = null,
     downloading = false,
@@ -499,12 +500,6 @@ export function createEditor({
   );
   /** A tooltip naming a command and its shortcut, as this platform writes it. */
   const withShortcut = (label, spec) => `${label} (${formatShortcut(spec)})`;
-  const saveButton = button(
-    'Save',
-    'Cloud',
-    safe(() => save()),
-    'btn primary',
-  );
   const undoButton = stepButton(
     'Undo',
     'Undo2',
@@ -2699,7 +2694,6 @@ export function createEditor({
               title: withShortcut('Print file', 'Mod+P'),
             },
           ),
-          saveButton,
         ),
       ),
       pageForms.error,
@@ -2862,21 +2856,20 @@ export function createEditor({
           ? 'Saving…'
           : initializing
             ? 'Opening PDF…'
-            : unsaved
+            : unsaved && failedRevision === session.revision ? 'Not saved' : unsaved
               ? 'Unsaved changes'
               : path && cloudRevision === session.revision
                 ? 'Saved to Wandesk'
                 : downloadedRevision === session.revision
                   ? 'Downloaded'
-                  : 'Local file',
+                  : '',
     );
     saveStatus.title = saveStatus.textContent;
-    saveButton.disabled = saving || busy;
-    // Without a session the button says what saving needs first.
-    const saveLabel = 'Save';
-    setText(saveButton.querySelector('span'), saveLabel);
-    saveButton.setAttribute('aria-label', saveLabel);
-    saveButton.title = withShortcut(saveLabel, 'Mod+S');
+    clearTimeout(saveTimer);
+    if (unsaved && !busy && !initializing && !saving && !destroyed && failedRevision !== session.revision)
+      saveTimer = setTimeout(() => {
+        if (!destroyed) save().catch(error => toast(error.message, { error: true }));
+      }, 1300);
     nameButton.disabled = busy || saving;
     centerButton.disabled = busy || !pageReady;
     highlightButton.disabled = busy || !pageReady || !(highlightSelection || highlightCaptureTimer);
@@ -7820,7 +7813,8 @@ export function createEditor({
   }
   let runningSave = null;
   function save(asCopy = false) {
-    if (saving) return;
+    if (saving) return runningSave;
+    clearTimeout(saveTimer);
     return (runningSave = saveNow(asCopy));
   }
   async function saveNow(asCopy) {
@@ -7841,10 +7835,9 @@ export function createEditor({
       if (destroyed || token !== saveGeneration) return;
       const revision = session.revision,
         savedProtection = protection;
-      let targetName = name,
-        targetPath = asCopy ? null : path;
+      let targetName = name, targetPath = asCopy ? null : path;
+      if (!asCopy && !session.dirty && !protectionDirty) return;
       const bytes = await waitFor(exportBytes, signal);
-      if (destroyed || token !== saveGeneration) return;
       if (destroyed || token !== saveGeneration) return;
       const current = () => !destroyed && token === saveGeneration && !signal.aborted;
       if (targetPath) {
@@ -7869,7 +7862,7 @@ export function createEditor({
         });
       }
       if (!destroyed && token === saveGeneration) {
-        const created = !targetPath;
+
         path = item?.path || targetPath || `${P.FOLDER}/${item?.name || targetName}`;
         name = item?.name || path.split('/').pop() || targetName;
         session.markSaved(revision);
@@ -7877,10 +7870,10 @@ export function createEditor({
         if (protection === savedProtection) protectionDirty = false;
         remote = await written(item, path, bytes.length, signal);
         if (destroyed || token !== saveGeneration) return;
-        toast(created ? `Saved to Wandesk as ${name}.` : 'PDF saved to Wandesk.');
+        failedRevision = null;
       }
     } catch (error) {
-      if (!signal.aborted) throw error;
+      if (!signal.aborted) { failedRevision = session.revision; throw error; }
     } finally {
       if (saveController === controller) {
         saveController = null;
@@ -9112,13 +9105,6 @@ export function createEditor({
         ? { label: 'Open from this device…', icon: 'FolderOpen', onSelect: onOpen }
         : onOpenCloud && { label: 'Open…', icon: 'Cloud', onSelect: onOpenCloud },
       { separator: true },
-      {
-        label: 'Save',
-        icon: 'CloudUpload',
-        shortcut: 'Mod+S',
-        disabled: cloud,
-        onSelect: safe(() => save()),
-      },
       {
         label: 'Save a copy',
         icon: 'Copy',
@@ -14978,15 +14964,10 @@ export function createEditor({
     get name() {
       return name;
     },
-    // Leaving asks to save; one already under way is awaited, and its own caller reports a
-    // failure. The caller then checks `dirty` to see whether the PDF was saved.
-    save: () =>
-      saving
-        ? Promise.resolve(runningSave).then(
-            () => {},
-            () => {},
-          )
-        : save(),
+    async save() {
+      if (saving) await runningSave;
+      if (this.dirty && !saving) await save();
+    },
     destroy,
   };
 }

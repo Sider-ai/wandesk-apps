@@ -110,12 +110,12 @@ onFileStatus((s) => {
 });
 setInterval(() => shell.drawStatus(), 2000);
 
-app.changed('doc', 'ui');
+app.changed('ui');
 
 // text objects get their outlines once the bundled font is loaded
 void loadFonts(() => {
   app.graph.invalidate();
-  app.changed('doc', 'geometry');
+  app.changed('ui');
 });
 
 // Recover the last autosaved session (if any) without blocking startup. If the user already
@@ -162,6 +162,3 @@ function showFatal(message: string) {
   document.body.append(el);
   return el;
 }
-
-// expose for scripting & debugging
-(window as unknown as { app: App }).app = app;

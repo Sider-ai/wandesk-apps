@@ -1,1 +1,9 @@
-{"API Client":"API 클라이언트","Globals":"전역","WS":"WS","Clear history?":"기록을 지우시겠습니까?"}
+{"API Client":"API 클라이언트","Globals":"전역","WS":"WS","Clear history?":"기록을 지우시겠습니까?",
+  "Saved": "저장됨",
+  "Save failed": "저장 실패",
+  "Not saved": "저장되지 않음",
+  "My requests": "내 요청",
+  "Saving…": "저장 중…",
+  "Download": "다운로드",
+  "Synced to your Wandesk account": "Wandesk 계정에 동기화됨"
+}

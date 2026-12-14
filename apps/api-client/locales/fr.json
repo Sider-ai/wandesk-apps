@@ -1,1 +1,9 @@
-{"API Client":"Client API","Globals":"Variables globales","WS":"WS","Clear history?":"Effacer l’historique ?"}
+{"API Client":"Client API","Globals":"Variables globales","WS":"WS","Clear history?":"Effacer l’historique ?",
+  "Saved": "Enregistré",
+  "Save failed": "Échec de l’enregistrement",
+  "Not saved": "Non enregistré",
+  "My requests": "Mes requêtes",
+  "Saving…": "Enregistrement…",
+  "Download": "Télécharger",
+  "Synced to your Wandesk account": "Synchronisé avec votre compte Wandesk"
+}

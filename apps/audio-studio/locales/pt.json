@@ -1,1 +1,7 @@
-{"Audio Studio":"Estúdio de Áudio","Browse...":"Procurar...","Bit Depth:":"Profundidade de bits:","Dither:":"Pontilhamento:","Format:":"Formato:","Channels:":"Canais:","Format Settings:":"Configurações de formato:","Preset name:":"Nome da predefinição:","Left mix (percent)":"Mixagem esquerda (porcentagem)","Right mix (percent)":"Mixagem direita (porcentagem)","Conversion quality":"Qualidade da conversão","Conversion quality (percent)":"Qualidade da conversão (porcentagem)","Crossfade":"Transição suave","Quality:":"Qualidade:","Pre/Post Filter":"Filtro pré/pós","Left Mix:":"Mixagem esquerda:","Right Mix:":"Mixagem direita:","Diagnostics":"Diagnóstico","Remix":"Remixar"}
+{"Audio Studio":"Estúdio de Áudio","Browse...":"Procurar...","Bit Depth:":"Profundidade de bits:","Dither:":"Pontilhamento:","Format:":"Formato:","Channels:":"Canais:","Format Settings:":"Configurações de formato:","Preset name:":"Nome da predefinição:","Left mix (percent)":"Mixagem esquerda (porcentagem)","Right mix (percent)":"Mixagem direita (porcentagem)","Conversion quality":"Qualidade da conversão","Conversion quality (percent)":"Qualidade da conversão (porcentagem)","Crossfade":"Transição suave","Quality:":"Qualidade:","Pre/Post Filter":"Filtro pré/pós","Left Mix:":"Mixagem esquerda:","Right Mix:":"Mixagem direita:","Diagnostics":"Diagnóstico","Remix":"Remixar",
+  "Saving…": "Salvando…",
+  "Saved": "Salvo",
+  "Save failed": "Falha ao salvar",
+  "Not saved": "Não salvo",
+  "Download": "Baixar"
+}

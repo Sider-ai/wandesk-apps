@@ -1,1 +1,10 @@
-{}
+{
+  "Saved": "Сохранено",
+  "Not saved": "Не сохранено",
+  "Edited": "Изменено",
+  "Saving...": "Сохранение…",
+  "Could not save": "Не удалось сохранить",
+  "Not saved yet": "Ещё не сохранено",
+  "Download": "Скачать",
+  "You have no saved projects yet.": "Нет сохранённых проектов."
+}

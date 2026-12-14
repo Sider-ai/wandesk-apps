@@ -51,7 +51,7 @@ export function buildShell(app) {
       h(
         'div.qat',
         { role: 'toolbar', 'aria-label': 'Quick access' },
-        h('span.qat-files.hide-phone', qat('NEW', 'file-plus', 'New drawing', `${MOD}+N`), qat('OPEN', 'folder-open', 'Open', `${MOD}+O`), qat('SAVE', 'save', 'Save', `${MOD}+S`)),
+        h('span.qat-files.hide-phone', qat('NEW', 'file-plus', 'New drawing', `${MOD}+N`), qat('OPEN', 'folder-open', 'Open', `${MOD}+O`)),
         h('span.qat-sep.hide-phone'),
         undoBtn,
         redoBtn,
@@ -168,7 +168,6 @@ export function renderDocTabs(app, el) {
           onContextmenu: (e) => {
             e.preventDefault();
             showMenu({ x: e.clientX, y: e.clientY }, [
-              { label: 'Save', icon: 'save', action: () => app.save(doc) },
               { label: 'Save as...', icon: 'save-all', action: () => app.saveAs(doc) },
               { separator: true },
               { label: 'Close', icon: 'x', action: () => app.closeDrawing(doc) },

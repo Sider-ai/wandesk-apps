@@ -325,5 +325,7 @@
   "Save As…": "另存新檔…",
   "Save a copy": "儲存副本",
   "Save to Files": "儲存到檔案",
-  "Save to Files…": "儲存到檔案…"
+  "Save to Files…": "儲存到檔案…",
+  "Save failed": "儲存失敗",
+  "Saving...": "正在儲存…"
 }

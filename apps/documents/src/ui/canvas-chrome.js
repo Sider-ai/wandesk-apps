@@ -456,7 +456,7 @@ export function createCanvasChrome({ title, status, account, local, controls: c,
   const fileItems = () => [
     { label: 'New Document', icon: 'filePlus', onSelect: a.newDocument },
     { label: 'Open .docx…', icon: 'folderOpen', shortcut: `${MOD_KEY}+O`, onSelect: a.openDocument },
-    separator, ...(!local ? [fileCommand(c.saveButton, { icon: 'save', shortcut: `${MOD_KEY}+S` })] : []),
+    separator,
     fileCommand(c.exportButton, { icon: 'download' }),
     ...(!local ? [fileCommand(c.templateButton, { icon: 'template' })] : []),
     fileCommand(c.printButton, { icon: 'print', shortcut: `${MOD_KEY}+P` }),

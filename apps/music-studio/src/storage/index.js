@@ -4,7 +4,7 @@
 //   app.importAudio / app.importAudioFromPath / app.recentMenuItems.
 //   Session autosave to this device and the startup restore: the first ever
 //   launch opens the demo song, later launches restore the last session.
-//   Optional cloud autosave for projects saved in Wandesk (Preferences).
+//   Cloud autosave after project edits.
 //   Unsaved-changes warning on unload, Wandesk desktop window title and
 //   "open with" launches, and drops of project, MIDI and audio files.
 //
@@ -21,15 +21,12 @@ import { demoProject } from '../model/demo.js';
 import { FILE_EXT } from '../model/project.js';
 import { isAudioName } from '../io/wav.js';
 import { installDialogs } from '../dialogs/index.js';
-import { saveChangesDialog } from '../ui/dialog.js';
 import { uid } from '../lib/util.js';
 import '../styles/dialogs.css';
 
 /** Longest the startup waits for the last session before showing the app. */
 export const RESTORE_WAIT_MS = 1500;
 
-/** Preference: autosave projects that live in the Wandesk cloud (default on). */
-export const cloudAutosaveOn = (prefs) => prefs.get('cloudAutosave') !== false;
 
 export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   const { store, prefs } = app;
@@ -41,7 +38,6 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   app.importAudioFromPath = (path, opts) => files.importAudioFromPath(path, opts);
   app.recentMenuItems = () => files.recentMenuItems();
   app.openProjectPath = (path) => files.openPath(path);
-  app.openLocalProject = (key) => files.openLocalKey(key);
   // ---------------------------------------------------------------- commands
   const run = (fn) => () => fn().catch((err) => app.reportError(err));
   app.commands.register(
@@ -49,7 +45,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
     { id: 'file.openLocal', label: 'Open from this device...', run: run(() => files.openDeviceFile()) },
     { id: 'file.save', label: 'Save', keys: ['Mod+S'], enabled: () => !app.saving, run: run(() => files.save()) },
     { id: 'file.saveAs', label: 'Save as...', keys: ['Mod+Shift+S'], enabled: () => !app.saving, run: run(() => files.saveAs()) },
-    { id: 'file.saveLocal', label: 'Save to your device', run: run(() => files.download()) },
+    { id: 'file.download', label: 'Download', run: run(() => files.download()) },
     { id: 'file.importAudio', label: 'Audio files...', longLabel: 'Import audio files...', run: run(() => files.importAudioCommand()) },
     { id: 'file.importMidi', label: 'MIDI file...', longLabel: 'Import MIDI file...', run: run(() => files.importMidiCommand()) },
     { id: 'file.exportMidi', label: 'MIDI file...', longLabel: 'Export MIDI file...', run: run(() => files.exportMidiCommand()) },
@@ -91,7 +87,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
       ownedDraft = draftIdentity(await lib.saveDraft({ json: serializeProject(store.project, store.view), file: app.file, dirty: store.dirty }, slot.key));
     },
     writeCloud: () => (closing || exiting ? false : files.save({ auto: true })),
-    cloudEnabled: () => !closing && !exiting && Boolean(app.file?.path) && cloudAutosaveOn(prefs) && wandesk.sdk()?.fs,
+    cloudEnabled: () => !closing && !exiting && wandesk.sdk()?.fs,
   });
   app.autosave = autosave;
   app.on('file', () => autosave.scheduleDraft());
@@ -197,40 +193,16 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   });
 
   // ---------------------------------------------------------------- leaving
-  // Without IndexedDB the draft lives in memory only and a reload loses it.
-  let persistent = true;
-  Promise.resolve(lib.db()).then((d) => {
-    persistent = d?.persistent !== false;
-  }, () => {
-    persistent = false;
-  });
-  // Inside the Wandesk desktop the close button asks about unsaved changes
-  // (beforeunload never fires there), then writes what is pending and exits.
   wandesk.onWindowClose(async () => {
     if (closing || exiting) return;
     closing = true;
     try {
       // Closing ends a drag: Save must include the value currently on screen.
       store.commit();
-      if (store.dirty || lib.hasTemporarySamples(store.project)) {
-        const choice = await saveChangesDialog(store.project.name);
-        if (choice === null) return;
-        if (choice === 'discard') {
-          discarding = true;
-          // Let earlier writes finish before removing their exact recovery copy.
-          await app.restored;
-          await autosave.flushAll();
-          await files.whenIdle();
-          await autosave.flushAll();
-          await lib.discardDraft((await tab).key, ownedDraft);
-        }
-        if (choice === 'save') {
-          const saved = await files.save().catch((err) => {
-            app.reportError(err);
-            return false;
-          });
-          if (!saved || store.dirty || lib.hasTemporarySamples(store.project)) return;
-        }
+      await files.whenIdle();
+      while (store.dirty || lib.hasTemporarySamples(store.project)) {
+        if (!await files.save()) return;
+        if (lib.hasTemporarySamples(store.project)) return;
       }
       await autosave.flushAll().catch(() => {});
       exiting = true;
@@ -252,7 +224,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   window.addEventListener('beforeunload', (e) => {
     const temporary = lib.hasTemporarySamples(store.project);
     if (!store.dirty && !temporary) return;
-    const unsaved = temporary || Boolean(store.gesture && store.project !== store.gesture.start) || !persistent || autosave.pending || autosave.lastError || !autosave.offs.length;
+    const unsaved = temporary || store.dirty || app.saving;
     autosave.flushAll();
     if (unsaved) {
       e.preventDefault();

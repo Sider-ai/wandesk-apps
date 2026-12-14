@@ -6,7 +6,8 @@ import { encodeDocument, decodeDocument, isNativeFile, saveRecovery, download, p
 import { importLegacyScene } from './legacy';
 import type { MenuItem } from '../ui/menu';
 import { openMenu } from '../ui/menu';
-import { canOpenFromWandesk, opensFromWandesk, pickFromWandesk, saveToWandesk, savesToWandesk } from './desktop-files';
+import { createFile, renameFile, closeAfterSync } from '../../../../shared/cloud.ts';
+import { wandeskSaveTarget, openWandeskPath, canOpenFromWandesk, opensFromWandesk, pickFromWandesk, saveToWandesk, savesToWandesk } from './desktop-files';
 import { writeBlend } from './blend/write/writer';
 
 export interface FormatHandler {
@@ -64,24 +65,64 @@ export const fileEvents = {
 };
 
 let autosaveTimer = 0;
-let lastSavedRevision = -1;
-
 export function scheduleAutosave() {
   clearTimeout(autosaveTimer);
-  autosaveTimer = window.setTimeout(() => void autosave(), 1500);
+  if (app.dirty && app.undo.canUndo) autosaveTimer = window.setTimeout(() => void autosave(), 1200);
 }
 
-export async function autosave() {
-  if (app.revision === lastSavedRevision) return;
+let writing: Promise<boolean> | null = null;
+export async function autosave(): Promise<boolean> {
+  clearTimeout(autosaveTimer);
+  while (writing) if (!await writing) return false;
+  if (!app.dirty || (!app.undo.canUndo && !openWandeskPath())) return true;
+  writing = writeScene().finally(() => { writing = null; });
+  return writing;
+}
+
+async function writeScene() {
+  const doc = app.doc;
+  const revision = app.revision;
   try {
-    const bytes = encodeDocument(app.doc, { ui: projectUiState.save() });
-    await saveRecovery(bytes, app.filename);
-    lastSavedRevision = app.revision;
-    status('Autosaved');
-  } catch (e) {
-    status(`Autosave failed: ${e instanceof Error ? e.message : e}`);
+    status('Saving…');
+    for (const hook of fileEvents.beforeSave) hook();
+    const bytes = encodeProjectFile();
+    let target = fileEvents.saveTarget;
+    if (target && openWandeskPath() && !fileEvents.keepOriginal) {
+      if (target.name !== app.filename) {
+        const moved = await renameFile(openWandeskPath()!, projectFileName(app.filename));
+        fileEvents.saveTarget = target = wandeskSaveTarget(moved.path, moved.name);
+        app.filename = moved.name;
+      }
+      await target.write(bytes);
+    } else {
+      const item = await createFile('3D', projectFileName(app.filename), new Blob([bytes as Uint8Array<ArrayBuffer>]));
+      if (app.doc !== doc) return true;
+      app.filename = item.name;
+      fileEvents.saveTarget = wandeskSaveTarget(item.path, item.name);
+      fileEvents.keepOriginal = false;
+    }
+    if (app.doc === doc) {
+      for (const hook of fileEvents.saved) hook(app.filename, bytes);
+      if (revision === app.revision) app.dirty = false;
+      else scheduleAutosave();
+      status('Saved');
+    }
+    return true;
+  } catch (error) {
+    await saveRecovery(encodeDocument(doc, { ui: projectUiState.save() }), app.filename).catch(console.warn);
+    status('Save failed');
+    console.error(error);
+    return false;
   }
 }
+
+export async function flushScene() {
+  do {
+    if (!await autosave()) return false;
+  } while (app.dirty && app.undo.canUndo);
+  return true;
+}
+closeAfterSync(flushScene);
 
 let statusFn: (s: string) => void = () => {};
 export function onFileStatus(fn: (s: string) => void) {
@@ -277,7 +318,7 @@ registerOperators([
     props: [{ id: 'incremental', label: 'Incremental', type: 'bool', default: false }],
     undo: false,
     exec: (_ctx, p) => {
-      if (!p.incremental) return void saveFile();
+      if (!p.incremental) return void autosave();
       // name.blend → name.001.blend → name.002.blend …
       const base = stripFileExtension(app.filename);
       const m = /^(.*)\.(\d{3})$/.exec(base);

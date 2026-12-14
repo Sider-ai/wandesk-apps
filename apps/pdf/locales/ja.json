@@ -345,5 +345,9 @@
   "Save As…": "名前を付けて保存…",
   "Save a copy": "コピーを保存",
   "Save to Files": "ファイルに保存",
-  "Save to Files…": "ファイルに保存…"
+  "Save to Files…": "ファイルに保存…",
+  "Saving…": "保存中…",
+  "Not saved": "未保存",
+  "Saved to Wandesk": "Wandesk に保存済み",
+  "Download": "ダウンロード"
 }

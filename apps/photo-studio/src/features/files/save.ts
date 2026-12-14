@@ -1,3 +1,4 @@
+import { createFile, renameFile } from '../../../../../shared/cloud';
 // Saving to Wandesk (a native project, or the PSD or single image file a
 // document came from), opening from Wandesk, and Open Recent.
 import type { Editor } from '../../editor';
@@ -9,7 +10,7 @@ import { download } from '../../persistence/cloud';
 import { cloudRead, cloudSaveAs, cloudWrite, pickCloudFiles, wandeskError, wandeskMissing, runAfterPicker, type CloudItem } from './cloud';
 import { openFile } from './open';
 import { leftOutOfFile } from './left-out';
-import { noteRecent, removeRecent, setRecentOpener, storedBlob, type RecentSource } from './recent';
+import { noteRecent, removeRecent, setRecentOpener, type RecentSource } from './recent';
 import { emitAppEvent } from '../../app/app-events';
 import { flatSaveFormat, formatInfo, type FlatSaveFormat } from './formats';
 import { askChoice } from '../preferences/warnings';
@@ -155,7 +156,6 @@ async function store(e: Editor, s: DocumentSession, w: Written, to: { pick?: boo
   if (!to.pick && path && nameFormat(path) === w.format && (w.format !== 'psd' || extension(path) === w.ext)) {
     const item = await cloudWrite(path, w.blob);
     markSaved(e, s, w, item);
-    e.message(`Saved ${item.name} to Wandesk`);
     return;
   }
   // The WanDesk picker never settles when dismissed: do not hold the editor busy.
@@ -173,16 +173,37 @@ async function store(e: Editor, s: DocumentSession, w: Written, to: { pick?: boo
     .catch((error) => e.message(errorText(error)));
 }
 
-/** Save to the document's WanDesk file in its own format, or ask where to save
- * it the first time. A PSD or image file that would lose something asks first. */
-export async function save(e: Editor) {
-  if (e.session.saveHandler) return e.session.saveHandler();
-  await emitAppEvent('before-save', e.session);
-  const s = e.session;
-  const format = await confirmLosses(e, s, saveFormat(s), { inPlace: true });
-  if (!format) return;
-  const w = await encode(e, s, format);
-  if (w) await store(e, s, w);
+const pending = new WeakMap<DocumentSession, Promise<void>>();
+export async function save(e: Editor, s = e.session): Promise<void> {
+  while (pending.has(s)) await pending.get(s);
+  if (!s.dirty) return;
+  if (s.saveHandler) return s.saveHandler();
+  const status = e.el('#cloud-status');
+  status.textContent = 'Saving…';
+  const job = (async () => {
+    await emitAppEvent('before-save', s);
+    // Keep layers and editable effects even when the original is a flat image.
+    const written = await encode(e, s, 'photo');
+    if (!written) throw new Error('Save failed');
+    if (s.storage.path && nameFormat(s.storage.path) === 'photo') {
+      if (s.saved && s.saved.name !== written.doc.name) {
+        const moved = await renameFile(s.storage.path, projectName(written.doc.name));
+        s.storage.path = moved.path;
+        s.fileName = moved.name;
+      }
+      await store(e, s, written);
+    }
+    else {
+      const item = await createFile('Pictures', projectName(stem(s, written.doc)), written.blob);
+      markSaved(e, s, written, item);
+    }
+    status.textContent = 'Saved';
+  })().catch(error => {
+    status.textContent = 'Save failed';
+    throw error;
+  }).finally(() => pending.delete(s));
+  pending.set(s, job);
+  return job;
 }
 /** Save to a new WanDesk location as a project, a PSD, or the single image
  * format the document came from. `format` skips the question (scripts and tests). */
@@ -256,7 +277,7 @@ export async function openRecentEntry(e: Editor, entry: { name: string; source: 
   const src = entry.source;
   let blob: Blob | undefined;
   try {
-    blob = src.kind === 'wandesk' ? await cloudRead(src.path) : src.kind === 'stored' ? await storedBlob(src.key) : src.blob;
+    blob = src.kind === 'wandesk' ? await cloudRead(src.path) : src.blob;
   } catch (error) {
     // Moved or deleted on Wandesk: the entry would fail every time.
     if (src.kind !== 'wandesk' || !wandeskMissing(error)) throw error;

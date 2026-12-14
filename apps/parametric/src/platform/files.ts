@@ -1,9 +1,4 @@
-// Part files. Every open document has a location:
-//   { type: 'cloud', path }  a .parametric file in the user's WanDesk storage
-//   { type: 'local', id }    a file in this browser's private storage (OPFS)
-// Signed-in users save to the cloud by default; anyone can work signed out
-// with browser storage and import or download files at any time.
-// Files never go into the key-value store.
+import { recentList } from '../../../../shared/recent';
 
 import { cloudAvailable, isMissing, wandesk, toMs } from './sdk';
 
@@ -17,11 +12,11 @@ export const CLOUD_DIR = 'Parts';
 /** A part file's name, whatever the case of its extension. */
 export const isPartFile = (name: string) => name.toLowerCase().endsWith(EXT);
 const LOCAL_DIR = 'parametric-parts';
-const LOCAL_INDEX = 'parametric:local-parts';
 const RECENT_KEY = 'parametric:recent';
-const NO_LOCAL_STORAGE = 'This browser cannot store parts locally. Download the part or sign in to save it to your Wandesk cloud.';
+export const recent = recentList(RECENT_KEY);
+const NO_LOCAL_STORAGE = 'Browser storage is not available.';
 
-export type Location = { type: 'cloud'; path: string } | { type: 'local'; id: string };
+export type Location = { type: 'cloud'; path: string };
 
 export interface FileEntry {
   name: string;
@@ -54,25 +49,6 @@ const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 const nonempty = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const finiteNumber = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 
-function readIndex(): { id: string; name: string; modified: number; size: number }[] {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(LOCAL_INDEX) || '[]');
-    const rows: { id: string; name: string; modified: number; size: number }[] = [];
-    for (const p of Array.isArray(v) ? v : []) {
-      // One damaged metadata row must not hide all the user's other files or
-      // make the index update throw after a successful file write.
-      if (!record(p) || !nonempty(p.id) || typeof p.name !== 'string') continue;
-      rows.push({ id: p.id, name: p.name, modified: finiteNumber(p.modified), size: Math.max(0, finiteNumber(p.size)) });
-    }
-    return rows;
-  } catch {
-    return [];
-  }
-}
-
-function writeIndex(list: unknown[]) {
-  storeLocally(LOCAL_INDEX, JSON.stringify(list));
-}
 
 /**
  * Stores a small value in localStorage. Recovery copies written by closing
@@ -104,7 +80,6 @@ function unloadKeys(): string[] {
   return keys;
 }
 
-export const localAvailable = async () => !!(await opfsDir());
 
 async function writeFile(dir: FileSystemDirectoryHandle, name: string, text: string) {
   const fh = await dir.getFileHandle(name, { create: true });
@@ -150,51 +125,6 @@ function writeInWorker(name: string, text: string): Promise<void> {
     pendingWrites.set(id, { resolve, reject });
     w.postMessage({ id, dir: LOCAL_DIR, name, text });
   });
-}
-
-async function localWrite(id: string, name: string, text: string) {
-  const dir = await opfsDir();
-  if (!dir) throw new Error(NO_LOCAL_STORAGE);
-  await writeFile(dir, `${id}${EXT}`, text);
-  const list = readIndex().filter((p) => p.id !== id);
-  list.unshift({ id, name, modified: Date.now(), size: text.length });
-  writeIndex(list);
-  keepStorage();
-}
-
-let persistAsked = false;
-/**
- * Asks once for this site's storage to be kept: otherwise the browser may
- * clear it when the device runs short of space, and the parts in it with it.
- */
-function keepStorage() {
-  if (persistAsked) return;
-  persistAsked = true;
-  const storage = typeof navigator === 'undefined' ? undefined : navigator.storage;
-  if (typeof storage?.persist !== 'function') return;
-  void Promise.resolve(storage.persisted?.())
-    .then((kept) => (kept ? true : storage.persist()))
-    .catch(() => {});
-}
-
-async function localRead(id: string): Promise<string> {
-  const dir = await opfsDir();
-  if (!dir) throw new Error('Browser storage is not available.');
-  const fh = await dir.getFileHandle(`${id}${EXT}`);
-  return (await fh.getFile()).text();
-}
-
-async function localDelete(id: string) {
-  const dir = await opfsDir();
-  if (!dir) throw new Error('Browser storage is not available.');
-  try {
-    await dir.removeEntry(`${id}${EXT}`);
-  } catch (e) {
-    // Only a missing file counts as already deleted. Other failures must keep
-    // the part discoverable so the user can retry or download it.
-    if (!isMissing(e)) throw e;
-  }
-  writeIndex(readIndex().filter((p) => p.id !== id));
 }
 
 // ---- Cloud (WanDesk FS) ----
@@ -272,18 +202,9 @@ export async function uniqueCloudPath(name: string): Promise<string> {
 
 export async function newLocation(name: string): Promise<Location> {
   if (cloudAvailable()) return { type: 'cloud', path: await uniqueCloudPath(name) };
-  return newLocalLocation();
+  throw new Error('Could not save');
 }
 
-/** A new file in this browser's storage. */
-export function newLocalLocation(): Location {
-  const existing = new Set(readIndex().map((p) => p.id));
-  let id: string;
-  do {
-    id = `part-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
-  } while (existing.has(id));
-  return { type: 'local', id };
-}
 
 /** Writes a part's JSON text. Returns the (possibly updated) location. */
 export async function saveText(location: Location, name: string, text: string): Promise<Location> {
@@ -296,17 +217,11 @@ export async function saveText(location: Location, name: string, text: string): 
  * file, the version written.
  */
 export async function savePart(location: Location, name: string, text: string, isNew = false): Promise<{ location: Location; version: FileVersion | null }> {
-  if (location.type === 'cloud') {
-    const item = await cloudWrite(location.path, text, isNew);
-    const loc: Location = { type: 'cloud', path: item?.path || location.path };
-    rememberRecent({ location: loc, name });
-    announceSaved(loc);
-    return { location: loc, version: versionOf(item) ?? (await cloudVersion(loc.path)) ?? null };
-  }
-  await localWrite(location.id, name, text);
-  rememberRecent({ location, name });
-  announceSaved(location);
-  return { location, version: null };
+  const item = await cloudWrite(location.path, text, isNew);
+  const loc: Location = { type: 'cloud', path: item?.path || location.path };
+  rememberRecent({ location: loc, name });
+  announceSaved(loc);
+  return { location: loc, version: versionOf(item) ?? (await cloudVersion(loc.path)) ?? null };
 }
 
 // ---- Saves made in other tabs of this browser ----
@@ -345,7 +260,7 @@ export function announceSaved(location: Location) {
 const messageLocation = (loc: unknown): Location | null =>
   !record(loc) ? null
     : loc.type === 'cloud' && nonempty(loc.path) ? { type: 'cloud', path: loc.path }
-      : loc.type === 'local' && nonempty(loc.id) ? { type: 'local', id: loc.id } : null;
+      : null;
 
 /** Calls `fn` when another tab of this browser saves a part. */
 export function onSavedElsewhere(fn: (location: Location) => void) {
@@ -365,12 +280,11 @@ export function onRenamedElsewhere(fn: (from: Location, to: Location, name: stri
 }
 
 export async function loadText(location: Location): Promise<string> {
-  return location.type === 'cloud' ? cloudRead(location.path) : localRead(location.id);
+  return cloudRead(location.path);
 }
 
 /** A part's text and, for a cloud file, the version read (null when it could not be checked). */
 export async function loadPart(location: Location): Promise<{ text: string; version: FileVersion | null }> {
-  if (location.type !== 'cloud') return { text: await localRead(location.id), version: null };
   // Asked first: a save landing between the two reads the safe way, as a change to confirm.
   const version = cloudVersion(location.path);
   const text = await cloudRead(location.path);
@@ -400,8 +314,7 @@ async function trashCloud(path: string) {
 }
 
 export async function deletePart(location: Location) {
-  if (location.type === 'cloud') await trashCloud(location.path);
-  else await localDelete(location.id);
+  await trashCloud(location.path);
   forgetRecent(location);
   partsChanged();
   for (const fn of deletedListeners) fn(location);
@@ -442,11 +355,6 @@ export async function renameCloudPart(location: Location & { type: 'cloud' }, ne
   return { location: renamed, version: versionOf(item) };
 }
 
-/**
- * Parts the user can open: cloud folder listing plus browser storage. When
- * the cloud cannot be listed (offline, say), the parts in this browser are
- * still returned and `onCloudError` is told why the cloud ones are missing.
- */
 export async function listParts(onCloudError?: (err: unknown) => void): Promise<FileEntry[]> {
   const out: FileEntry[] = [];
   if (cloudAvailable()) {
@@ -461,65 +369,24 @@ export async function listParts(onCloudError?: (err: unknown) => void): Promise<
       if (!isMissing(err)) onCloudError?.(err);
     }
   }
-  for (const p of await localParts()) out.push({ name: p.name, location: { type: 'local', id: p.id }, modified: p.modified, size: p.size });
   out.sort((a, b) => (b.modified || 0) - (a.modified || 0));
   return out;
 }
 
-/**
- * The parts kept in this browser: its list of them, and any part file in
- * browser storage the list lacks (a list that could not be written, say), so
- * a saved part never becomes impossible to find. Those join the list.
- */
-async function localParts() {
-  const index = readIndex();
-  const dir = await opfsDir();
-  if (!dir) return index;
-  const known = new Set(index.map((p) => p.id));
-  const found: typeof index = [];
-  try {
-    for await (const [file, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
-      const m = /^(part-[\w-]+)\.parametric$/.exec(file);
-      if (!m || known.has(m[1]) || handle.kind !== 'file') continue;
-      const f = await (handle as FileSystemFileHandle).getFile();
-      if (!f.size) continue;
-      let name = 'Untitled';
-      try {
-        const parsed = JSON.parse(await f.text()) as { name?: unknown };
-        if (typeof parsed?.name === 'string' && parsed.name) name = parsed.name;
-      } catch {
-        /* listed all the same: opening it says what is wrong */
-      }
-      found.push({ id: m[1], name, modified: f.lastModified, size: f.size });
-    }
-  } catch {
-    return index;
-  }
-  if (found.length) writeIndex([...index, ...found]);
-  return [...index, ...found];
-}
-
-/** The part name a cloud file's name gives ('' for parts kept in this browser). */
 export const partFileName = (loc: Location) => (loc.type === 'cloud' ? (loc.path.split('/').pop() ?? '').replace(/\.(parametric|json)$/i, '') : '');
 
-/** The names of the parts listed in this browser. */
-export const localPartNames = () => readIndex().map((p) => p.name);
-
-/** The browser-storage listing of a part kept in this browser. */
-export const readIndexEntry = (id: string) => readIndex().find((p) => p.id === id) ?? null;
-
 export const sameLocation = (a?: Location | null, b?: Location | null) =>
-  !!a && !!b && a.type === b.type && (a.type === 'cloud' ? a.path === (b as { path: string }).path : a.id === (b as { id: string }).id);
+  !!a && !!b && a.path === b.path;
 
 export function recentParts(): { location: Location; name: string; opened: number }[] {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const v: unknown = recent.read();
     const rows: { location: Location; name: string; opened: number }[] = [];
     for (const p of Array.isArray(v) ? v : []) {
       if (!record(p) || typeof p.name !== 'string' || !record(p.location)) continue;
       const loc = p.location;
       const location: Location | null = loc.type === 'cloud' && nonempty(loc.path) ? { type: 'cloud', path: loc.path }
-        : loc.type === 'local' && nonempty(loc.id) ? { type: 'local', id: loc.id } : null;
+        : null;
       if (location) rows.push({ location, name: p.name, opened: finiteNumber(p.opened) });
     }
     return rows;
@@ -531,19 +398,19 @@ export function recentParts(): { location: Location; name: string; opened: numbe
 export function rememberRecent({ location, name }: { location: Location; name: string }) {
   const list = recentParts().filter((r) => !sameLocation(r.location, location));
   list.unshift({ location, name, opened: Date.now() });
-  storeLocally(RECENT_KEY, JSON.stringify(list.slice(0, 12)));
+  recent.write(list.slice(0, 12));
 }
 
 export function forgetRecent(location: Location) {
   try {
-    storeLocally(RECENT_KEY, JSON.stringify(recentParts().filter((r) => !sameLocation(r.location, location))));
+    recent.write(recentParts().filter((r) => !sameLocation(r.location, location)));
   } catch {
     /* storage unavailable */
   }
 }
 
 export const locationLabel = (loc?: Location | null) =>
-  !loc ? 'Not saved' : loc.type === 'cloud' ? loc.path.replace(/^.*\/AppData\/[^/]+\//, '') : 'This browser';
+  loc?.path || 'Not saved';
 
 /** Opens a file chosen from Wandesk storage: a part, or a STEP, IGES or SolidWorks file to import. */
 export async function pickCloudFile(): Promise<{ blob: Blob; fileName: string; location: Location; name: string; version: FileVersion | null } | null> {

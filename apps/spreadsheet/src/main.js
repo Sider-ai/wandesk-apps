@@ -1,3 +1,5 @@
+import { loadMade } from './lib/made.js';
+import { loadRecent } from './lib/recent.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -257,6 +259,7 @@ async function start() {
   // Double-click or "Open with" on the Wandesk desktop: the SDK answers from the launch address as soon as this is registered.
   P.onLaunchedWithItems(openDriveItems);
   P.onWindowClose(closeWindow);
+  await Promise.all([loadMade(), loadRecent()]);
   await boot();
 }
 
@@ -269,22 +272,18 @@ async function start() {
 let closing = null;
 function closeWindow() {
   const view = current?.kind === 'editor' ? current.view : leaving;
-  if (closing) {
-    // Pressed again while the save is still under way, with no question up: the flush wrote the edits to this
-    // device before saving, to be recovered from the home screen, so a write that will not finish cannot keep
-    // the window open. Where this browser could not keep them, it waits.
-    if (!document.body.classList.contains('modal-open') && view?.doc?.draftKept !== false) P.exitApp();
-    return;
-  }
+  if (closing) return closing;
   closing = (async () => {
     try {
-      if (view && !await view.flush()) return; // kept editing, or the save failed and the user stays
+      if (view && !await view.flush()) return;
+      await view?.doc?.versionSettled();
     } catch (e) {
       console.error(e);
       return;
     }
     P.exitApp();
   })().finally(() => { closing = null; });
+  return closing;
 }
 
 /**

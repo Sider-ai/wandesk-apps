@@ -100,7 +100,6 @@ export function menubarMenus(f = {}) {
       i(k('menubar.file.intoThisSpreadsheet'), 'sheet', 'importSheets'),
     ]),
     sep,
-    i(k('menubar.file.save'), 'save', 'save', null, { shortcut: `${M}+S` }),
     i(k('menubar.file.saveACopy'), 'duplicate', 'saveAs'),
     i(k('menubar.file.rename'), 'pencil', 'rename'),
     (f.share || f.mail) && sub('menubar.file.share', 'share', [

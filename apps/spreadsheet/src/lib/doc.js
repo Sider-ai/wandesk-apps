@@ -49,18 +49,6 @@ function listenForInput() {
   listening = true;
   for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchmove', 'scroll']) globalThis.addEventListener(type, noteUserInput, { capture: true, passive: true });
 }
-// The title row's AutoSave switch: off, edits wait for Save (the local draft still keeps them). Per device.
-const AUTOSAVE_KEY = 'spreadsheet:autosave';
-// A device that never flipped the switch saves as it goes unless the app's options say not to (Save ▸ AutoSave by default).
-export function autoSaveEnabled() {
-  try {
-    const kept = globalThis.localStorage?.getItem(AUTOSAVE_KEY);
-    return kept == null ? optionState.autoSave !== false : kept !== 'off';
-  } catch { return optionState.autoSave !== false; }
-}
-export function setAutoSaveEnabled(on) {
-  try { globalThis.localStorage?.setItem(AUTOSAVE_KEY, on ? 'on' : 'off'); } catch { /* optional storage */ }
-}
 // A failed autosave is tried again after this long, then at doubling intervals, up to the cap.
 const RETRY_MS = 8000;
 const RETRY_MAX_MS = 5 * 60_000;
@@ -373,13 +361,6 @@ export class Doc extends EventTarget {
     return !!this.path && /\.xlsx$/i.test(this.path);
   }
 
-  /**
-   * Does the next save make a new file where the user picks it, in Wandesk's Save dialog (see P.asksWhereToSave)?
-   * A book with no file yet, or one opened from a file that is not an .xlsx, does inside the desktop.
-   */
-  get asksWhereToSave() {
-    return (!this.path || !this.isXlsxPath) && P.asksWhereToSave();
-  }
 
   get fileName() {
     return P.ensureXlsx(this.name);
@@ -550,10 +531,8 @@ export class Doc extends EventTarget {
     this._setStatus('unsaved');
     clearTimeout(this._timer);
     // Signing in later saves the pending edits; the view asks for it.
-    if (autoSaveEnabled()) {
       this._timer = setTimeout(() => this._autoSave(), AUTOSAVE_MS);
       this._timerIsRetry = false;
-    }
     clearTimeout(this._draftTimer);
     this._draftTimer = setTimeout(() => this.writeDraft(), draftMs());
   }
@@ -586,14 +565,6 @@ export class Doc extends EventTarget {
     });
   }
 
-  /** Turn AutoSave on or off; turning it on saves what is waiting. */
-  setAutoSave(on) {
-    setAutoSaveEnabled(!!on);
-    // Off, an edit's AutoSave still waiting is dropped too; a retry of a failed save keeps going, as it does after Save.
-    if (!on && !this._timerIsRetry) { clearTimeout(this._timer); }
-    if (on && this.wb.dirty) this.save({ auto: true }).catch(() => {});
-    this.dispatchEvent(new CustomEvent('autosave', { detail: { on: !!on } }));
-  }
 
   /** Save now. Returns true when the file was written. */
   save({ auto = false, retry = false } = {}) {
@@ -602,7 +573,7 @@ export class Doc extends EventTarget {
     return this._enqueueWrite(() => {
       // Nothing to write: a clean file, or an automatic save (coming back
       // online, say) of a book that never changed and has no file yet.
-      if (!this.wb.dirty && (auto || (this.path && this.isXlsxPath))) {
+      if (!this.wb.dirty) {
         // A stale error or offline status from an earlier attempt does not describe a clean book.
         if (this.status === 'error' || this.status === 'offline') this._setStatus('saved');
         return true;
@@ -611,14 +582,7 @@ export class Doc extends EventTarget {
     });
   }
 
-  /**
-   * The connection came back: what AutoSave holds is saved now, and so is a save that failed while offline (one
-   * asked for with AutoSave off included), rather than when its retry comes round. With AutoSave off, other
-   * edits wait for Save.
-   */
   reconnected() {
-    const failed = this._timerIsRetry && (this.status === 'offline' || this.status === 'error');
-    if (!autoSaveEnabled() && !failed) return Promise.resolve(false);
     return this.save({ auto: true });
   }
 
@@ -670,10 +634,6 @@ export class Doc extends EventTarget {
   }
 
   async _doSave(auto, force = false) {
-    // A new file goes where the user puts it, which an AutoSave or a retry would ask unbidden: the edits wait in
-    // this browser's draft for Save, as they wait with AutoSave off.
-    const asked = this.asksWhereToSave;
-    if (asked && auto) return false;
     try {
       // A failed check cannot establish that overwriting is safe. Keep the
       // edits dirty and use the normal save-error/retry path in that case.
@@ -724,8 +684,7 @@ export class Doc extends EventTarget {
         // ("..", a lone space) would make the nameless dotfile ".xlsx": it is untitled instead.
         const base = this.path ? Doc.nameFor(this.path) : this.name;
         const fileName = P.ensureXlsx(P.sanitizeName(base) || untitledName());
-        if (asked) target = fileName; // the name the dialog offers
-        else {
+        {
           // A file from elsewhere on the drive (a .csv double-clicked on the desktop, say) gets its .xlsx beside
           // it, where whoever opened it looks for it; anything else gets one in the app folder.
           dir = besideDir(this.path) ?? P.FOLDER;
@@ -747,16 +706,7 @@ export class Doc extends EventTarget {
       const reuse = fresh && target === this._lostWrite?.target;
       // Kept until a write is answered, for the retry to recognize (see _landed).
       const attempt = (at) => { this._lostWrite = blob.size <= COMPARE_MAX_BYTES ? { target: at, dir, blob } : null; };
-      if (asked) {
-        // Wandesk's Save dialog writes the file where the user picks it, asking before it replaces one. Cancelled,
-        // nothing is written and the edits stay where they were, in the book and its draft.
-        written = await P.saveFileAs(blob, target);
-        if (!written) { this._setStatus(this.wb.dirty ? 'unsaved' : 'saved'); return false; }
-        target = written.path;
-        dir = target.slice(0, target.lastIndexOf('/'));
-        // Made by the app outside its folder: the home screen lists it with the folder's own (see recent.js).
-        rememberMade({ path: P.canonicalPath(target, written), uid: written.uid || written.id || null });
-      } else try {
+      try {
         attempt(target);
         written = await P.writeFile(target, blob, { dedupe: fresh && !reuse });
       } catch (e) {
@@ -919,6 +869,8 @@ export class Doc extends EventTarget {
       this.name = clean;
       this._recoveredDraftKey = null;
       this._moveDraft(oldKey);
+      this.wb.dirty = true;
+      this._changed('rename');
       this.dispatchEvent(new CustomEvent('path', { detail: { path: null, name: clean } }));
       return null;
     }

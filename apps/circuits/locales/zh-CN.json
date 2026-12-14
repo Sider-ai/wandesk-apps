@@ -48,5 +48,11 @@
   "Reports": "报告",
   "No project open. Create one or open an existing project from the File menu.": "未打开项目。请在“文件”菜单中新建或打开项目。",
   "Design circuit boards in your browser": "设计电路板",
-  "Draw schematics, lay out and route boards, pour copper, check design rules and export Gerber files for manufacturing.": "绘制原理图、布局布线、铺铜、检查设计规则，并导出生产所需的 Gerber 文件。"
+  "Draw schematics, lay out and route boards, pour copper, check design rules and export Gerber files for manufacturing.": "绘制原理图、布局布线、铺铜、检查设计规则，并导出生产所需的 Gerber 文件。",
+  "Not saved": "未保存",
+  "Edited": "已编辑",
+  "Saving...": "正在保存…",
+  "Could not save": "保存失败",
+  "Not saved yet": "尚未保存",
+  "You have no saved projects yet.": "暂无已保存的项目。"
 }

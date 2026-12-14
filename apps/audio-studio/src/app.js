@@ -9,7 +9,6 @@ import { applyTheme } from './ui/theme.js';
 import { toast } from './ui/toast.js';
 import { openMenu } from './ui/menubar.js';
 import { WORKSPACES, TABLET, PHONE, DEFAULT_WORKSPACE, LAYOUT_VERSION } from './ui/workspaces.js';
-import { saveChangesDialog } from './ui/dialog.js';
 import { formatTime, beatSeconds } from './lib/time.js';
 import { isUserError } from './lib/errors.js';
 
@@ -95,39 +94,15 @@ export class App extends Emitter {
     if (doc && this.dock && !this.dock.isVisible('editor')) this.dock.openPanel('editor', { focus: false });
   }
 
-  /**
-   * Closes a document, asking to save it first when it has changes. `batch` ({ others, answer })
-   * is shared by the documents one command closes: the prompt offers Save All / Don't Save Any,
-   * and that answer is used for the rest without asking again.
-   */
-  async closeDocument(doc, { force = false, batch = null } = {}) {
+  async closeDocument(doc, { force = false } = {}) {
     if (!doc) return true;
     // Include the final capture block in both the save prompt and the saved
     // file; closing a not-yet-previewed take must not remove its destination.
     if (this.recorder?.document === doc) await this.recorder.stop();
     // Tutorial practice files (doc.practice) close without asking: there is nothing to keep.
-    if (!force && doc.dirty && !doc.practice) {
-      this.activate(doc);
-      let answer = batch?.answer;
-      if (!answer) {
-        answer = await saveChangesDialog(doc.name, { others: batch ? Math.max(0, batch.others) : 0 });
-        if (answer === 'saveAll' || answer === 'discardAll') {
-          batch.answer = answer;
-          answer = answer === 'saveAll' ? 'save' : 'discard';
-        }
-      } else answer = answer === 'saveAll' ? 'save' : 'discard';
-      if (batch) batch.others--;
-      if (answer === null) return false;
-      if (answer === 'save') {
-        // A pending open can change the active document while the dialog is up.
-        // Save dispatches by active document, including document-kind overrides.
-        this.activate(doc);
-        const ok = await this.commands.run('file.save');
-        if (doc.dirty) {
-          if (ok) this.notify(`"${doc.name}" changed while saving and was left open. Save again to keep the latest changes.`);
-          return false;
-        }
-      }
+    clearTimeout(doc.syncTimer);
+    while (!force && doc.dirty && !doc.practice) {
+      if (!await this.syncDocument(doc)) return false;
     }
     if (this.active === doc && (engine.playing || this.playbackPending || this.scrubbing)) this.stop();
     const i = this.documents.indexOf(doc);
@@ -152,7 +127,54 @@ export class App extends Emitter {
     return true;
   }
 
+  async renameDocument(doc, name) {
+    if (!name || name === doc.name) return;
+    if (doc.writing && !await doc.writing) return;
+    if (doc.source?.type === 'wandesk' && doc.source.path) {
+      const path = doc.source.path;
+      const ext = path.match(/\.[^./]+$/)?.[0] || '';
+      const next = name.toLowerCase().endsWith(ext.toLowerCase()) ? name : name + ext;
+      try {
+        const item = await window.wandesk.fs.rename(path, next);
+        doc.source.path = item.path;
+        doc.rename(item.name);
+        const recent = this.prefs.get('recent').map(r => r.path === path ? { ...r, path: item.path, name: item.name } : r);
+        this.prefs.set('recent', recent);
+      } catch (error) {
+        this.notify(error.message);
+      }
+    } else {
+      doc.rename(name);
+      await this.syncDocument(doc);
+    }
+  }
+
+  async syncDocument(doc) {
+    if (doc.writing) return doc.writing;
+    this.setStatus('Saving…');
+    doc.writing = (async () => {
+      if (doc.kind === 'session') {
+        const { saveSession } = await import('./multitrack/storage.js');
+        return saveSession(this, doc);
+      }
+      const { saveDocument } = await import('./export/save.js');
+      return saveDocument(this, doc);
+    })().catch(error => {
+      this.notify(error.message);
+      return false;
+    }).finally(() => { doc.writing = null; });
+    const ok = await doc.writing;
+    this.setStatus(ok ? 'Saved' : 'Save failed');
+    return ok;
+  }
+
   #onDocChange(doc, e) {
+    if (doc.dirty && !doc.practice && !['selection', 'view'].includes(e.kind)) {
+      clearTimeout(doc.syncTimer);
+      doc.syncTimer = setTimeout(() => {
+        if (doc.dirty && this.documents.includes(doc)) void this.syncDocument(doc);
+      }, 1200);
+    }
     this.emit('doc-change', doc, e);
     if (doc !== this.active) return;
     if (e.kind === 'edit' || e.kind === 'history' || e.kind === 'graph') this.syncGraph();

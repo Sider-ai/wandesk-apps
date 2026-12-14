@@ -50,7 +50,6 @@ export const OPTION_DEFAULTS = Object.freeze({
   // Formulas: how a new workbook calculates (each workbook keeps its own mode)
   newCalcMode: 'automatic',
   // Save
-  autoSave: true,
   draftDelay: 1, // seconds of quiet before unsaved edits are copied into this browser
   // Accessibility
   highContrastSelection: false,
@@ -110,7 +109,6 @@ const listeners = new Set();
 /** Hand the options lower-level modules act on to them (see option-state.js). */
 function mirror(options) {
   optionState.aiFeatures = options.aiFeatures;
-  optionState.autoSave = options.autoSave;
   optionState.draftDelay = options.draftDelay;
   return options;
 }
