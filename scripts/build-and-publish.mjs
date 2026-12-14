@@ -253,7 +253,7 @@ function uploadViaCli(key, filePath, contentType) {
         "--content-type",
         contentType,
       ],
-      { cwd: WANDESK_ONLINE, stdio: ["ignore", "pipe", "pipe"] },
+      { cwd: path.join(WANDESK_ONLINE, "workers/wandesk"), stdio: ["ignore", "pipe", "pipe"] },
     );
     let err = "";
     let settled = false;
