@@ -352,7 +352,7 @@ async function main() {
     throw new Error("Set both CF_R2_ACCOUNT_ID and CF_R2_API_TOKEN to upload through the R2 API");
   }
 
-  const runtimeDir=path.join(WANDESK_ONLINE,"ui/dist/apps");
+  const runtimeDir=path.join(WANDESK_ONLINE,"workers/wandesk/ui/dist/apps");
   const runtime = uploadOnly ? [] : walkFiles(runtimeDir)
     .filter(f=>["wandesk-sdk.js","wandesk-run.js"].includes(f.rel) || f.rel.startsWith("locales/"))
     .map(f=>({rel:f.rel,bytes:fs.readFileSync(f.full)}));
