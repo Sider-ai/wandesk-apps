@@ -1,4 +1,4 @@
-/* Ledger — skeuomorphic red leather passbook. Leather spine + gold-stamped title, metal binding, cream ledger pages + dot-matrix font. */
+/* Ledger — skeuomorphic black leather passbook. Leather spine + gold-stamped title, metal binding, cream ledger pages + dot-matrix font. */
 .fin-root {
   height: 100%; min-height: 0; display: flex; flex-direction: column;
   background: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;

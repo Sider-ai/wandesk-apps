@@ -1,6 +1,6 @@
 {
   "Delete": "删除",
-  "Ledger": "收支账本",
+  "Ledger": "账簿",
   "Balance": "余额",
   "Deposit": "收入",
   "Withdrawal": "支出",
@@ -8,7 +8,7 @@
   "Deposited": "收入",
   "Add entry": "添加记录",
   "Write something…": "填写备注…",
-  "LEDGER": "收支账本",
+  "LEDGER": "账簿",
   "Income": "收入",
   "Expense": "支出",
   "Date": "日期",

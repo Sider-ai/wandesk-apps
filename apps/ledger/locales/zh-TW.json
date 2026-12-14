@@ -1,6 +1,6 @@
 {
   "Delete": "刪除",
-  "Ledger": "收支賬本",
+  "Ledger": "帳簿",
   "Balance": "餘額",
   "Deposit": "收入",
   "Withdrawal": "支出",
@@ -8,7 +8,7 @@
   "Deposited": "收入",
   "Add entry": "新增記錄",
   "Write something…": "填寫備註…",
-  "LEDGER": "收支賬本",
+  "LEDGER": "帳簿",
   "Income": "收入",
   "Expense": "支出",
   "Date": "日期",
