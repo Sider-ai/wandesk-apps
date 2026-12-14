@@ -1,46 +1,4 @@
-/**
- * Data layer on top of WanDesk.
- *
- * Everything lives in KV, one key per collection - small, hot, single-key
- * reads and no kv.list() scans. A founder-scale CRM (hundreds of contacts,
- * not hundreds of thousands) fits comfortably inside KV value limits, and
- * whole-collection writes keep the code simple and the export format exact:
- *
- *   crm:settings:v1    { currency, theme, onboarded, sampleData, stageProbabilities,
- *                        stages, customFields }
- *   crm:companies:v1   [{ id, name, industry, website, size, notes, tags,
- *                         custom: { [fieldId]: value }, createdAt }]
- *   crm:contacts:v1    [{ id, name, title, email, phone, companyId, source,
- *                         status: lead|active|customer|lost, notes, tags,
- *                         custom: { [fieldId]: value }, createdAt }]
- *   crm:deals:v1       [{ id, name, value, stage, contactId (primary), companyId,
- *                         contacts: [{ contactId, role }] (primary first),
- *                         expectedClose, notes, tags, createdAt, updatedAt,
- *                         closedAt, closeReason, closeReasonNote,
- *                         confidence: 0..1 | null (per-deal forecast override),
- *                         billing: one-time|monthly|annual,
- *                         term: months | null (recurring deals only),
- *                         custom: { [fieldId]: value },
- *                         stageHistory: [{ stage, at }] }]
- *   crm:activities:v1  [{ id, type: meeting|call|email|note, date, summary,
- *                         notes, contactId, companyId, dealId, createdAt }]
- *   crm:tasks:v1       [{ id, title, due, dueTime, done, doneAt, contactId,
- *                         dealId, createdAt, templateId (email to send),
- *                         repeat: { every, unit: day|week|month } | null,
- *                         spawnedId }]
- *   crm:templates:v1   [{ id, name, subject, body, createdAt }]
- *   crm:attachments:v1 [{ id, name, path, size, type, contactId, companyId,
- *                         dealId, uploadedAt }]  (bytes live in wandesk.fs)
- *   crm:trash:v1       [{ id, kind, at, name, record, refs }]  (30-day undo)
- *   crm:backup:v1      { at, reason, data }  (pre-import safety snapshot)
- *
- * Mutations update memory first and emit 'change' (instant UI), then await
- * the KV write. A write that cannot reach KV is not lost: it is staged in
- * the local outbox (lib/outbox.js) and replayed when the connection comes
- * back, so the record survives a reload. Reads fall back to the same local
- * copy, which is what lets a cold start work with no network at all.
- */
-
+import { crmDatabase } from './database.js';
 import { uid, todayISO, isValidISODate } from './util.js';
 import { normalizeRepeat, nextRepeatDue } from './repeat.js';
 import { normalizeTags, splitTags, cleanTag } from './tags.js';
@@ -448,12 +406,10 @@ class Store extends EventTarget {
    * The durable local copy and the queue of writes KV hasn't taken. Swapped
    * for an in-memory one in tests through `useOutbox`.
    */
+  #database = crmDatabase();
   #outbox = createOutbox({
-    storage: idbStorage(),
-    kv: {
-      get: (key) => wandesk.kv.get(key),
-      set: (key, payload) => wandesk.kv.set(key, payload),
-    },
+    storage: idbStorage('crm-space'),
+    kv: this.#database,
   });
 
   /**
@@ -686,7 +642,8 @@ class Store extends EventTarget {
   async #read(key) {
     try {
       return await this.#readRemote(key);
-    } catch {
+    } catch (error) {
+      if (error.status === 403) throw error;
       this.#markOffline(true);
       return parseStored(await this.#outbox.localValue(key).catch(() => null));
     }
@@ -699,7 +656,7 @@ class Store extends EventTarget {
    * collection in memory with the empty value of a key never written.
    */
   async #readRemote(key) {
-    const raw = await wandesk.kv.get(key);
+    const raw = await this.#database.get(key);
     await this.#outbox.mirror(key, raw).catch(() => {});
     return parseStored(raw);
   }
@@ -743,7 +700,7 @@ class Store extends EventTarget {
     const next = prev.catch(() => {}).then(async () => {
       await this.#outbox.stage(key, payload).catch(() => {});
       try {
-        await wandesk.kv.set(key, payload);
+        await this.#database.set(key, payload);
       } catch {
         await this.#outbox.queue(key, payload).catch(() => {});
         this.#markOffline(true);

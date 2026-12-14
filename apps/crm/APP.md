@@ -1,5 +1,8 @@
 # CRM (`crm`)
 
+Read `help/database.md` with `app_help(app_id="crm", topic="database")` for read-only Space queries before opening a window.
+
+
 Customer relationship manager for companies, contacts, sales pipeline deals, activities, and tasks. Control via `desktop_app_run(app_id="crm", code)`.
 
 ## Exposed `app` API
