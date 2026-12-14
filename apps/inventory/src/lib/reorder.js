@@ -203,23 +203,6 @@ export function productsOnOrder(orders) {
   return new Set(onOrderQty(orders).keys());
 }
 
-/**
- * Bring an order written before partial receiving up to shape: lines
- * carry `received` (a received order's lines arrived in full), and the
- * status field always exists. Idempotent.
- */
-export function migrateOrder(order) {
-  const status = order.status || 'ordered';
-  return {
-    ...order,
-    status,
-    lines: asList(order.lines).map((l) => ({
-      ...l,
-      received: Number(l.received) || (status === 'received' ? Number(l.qty) || 0 : 0),
-    })),
-  };
-}
-
 const pad = (s, n) => String(s).padStart(n);
 
 /**

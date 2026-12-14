@@ -2,6 +2,7 @@ import { openSpace } from '../../../shared/space.js';
 
 export const model = {
   tables: {
+    settlements: '#at',
     products: 'name sku #price #cost #stock categoryId taxId slot barcode',
     categories: 'name',
     taxes: 'name #rate',

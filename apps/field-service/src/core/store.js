@@ -454,6 +454,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
   function snapshot() {
     const merge = (a, b) => [...new Map([...a, ...b]).values()];
     return {
+      versions: backend.versions?.(),
       v: 1,
       collections: Object.fromEntries(COLLECTIONS.map((c) => [c, all(c)])),
       settings: state.settings,
@@ -491,6 +492,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
   }
 
   function hydrate(snap) {
+    backend.restoreVersions?.(snap.versions);
     for (const c of COLLECTIONS) {
       const m = new Map();
       for (const r of snap.collections?.[c] || []) m.set(r.id, r);

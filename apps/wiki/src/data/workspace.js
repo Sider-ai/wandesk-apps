@@ -11,10 +11,10 @@ import { addPage, getPage, allPages, deletePage, descendants, ancestors, isTrash
 import { insertBlocks, pageText } from './page.js';
 import { initDatabase, addView, listProps, addRow, ensureOption, updateView, listViews, listRows, deleteRows } from './database.js';
 import { exportSubtree, importSubtree, cloneSubtree, cloneDocContent } from './transfer.js';
-import { templateById, welcomeBlocks } from './templates.js';
+import { templateById } from './templates.js';
 import { debounce } from '../lib/dom.js';
 
-const KEYS = { favorites: 'wiki:favorites', recents: 'wiki:recents' };
+const KEYS = { favorites: 'wiki-space:favorites', recents: 'wiki-space:recents' };
 const MAX_RECENTS = 30;
 
 export class Workspace extends Emitter {
@@ -50,7 +50,6 @@ export class Workspace extends Emitter {
     this.favorites = Array.isArray(favorites) ? favorites : [];
     this.recents = Array.isArray(recents) ? recents : [];
     if (index && typeof index === 'object') for (const [k, v] of Object.entries(index)) this.index.set(k, v);
-    if (fresh && !allPages(this.personal.tree).length) await this.seed();
     return { fresh };
   }
 
@@ -88,17 +87,6 @@ export class Workspace extends Emitter {
       if (space.tree && getPage(space.tree, pageId)) return space;
     }
     return null;
-  }
-
-  /* ---------- seeding and templates ---------- */
-
-  async seed() {
-    const tree = this.personal.tree;
-    const welcome = addPage(tree, { title: 'Getting started', icon: { name: 'sparkles', color: 'purple' }, by: this.by });
-    insertBlocks(await this.personal.doc(welcome), welcomeBlocks());
-    await this.createFromTemplate(this.personal, 'tasks', { title: 'Tasks' });
-    const notes = addPage(tree, { title: 'Notes', icon: { name: 'notebookPen', color: 'yellow' }, by: this.by });
-    insertBlocks(await this.personal.doc(notes), [{ type: 'paragraph', text: 'A place for quick notes. Add subpages with the + next to this page in the sidebar.' }]);
   }
 
   /** Creates a page (optionally from a template). Returns its id. */

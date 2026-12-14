@@ -1,6 +1,6 @@
 # pos · 业务数据
 
-收银。sales 是收据，按 type 区分销售与退款，排除作废记录。lines.productId 关联 products，sales.customerId 关联 customers，支付拆分见 payments。
+收银。sales 是收据，按 type 区分销售与退款，排除作废记录。lines.productId 关联 products，sales.customerId 关联 customers，支付拆分见 payments。settlements 只记录库存操作的保存回执，不计入收入。
 
 金额按收据币种主单位，at 为 Unix 毫秒。 日历日期按应用当地日期读取，数值型 createdAt、updatedAt 为 Unix 毫秒，布尔值为 1 或 0。
 
@@ -8,6 +8,7 @@
 
 | 表 | 业务列（名称后为 SQLite 类型） |
 |---|---|
+| pos__settlements | at REAL |
 | pos__products | name TEXT, sku TEXT, price REAL, cost REAL, stock REAL, categoryId TEXT, taxId TEXT, slot TEXT, barcode TEXT |
 | pos__categories | name TEXT |
 | pos__taxes | name TEXT, rate REAL |

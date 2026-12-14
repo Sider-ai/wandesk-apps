@@ -7,7 +7,7 @@ import { DEFAULT_LOW_STOCK, mergeImport, importedStock, inventoryStats } from '.
 import { upsertSnapshot, sameSnapshot } from './reports.js';
 import { buildBackup, backupCounts, validateBackup } from './backup.js';
 import { monthKey, mergeEntries, isRemovalReason } from './activity.js';
-import { migrateOrder, lineRemaining, OPEN_ORDER_STATUSES } from './reorder.js';
+import { lineRemaining, OPEN_ORDER_STATUSES } from './reorder.js';
 import { DEFAULT_SAFETY_DAYS } from './demand.js';
 import { normalizeSources, sourceFor } from './sources.js';
 import {
@@ -31,7 +31,7 @@ import {
 import { normalizeUnit, roundQty } from './units.js';
 import { deletePhoto } from './photos.js';
 import {
-  UNASSIGNED, UNASSIGNED_LABEL, migrateProduct, stockEntries,
+  UNASSIGNED, UNASSIGNED_LABEL, stockMap, stockEntries,
   stockAt, totalStock, withStockAt, defaultLocationId, minMap, binMap,
 } from './stock.js';
 
@@ -2824,23 +2824,23 @@ class Store extends EventTarget {
    * activity is replaced too: leaving old buckets behind would show a
    * history that belongs to data no longer here.
    *
-   * Products go through the same migration as a boot-time read: a backup
-   * written before per-location stock carries only quantity/locationId,
-   * and installing it without buckets would zero the very stock the file
-   * was keeping safe on the first adjustment after the restore.
    */
   importAll(...args) {
     return this.#stockChange(() => this.#importAll(...args), ['settings', 'families', 'locations', 'suppliers', 'stocktake', 'stocktakes', 'takeout', 'snapshots', 'archives']);
   }
 
   async #importAll({ settings = {}, products = [], families = [], locations = [], suppliers = [], activity = [], orders = [], snapshots = [], stocktakes = [], archives = null }) {
+    if (products.some(p => !p.stock || typeof p.stock !== 'object' || Array.isArray(p.stock)) ||
+        !Array.isArray(orders) || orders.some(order => !order.status || !Array.isArray(order.lines))) {
+      throw new Error('Invalid inventory backup');
+    }
     this.settings = { ...this.settings, ...settings };
-    this.products = products.map(migrateProduct);
+    this.products = products.map(p => ({ ...p, stock: stockMap(p), quantity: totalStock(p) }));
     this.families = Array.isArray(families) ? families : [];
     this.locations = locations;
     this.suppliers = suppliers;
     this.activity = activity;
-    this.orders = Array.isArray(orders) ? orders.map(migrateOrder) : [];
+    this.orders = orders;
     // A count in progress froze rows for data that just got replaced,
     // and a basket names products that may no longer exist.
     this.stocktake = null;

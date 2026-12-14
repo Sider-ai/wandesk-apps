@@ -5,6 +5,8 @@ export function createWandeskBackend(wandeskInstance) {
   const p = () => wandeskInstance ?? globalThis.wandesk;
   const db = openSpace(model, p);
   return {
+    versions: db.versions,
+    restoreVersions: db.restoreVersions,
     load: key => db.get(key),
     save: (key, data) => db.set(key, data),
     remove: key => db.del(key),
@@ -31,7 +33,14 @@ export function createOfflineBackend(inner, offlineStore, isNetworkError) {
   // last and silently replace a newer edit. Different collections can
   // still use the network concurrently, and a rejection releases the queue.
   const pending = new Map();
+  const remember = () => offlineStore.setKV('versions', JSON.stringify(inner.versions()));
+  let restored = false;
   function serial(collection, operation) {
+    // The user namespace is selected by openWorkspace before the first load.
+    if (!restored) {
+      inner.restoreVersions(JSON.parse(offlineStore.getKV('versions') || '{}'));
+      restored = true;
+    }
     const result = (pending.get(collection) ?? Promise.resolve()).then(operation);
     const settled = result.catch(() => {});
     pending.set(collection, settled);
@@ -53,6 +62,7 @@ export function createOfflineBackend(inner, offlineStore, isNetworkError) {
         }
         try {
           const value = await inner.load(collection);
+          remember();
           offlineStore.setKV(collection, value === null ? null : JSON.stringify(value));
           return value;
         } catch (err) {
@@ -72,6 +82,7 @@ export function createOfflineBackend(inner, offlineStore, isNetworkError) {
         const mirrored = offlineStore.setKV(collection, raw);
         try {
           await inner.save(collection, JSON.parse(raw));
+          remember();
           offlineStore.clearDirty(collection);
         } catch (err) {
           // Queueing a write only works when the mirror holds the new value:
@@ -109,6 +120,7 @@ export function createOfflineBackend(inner, offlineStore, isNetworkError) {
             return 0;
           }
           await inner.save(collection, JSON.parse(raw));
+          remember();
           offlineStore.clearDirty(collection);
           return 1;
         });

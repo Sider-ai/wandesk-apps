@@ -41,25 +41,6 @@ export const EMPLOYEE_COLORS = [
   '#8b5cf6', '#14b8a6', '#f97316', '#ec4899', '#84cc16',
 ];
 
-/**
- * Distinct trimmed role strings already present in the data, as managed
- * role entries. Used to soft-migrate datasets created before roles were
- * managed, so nothing breaks and no records need rewriting.
- */
-function deriveRoles(state) {
-  const seen = new Map();
-  const collect = (value) => {
-    const name = String(value ?? '').trim();
-    if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
-  };
-  for (const s of state.shifts) collect(s.role);
-  for (const e of state.employees) collect(e.role);
-  for (const c of state.settings.coverage ?? []) collect(c.role);
-  return [...seen.values()]
-    .sort((a, b) => a.localeCompare(b))
-    .map((name) => ({ id: uid('role'), name, color: null }));
-}
-
 export function createStore(
   backend,
   { now = () => new Date().toISOString(), today = isoToday, beforeReplace = null } = {}
@@ -1216,10 +1197,6 @@ export function createStore(
         onboarded: true,
         shareSite: state.settings.shareSite ?? null,
       };
-      // Backups from before managed roles get theirs derived on the spot.
-      if (imported.roles === undefined) {
-        state.settings = { ...state.settings, roles: deriveRoles(state) };
-      }
       await persist(...COLLECTIONS);
       notify();
     },

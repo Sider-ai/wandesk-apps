@@ -79,7 +79,7 @@ export class Store extends Emitter {
 
   // ---------------------------------------------------------------- loading
 
-  async load({ defaultName = 'My Notebook' } = {}) {
+  async load() {
     const [library, trash, listed] = await Promise.all([
       this.readDamaged('library.json'),
       this.readDamaged('trash.json'),
@@ -106,7 +106,6 @@ export class Store extends Emitter {
     this.notebooks = loaded.filter((nb) => nb && nb.id && Array.isArray(nb.sections));
     for (const nb of this.notebooks) this.noteBase(nb);
     this.syncLibraryOrder();
-    if (!this.notebooks.length && !this.unreadable.length) await this.createStarterNotebook(defaultName);
     this.purgeExpiredTrash();
     this.emit('change', { type: 'load' });
   }
@@ -122,15 +121,6 @@ export class Store extends Emitter {
       console.warn(`Ignoring unreadable ${path}`, err);
       return null;
     });
-  }
-
-  async createStarterNotebook(name) {
-    const nb = this.createNotebook(name, { silent: true });
-    const quick = this.createSection(nb.id, { name: 'Quick Notes', color: 'yellow', silent: true });
-    this.createSection(nb.id, { name: 'New Section 1', color: 'green', silent: true });
-    this.createPage(quick.id, { title: '', silent: true });
-    await this.flush();
-    return nb;
   }
 
   /** Re-reads manifests changed on another device. Open dirty notebooks win. */

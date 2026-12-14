@@ -77,7 +77,7 @@ export function wandeskBackend(wandesk, root = 'records-space') {
     async stat(path) {
       if (structured(path)) {
         const head = await database.stat(path);
-        return head ? { modified: head.modified, size: null } : null;
+        return head ? { modified: head.modified, size: head.byteSize } : null;
       }
       try {
         const item = await wandesk.fs.stat(p(path));

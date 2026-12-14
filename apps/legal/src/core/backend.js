@@ -9,6 +9,8 @@ export function createWandeskBackend(wandesk) {
   const db = openSpace(model, () => wandesk);
   return {
     kind: 'wandesk',
+    versions: db.versions,
+    restoreVersions: db.restoreVersions,
     async loadMeta() {
       return (await db.get(`${PREFIX}meta`)) || {};
     },

@@ -225,20 +225,3 @@ export function compareBins(a, b) {
   if (!y) return -1;
   return x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
 }
-
-/**
- * Bring a v1 product (single quantity + locationId) up to the per
- * location model. Idempotent: products that already carry a map pass
- * through with their total re-derived.
- */
-export function migrateProduct(p) {
-  const product = { ...p };
-  if (product.stock && typeof product.stock === 'object' && !Array.isArray(product.stock)) {
-    product.stock = stockMap(product);
-  } else {
-    const qty = Math.max(0, Number(product.quantity) || 0);
-    product.stock = qty > 0 ? { [product.locationId || UNASSIGNED]: qty } : {};
-  }
-  product.quantity = totalStock(product);
-  return product;
-}

@@ -22,6 +22,7 @@ export const model = {
     'records.c': 'cells',
     'cells.value': 'links',
   },
+  measure: value => new Blob([JSON.stringify(value)]).size,
   maps: { 'records.c': ['fieldId', 'value'] },
   ids: { cells: 'fieldId' },
   resolve: key => key === 'index.json' ? 'catalog' : key.endsWith('/base.json') ? 'schemas' : 'chunks',

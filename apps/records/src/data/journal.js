@@ -13,22 +13,18 @@
  * version is the cloud copy of base.json the session was based on (known:
  * ids its schema has had, when it saved over another tab's copy); edited
  * tells when each record was changed (or deleted) here; orders holds
- * records that were only moved. Entries written before sessions existed
- * read as one session.
+ * records that were only moved.
  */
 import { openDb } from './backend.js';
 
 /** The sessions of a base's entry: [{ id, ...session }]. */
 export function journalSessions(entry) {
-  if (!entry) return [];
-  if (entry.sessions) return Object.entries(entry.sessions).map(([id, s]) => ({ ...s, id }));
-  return [{ ...entry, id: '', legacy: true }];
+  return Object.entries(entry?.sessions ?? {}).map(([id, s]) => ({ ...s, id }));
 }
 
 /** An entry from a list of sessions, or null when none are left. */
 export function journalEntry(sessions) {
   if (!sessions.length) return null;
-  // One from before sessions stays marked so: it has no version.
   return { v: 2, sessions: Object.fromEntries(sessions.map(({ id, ...s }) => [id, s])) };
 }
 

@@ -1,7 +1,7 @@
 import './styles/index.css';
 import { el } from './lib/dom.js';
 import { icon } from './ui/icons.js';
-import { store } from './lib/store.js';
+import { store, MIRROR_KEY } from './lib/store.js';
 import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
@@ -23,6 +23,7 @@ function installOfflineShim() {
   window.wandesk = {
     env: 'web',
     offlineShim: true,
+    db: { transaction: offline },
     kv: { get: offline, set: offline, del: offline },
     fs: { write: offline, read: offline, delete: offline, getReadURL: offline },
     auth: { getUser: offline },
@@ -66,7 +67,7 @@ async function start() {
   if (typeof wandesk === 'undefined') {
     // A device that has synced before can still work from its mirror.
     let hasMirror = false;
-    try { hasMirror = !!localStorage.getItem('tasks:mirror:v1'); } catch {}
+    try { hasMirror = !!localStorage.getItem(MIRROR_KEY); } catch {}
     if (!hasMirror) {
       showError('Could not reach WanDesk', 'The WanDesk SDK failed to load. Check your connection and try again.', () => location.reload());
       return;

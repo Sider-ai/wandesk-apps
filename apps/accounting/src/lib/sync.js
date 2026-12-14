@@ -1,27 +1,5 @@
-/**
- * Keeps the books in the user's WanDesk KV store and a copy on the device.
- *
- * Cost model. WanDesk KV is DynamoDB underneath: reads are billed per 4 KB of
- * each entry touched, writes per 1 KB, list() has a lower rate limit than
- * get/set, and there are no secondary indexes. So:
- *
- *  - One small entry per record (`t:<id>` for a transaction, `c:<id>` for a
- *    contact, ...). Editing an invoice rewrites about 1 KB, never a shard.
- *  - No index keys. Everything a user has fits comfortably in memory, so the
- *    app loads the books once, keeps them in IndexedDB, and answers every
- *    query (lists, search, reports) locally from the typed-array ledger.
- *  - A change log for incremental sync. Each save increments a `rev` counter
- *    and writes `log:<rev>` = { keys } (expiring after 30 days) in the same
- *    batch as the records. A device that already has the books reads `rev`
- *    (one tiny get); if it moved, it reads only the log entries it missed and
- *    only the keys they name. Opening the app with nothing new costs one read.
- *  - An outbox. Writes land in IndexedDB first and are sent in batches, so a
- *    flaky connection never loses an edit and ten quick edits cost one batch.
- *
- * Files (attachments, backups, statement imports) never go to KV; they live
- * in the user's Wandesk Drive.
- */
-
+// Keep the ledger and its change log in Space DO. The local cache and
+// outbox include the revisions on which unsent changes are based.
 const LOG_TTL_DAYS = 30;
 const DAY = 86400 * 1000;
 // A device last known to be current longer ago than this may need log
@@ -143,6 +121,7 @@ export class Sync {
     ]);
     await this._adopt(outbox, true);
     if (meta && cached.length) {
+      this.kv.restoreVersions(meta.versions);
       this.rev = meta.rev || 0;
       this.gaps = new Map(meta.gaps || []);
       this.syncedAt = meta.syncedAt ?? meta.at ?? 0;
@@ -300,7 +279,7 @@ export class Sync {
 
   _saveMeta() {
     this.savedSyncedAt = this.syncedAt;
-    return this.cache.write('meta', [['state', { rev: this.rev, gaps: [...this.gaps.entries()], syncedAt: this.syncedAt, at: this.now() }]]);
+    return this.cache.write('meta', [['state', { versions: this.kv.versions(), rev: this.rev, gaps: [...this.gaps.entries()], syncedAt: this.syncedAt, at: this.now() }]]);
   }
 
   /**

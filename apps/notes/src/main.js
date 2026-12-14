@@ -46,7 +46,7 @@ async function startApp(backend, user, env) {
   loading();
   const store = new Store(backend);
   try {
-    await store.load({ defaultName: user?.username ? `${user.username}'s Notebook` : 'My Notebook' });
+    await store.load();
   } catch (err) {
     console.error(err);
     errorScreen("Couldn't open your notebooks", 'Check your connection and try again.', () => location.reload());

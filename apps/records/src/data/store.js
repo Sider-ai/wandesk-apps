@@ -1,16 +1,5 @@
-/**
- * Where bases live. Layout in the app's folder of the person's Wandesk cloud:
- *
- *   records/index.json                      list of bases (name, color, starred, trash)
- *   records/bases/<baseId>/base.json        schema: tables, fields, views
- *   records/bases/<baseId>/t/<tableId>/<n>.json   records, CHUNK per file
- *   records/bases/<baseId>/files/<attId>/<name>   attachments (and thumb.webp)
- *
- * Records are split into chunks so a save rewrites only the chunks that
- * changed, never the whole table. Saves are debounced and rate limited
- * (WanDesk allows a limited number of writes per minute), and every change
- * is journaled locally first so nothing is lost between saves.
- */
+// Logical document keys group schema, row and cell revisions. Attachments
+// stay in the file system. The device journal is flushed before sync.
 import { Emitter } from '../lib/emitter.js';
 import { newId } from '../lib/ids.js';
 import { Base, makeBaseDoc, uniqueName, setMark } from './base.js';
@@ -467,8 +456,6 @@ export class Store extends Emitter {
           if (!p.schema) continue;
           Object.assign(p.schema, patch);
           if (basedOn(p, stat)) p.version = `${res.modified}|${res.size}`;
-          else if (p.legacy) p.version = null;
-          delete p.legacy;
         }
         return journalEntry(sessions);
       });
@@ -600,10 +587,9 @@ export class Store extends Emitter {
 
 /**
  * Whether a journal session was based on the cloud copy of base.json with
- * this stat (entries from before versions: when not older than it).
+ * this stat.
  */
 function basedOn(p, stat) {
-  if (p.legacy) return !(stat?.modified && p.at && stat.modified > p.at);
   return !!stat && p.version === `${stat.modified}|${stat.size}`;
 }
 

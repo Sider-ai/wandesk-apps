@@ -12,7 +12,7 @@ const KV = {
   items: 'tasks:items:v1',
 };
 
-const MIRROR_KEY = 'tasks:space:mirror';
+export const MIRROR_KEY = 'tasks:space:mirror';
 const DEVICE_KEY = 'tasks:device:v1';
 /** Last account seen on this device, so an offline boot can vet the mirror. */
 const ACCOUNT_KEY = 'tasks:account:v1';

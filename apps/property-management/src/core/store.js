@@ -595,6 +595,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
     const collections = {};
     for (const [phys, m] of data) if (m.size) collections[phys] = [...m.values()];
     return {
+      versions: backend.versions?.(),
       v: 2,
       collections,
       settings: state.settings,
@@ -644,6 +645,7 @@ export function createStore({ backend, cache = null, now = () => new Date().toIS
   }
 
   function hydrate(snap) {
+    backend.restoreVersions?.(snap.versions);
     for (const [phys, records] of Object.entries(snap.collections || {})) {
       const coll = logicalName(phys);
       if (!coll) continue;

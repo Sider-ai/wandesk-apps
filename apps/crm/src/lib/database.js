@@ -23,10 +23,12 @@ export const model = {
 export function crmDatabase() {
   const space = openSpace(model);
   return {
+    ready: () => space.ready(),
     async get(key) {
       const value = await space.get(key);
       return value == null ? null : JSON.stringify(value);
     },
+    save: entries => space.set(entries.map(([key,payload]) => ({key,value:JSON.parse(payload)}))),
     set: (key, payload) => space.set(key, JSON.parse(payload)),
   };
 }

@@ -1,5 +1,5 @@
 /**
- * Starting points for new pages, and the pages a new workspace begins with.
+ * Starting points for new pages.
  * Blocks are plain specs for insertBlocks(); databases list their
  * properties, views and rows.
  */
@@ -98,26 +98,4 @@ export const TEMPLATES = [
 
 export function templateById(id) {
   return TEMPLATES.find((x) => x.id === id) || null;
-}
-
-/** The first page in a brand new workspace. */
-export function welcomeBlocks() {
-  return [
-    { type: 'callout', icon: 'sparkles', bg: 'purple', text: 'Welcome to your wiki. Everything here is saved as files in your own Wandesk cloud.' },
-    h(2, 'Write'),
-    t('Click anywhere and start typing. Type / for headings, lists, to-dos, toggles, quotes, code, images, tables and more.'),
-    bullet('Markdown shortcuts work too: # for a heading, - for a list, [] for a to-do, > for a toggle, ``` for code.'),
-    bullet('Select text to make it bold, italic, a link or a color.'),
-    bullet('Drag the handle to the left of a block to move it, or click it for more options.'),
-    h(2, 'Organize'),
-    todo('Add a page from the sidebar with the + button', true),
-    todo('Nest pages by dragging them onto each other in the sidebar'),
-    todo('Star a page to keep it under Favorites'),
-    { type: 'toggle', text: 'Keyboard shortcuts' },
-    bullet('Search: Ctrl/Cmd + K', 1),
-    bullet('New page: Ctrl/Cmd + Alt + N', 1),
-    bullet('Move a block: Ctrl/Cmd + Shift + Up or Down', 1),
-    bullet('Indent and outdent: Tab and Shift + Tab', 1),
-    { type: 'quote', text: 'Tip: pages can be databases too. Open Tasks in the sidebar to see a board.' },
-  ];
 }

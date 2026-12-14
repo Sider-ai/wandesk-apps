@@ -644,6 +644,7 @@ export function createStore({
       .filter((n, i) => i < 24 || busy.has(n));
     const names = [...COLLECTIONS, ...parts];
     return {
+      versions: backend.versions?.(),
       v: 2,
       // Read the maps directly: all() would mark every partition as just used.
       collections: Object.fromEntries(names.map((c) => [c, [...(data.get(c)?.values() || [])]])),
@@ -680,6 +681,7 @@ export function createStore({
   }
 
   function hydrate(snap) {
+    backend.restoreVersions?.(snap.versions);
     for (const [name, records] of Object.entries(snap.collections || {})) {
       if (!isValidName(name)) continue;
       const m = new Map();

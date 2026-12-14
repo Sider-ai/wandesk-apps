@@ -95,6 +95,7 @@ export function createOfflineKv(wandeskKv) {
       });
       return result;
     } catch (err) {
+      if (err.status === 403 || err.status === 401) throw err;
       lastReachable = false;
       const blob = readBlob();
       if (!blob) throw err; // never synced → let the caller surface the failure
@@ -114,6 +115,7 @@ export function createOfflineKv(wandeskKv) {
       });
       return value;
     } catch (err) {
+      if (err.status === 403 || err.status === 401) throw err;
       lastReachable = false;
       const blob = readBlob();
       if (!blob) throw err;

@@ -80,6 +80,7 @@ const BOOT_CACHE_KEY = 'pos:space:boot-cache';
 const BOOT_CACHE_MIN_INTERVAL_MS = 2000;
 
 const DATA_DIR = 'pos-data';
+const settlementKey = (id) => `pos:settlements:${id}`;
 const monthPath = (key) => `pos:sales:${key}`;
 /** Drawer days are small and bounded, but follow the same per-month shape. */
 const drawerPath = (key) => `pos:drawer:${key}`;
@@ -364,29 +365,16 @@ class Store extends EventTarget {
       await database.set(key, value);
       return;
     }
-    // Any products write built from live state carries every stock move
-    // applied so far, so a success settles all debt that existed when the
-    // payload was built. (importAll passes a new dataset instead - it also
-    // clears the debt outright, so over-settling here is harmless.)
-    const settled = this.#stockDebt.map((e) => e.id);
-    await database.set(key, value);
-    if (settled.length) this.#dropStockDebt(settled);
+    const settled = this.#stockDebt.map(e => e.id);
+    await database.set([
+      {key, value},
+      ...settled.map(id => ({key:settlementKey(id), value:{at:Date.now()}})),
+    ]);
+    this.#dropStockDebt(settled);
   }
 
-  /* ---------- Stock debt (moves applied in memory, not yet durable) ---------- */
-
-  /**
-   * Tracked stock moves with a completed sale, refund, or void the moment it
-   * happens - but the products write that makes the new level durable is
-   * fire-and-forget (a sale must not fail because its bookkeeping did), and
-   * for an offline sale it doesn't run at all. Without a record, a reload
-   * reads the cloud's pre-sale levels and the next converge cements them.
-   *
-   * Each unsettled move is noted here, in localStorage like the outbox:
-   * synchronous, account-scoped, needing no network. init() replays what the
-   * freshly loaded products can't know yet; any successful products write
-   * settles everything its payload carried.
-   */
+  // The local queue survives a network loss. Persisting stock also records
+  // the move ids so reopening after a lost receipt cannot debit them twice.
   #stockDebt = [];
   #stockDebtKey = 'pos:space:stock-debt:anon';
 
@@ -534,6 +522,9 @@ class Store extends EventTarget {
     // levels just read are pre-sale, and leaving them would let the next
     // converge write the loss in for good.
     if (this.#stockDebt.length) {
+      const applied = await Promise.all(this.#stockDebt.map(async ({id}) =>
+        (await database.get(settlementKey(id))) ? id : null));
+      this.#dropStockDebt(applied);
       this.#replayStockDebt(this.#stockDebt);
       this.#convergeNeeded = true;
     }
@@ -1759,20 +1750,29 @@ class Store extends EventTarget {
     }
   }
 
-  async #persistMonth(key) {
-    await this.#ensureMonthIndexed(key);
-    // Queued sales are excluded: the outbox flush is the only path that puts
-    // them in the file, which is what keeps them from landing twice. The list
-    // must be read *inside* the queued turn: a snapshot taken here would go
-    // stale while an outbox merge ahead of it in the queue lands a queued
-    // sale and drops its flag - and would then overwrite the file without
-    // the sale that merge just filed.
-    await this.#queueWrite(key, async () => {
-      const cached = this.#saleCache.get(key) || [];
-      await this.#absorbUnreadFile(`sales:${key}`, monthPath(key), cached, (s) => s?.id, byNewest);
-      const sales = cached.filter((s) => !s.pendingSync);
-      return database.set(monthPath(key), sales);
-    });
+  async #persistMonths(months, stockChanged) {
+    // Lock all affected months in the same order as any competing refund.
+    const keys = [...new Set(months)].sort();
+    const write = async () => {
+      const writes = [];
+      for (const key of keys) {
+        const cached = this.#saleCache.get(key) || [];
+        await this.#absorbUnreadFile(`sales:${key}`, monthPath(key), cached, s => s?.id, byNewest);
+        writes.push({key:monthPath(key), value:cached.filter(s => !s.pendingSync)});
+      }
+      const indexed = [...new Set([...this.months, ...keys])].sort().reverse();
+      const newMonth = indexed.length !== this.months.length;
+      if (newMonth) writes.push({key:KV.months,value:indexed});
+      // Both calls enqueue in one Space transaction, including the stock
+      // markers. No compensation is needed when a revision check fails.
+      await Promise.all([
+        database.set(writes),
+        stockChanged ? this.#kvSet(KV.products, this.products) : null,
+      ]);
+      if (newMonth) this.months = indexed;
+    };
+    const lock = i => i === keys.length ? write() : this.#queueWrite(keys[i], () => lock(i + 1));
+    return this.#queueWrite('receipts', () => lock(0));
   }
 
   /**
@@ -2135,7 +2135,7 @@ class Store extends EventTarget {
     }
 
     try {
-      await this.#persistMonth(key);
+      await this.#persistMonths([key], stockTouched.length);
     } catch (err) {
       // A transport failure must not cost the shop a sale: keep it locally,
       // with its number and stock, and flush it when the network returns. A
@@ -2158,7 +2158,6 @@ class Store extends EventTarget {
     this.#spendDraft(now);
     this.#kvSet(KV.settings, this.settings).catch(this.#noteConverge);
     if (stockTouched.length) {
-      this.#kvSet(KV.products, this.products).catch(this.#noteConverge);
       this.#logStock(stockTouched, { reason: 'sale', receiptId: receipt.id, receiptNumber: receipt.number });
     }
     return receipt;
@@ -2446,31 +2445,15 @@ class Store extends EventTarget {
       this.emit();
     };
 
-    // Same month is the common case and a single atomic write. Across
-    // months, the original's bookkeeping lands first - it is what refuses
-    // the same units a second time. If the refund receipt's write then
-    // fails, the bookkeeping is rewritten without it; and if even that
-    // compensation fails, the stranded state *blocks* another refund
-    // rather than inviting one (the reverse order stranded a filed refund
-    // against an unmarked sale, and a retry paid the same money out
-    // twice). A blocked receipt heals on the next successful retry here,
-    // since the bookkeeping is absolute quantities, not increments.
-    let wroteOriginal = false;
     try {
-      if (refundKey !== originalKey) {
-        await this.#persistMonth(originalKey);
-        wroteOriginal = true;
-      }
-      await this.#persistMonth(refundKey);
+      await this.#persistMonths([originalKey, refundKey], restocked.length);
     } catch (err) {
       rollback();
-      if (wroteOriginal) await this.#persistMonth(originalKey).catch(() => {});
       throw err;
     }
 
     this.#kvSet(KV.settings, this.settings).catch(this.#noteConverge);
     if (restocked.length) {
-      this.#kvSet(KV.products, this.products).catch(this.#noteConverge);
       this.#logStock(restocked, { reason: 'refund', receiptId: receipt.id, receiptNumber: receipt.number });
     }
     return receipt;
@@ -2496,7 +2479,7 @@ class Store extends EventTarget {
     const debtId = this.#addStockDebt(stockTouched);
     this.emit();
     try {
-      await this.#persistMonth(key);
+      await this.#persistMonths([key], stockTouched.length);
     } catch (err) {
       delete sale.voidedAt;
       if (stockTouched.length) this.#applyStock(sale.lines, -1);
@@ -2505,7 +2488,6 @@ class Store extends EventTarget {
       throw err;
     }
     if (stockTouched.length) {
-      this.#kvSet(KV.products, this.products).catch(this.#noteConverge);
       this.#logStock(stockTouched, { reason: 'void', receiptId: sale.id, receiptNumber: sale.number });
     }
     return sale;

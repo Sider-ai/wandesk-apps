@@ -1007,11 +1007,6 @@ export function createStore(backend, { now = () => new Date().toISOString(), sna
         settings.publishSite = state.settings.publishSite;
       }
       const next = { jobs, candidates, interviews, scorecards, offers, onboarding, settings };
-      // persist writes each collection independently, so a value that
-      // cannot be saved (the KV size limit) would leave storage split
-      // between the old and the new dataset — with the old data already
-      // gone. Refuse before the first write, and before memory is touched.
-      for (const c of COLLECTIONS) backend.preflight?.(c, next[c]);
       // Candidates the restore drops leave attachment files no UI can
       // reach; candidates that survive keep theirs, so a same-account
       // backup round-trip keeps its downloads working.

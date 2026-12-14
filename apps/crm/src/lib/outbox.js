@@ -205,58 +205,47 @@ export function createOutbox({ storage, kv, now = () => Date.now() } = {}) {
   const hasPending = () => queued.size > 0;
   const pendingCount = () => queued.size;
 
-  /**
-   * Replay what is owed, oldest first.
-   *
-   * A write lands only if KV still holds the value it was based on. If KV
-   * has moved on - another device wrote while this one was offline - the
-   * entry is marked as a conflict and left alone: whole-collection writes
-   * mean landing it would erase that other work, and this app would rather
-   * ask than choose.
-   *
-   *   { synced: [key], conflicts: [key], failed: [key] }
-   */
-  async function flush() {
-    await ready();
-    const result = { synced: [], conflicts: [], failed: [] };
-    for (const { key } of await pending()) {
-      let outcome = await replay(key);
-      // The device wrote again while the replay was out, so the key is
-      // owed once more (see settle). Go straight back for it rather than
-      // leave "1 waiting to sync" standing on a live connection until the
-      // next return to the tab.
-      if (outcome === 'again') outcome = await replay(key);
-      if (outcome === 'synced' || outcome === 'again') result.synced.push(key);
-      else if (outcome === 'conflict') result.conflicts.push(key);
-      else if (outcome === 'failed') result.failed.push(key);
-    }
-    return result;
+  // Check the complete read set before publishing any linked edits. A
+  // conflict must not remove a parent while its dependents are still live.
+  let flushing;
+  function flush() {
+    flushing ??= replay().finally(() => { flushing = null; });
+    return flushing;
   }
 
-  /** One key's replay: 'synced' | 'again' | 'conflict' | 'failed' | 'gone'. */
-  async function replay(key) {
-    const entry = await store.get(OUT + key);
-    if (!entry) { queued.delete(key); return 'gone'; }
-    const snap = await readSnap(key);
-    let remote;
-    try {
-      remote = payloadString(await kv.get(key));
-    } catch {
-      return 'failed';                      // still offline; try again later
+  async function replay() {
+    await ready();
+    const result = { synced: [], conflicts: [], failed: [] };
+    for (let pass = 0; pass < 2; pass++) {
+      const entries = await pending();
+      const changes = [];
+      try {
+        for (const { key } of entries) {
+          const snap = await readSnap(key);
+          const remote = payloadString(await kv.get(key));
+          const latest = await store.get(OUT + key);
+          if (!latest) continue;
+          if (remote === latest.payload) {
+            await settle(key, remote);
+            result.synced.push(key);
+          } else if (remote !== snap.base) {
+            await store.set(OUT + key, { ...latest, conflict: true });
+            result.conflicts.push(key);
+          } else changes.push([key, latest.payload]);
+        }
+        if (result.conflicts.length || !changes.length) break;
+        await kv.save(changes);
+        for (const [key, payload] of changes) {
+          await settle(key, payload);
+          result.synced.push(key);
+        }
+      } catch {
+        result.failed.push(...entries.map(e => e.key).filter(k => queued.has(k)));
+        break;
+      }
+      if (!queued.size) break;
     }
-    if (remote !== null && remote !== snap.base) {
-      if (!entry.conflict) await store.set(OUT + key, { ...entry, conflict: true });
-      return 'conflict';
-    }
-    // The newest copy, not the one read above: a write queued during the
-    // read is based on the same KV value, and it is what the user last saw.
-    const latest = (await store.get(OUT + key)) || entry;
-    try {
-      await kv.set(key, latest.payload);
-    } catch {
-      return 'failed';
-    }
-    return (await settle(key, latest.payload)) ? 'synced' : 'again';
+    return result;
   }
 
   /** Keys whose replay is blocked on a decision. */

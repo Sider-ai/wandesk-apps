@@ -37,6 +37,8 @@ export function createWandeskBackend(wandesk) {
 
   return {
     kind: 'wandesk',
+    versions: db.versions,
+    restoreVersions: db.restoreVersions,
     async loadMeta(metaKeys) {
       const values = await pool(metaKeys, 4, (k) => db.get(k));
       return flattenMeta(Object.fromEntries(metaKeys.map((k, i) => [k, values[i]])));

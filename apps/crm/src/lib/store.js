@@ -399,18 +399,33 @@ class Store extends EventTarget {
   backup = null;
   user = null;
 
-  /** Per-key write chains: a later save of a collection waits for the earlier one. */
-  #writes = new Map();
+  // A mutation can update the parent, its dependents and the trash together.
+  #batch;
+  #writes = Promise.resolve();
 
   /**
    * The durable local copy and the queue of writes KV hasn't taken. Swapped
    * for an in-memory one in tests through `useOutbox`.
    */
   #database = crmDatabase();
-  #outbox = createOutbox({
-    storage: idbStorage('crm-space'),
-    kv: this.#database,
-  });
+  #outbox;
+
+  async #openOutbox() {
+    const last = 'crm-space:account';
+    let owner;
+    try {
+      await this.#database.ready();
+      this.user = await wandesk.auth.getUser();
+      owner = this.user?.uuid;
+      if (!owner) throw Object.assign(new Error('Sign in to open CRM'), { status: 403 });
+      try { localStorage.setItem(last, owner); } catch {}
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) throw error;
+      try { owner = localStorage.getItem(last); } catch {}
+      if (!owner) throw error;
+    }
+    this.#outbox = createOutbox({ storage: idbStorage('crm-space:' + owner), kv: this.#database });
+  }
 
   /**
    * What the UI needs to be honest about where the data is:
@@ -466,6 +481,7 @@ class Store extends EventTarget {
     // What the last session couldn't deliver: read before anything else, so
     // a queued write is known about before the first read decides whether
     // to trust KV or this device.
+    if (!this.#outbox) await this.#openOutbox();
     await this.#outbox.ready().catch(() => {});
     this.offline = {
       ...this.offline,
@@ -519,7 +535,7 @@ class Store extends EventTarget {
     // the platform who this is, and "WanDesk user" in the sidebar of your own
     // CRM reads like a different account.
     try {
-      this.user = await wandesk.auth.getUser();
+      this.user ??= await wandesk.auth.getUser();
       await this.#outbox.mirror(KV_USER, JSON.stringify(this.user)).catch(() => {});
     } catch {
       this.user = parseStored(await this.#outbox.localValue(KV_USER).catch(() => null));
@@ -681,40 +697,31 @@ class Store extends EventTarget {
     this.#emitOffline();
   }
 
-  /**
-   * Persist a collection. The local copy is written first and always, so
-   * the record survives a reload whatever the network does; then KV is
-   * asked, and a refusal queues the write rather than dropping it.
-   *
-   * This resolves either way - the data is safe in both cases, and the
-   * difference is reported through the `offline` state rather than as a
-   * failure the caller has to translate. A genuine programming error still
-   * rejects, which is what the forms' catch is for.
-   */
   #save(key, value) {
-    const prev = this.#writes.get(key) || Promise.resolve();
-    // Serialize now: the write carries the state at mutation time even if
-    // another mutation lands while an earlier write is still in flight.
-    const payload = JSON.stringify(value);
-    this.#pendingWrites++;
-    const next = prev.catch(() => {}).then(async () => {
-      await this.#outbox.stage(key, payload).catch(() => {});
-      try {
-        await this.#database.set(key, payload);
-      } catch {
-        await this.#outbox.queue(key, payload).catch(() => {});
-        this.#markOffline(true);
-        await this.#syncOfflineState({ conflicts: this.offline.conflicts });
-        return;
-      }
-      await this.#outbox.confirm(key, payload).catch(() => {});
-      this.#markOffline(false);
-      await this.#syncOfflineState();
-    });
-    const settle = () => { this.#pendingWrites--; };
-    next.then(settle, settle);
-    this.#writes.set(key, next);
-    return next;
+    if (!this.#batch) {
+      const batch = new Map();
+      this.#batch = batch;
+      this.#pendingWrites++;
+      queueMicrotask(() => { this.#batch = null; });
+      this.#writes = this.#writes.catch(() => {}).then(async () => {
+        const entries = [...batch];
+        await Promise.all(entries.map(([k,v]) => this.#outbox.stage(k,v).catch(() => {})));
+        try {
+          await this.#database.save(entries);
+        } catch (error) {
+          if (error.status === 401 || error.status === 403) throw error;
+          await Promise.all(entries.map(([k,v]) => this.#outbox.queue(k,v)));
+          this.#markOffline(true);
+          await this.#syncOfflineState({ conflicts: this.offline.conflicts });
+          return;
+        }
+        await Promise.all(entries.map(([k,v]) => this.#outbox.confirm(k,v).catch(() => {})));
+        this.#markOffline(false);
+        await this.#syncOfflineState();
+      }).finally(() => { this.#pendingWrites--; });
+    }
+    this.#batch.set(key, JSON.stringify(value));
+    return this.#writes;
   }
 
   /**
