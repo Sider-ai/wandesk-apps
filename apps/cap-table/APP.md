@@ -1,5 +1,8 @@
 # Cap Table (`cap-table`)
 
+Read `help/database.md` with `app_help(app_id="cap-table", topic="database")` for read-only Space queries before opening a window.
+
+
 Equity structure, option pool, stakeholder registry, and valuation manager. Control via `desktop_app_run(app_id="cap-table", code)`.
 
 ## Exposed `app` API

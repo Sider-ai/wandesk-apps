@@ -1,5 +1,8 @@
 # Notes (`notes`)
 
+Read `help/database.md` with `app_help(app_id="notes", topic="database")` for read-only Space queries before opening a window.
+
+
 Multi-notebook, multi-section rich-text cloud notes app. Control via `desktop_app_run(app_id="notes", code)`.
 
 ## Exposed `app` API

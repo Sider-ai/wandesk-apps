@@ -1248,13 +1248,9 @@ export function poolRemaining(pool, securities) {
  * as-of date or a split reconciles on its own.
  *
  * `company.poolAuthorized` and `company.poolHistory` are the aggregate of
- * the plans, kept in step by the store for everything written before plans
- * existed. A company that has only those reads as one plan - see plansOf.
+ * the plans. Individual grant reserves are tracked by plan.
  */
-
-/** The id a company's one pre-existing reserve is read under. */
-export const LEGACY_PLAN_ID = 'plan-legacy';
-export const LEGACY_PLAN_NAME = 'Equity Incentive Plan';
+export const DEFAULT_PLAN_NAME = 'Equity Incentive Plan';
 export const PLAN_NAME_MAX = 80;
 export const PLAN_REASON_MAX = 200;
 
@@ -1361,57 +1357,8 @@ export function planRefusal(plan, kind, date = '') {
   return '';
 }
 
-/*
- * The one plan a company kept before plans existed, built from the pool
- * fields on its record - and remembered per company object, since the math
- * asks for it on every render. Revalidated against the two fields it reads,
- * so a company mutated in place reads its new pool.
- */
-const legacyPlans = new WeakMap();
-export function legacyPlan(company) {
-  if (!company || typeof company !== 'object') return null;
-  const reserve = Math.max(0, Math.round(Number(company.poolAuthorized) || 0));
-  const history = Array.isArray(company.poolHistory) ? company.poolHistory : [];
-  const known = legacyPlans.get(company);
-  if (known && known.reserve === reserve && known.history === history) return known.plan;
-  /* Adopted on no recorded date: the pool never had one, and reading its
-     first resize as the adoption would refuse a grant backfilled from before
-     it - which the one pool always took. */
-  const plan = !(reserve > 0) && !history.length ? null : {
-    id: LEGACY_PLAN_ID,
-    name: LEGACY_PLAN_NAME,
-    adopted: '',
-    classId: '',
-    status: 'active',
-    awardTypes: ['option', 'rsu'],
-    reserve,
-    reserveHistory: history.map((c, i) => {
-      const entry = {
-        date: c.date, before: Math.max(0, Math.round(Number(c.before) || 0)),
-        after: Math.max(0, Math.round(Number(c.after) || 0)),
-        kind: i === 0 && !(Number(c.before) > 0) ? 'adoption' : 'resize',
-      };
-      if (Number(c.seq) > 0) entry.seq = Number(c.seq);
-      return entry;
-    }),
-    recycling: { ...DEFAULT_RECYCLING },
-    createdAt: 0,
-  };
-  legacyPlans.set(company, { reserve, history, plan });
-  return plan;
-}
-
-/**
- * The plans a company's awards draw from: the ones on its record, or the
- * one its pool fields describe when it has none - so a company written
- * before plans existed does exactly what it did, to the share. Nothing
- * reserved and no history is no plan at all.
- */
 export function plansOf(company) {
-  const plans = Array.isArray(company?.plans) ? company.plans : [];
-  if (plans.length) return plans;
-  const legacy = legacyPlan(company);
-  return legacy ? [legacy] : [];
+  return company?.plans ?? [];
 }
 
 /** A plan by id, or null. */
@@ -1476,7 +1423,7 @@ function reserveEvents(plan, company) {
  * called, as the pool always did.
  */
 function readsSplitNote(plan, company) {
-  return plan?.id === LEGACY_PLAN_ID || plansOf(company).length <= 1;
+  return plansOf(company).length <= 1;
 }
 
 /**

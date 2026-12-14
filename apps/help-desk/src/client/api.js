@@ -1,3 +1,4 @@
+import { database } from '../database.js';
 import { sdk, currentUser } from './sdk.js';
 
 export class ApiError extends Error {
@@ -21,6 +22,11 @@ export function accessRevoked(e) {
 
 export const LOCAL = 'local';
 
+function articlePath(key) {
+  const match = /^hd:([\w-]+):kb:(\d+)$/.exec(key);
+  return match && `knowledge/${match[1]}/${match[2]}.html`;
+}
+
 let localBackend = null;
 /** The backend code is only needed in local mode, so it loads on demand. */
 async function local() {
@@ -28,7 +34,23 @@ async function local() {
     const { createBackend } = await import('../server/backend.js');
     const p = sdk();
     localBackend = createBackend({
-      kv: p.kv,
+      kv: {
+        ...database,
+        async get(key) {
+          const path = articlePath(key);
+          if (!path) return database.get(key);
+          try { return { html: await (await p.fs.read(path)).text() }; }
+          catch (e) { if (e.status === 404) return null; throw e; }
+        },
+        set(key, value, expiry) {
+          const path = articlePath(key);
+          return path ? p.fs.write(path, value.html, { createMissingParents:true }) : database.set(key, value, expiry);
+        },
+        del(key) {
+          const path = articlePath(key);
+          return path ? p.fs.delete(path) : database.del(key);
+        },
+      },
       fs: p.fs,
       ownerUuid: async () => (await currentUser()).uuid,
       log: (e) => console.error(e),

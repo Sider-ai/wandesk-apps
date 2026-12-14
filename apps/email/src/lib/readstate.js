@@ -4,7 +4,7 @@
  *
  * Flags belong to the account, not to a browser. They are kept in two places
  * at once: a synchronous local cache the list renders from immediately, and
- * the account store (`wandesk.kv`, injected as `remote`) which is read and
+ * the account store (`wandesk.db`, injected as `remote`) which is read and
  * written in the background. Nothing here awaits the network on the way to
  * the screen -- a flag is a display detail and must never delay the list.
  *
@@ -30,13 +30,7 @@ export const flagId = (name = '') => {
 };
 
 const clean = (value) => {
-  // An array is the shape this store used before flags were synced: a plain
-  // list of ids that were read or starred. Read them as very old changes, so
-  // anything either device has done since wins.
-  if (Array.isArray(value)) {
-    return Object.fromEntries(value.filter((id) => typeof id === 'string' && id).map((id) => [flagId(id), 1]));
-  }
-  if (!value || typeof value !== 'object') return {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const entries = {};
   for (const [id, stamp] of Object.entries(value)) {
     if (id && Number.isFinite(stamp) && stamp !== 0) entries[id] = stamp;
@@ -85,7 +79,7 @@ const same = (a, b) => {
 
 /**
  * One flag set: local cache in front, account store behind.
- * `remote` is `{ get(key), set(key, value) }` over JSON strings, or null when
+ * `remote` is `{ get(key), set(key, value) }` over flag records, or null when
  * there is no account store to talk to (a WanDesk without kv, or the tests).
  */
 function createFlagStore({ key, storage, remote = null, onChange = null }) {
@@ -187,7 +181,7 @@ function createFlagStore({ key, storage, remote = null, onChange = null }) {
   const reconcileOnce = async ({ write }) => {
     if (!remote) return false;
     try {
-      const incoming = clean(JSON.parse((await remote.get(key)) || '{}'));
+      const incoming = clean((await remote.get(key))?.entries);
       const merged = mergeFlags(entries, incoming);
       const localChanged = !same(merged, entries);
       entries = merged;
@@ -197,7 +191,7 @@ function createFlagStore({ key, storage, remote = null, onChange = null }) {
         persist();
         onChange?.();
       }
-      if (write || !same(merged, incoming)) await remote.set(key, JSON.stringify(merged));
+      if (write || !same(merged, incoming)) await remote.set(key, { entries: merged });
       return localChanged;
     } catch {
       // No account store, offline, or a refused write: the local flags stand.
@@ -232,7 +226,7 @@ function createFlagStore({ key, storage, remote = null, onChange = null }) {
 }
 
 export function createReadState(scope, storage = window.localStorage, options = {}) {
-  const store = createFlagStore({ key: `wandesk-mail:read:${scope}`, storage, ...options });
+  const store = createFlagStore({ key: `wandesk-mail-space:read:${scope}`, storage, ...options });
   return {
     isRead: (name) => store.has(name),
     markRead: (name) => store.set(name, true),
@@ -243,7 +237,7 @@ export function createReadState(scope, storage = window.localStorage, options = 
 }
 
 export function createStarState(scope, storage = window.localStorage, options = {}) {
-  const store = createFlagStore({ key: `wandesk-mail:star:${scope}`, storage, ...options });
+  const store = createFlagStore({ key: `wandesk-mail-space:star:${scope}`, storage, ...options });
   return {
     isStarred: (name) => store.has(name),
     /** Returns the new starred state. */

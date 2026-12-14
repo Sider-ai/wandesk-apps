@@ -1,52 +1,7 @@
-/**
- * Data layer on top of WanDesk KV.
- *
- * A cap table is small, hot data - tens to a few hundred records - so every
- * collection is read by key (never a kv.list() scan). kv.js conditionally
- * publishes immutable revisions behind each key. One account can hold several
- * companies; every company
- * collection is namespaced by its company id, with a registry naming them:
- *
- *   captable:settings:v1               { theme }  (account-wide)
- *   captable:companies:v1              { activeId, companies: [{ id, label,
- *                                        createdAt }] }
- *   captable:<id>:settings:v1          { onboarded, sampleData }
- *   captable:<id>:company:v1           { name, entityType, jurisdiction,
- *                                        currency, incorporated,
- *                                        plans (the equity incentive plans
- *                                        and their dated reserves - see the
- *                                        plans section of lib/captable.js),
- *                                        poolAuthorized, poolHistory (the
- *                                        plans' aggregate, kept for readers
- *                                        written before plans existed),
- *                                        valuations, splits,
- *                                        reporting: { volatility,
- *                                        riskFreeRate, expectedTermYears,
- *                                        attribution, fiscalYearEnd,
- *                                        totalAssets } }
- *   captable:<id>:classes:v1           [{ id, name, kind, authorized, ... }]
- *   captable:<id>:stakeholders:v1      [{ id, name, email, kind, departed?,
- *                                        formerNames? }]
- *   captable:<id>:securities:v1        [ see lib/captable.js header ]
- *   captable:<id>:scenarios:v1         [{ id, name, preMoney, investment }]
- *   captable:<id>:exits:v1             [{ id, name, exitValue }]
- *   captable:<id>:hiring:v1            [{ id, role, headcount, shares|pct,
- *                                        startMonth }] planned grants
- *   captable:<id>:activity:v1          [{ id, at, text, icon }] newest first
- *   captable:<id>:restorePoints:v1     [{ id, at, label, data }] newest first
- *
- * Accounts created before the registry existed hold the same collections at
- * un-namespaced keys (captable:company:v1, ...); the first load migrates
- * them transparently into company #1.
- *
- * Writes are optimistic: state mutates and emits immediately, then persists;
- * a failed write rolls back and rethrows so callers can surface it.
- */
-
 import { AuditJournal, AUDIT_FIELDS, AuditRecoveryError, auditChanges, pruneProvenance } from './audit.js';
 import { uid, tidy, todayISO, NUM_MAX } from './util.js';
 import { normalizeCurrency } from './format.js';
-import { getKV, readKV, compareAndSetKV, deleteKV, KVConflictError, KVReadError } from './kv.js';
+import { getKV, readKV, compareAndSetKV, deleteKV, KVConflictError } from './kv.js';
 import {
   validatePreferred, validateProRata, validateMFN, validateDividendEvents, validateBasis, validateFinancing,
   appendOnly, capTableDigest, transferredEconomics, electMFN, termDate, dividendAccrual, FinancingError,
@@ -60,7 +15,7 @@ import {
   STAKEHOLDER_NAME_MAX, CLASS_NAME_MAX, EMAIL_MAX, poolDrawn,
   plansOf, planReserve, scalePlanReserve, planAccepts, planRefusal, resolvePlan, awardPlanId, planBalances, planIsOpen, planCapacityError, reserveShortfall,
   planLastActivity, securityDate, dbAsOf, unsplitFactor, adjustedAfter,
-  LEGACY_PLAN_NAME, PLAN_NAME_MAX, PLAN_REASON_MAX, RECYCLING_EVENTS, DEFAULT_RECYCLING,
+  DEFAULT_PLAN_NAME, PLAN_NAME_MAX, PLAN_REASON_MAX, RECYCLING_EVENTS, DEFAULT_RECYCLING,
 } from './captable.js';
 
 const GLOBAL_SETTINGS_KEY = 'captable:settings:v1';
@@ -93,17 +48,6 @@ const COMPANY_FIELDS = ['company', 'classes', 'stakeholders', 'securities', 'sce
 
 /** The collections a restore point snapshots - the dataset itself. */
 const DATA_FIELDS = ['company', 'classes', 'stakeholders', 'securities', 'scenarios', 'exits', 'hiring', 'activity'];
-
-/** Where each collection lived before companies were namespaced. */
-const LEGACY_KEYS = {
-  company: 'captable:company:v1',
-  classes: 'captable:classes:v1',
-  stakeholders: 'captable:stakeholders:v1',
-  securities: 'captable:securities:v1',
-  scenarios: 'captable:scenarios:v1',
-  exits: 'captable:exits:v1',
-  activity: 'captable:activity:v1',
-};
 
 /**
  * A stored value exists but cannot be read. Distinct from a missing one,
@@ -248,18 +192,6 @@ const textBytes = (text) => new TextEncoder().encode(text).length;
 
 /** The size of a value as the KV store receives it. */
 const byteLength = (value) => textBytes(JSON.stringify(value));
-
-/* WanDesk takes at most 400 KB in one KV value (docs.wandesk.ai/KV/set), and a
-   restore point is the one value that carries the whole dataset at once -
-   every collection of a cap table whose collections each fit comfortably.
-   Trimming the set cannot bring that under the limit, because the set is
-   already down to the single snapshot the operation about to run needs, so a
-   cap table of a few hundred KB could not be transferred, split, closed,
-   imported over, or even wiped: every guarded operation writes its snapshot
-   first and will not go on without it. A value over the limit is written
-   across numbered part keys with a marker left in its place. Sized with room
-   for the marker and for a backend that counts a little differently. */
-const KV_VALUE_MAX_BYTES = 380_000;
 
 /** The one directory attachments may live in, in the user's Wandesk cloud. */
 const ATTACHMENT_ROOT = 'captable-attachments';
@@ -517,20 +449,9 @@ export class Store extends EventTarget {
   static sanitizeCompany(raw) {
     const base = Store.defaultCompany();
     if (!raw || typeof raw !== 'object') return base;
-    /* The plans are the reserves; `poolAuthorized` is their sum, kept for
-       everything that reads the one pool. A record with a pool and no plans
-       was written before plans existed: its pool becomes the one plan, with
-       the pool's history as the plan's, so nothing it reported changes - see
-       legacyPlan in captable.js, which reads such a record the same way
-       until it is next saved. */
     const poolHistory = Store.sanitizePoolHistory(raw.poolHistory);
-    let plans = Store.sanitizePlans(raw.plans);
-    let poolAuthorized = int(raw.poolAuthorized);
-    if (!plans.length) {
-      const legacy = plansOf({ poolAuthorized, poolHistory })[0];
-      if (legacy) plans = Store.sanitizePlans([legacy]);
-    }
-    if (plans.length) poolAuthorized = plans.reduce((a, plan) => a + plan.reserve, 0);
+    const plans = Store.sanitizePlans(raw.plans);
+    const poolAuthorized = plans.reduce((a, plan) => a + plan.reserve, 0);
     return {
       name: str(raw.name).slice(0, 120),
       /* The defaults stand in for a field the record never had - a company
@@ -608,7 +529,7 @@ export class Store extends EventTarget {
       /* Adopted on no recorded date, like the pool it stands in for: the
          date is when the reserve took effect, and a grant backfilled from
          before it was always the pool's to hold. */
-      const plan = Store.sanitizePlans([{ id: uid(), name: LEGACY_PLAN_NAME, createdAt: Date.now() }])[0];
+      const plan = Store.sanitizePlans([{ id: uid(), name: DEFAULT_PLAN_NAME, createdAt: Date.now() }])[0];
       return Store.planResized({ ...company, plans: [plan] }, plan.id, size, date, { kind: 'adoption', reason });
     }
     return Store.planResized(company, plans[0].id, int(size), date, { kind, reason });
@@ -1412,151 +1333,11 @@ export class Store extends EventTarget {
     return typeof raw === 'string' ? raw : JSON.stringify(raw);
   }
 
-  /** Where a value too large for one KV entry keeps its nth part. */
-  static #partKey(key, n, generation = '') {
-    return `${key}${generation ? `:generation:${generation}` : ''}:part${n}`;
-  }
-
-  /**
-   * Remove a key, and the numbered parts behind it when what it holds is the
-   * marker for a value written across several.
-   *
-   * Deleting the key alone left the parts - the whole of a large collection,
-   * and every restore point that stood behind one - in the user's cloud with
-   * nothing pointing at them: a company deleted from the registry took its
-   * markers with it and left megabytes of its data behind. Best-effort, like
-   * every cleanup here; a part that survives is unreachable, not corruption.
-   */
-  static async #deleteParts(key, raw) {
-    let marker;
-    try { marker = Store.#decode(raw, null, key); } catch { return; }
-    if (!marker || typeof marker !== 'object' || Array.isArray(marker)) return;
-    await Promise.allSettled(Array.from({ length: int(marker.__parts) }, (_, i) =>
-      wandesk.kv.del?.(Store.#partKey(key, i + 1, marker.generation))));
-  }
-
-  static async #kvDelete(key) {
-    await Store.#deleteParts(key, await deleteKV(key));
-  }
-
-  /**
-   * Text cut into pieces that each fit one KV value.
-   *
-   * Cut by bytes rather than by characters, since that is what the limit is
-   * counted in, and never between the two halves of a surrogate pair - a
-   * broken pair would come back as replacement characters and the rejoined
-   * JSON would not parse.
-   */
-  static chunkText(text, limit) {
-    const out = [];
-    const whole = (at) => {
-      const code = text.charCodeAt(at - 1);
-      return !(code >= 0xd800 && code <= 0xdbff);
-    };
-    let start = 0;
-    while (start < text.length) {
-      let end = Math.min(text.length, start + limit);
-      while (end > start + 1 && !whole(end)) end -= 1;
-      // One UTF-16 unit is at most three UTF-8 bytes, so this converges fast.
-      while (end > start + 1 && textBytes(text.slice(start, end)) > limit) {
-        end = start + Math.max(1, Math.floor((end - start) * 0.8));
-        while (end > start + 1 && !whole(end)) end -= 1;
-      }
-      out.push(text.slice(start, end));
-      start = end;
-    }
-    return out;
-  }
-
-  /**
-   * A short digest of a value's text, carried on the marker that stands in
-   * for a chunked value. The stale-write guard compares the bytes stored at
-   * a key against the bytes this session last saw there, and a marker that
-   * said only how many parts there are would read as unchanged while the
-   * parts underneath it had been rewritten by another tab.
-   */
-  static #digest(text) {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < text.length; i++) {
-      h ^= text.charCodeAt(i);
-      h = Math.imul(h, 0x01000193) >>> 0;
-    }
-    return `${text.length.toString(36)}.${h.toString(36)}`;
-  }
-
-  /**
-   * What this session last saw at each key it has read or written.
-   *
-   * Refuses edits composed against an older collection. The conditional
-   * publication in kv.js also refuses a writer overtaken AFTER this check,
-   * including two sessions that read the same value at the same time.
-   */
   #seen = new Map();
 
-  /**
-   * The value stored at a key, decoded from what the backend handed back.
-   *
-   * A marker standing in for a value too large for one entry is followed to
-   * its parts, which are read back and rejoined. A missing part leaves JSON
-   * that will not parse, which is damage and fails loudly rather than
-   * reading as empty. Every read of a collection comes through here - the
-   * load, and the check a write makes against a collection it does not
-   * itself write - so that a collection stored in parts reads the same
-   * whichever of the two is asking.
-   */
-  static async #stored(key, raw, fallback) {
-    if (raw === null || raw === undefined) return fallback;
-    const value = Store.#decode(raw, fallback, key);
-    if (!(value && typeof value === 'object' && !Array.isArray(value) && int(value.__parts) > 0)) {
-      return value;
-    }
-    /* All at once: the parts are immutable and independent, and fetched one
-       after another a three-part collection cost three sequential round
-       trips on every load and on every write's check of it. */
-    const parts = await Promise.all(Array.from({ length: int(value.__parts) }, (_, i) =>
-      wandesk.kv.get(Store.#partKey(key, i + 1, value.generation)).then((raw) => Store.#bytes(raw))));
-    if (parts.some((part) => part === null)) throw new CorruptDataError(key);
-    const text = parts.join('');
-    if (value.digest && Store.#digest(text) !== value.digest) throw new CorruptDataError(key);
-    return Store.#decode(text, fallback, key);
-  }
-
-  /**
-   * Whether the value stored at a key is exactly `text` - read through its
-   * parts when it is written across several. Compared on the bytes at the
-   * key alone, a collection too large for one entry never matched the value
-   * memory went back to, and every failed save of one rewrote the whole
-   * collection under a fresh generation to put back what was already there.
-   */
-  static async #holds(key, raw, text) {
-    if (Store.#bytes(raw) === text) return true;
-    let marker;
-    try { marker = Store.#decode(raw, null, key); } catch { return false; }
-    if (!(marker && typeof marker === 'object' && !Array.isArray(marker) && int(marker.__parts) > 0)) return false;
-    if (marker.digest && marker.digest !== Store.#digest(text)) return false;
-    try { return JSON.stringify(await Store.#stored(key, raw, null)) === text; } catch { return false; }
-  }
-
-  /** A reader whose old generation was cleaned up retries the new root. */
   static async #readStored(key, fallback) {
-    const read = async () => {
-      try { return await getKV(key); } catch (err) {
-        if (err instanceof KVReadError) throw new CorruptDataError(key);
-        throw err;
-      }
-    };
-    let raw = await read();
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        return { raw, value: await Store.#stored(key, raw, fallback) };
-      } catch (err) {
-        if (!(err instanceof CorruptDataError)) throw err;
-        const latest = await read();
-        if (Store.#bytes(latest) === Store.#bytes(raw)) throw err;
-        raw = latest;
-      }
-    }
-    throw new CorruptDataError(key);
+    const raw = await getKV(key);
+    return { raw, value: Store.#decode(raw, fallback, key) };
   }
 
   async #kvGet(key, fallback, { lenient = false, array = Array.isArray(fallback) } = {}) {
@@ -1600,7 +1381,7 @@ export class Store extends EventTarget {
 
   #assertSeen(key, raw) {
     /* Only for a key this session has already seen: a key it has never read
-       (a company being created, a legacy migration) has nothing to be stale
+       (a company being created) has nothing to be stale
        against. */
     if (this.#seen.has(key)) {
       const current = Store.#bytes(raw);
@@ -1718,68 +1499,6 @@ export class Store extends EventTarget {
    * found already holding the value - the commit never reached it, or did and
    * was undone by an earlier rewrite - there is nothing to write.
    */
-  /**
-   * What a publication that may have landed left unresolved, per key: the
-   * value the key held before it, whose parts are dead once anything else is
-   * current, and the marker it tried to publish, whose parts are dead unless
-   * it is current. An append can land with its acknowledgement lost, and at
-   * that moment neither can be removed - the one is live if the other did
-   * not land - so the answer waits for the next read of the key, which says
-   * which of the two the key holds. Left unresolved, every such failure on a
-   * collection written across parts kept a whole copy of it for good.
-   */
-  #superseded = new Map();
-
-  /**
-   * Remove whichever remembered generations the current value shows are dead.
-   *
-   * Nothing goes while the key still holds what it held: that says the
-   * append has not landed, not that it never will. An append the client gave
-   * up on can be committed by the server moments later - the very failure
-   * the generation was kept for - and read here in between, the key's
-   * unchanged head was taken as proof that it never would be and the new
-   * parts deleted, so the marker then landed pointing at parts that were
-   * gone, and the next load threw CorruptDataError over the whole account.
-   * The entry waits instead, and is settled by the first read that finds
-   * another value current: whatever did not win is dead by then, since a
-   * publication is a conditional append that one value wins outright.
-   */
-  async #resolveSuperseded(key, current) {
-    const pending = this.#superseded.get(key);
-    if (!pending) return;
-    const now = Store.#bytes(current);
-    if (now === Store.#bytes(pending.previous)) return;
-    this.#superseded.delete(key);
-    const dead = [pending.previous, ...pending.attempted.filter((raw) => raw !== now)];
-    await Promise.allSettled(dead.map((raw) => Store.#deleteParts(key, raw)));
-  }
-
-  /**
-   * Bookkeeping for a publication that failed. One kv.js marks as unsent
-   * never reached the append: the key still holds what it held, so nothing
-   * is owed to it and nothing was superseded. One the server refused as
-   * stale has a winner whose own cleanup takes the generation it replaced.
-   * Anything else may have landed, and leaves the two candidates above to
-   * the next read.
-   */
-  #noteFailure(key, text, err, previous, attempted) {
-    if (err?.unsent) {
-      this.#attempted.get(key)?.delete(text);
-      this.#sent.delete(key);
-      return;
-    }
-    if (err instanceof StaleWriteError) return;
-    if (previous !== null && previous !== undefined || attempted) {
-      // Added to what an earlier failure on the same key left waiting, not
-      // over it: each attempted generation is a set of parts to account for.
-      const pending = this.#superseded.get(key);
-      this.#superseded.set(key, {
-        previous: previous ?? null,
-        attempted: [...(pending?.attempted ?? []), ...(attempted ? [attempted] : [])],
-      });
-    }
-  }
-
   async #kvSet(key, value, { owed = false, auditExpected = null, auditRevision = null } = {}) {
     const text = JSON.stringify(value);
     let previous;
@@ -1799,14 +1518,14 @@ export class Store extends EventTarget {
          refused as stale instead - the banner says the cap table moved
          elsewhere, and a reload lands on a company that exists. The theme
          and the registry are not a company's; the activity log judges for
-         itself (#persistActivity); a migration in progress has no registry
-         yet and is left alone. */
+         itself (#persistActivity). */
       const companyId = Store.#companyOf(key);
       if (companyId && !key.endsWith(':activity:v1')) {
         let gone = !!expected.deleted;
         if (!gone && (previous === null || previous === undefined)) {
-          const registry = Store.sanitizeRegistry(await Store.#readStored(REGISTRY_KEY, null).then((r) => r.value, () => null));
-          gone = !!registry && !registry.companies.some((c) => c.id === companyId);
+          const { value } = await Store.#readStored(REGISTRY_KEY, null);
+          const registry = Store.sanitizeRegistry(value);
+          gone = !registry || !registry.companies.some((c) => c.id === companyId);
         }
         if (gone) {
           this.#stale = true;
@@ -1814,8 +1533,7 @@ export class Store extends EventTarget {
           throw new StaleWriteError(key);
         }
       }
-      await this.#resolveSuperseded(key, previous);
-      if (owed && await Store.#holds(key, previous, text)) {
+      if (owed && Store.#bytes(previous) === text) {
         this.#acknowledged(key, Store.#bytes(previous));
         return;
       }
@@ -1844,54 +1562,11 @@ export class Store extends EventTarget {
       if (owed && err instanceof StaleWriteError) this.#settle(key);
       throw err;
     }
-    if (textBytes(text) <= KV_VALUE_MAX_BYTES) {
-      this.#sending(key, text);
-      try {
-        await this.#publish(key, expected, text, { owed, revision: auditRevision });
-      } catch (err) {
-        this.#noteFailure(key, text, err, previous, null);
-        throw err;
-      }
-      this.#acknowledged(key, text);
-      await Store.#deleteParts(key, previous);
-      return;
-    }
-    // Each write owns immutable part keys. The root publishes them together;
-    // overwriting shared part keys would expose half of each generation.
-    const parts = Store.chunkText(text, KV_VALUE_MAX_BYTES);
-    const marker = { __parts: parts.length, digest: Store.#digest(text), generation: crypto.randomUUID() };
-    /* Whether the marker's publication was attempted. An append can land and
-       still reject - the connection dropping after the server committed it -
-       and cleaning the new parts up on that rejection left the stored marker
-       pointing at parts that were gone: the key read back as damaged, the
-       next load threw CorruptDataError, and the whole account was locked
-       behind a reload button. A generation left behind by a marker that
-       never landed is a leak; a marker whose parts are gone is corruption,
-       so once the marker may have been published its parts stay. A failure
-       kv.js marks as unsent never reached the append (the marker's own
-       upload failed), so nothing can point at those parts and they go. */
-    const encoded = JSON.stringify(marker);
-    let published = false;
-    try {
-      /* Together, and settled together: written one after another the parts
-         cost one round trip each, and a failure raced to before the others
-         had settled could leave a late one landing after the cleanup below. */
-      await finishWrites(parts.map((part, i) => wandesk.kv.set(Store.#partKey(key, i + 1, marker.generation), part)));
-      this.#sending(key, encoded);
-      published = true;
-      await this.#publish(key, expected, encoded, { owed, revision: auditRevision });
-      this.#acknowledged(key, encoded);
-    } catch (err) {
-      if (!published || err?.unsent || err instanceof StaleWriteError) await Store.#deleteParts(key, marker);
-      if (published) this.#noteFailure(key, encoded, err, previous, encoded);
-      throw err;
-    }
-    // Readers already on the old generation can retry if cleanup overtakes
-    // them. Legacy unversioned markers are read and cleaned up the same way.
-    await Store.#deleteParts(key, previous);
+    this.#sending(key, text);
+    await this.#publish(key, expected, text, { owed, revision: auditRevision });
+    this.#acknowledged(key, text);
   }
 
-  /** Publish against exactly the revision checked above, never a later one. */
   async #publish(key, expected, text, { owed, revision }) {
     const preference = key === GLOBAL_SETTINGS_KEY || key.endsWith(':settings:v1') || key.endsWith(':activity:v1');
     for (;;) {
@@ -1922,7 +1597,7 @@ export class Store extends EventTarget {
     return `captable:${companyId}:${field}:v1`;
   }
 
-  /** The company a key belongs to, or null for the account-wide keys (theme, registry, legacy singletons). */
+  /** The company a key belongs to, or null for the account-wide keys (theme, registry, preferences). */
   static #companyOf(key) {
     const parts = String(key).split(':');
     return parts.length === 4 && parts[0] === 'captable' ? parts[1] : null;
@@ -2005,7 +1680,7 @@ export class Store extends EventTarget {
    * leave half a round in memory - unpersisted, and contradicting the
    * "nothing was changed" the caller reports.
    *
-   * A multi-key commit is several independent kv.set calls, so one can land
+   * A multi-collection commit can span several revisions, so one can land
    * while another fails. Restoring memory alone would leave the stored copies
    * disagreeing with each other, which the sanitizers resolve destructively on
    * the next load: a half-saved stakeholder delete leaves securities pointing
@@ -2186,7 +1861,7 @@ export class Store extends EventTarget {
           }
         }
         const actor = this.user ? { id: this.user.uuid || null, name: this.user.username || null } : { id: null, name: null };
-        await journal.baseline(auditBefore, actor, this.activity);
+        await journal.baseline(auditBefore, actor);
         audit = await journal.prepare({ before: auditBefore, after, actor, operation, writes, source, explanation, sourceArchive });
         this.#auditActive = audit;
       }
@@ -2272,7 +1947,7 @@ export class Store extends EventTarget {
       const ours = current.revision === write.revision;
       if (!ours && current.revision !== write.expected.revision) {
         // A completed compensation is recognized by its retained before value.
-        if (!(await Store.#holds(write.key, current.raw, JSON.stringify(write.before)))) {
+        if (Store.#bytes(current.raw) !== JSON.stringify(write.before)) {
           this.#attempted.delete(write.key);
           this.#stale = true; this.dispatchEvent(new Event('stale'));
         } else this.#acknowledged(write.key, Store.#bytes(current.raw));
@@ -2284,7 +1959,6 @@ export class Store extends EventTarget {
           // generation. This also blocks an append delayed at the server.
           const fenced = await compareAndSetKV(write.key, current, current.raw ?? JSON.stringify(write.before));
           this.#acknowledged(write.key, Store.#bytes(fenced.raw));
-          await this.#resolveSuperseded(write.key, fenced.raw);
         } else {
           await this.#kvSet(write.key, write.before, { auditExpected: current });
         }
@@ -2300,7 +1974,7 @@ export class Store extends EventTarget {
   auditDetail(id) { return new AuditJournal(this.activeCompanyId).blob(id); }
   exportAudit(options = {}) { return new AuditJournal(this.activeCompanyId).export(options); }
 
-  /* ---------- Init, migration, and the company registry ---------- */
+  /* ---------- Init and the company registry ---------- */
 
   /** The registry entry of the loaded company. */
   get activeCompany() {
@@ -2342,7 +2016,11 @@ export class Store extends EventTarget {
 
     let registry = Store.sanitizeRegistry(registryRaw);
     if (registryRaw !== null && !registry) throw new CorruptDataError(REGISTRY_KEY);
-    if (!registry) registry = await this.#migrateLegacy();
+    if (!registry) {
+      const id = uid();
+      registry = { activeId: id, companies: [{ id, label: '', createdAt: Date.now() }] };
+      await this.#kvSet(REGISTRY_KEY, registry);
+    }
     this.companies = registry.companies;
     this.activeCompanyId = registry.companies.some((c) => c.id === registry.activeId)
       ? registry.activeId
@@ -2358,67 +2036,6 @@ export class Store extends EventTarget {
     if (globalSettings === null) {
       await this.#kvSet(GLOBAL_SETTINGS_KEY, { theme: this.settings.theme }).catch(() => {});
     }
-  }
-
-  /**
-   * First load on an account without a registry: whatever lives at the old
-   * singleton keys becomes company #1, copied under its namespaced keys, and
-   * the singletons are removed so the migration can never run twice against
-   * data that has since diverged. A fresh account just gets an empty slot.
-   */
-  async #migrateLegacy() {
-    const id = uid();
-    const legacy = {};
-    await Promise.all(Object.entries(LEGACY_KEYS).map(async ([field, key]) => {
-      legacy[field] = await this.#kvGet(key, null, { array: field !== 'company' });
-    }));
-    const hasLegacy = Object.values(legacy).some((v) => v !== null);
-    const label = str(legacy.company && typeof legacy.company === 'object' ? legacy.company.name : '').slice(0, 120);
-    const registry = { activeId: id, companies: [{ id, label, createdAt: Date.now() }] };
-
-    try {
-      /* Inside the same try as the registry write: a copy that failed
-         halfway left the copies already landed under an id nothing named,
-         and the next boot migrated again under a fresh one - a full second
-         copy of the company in the user's cloud, forever. */
-      if (hasLegacy) {
-        await Promise.all(Object.keys(LEGACY_KEYS)
-          .filter((field) => legacy[field] !== null)
-          .map((field) => this.#kvSet(this.#companyKey(field, id), legacy[field])));
-        // onboarded/sampleData lived on the account-wide settings; they
-        // describe this company now.
-        const { theme, ...companyBits } = this.settings;
-        await this.#kvSet(this.#companyKey('settings', id), companyBits);
-      }
-      await this.#kvSet(REGISTRY_KEY, registry);
-    } catch (err) {
-      /* The write may have landed with only its acknowledgement lost. Cleaned
-         up as a failure, that left the worst of both: the next boot found a
-         registry, skipped the migration, and loaded an empty company #1 -
-         while the singletons, never removed, still held the whole cap table
-         with nothing reading them. So read the key back first: a registry
-         naming this id is this write, and the migration goes on as if it had
-         resolved. */
-      const landed = await this.#kvGet(REGISTRY_KEY, null, { lenient: true }).catch(() => null);
-      const ours = Store.sanitizeRegistry(landed)?.companies.some((c) => c.id === id);
-      if (!ours) {
-        /* Nothing names the copies just written once the registry fails, and
-           the next boot migrates again under a fresh id - so a first boot that
-           lost its connection at the last write left a full second copy of the
-           company in the user's cloud with nothing pointing at it. Best-effort,
-           like every cleanup here: the singletons are still in place for the
-           retry either way. */
-        if (hasLegacy) {
-          await Promise.allSettled(['settings', ...Object.keys(LEGACY_KEYS)]
-            .map((field) => Store.#kvDelete(this.#companyKey(field, id))));
-        }
-        throw err;
-      }
-    }
-    if (hasLegacy) {
-      await Promise.all(Object.values(LEGACY_KEYS).map((key) => Store.#kvDelete(key))).catch(() => {});
-    }
-    return registry;
   }
 
   /**
@@ -2702,18 +2319,12 @@ export class Store extends EventTarget {
     // Settled rather than raced to the first failure, so one key that will
     // not go does not stop the rest from going.
     await Promise.allSettled(['settings', ...COMPANY_FIELDS]
-      .map((field) => Store.#kvDelete(this.#companyKey(field, id))));
+      .map((field) => deleteKV(this.#companyKey(field, id))));
     // Nor is anything still owed to keys that are gone, and every generation
     // a failed write left unresolved behind them is dead with them.
     for (const field of ['settings', ...COMPANY_FIELDS]) {
       const key = this.#companyKey(field, id);
       this.#settle(key);
-      const pending = this.#superseded.get(key);
-      if (pending) {
-        this.#superseded.delete(key);
-        await Promise.allSettled([pending.previous, ...pending.attempted].filter(Boolean)
-          .map((raw) => Store.#deleteParts(key, raw)));
-      }
     }
     /* Best-effort, like the key cleanup above. The registry no longer names
        the company, so nothing can ask for this again: a purge that failed
@@ -2936,7 +2547,7 @@ export class Store extends EventTarget {
     const twin = this.#planNamed(name, existing?.id);
     if (twin) throw new Error(`A plan named "${twin.name}" is already on file.`);
     /* A new plan is adopted on a date. A plan that came over from the one
-       pool has none recorded (see legacyPlan), and stays editable without
+       pool has none recorded, and stays editable without
        one until someone fills it in - but a date once recorded is not
        cleared by an edit, which would quietly lift the refusal of awards
        dated before it. */
@@ -6983,7 +6594,7 @@ export class Store extends EventTarget {
           await Store.#readStored(REGISTRY_KEY, null).then((r) => r.value, () => null));
         if (registry && !registry.companies.some((c) => c.id === companyId)) return;
       }
-      const stored = Store.sanitizeActivity(await Store.#stored(key, expected.raw, []));
+      const stored = Store.sanitizeActivity(Store.#decode(expected.raw, [], key));
       const have = new Set(stored.map((a) => a.id));
       const local = active ? this.activity : [entry];
       const merged = Store.sanitizeActivity([...stored, ...local.filter((a) => !have.has(a.id))]);

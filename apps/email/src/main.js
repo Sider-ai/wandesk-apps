@@ -1,3 +1,4 @@
+import { database } from './database.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/app.css';
@@ -35,17 +36,6 @@ const waitForWandesk = () => new Promise((resolve) => {
     }
   }, 100);
 });
-
-/**
- * The account-scoped key-value store behind read and starred state, so flags
- * follow the account across devices instead of belonging to one browser. No
- * filesystem permission is involved, so this costs no prompt. Absent on a
- * WanDesk without kv, in which case the flag stores stay local.
- */
-const accountStore = () => (window.wandesk?.kv ? {
-  get: (key) => wandesk.kv.get(key),
-  set: (key, value) => wandesk.kv.set(key, value),
-} : null);
 
 // WanDesk apps have their own session chrome; a logout option inside the app
 // would fight it, so it only exists in the web environment.
@@ -118,8 +108,8 @@ async function start() {
     getProfilePicture: () => wandesk.auth.getProfilePicture?.(),
     drafts,
     settings,
-    flagStore: accountStore(),
-    kv: wandesk.kv ?? null,
+    flagStore: database,
+    kv: database,
     notifications: wandesk.notifications ?? null,
     // The Events API, where this WanDesk has it: the shell watches `.mail` over
     // it instead of polling, so mail shows up as it lands and a change made

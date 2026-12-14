@@ -1,3 +1,4 @@
+import { database } from '../database.js';
 /**
  * Permanent company journal. An immutable intent is indexed BEFORE any business
  * publication. Each touched key has a preallocated revision, allowing recovery
@@ -14,7 +15,7 @@
  * is conditional. Nothing reads any of them before that publication, so their
  * order among themselves does not matter, and a failed one is removed unnamed.
  */
-import { readKV, compareAndSetKV, KVConflictError, deleteKV, INITIAL } from './kv.js';
+import { readKV, compareAndSetKV, KVConflictError, deleteKV } from './kv.js';
 import { toCSV } from './util.js';
 
 export const AUDIT_FIELDS = ['company', 'classes', 'stakeholders', 'securities', 'scenarios', 'exits', 'hiring'];
@@ -100,11 +101,6 @@ export function auditChanges(before, after) {
   return clone(changes);
 }
 
-async function digest(text) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(hash)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
-
 export class AuditJournal {
   /**
    * The head as this instance last read or published it. A commit reads the
@@ -113,9 +109,6 @@ export class AuditJournal {
    * a conflict re-reads. An instance lives for one commit or one page.
    */
   #head = null;
-  /** How many parts each intent this instance wrote has, so discarding it needs no read. */
-  #intents = new Map();
-
   constructor(companyId) {
     this.companyId = companyId;
     this.prefix = `captable:${companyId}:audit:v1`;
@@ -142,40 +135,15 @@ export class AuditJournal {
     this.#head = { expected: { raw: result.raw, revision: result.revision }, value };
   }
   async putBlob(id, value, name = 'blob') {
-    const text = JSON.stringify(value), parts = [];
-    // At most 320KB in UTF-8 per part, with no surrogate pair split.
-    let part = '';
-    for (const char of text) {
-      part += char;
-      if (part.length >= 80_000) { parts.push(part); part = ''; }
-    }
-    if (part) parts.push(part);
-    const results = await Promise.allSettled(parts.map((p, i) => wandesk.kv.set(this.key(id, `${name}:part:${i}`), p)));
-    const failed = results.find((r) => r.status === 'rejected');
-    try {
-      if (failed) throw failed.reason;
-      await wandesk.kv.set(this.key(id, name), JSON.stringify({ parts: parts.length, digest: await digest(text) }));
-    } catch (err) {
-      // The caller has not published a pointer to these parts yet.
-      await Promise.allSettled([name, ...parts.map((_, i) => `${name}:part:${i}`)]
-        .map((suffix) => Promise.resolve().then(() => wandesk.kv.del?.(this.key(id, suffix)))));
-      throw err;
-    }
-    return parts.length;
+    await database.set(this.key(id, name), value);
   }
   async blob(id, name = 'blob', { optional = false } = {}) {
-    const manifest = decode(await wandesk.kv.get(this.key(id, name)));
-    if (!manifest && optional) return null;
-    if (!manifest || !Number.isSafeInteger(manifest.parts) || manifest.parts < 1) throw new AuditRecoveryError('An audit transaction is missing.');
-    const parts = await Promise.all(Array.from({ length: manifest.parts }, (_, i) => wandesk.kv.get(this.key(id, `${name}:part:${i}`))));
-    if (parts.some((p) => typeof p !== 'string')) throw new AuditRecoveryError('An audit transaction is incomplete.');
-    const text = parts.join('');
-    if (await digest(text) !== manifest.digest) throw new AuditRecoveryError('An audit transaction failed its integrity check.');
-    return JSON.parse(text);
+    const value = await database.get(this.key(id, name));
+    if (!value && !optional) throw new AuditRecoveryError('An audit transaction is missing.');
+    return value;
   }
   async node(id) {
-    const raw = decode(await wandesk.kv.get(this.key(id, 'node')));
-    const node = raw?.parts ? await this.blob(id, 'node') : raw;
+    const node = await this.blob(id, 'node');
     if (!node || node.id !== id || node.companyId !== this.companyId
       || (node.previous && !idOK(node.previous))) throw new AuditRecoveryError('An audit index entry is missing or damaged.');
     return node;
@@ -202,21 +170,7 @@ export class AuditJournal {
    * its parts asks the decision, which is terminal by now (see pending).
    */
   async discardIntent(id) {
-    let parts = this.#intents.get(id);
-    if (parts === undefined) {
-      const manifest = decode(await wandesk.kv.get(this.key(id, 'intent')).catch(() => null));
-      if (!manifest) return;
-      parts = manifest.parts || 0;
-    }
-    this.#intents.delete(id);
-    /* Parts first, the manifest last: the manifest is the only way back to
-       the parts, so deleted alongside them one failed part delete left that
-       part - a copy of every collection the save touched - with nothing
-       naming it, for good. With the manifest still standing the next
-       discard finds the count and tries again. */
-    const gone = await Promise.allSettled(Array.from({ length: parts }, (_, i) => `intent:part:${i}`)
-      .map((suffix) => Promise.resolve().then(() => wandesk.kv.del?.(this.key(id, suffix)))));
-    if (gone.every((r) => r.status === 'fulfilled')) await wandesk.kv.del?.(this.key(id, 'intent')).catch(() => {});
+    await database.del(this.key(id, 'intent')).catch(() => {});
   }
   async decision(id) {
     const expected = await readKV(this.key(id, 'decision'));
@@ -257,13 +211,13 @@ export class AuditJournal {
     }
   }
   async append(event, { pending = false, baseline = false } = {}) {
-    const { changes, writes = [], sourceArchive, legacyActivity, ...metadata } = event;
+    const { changes, writes = [], sourceArchive, ...metadata } = event;
     /* The entry's permanent record carries what changed; what a recovery
        needs to undo it - the collections as they stood, and the revision
        each write was allocated - is the intent, kept only until the
        decision is terminal. The bytes a write expected to replace are not
        stored at all: recovery reads the key afresh and compares revisions. */
-    const record = { ...metadata, changes, ...(sourceArchive ? { sourceArchive } : {}), ...(legacyActivity ? { legacyActivity } : {}) };
+    const record = { ...metadata, changes, ...(sourceArchive ? { sourceArchive } : {}) };
     const intent = writes.length ? { writes: writes.map(({ key, field, revision, before, expected }) => (
       { key, field, revision, before, expected: { revision: expected.revision, ...(expected.deleted ? { deleted: true } : {}) } })) } : null;
     const summary = { ...metadata, changeCount: changes.length,
@@ -271,8 +225,7 @@ export class AuditJournal {
       effectiveDates: [...new Set(changes.flatMap((c) => c.effectiveDates || [c.effectiveDate]).filter(Boolean))] };
     const writeNode = async (previous) => {
       const node = { ...summary, previous };
-      if (new TextEncoder().encode(JSON.stringify(node)).length > 350_000) await this.putBlob(event.id, node, 'node');
-      else await wandesk.kv.set(this.key(event.id, 'node'), JSON.stringify(node));
+      await this.putBlob(event.id, node, 'node');
     };
     let head;
     try {
@@ -282,8 +235,8 @@ export class AuditJournal {
          and rewritten below should that head have moved meanwhile. */
       await Promise.all([
         this.putBlob(event.id, record),
-        intent ? this.putBlob(event.id, intent, 'intent').then((parts) => this.#intents.set(event.id, parts)) : null,
-        wandesk.kv.set(this.key(event.id, 'decision'), JSON.stringify(firstDecision(event, pending))),
+        intent ? this.putBlob(event.id, intent, 'intent') : null,
+        database.set(this.key(event.id, 'decision'), firstDecision(event, pending)),
         writeNode(head.value.latest),
       ]);
     } catch (err) {
@@ -314,12 +267,12 @@ export class AuditJournal {
       }
     }
   }
-  async baseline(snapshot, actor, legacyActivity = []) {
+  async baseline(snapshot, actor) {
     if ((await this.head()).value.latest) return;
     await this.append({ version: 1, id: crypto.randomUUID(), companyId: this.companyId,
-      recordedAt: new Date().toISOString(), effectiveDate: null, operation: 'baseline', source: 'migration', actor,
-      explanation: 'Initial observed state. Earlier changes and actors are unknown; legacy activity is incomplete.',
-      changes: auditChanges({}, snapshot), legacyActivity: clone(legacyActivity), writes: [] }, { baseline: true });
+      recordedAt: new Date().toISOString(), effectiveDate: null, operation: 'baseline', source: 'app', actor,
+      explanation: 'Initial company state.',
+      changes: auditChanges({}, snapshot), writes: [] }, { baseline: true });
   }
   async prepare({ before, after, actor, operation, writes, explanation = '', source = 'app', sourceArchive = null }) {
     const changes = auditChanges(before, after);
@@ -330,10 +283,7 @@ export class AuditJournal {
     return this.append(event, { pending: true });
   }
   async complete(event) {
-    // Against the decision this commit wrote, so completion needs no read of its own.
-    const first = firstDecision(event, true);
-    const known = { expected: { raw: JSON.stringify(first), revision: INITIAL }, value: first };
-    const decision = await this.decide(event.id, 'pending', 'completed', {}, known);
+    const decision = await this.decide(event.id, 'pending', 'completed', {}, await this.decision(event.id));
     if (decision?.status !== 'completed') throw new AuditRecoveryError();
     // The completed decision is durable. A failed index cleanup is safe to
     // finish on reload; it must not cause a completed transaction to roll back.
@@ -441,12 +391,8 @@ export class AuditJournal {
       exportedAt: new Date().toISOString(), events };
   }
   async removeEntry(id) {
-    const manifests = Object.fromEntries(await Promise.all(['blob', 'intent', 'node']
-      .map(async (name) => [name, decode(await wandesk.kv.get(this.key(id, name)))])));
     await deleteKV(this.key(id, 'decision'));
-    const keys = ['blob', 'intent', 'node'].flatMap((name) => [name,
-      ...Array.from({ length: manifests[name]?.parts || 0 }, (_, i) => `${name}:part:${i}`)]);
-    await Promise.all(keys.map((suffix) => wandesk.kv.del?.(this.key(id, suffix))));
+    await Promise.all(['blob', 'intent', 'node'].map(name => database.del(this.key(id, name))));
   }
   async purge() {
     let id;

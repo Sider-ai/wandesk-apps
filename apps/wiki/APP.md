@@ -1,5 +1,8 @@
 # Wiki (`wiki`)
 
+Read `help/database.md` with `app_help(app_id="wiki", topic="database")` for read-only Space queries before opening a window.
+
+
 Block-based knowledge base supporting spaces and nested page trees. Control via `desktop_app_run(app_id="wiki", code)`.
 
 ## Exposed `app` API

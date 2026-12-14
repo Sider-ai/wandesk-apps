@@ -115,7 +115,7 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
   const transaction = async ops => (await sdk().db.transaction(ops)).results;
   let ready, tail = Promise.resolve(), pending;
   function schema() {
-    const ops = [create(header, {scopeKey:'text', entity:'text', many:'number', members:'text', stamp:'text'},[unique('scopeKey')])];
+    const ops = [create(header, {scopeKey:'text', entity:'text', many:'number', members:'text', stamp:'text', modified:'number', expiresAt:'number'},[unique('scopeKey')])];
     for (const [name, spec] of Object.entries(tables)) {
       const fields = fieldsOf(spec);
       for (const field of Object.keys(fields)) {
@@ -165,8 +165,9 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
     for (const [key,state] of states) snapshots.set(key,state);
     return states;
   }
+  const expired = head => head?.expiresAt && head.expiresAt * 1000 <= Date.now();
   function valueOf(state) {
-    if (!state?.head) return null;
+    if (!state?.head || expired(state.head)) return null;
     const value = decode(state.rows,state.head.many);
     const field = model.dictionaries?.[state.head.entity];
     if (!field) return value;
@@ -178,11 +179,12 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
     if (!states.size) snapshots.set(key,empty());
     return valueOf(states.get(key));
   }
-  async function commit(entries) {
+  async function commit(entries, stamps = new Map(), expiry = new Map()) {
     const operations = [], apply = [];
     const stage = (op, fn) => {operations.push(op);apply.push(fn)};
     const next = new Map();
     for (const [key, input] of entries) {
+      if (input === undefined && !snapshots.has(key)) await fetchOne(key);
       const old = snapshots.get(key) ?? empty();
       const state = empty();
       next.set(key,state);
@@ -191,7 +193,8 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
       const members = [...new Set([...rows.values()].map(r => r.table))];
       if (!removed || old.head) {
         stage(change(header,old.head,removed ? null : {
-          scopeKey:key, entity:table, many:Number(many), members:JSON.stringify(members), stamp:crypto.randomUUID(),
+          scopeKey:key, entity:table, many:Number(many), members:JSON.stringify(members), stamp:stamps.get(key) ?? crypto.randomUUID(),
+          modified:Math.max(Date.now(), (old.head?.modified || 0) + 1), expiresAt:expiry.get(key) ?? 0,
         }), head => { if (!removed) state.head = head; });
       }
       for (const [id, prior] of old.rows) {
@@ -215,26 +218,74 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
     if (operations.length) (await transaction(operations)).forEach((res,i) => apply[i](res));
     for (const [key,state] of next) snapshots.set(key,state);
   }
-  function save(key, value) {
+  function save(key, value, expiresAt) {
     if (!pending) {
-      const batch = new Map();
-      pending = { batch, job:serialize(() => commit(batch)) };
+      const batch = new Map(), expiry = new Map();
+      pending = { batch, expiry, job:serialize(() => commit(batch, undefined, expiry)) };
       queueMicrotask(() => { pending = null; });
     }
+    pending.expiry.set(key,expiresAt);
     pending.batch.set(key,value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
     return pending.job;
   }
   const pref = key => model.preference?.(key);
   const setting = key => 'space:' + key;
+  function patch(key, changes, remove) {
+    return serialize(async () => {
+      const value = (pref(key) ? await sdk().kv.get(setting(key)) : await fetchOne(key)) ?? {};
+      for (const [path, item] of changes) {
+        const names = path.split('.');
+        if (names.some(n => !n || ['__proto__','constructor','prototype'].includes(n))) throw new Error('Invalid field path');
+        const last = names.pop();
+        let target = value;
+        for (const name of names) {
+          if (remove && !object(target[name])) { target = null; break; }
+          target = target[name] ??= {};
+        }
+        if (!target) continue;
+        if (remove) delete target[last];
+        else target[last] = item;
+      }
+      if (pref(key)) await sdk().kv.set(setting(key),value);
+      else await commit([[key,value]]);
+      return value;
+    });
+  }
   const api = {
+    update(key,changes) { return patch(key,Object.entries(changes),false); },
+    remove(key,...paths) { return patch(key,paths.map(path => [path]),true); },
+    expire(key,seconds) {
+      return serialize(async () => {
+        const value = await fetchOne(key);
+        if (value != null) await commit([[key,value]],undefined,new Map([[key,Math.floor(Date.now()/1000)+seconds]]));
+      });
+    },
+    stat(key) {
+      return serialize(async () => {
+        const [[head]] = await pages([select(header,{scopeKey:key})]);
+        return head && !expired(head) ? head : null;
+      });
+    },
+    readVersion(key) {
+      return serialize(async () => ({value:await fetchOne(key), stamp:api.stamp(key)}));
+    },
+    conditional(key,expected,value,stamp = crypto.randomUUID()) {
+      return serialize(async () => {
+        await fetchOne(key);
+        if (api.stamp(key) !== expected) throw conflict();
+        await commit([[key,value]],new Map([[key,stamp]]));
+        return stamp;
+      });
+    },
+    modified(key) { return snapshots.get(key)?.head?.modified ?? null; },
     stamp(key) { return snapshots.get(key)?.head?.stamp ?? null; },
     get(key) {
       if (Array.isArray(key)) return Promise.all(key.map(k => api.get(k)));
       return pref(key) ? sdk().kv.get(setting(key)) : serialize(() => fetchOne(key));
     },
-    set(key,value) {
-      if (Array.isArray(key)) return Promise.all(key.map(item => api.set(item.key,item.value)));
-      return pref(key) ? sdk().kv.set(setting(key),value) : save(key,value);
+    set(key,value,expiresAt) {
+      if (Array.isArray(key)) return Promise.all(key.map(item => api.set(item.key,item.value,item.expireAt)));
+      return pref(key) ? sdk().kv.set(setting(key),value) : save(key,value,expiresAt);
     },
     del(key) { return pref(key) ? sdk().kv.del(setting(key)) : save(key,undefined); },
     list(pattern = '', values = false) {
@@ -244,7 +295,7 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
         const prefix = (opts.pattern ?? '').replace(/\*$/, '');
         const where = prefix ? {scopeKey:{gte:prefix,lt:prefix+'\u{10ffff}'}} : {};
         const states = await load(where);
-        const keys = [...states.keys()].sort();
+        const keys = [...states.keys()].filter(k => !expired(states.get(k).head)).sort();
         if (opts.reverse) keys.reverse();
         const offset = Number(opts.cursor || 0);
         const chosen = paged ? keys.slice(offset,offset+(opts.limit || 1000)) : keys;
@@ -260,12 +311,8 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
           if (object(delta)) {
             value ??= {};
             for (const [field,n] of Object.entries(delta)) {
-              const parts = [field];
-              let node = value;
-              if (parts.some(p => ['__proto__','constructor','prototype'].includes(p))) throw new Error('Invalid counter');
-              for (const name of parts.slice(0,-1)) node = node[name] ??= {};
-              const last = parts.at(-1);
-              node[last] = (node[last] ?? 0) + n;
+              if (['__proto__','constructor','prototype'].includes(field)) throw new Error('Invalid counter');
+              value[field] = (value[field] ?? 0) + n;
             }
           } else value = (value ?? 0) + delta;
           try { await commit([[key,value]]); return value; }

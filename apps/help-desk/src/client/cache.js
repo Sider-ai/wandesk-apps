@@ -4,7 +4,7 @@
  * best effort: if IndexedDB is unavailable (private mode, quota), the app
  * simply loads from the server each time.
  */
-const DB_NAME = 'help-desk';
+const DB_NAME = 'help-desk-space';
 const VERSION = 1;
 
 let dbPromise = null;

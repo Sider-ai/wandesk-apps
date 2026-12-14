@@ -1,3 +1,5 @@
+import { model } from '../database.js';
+import { openSpace } from '../../../../shared/space.js';
 /**
  * Storage backends. The app reads and writes files through this small
  * interface, so the same code runs on Wandesk, in memory (tests) and in
@@ -10,8 +12,7 @@
  *   remove(path)    -> removes a file or a folder (missing is fine)
  *   copy(from, to)  -> copies a file
  *
- * wandesk.kv only holds small per-person settings (theme and the like). Base
- * contents and files always go to the file system.
+ * wandesk.kv only holds small per-person settings (theme and the like). Space DO stores base records. Attachments stay in files.
  */
 
 export function isMissing(err) {
@@ -34,11 +35,19 @@ const ms = (item) => {
 const WRITE_OPTS = { overwrite: true, dedupeName: false, createMissingParents: true };
 
 /** Files under ~/AppData/<app>/<root>/ in the person's Wandesk cloud. */
-export function wandeskBackend(wandesk, root = 'records') {
+export function wandeskBackend(wandesk, root = 'records-space') {
+  const database = openSpace(model, () => wandesk);
+  const structured = path => /^(index\.json|bases\/[^/]+\/(base\.json|t\/[^/]+\/\d+\.json))$/.test(path);
   const p = (path) => `${root}/${path}`;
   return {
     kind: 'wandesk',
     async read(path) {
+      if (structured(path)) {
+        const value = await database.get(path);
+        if (value == null) return null;
+        const text = JSON.stringify(value);
+        return { text, modified: database.modified(path), size: new Blob([text]).size };
+      }
       try {
         const blob = await wandesk.fs.read(p(path));
         const text = await blob.text();
@@ -58,10 +67,18 @@ export function wandeskBackend(wandesk, root = 'records') {
     },
     async write(path, data) {
       const blob = data instanceof Blob ? data : new Blob([data], { type: 'application/json' });
+      if (structured(path)) {
+        await database.set(path, JSON.parse(await blob.text()));
+        return { modified: database.modified(path), size: blob.size };
+      }
       const item = await wandesk.fs.write(p(path), blob, WRITE_OPTS);
       return { modified: ms(item) || Date.now(), size: item?.size ?? blob.size };
     },
     async stat(path) {
+      if (structured(path)) {
+        const head = await database.stat(path);
+        return head ? { modified: head.modified, size: null } : null;
+      }
       try {
         const item = await wandesk.fs.stat(p(path));
         return { modified: ms(item), size: item?.size ?? null };
@@ -71,6 +88,11 @@ export function wandeskBackend(wandesk, root = 'records') {
       }
     },
     async remove(path) {
+      if (structured(path)) return database.del(path);
+      if (path.startsWith('bases/')) {
+        const keys = await database.list(path + '/');
+        await Promise.all(keys.map(key => database.del(key)));
+      }
       try {
         await wandesk.fs.delete(p(path), { recursive: true });
       } catch (err) {

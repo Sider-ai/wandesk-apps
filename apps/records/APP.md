@@ -1,5 +1,8 @@
 # Records (`records`)
 
+Read `help/database.md` with `app_help(app_id="records", topic="database")` for read-only Space queries before opening a window.
+
+
 Cloud multi-view relational database (Airtable-style) supporting bases, tables, typed fields (text, number, select, multiselect, date, checkbox, currency, percent, email, url), and batch record writes. Control via `desktop_app_run(app_id="records", code)`.
 
 ## Exposed `app` API

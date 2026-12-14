@@ -1,5 +1,8 @@
 # Help Desk (`help-desk`)
 
+Read `help/database.md` with `app_help(app_id="help-desk", topic="database")` for read-only Space queries before opening a window.
+
+
 Team support ticketing system with ticket creation, priority/status routing, agent replies, and internal notes. Control via `desktop_app_run(app_id="help-desk", code)`.
 
 ## Exposed `app` API

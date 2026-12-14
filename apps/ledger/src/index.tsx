@@ -12,9 +12,8 @@ async function writeAllRows(list: Row[]) {
 // Ledger — a skeuomorphic red leather passbook (ported from AIOS, rebuilt for the Wandesk architecture).
 // Leather spine + gold-stamped title, metal binding, cream ledger pages + dot-matrix font;
 // browse by month, double-click a row to edit, one entry row at the bottom.
-// Purely local: a single app_ledger_transactions table, no AI.
+// Entries live in the transactions table in this user’s Space.
 
-const APP = 'ledger';
 type Row = { id: number; type: 'income' | 'expense'; amount: number; note: string; date: string };
 type Edit = { id: number; field: 'date' | 'note' | 'amount'; value: string } | null;
 

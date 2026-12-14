@@ -13,7 +13,7 @@
  * an incremental sync (a response deleted on another device, say), at most
  * once per survey per session.
  */
-const DB_NAME = 'survey-responses';
+const DB_NAME = 'survey-space-responses';
 const STORE = 'surveys';
 const OVERLAP_MS = 5 * 60_000;
 

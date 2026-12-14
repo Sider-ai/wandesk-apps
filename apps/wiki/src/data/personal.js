@@ -1,11 +1,12 @@
+import { allPages } from './tree.js';
 /**
  * Private pages, saved as files in the user's own Wandesk cloud:
  *
- *   wiki/tree.ywk            the page tree
- *   wiki/pages/<id>.ywk      one file per page (Yjs state)
- *   wiki/pages/<id>.c.ywk    a page's comments
- *   wiki/assets/<sha256>     images and covers, by content hash
- *   wiki/history/<id>/<t>.ywk earlier versions of a page (page history)
+ *   wiki-space/tree.ywk            the page tree
+ *   wiki-space/pages/<id>.ywk      one file per page (Yjs state)
+ *   wiki-space/pages/<id>.c.ywk    a page's comments
+ *   wiki-space/assets/<sha256>     images and covers, by content hash
+ *   wiki-space/history/<id>/<t>.ywk earlier versions of a page (page history)
  *
  * Saving never overwrites what another device wrote: if the file changed
  * since this device last read it, the two copies are merged first (Yjs
@@ -52,6 +53,10 @@ export class PersonalSpace extends Space {
   async open() {
     const entry = await this.load('tree');
     this.tree = entry.doc;
+    if (entry.known && !entry.dirty) {
+      try { await this.backend.indexPages?.(allPages(entry.doc)); }
+      catch (err) { this.setStatus('error', err.message); }
+    }
     this.watching = this.backend.watch?.((event) => this.onRemoteEvent(event));
     return entry.fresh;
   }
@@ -155,6 +160,7 @@ export class PersonalSpace extends Space {
         await this.keepVersion(entry).catch(() => {});
         const result = await this.backend.write(path, Y.encodeStateAsUpdate(entry.doc));
         entry.known = versionOf(result);
+        if (entry.id === 'tree') await this.backend.indexPages?.(allPages(entry.doc));
         this.failures = 0;
         this.cache.set(this.cacheKey(entry.id), { state: Y.encodeStateAsUpdate(entry.doc), unsaved: entry.dirty });
       } catch (err) {
@@ -247,7 +253,7 @@ export class PersonalSpace extends Space {
 
   onRemoteEvent(event) {
     if (!event || event.op === 'gap') return void this.refresh();
-    const m = /(?:^|\/)wiki\/(tree\.ywk|pages\/([a-z0-9]+(?:\.c)?)\.ywk)$/.exec(event.path || '');
+    const m = /(?:^|\/)wiki-space\/(tree\.ywk|pages\/([a-z0-9]+(?:\.c)?)\.ywk)$/.exec(event.path || '');
     if (!m) return;
     const entry = this.entries.get(m[2] || 'tree');
     if (entry && !entry.saving) this.mergeRemote(entry).catch(() => {});
@@ -277,6 +283,7 @@ export class PersonalSpace extends Space {
     }
     const doc = makeDoc(state);
     const result = await this.backend.write(docPath(id), Y.encodeStateAsUpdate(doc));
+    if (id === 'tree') await this.backend.indexPages?.(allPages(doc));
     doc.destroy();
     return result;
   }

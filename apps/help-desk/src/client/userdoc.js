@@ -1,37 +1,29 @@
-/**
- * Each user's own record of the help desks they belong to, kept in their
- * own key-value store (`hdu:me`) so it follows them across devices:
- *
- *   desks:  { "<server>/<desk>": { server, desk, name, role, at } }
- *   last:   the desk they used most recently
- */
-import { sdk } from './sdk.js';
+import { database } from '../database.js';
 import { USER_DOC_KEY } from '../shared/keys.js';
 
+const preferences = 'hdu:preferences';
 export const deskRef = (server, desk) => `${server}/${desk}`;
 
 export async function loadUserDoc() {
-  const doc = (await sdk().kv.get(USER_DOC_KEY)) || {};
-  return { desks: doc.desks || {}, last: doc.last || null, prefs: doc.prefs || {} };
+  const [desks, doc] = await Promise.all([database.get(USER_DOC_KEY), database.get(preferences)]);
+  return { desks: desks || {}, last: doc?.last || null, prefs: doc?.prefs || {} };
 }
 
-export async function rememberDesk(entry) {
-  const ref = deskRef(entry.server, entry.desk);
-  await sdk().kv.update(USER_DOC_KEY, {
-    [`desks.${ref}`]: { server: entry.server, desk: entry.desk, name: entry.name, role: entry.role, at: Date.now() },
-    last: ref,
-  });
+export async function rememberDesk({server, desk, name, role}) {
+  const ref = deskRef(server, desk);
+  await database.update(USER_DOC_KEY, { [ref]: { server, desk, name, role, at:Date.now() } });
+  await setLast(ref);
   return ref;
 }
 
-export async function forgetDesk(ref) {
-  await sdk().kv.remove(USER_DOC_KEY, `desks.${ref}`);
+export function forgetDesk(ref) {
+  return database.remove(USER_DOC_KEY, ref);
 }
 
-export async function setLast(ref) {
-  await sdk().kv.update(USER_DOC_KEY, { last: ref });
+export function setLast(ref) {
+  return database.update(preferences, { last: ref });
 }
 
-export async function savePref(name, value) {
-  await sdk().kv.update(USER_DOC_KEY, { [`prefs.${name}`]: value });
+export function savePref(name, value) {
+  return database.update(preferences, { [`prefs.${name}`]: value });
 }

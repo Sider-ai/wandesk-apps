@@ -38,7 +38,7 @@ export function journalEntry(sessions) {
  * are found either way.
  */
 export function journalName(user) {
-  const key = 'records-journal-account';
+  const key = 'records-space-journal-account';
   let id = user?.uuid;
   try {
     if (id) localStorage.setItem(key, id);
@@ -46,10 +46,10 @@ export function journalName(user) {
   } catch {
     /* storage blocked */
   }
-  return `records-journal-${id || 'me'}`;
+  return `records-space-journal-${id || 'me'}`;
 }
 
-export async function indexedDbJournal(name = 'records-journal') {
+export async function indexedDbJournal(name = 'records-space-journal') {
   let db;
   try {
     db = await openDb(name, 'pending');

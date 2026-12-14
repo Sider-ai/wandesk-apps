@@ -1,3 +1,5 @@
+import { model } from '../database.js';
+import { openSpace } from '../../../../shared/space.js';
 /**
  * Storage backends for personal pages. The rest of the app only uses this
  * small interface:
@@ -25,10 +27,15 @@ const modifiedOf = (item) => {
   return m && m < 1e12 ? m * 1000 : m;
 };
 
-export function wandeskBackend(wandesk, root = 'wiki') {
+export function wandeskBackend(wandesk, root = 'wiki-space') {
+  const database = openSpace(model, () => wandesk);
   const p = (path) => `${root}/${path}`;
   return {
     kind: 'wandesk',
+    async indexPages(pages) {
+      const current = await database.get('tree');
+      if (JSON.stringify(current) !== JSON.stringify(pages)) await database.set('tree', pages);
+    },
     async read(path) {
       try {
         const blob = await wandesk.fs.read(p(path));

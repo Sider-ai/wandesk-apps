@@ -21,7 +21,7 @@ export function memoryCache() {
   };
 }
 
-export async function indexedDbCache(name = 'wiki-cache') {
+export async function indexedDbCache(name = 'wiki-space-cache') {
   if (typeof indexedDB === 'undefined') return memoryCache();
   let db;
   try {

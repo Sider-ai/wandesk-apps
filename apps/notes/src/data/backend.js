@@ -1,3 +1,5 @@
+import { model } from '../database.js';
+import { openSpace } from '../../../../shared/space.js';
 /**
  * Storage backends. The store only talks to this small interface:
  *   readJSON(path) -> object | null      (null when the file does not exist)
@@ -18,11 +20,14 @@ function isMissing(err) {
   return code === 'subject_does_not_exist' || code === 'not_found' || code === 'dest_does_not_exist' || err?.status === 404 || /does not exist|not found|no such/i.test(msg);
 }
 
-export function wandeskBackend(wandesk, root = 'notes') {
+export function wandeskBackend(wandesk, root = 'notes-space') {
+  const database = openSpace(model, () => wandesk);
+  const structured = path => /^(library|trash|notebooks\/[^/]+)\.json$/.test(path);
   const p = (path) => `${root}/${path}`;
   return {
     kind: 'wandesk',
     async readJSON(path) {
+      if (structured(path)) return database.get(path);
       try {
         const blob = await wandesk.fs.read(p(path));
         const text = await blob.text();
@@ -33,6 +38,7 @@ export function wandeskBackend(wandesk, root = 'notes') {
       }
     },
     async writeJSON(path, value) {
+      if (structured(path)) return database.set(path, value);
       await wandesk.fs.write(p(path), JSON.stringify(value), { overwrite: true, createMissingParents: true });
     },
     async readBlob(path) {
@@ -47,6 +53,7 @@ export function wandeskBackend(wandesk, root = 'notes') {
       await wandesk.fs.write(p(path), blob, { overwrite: true, createMissingParents: true });
     },
     async remove(path) {
+      if (structured(path)) return database.del(path);
       try {
         await wandesk.fs.delete(p(path));
       } catch (err) {
@@ -54,6 +61,11 @@ export function wandeskBackend(wandesk, root = 'notes') {
       }
     },
     async list(dir) {
+      if (dir === 'notebooks') {
+        return (await database.list('notebooks/')).map(key => ({
+          name: key.slice('notebooks/'.length), isDir: false, modified: database.modified(key),
+        }));
+      }
       try {
         const items = await wandesk.fs.readdir(p(dir));
         return items.map((it) => ({ name: it.name, isDir: Boolean(it.is_dir), modified: it.modified }));

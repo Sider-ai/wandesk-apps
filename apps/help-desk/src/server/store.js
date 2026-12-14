@@ -75,7 +75,7 @@ export class Store {
   }
 
   setMany(items) {
-    return Promise.all(items.map(({ key, value }) => this.kv.set(key, value)));
+    return Promise.all(items.map(({ key, value, expireAt }) => this.kv.set(key, value, expireAt)));
   }
 
   update(key, paths) {

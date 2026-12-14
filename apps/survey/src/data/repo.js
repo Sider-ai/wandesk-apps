@@ -1,24 +1,3 @@
-/**
- * The creator's own data, in their Wandesk account.
- *
- * Storage plan (wandesk.kv is DynamoDB-backed: billed per KB read and written,
- * no secondary indexes, so every read path is a key):
- *
- *   KV  sv:index            { [surveyId]: SurveyMeta }  one read lists every
- *                           survey for the home screen; edits touch one item
- *                           with update()/remove() paths
- *   KV  sv:folders          { [folderId]: { name, at } }
- *   KV  sv:settings         user preferences (theme, dismissed notices)
- *   KV  sv:collectors:<sid> { [collectorId]: Collector }  per survey, read
- *                           only on that survey's Collect and Analyze screens
- *   FS  surveys/<sid>.json  the survey document. It is always loaded and
- *                           saved whole, can grow past a few dozen KB, and is
- *                           autosaved often, so it is a file: a KV entry would
- *                           bill every autosave by the size of the document.
- *
- * Responses do not live here; they stay in the collector worker's KV and
- * are cached per device (see responses.js).
- */
 import { normalizeSurvey, questionCount } from '../model/survey.js';
 import { surveyId as newSurveyId, folderId as newFolderId } from '../lib/ids.js';
 

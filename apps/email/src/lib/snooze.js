@@ -35,7 +35,7 @@ export const snoozeTime = (until) => new Date(until).toLocaleString(undefined, {
 
 /** One KV entry per message: a worker never overwrites another message's state. */
 export function createSnooze({ fs, mailPath, scope, storage, kv = null }) {
-  const localKey = `wandesk-mail:snooze:${scope}`;
+  const localKey = `wandesk-mail-space:snooze:${scope}`;
   let records = {};
   let woken = {};
   let declined = false;

@@ -1,17 +1,21 @@
+import { model } from '../database.js';
+import { openSpace } from '../../../../shared/space.js';
 import { createLocalKv } from './local-kv.js';
 
-function wandeskBackend(wandesk) {
+export function wandeskBackend(wandesk) {
+  const kv = openSpace(model, () => wandesk);
   return {
     mode: 'wandesk',
     env: wandesk.env,
-    kv: wandesk.kv,
+    kv,
     fs: {
-      write: (path, data, opts) => wandesk.fs.write(path, data, opts),
+      write: (path, data) => kv.set(path, JSON.parse(data)),
       async readText(path) {
-        const blob = await wandesk.fs.read(path);
-        return blob.text();
+        const doc = await kv.get(path);
+        if (!doc) throw Object.assign(new Error('Survey not found'), { status: 404 });
+        return JSON.stringify(doc);
       },
-      delete: (path) => wandesk.fs.delete(path),
+      delete: path => kv.del(path),
     },
     auth: {
       getUser: () => wandesk.auth.getUser(),
