@@ -241,7 +241,7 @@ export class App {
   /** Synchronizing needs the project in the cloud; offer to put it there. */
   async requireShared() {
     if (this.sync.active) return true;
-    const ok = await confirmDialog('Save to Wandesk first', 'Working together needs the project in your Wandesk cloud storage. Save it there now? You can then share it with Share Project.', { confirm: 'Save to Wandesk' });
+    const ok = await confirmDialog('Save project first', 'Save this project first so you can share it with Share Project.', { confirm: 'Save' });
     if (ok) await this.saveAs();
     return this.sync.active;
   }
@@ -1750,7 +1750,7 @@ export class App {
   }
 
   accountMenu(anchor) {
-    const items = [{ header: this.user?.username || 'Wandesk' }, { label: 'Open from Wandesk', icon: 'cloud', action: () => this.openDialog('cloud') }, { label: 'Shared With Me', icon: 'users', action: () => this.openDialog('shared') }];
+    const items = [{ header: this.user?.username || 'Wandesk' }, { label: 'Open', icon: 'cloud', action: () => this.openDialog('cloud') }, { label: 'Shared With Me', icon: 'users', action: () => this.openDialog('shared') }];
     showMenu(anchor, items, { alignRight: true, label: 'Account' });
   }
 

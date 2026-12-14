@@ -1219,8 +1219,6 @@
   "Sign out": "登出",
   "Account": "帳戶",
   "Sign in to Wandesk": "登入 WanDesk",
-  "Open from Wandesk": "從 WanDesk 開啟",
-  "Save to Wandesk": "儲存到 WanDesk",
   "offline": "離線",
   "online": "線上",
   "Preferences": "偏好設定",
@@ -1339,5 +1337,11 @@
   "Your latest changes could not be saved. Keep editing to try again, or leave and discard those changes.": "最新變更未能儲存。你可以繼續編輯並重試儲存，或離開並捨棄這些變更。",
   "This document has not been saved yet. Keep editing to try again, or leave and discard it.": "此文件尚未儲存。你可以繼續編輯並重試儲存，或離開並捨棄此文件。",
   "This document is not saved anywhere yet. Sign in to Wandesk to save it to your own cloud, or leave and discard it.": "此文件尚未儲存。登入 Wandesk 可將它儲存到雲端硬碟，直接離開會捨棄此文件。",
-  "Your changes have not synced yet. This browser will keep them and sync them the next time you open this document here.": "變更尚未同步。瀏覽器會保留變更，下次在此開啟文件時再同步。"
+  "Your changes have not synced yet. This browser will keep them and sync them the next time you open this document here.": "變更尚未同步。瀏覽器會保留變更，下次在此開啟文件時再同步。",
+  "Open…": "開啟…",
+  "Saved": "已儲存",
+  "Save As…": "另存新檔…",
+  "Save a copy": "儲存副本",
+  "Save to Files": "儲存到檔案",
+  "Save to Files…": "儲存到檔案…"
 }

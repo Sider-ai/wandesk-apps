@@ -2899,7 +2899,7 @@ async function upload(snapshot) {
     }
     report("Cloud save failed");
     toast(
-      "Cloud save failed. Your local copy is safe. Use Save to Wandesk to retry.",
+      "Cloud save failed. Your local copy is safe. Use Save to retry.",
     );
   }
 }
@@ -3220,7 +3220,7 @@ function cloudOnly() {
 // The card of a board in the account's Wandesk Drive that is not on this
 // device.
 function cloudCard({ id, title }, n) {
-  return `<article class="board-card cloud-card"><button class="board-open" data-open-cloud="${escape(id)}" aria-label="Open ${escape(title)}" aria-describedby="cloud-card-${n}-meta"><div class="board-preview"><span class="empty-preview">${icon("cloud")}<span>${t("Open from Wandesk")}</span></span></div><div class="board-info"><h3>${escape(title)}</h3><p id="cloud-card-${n}-meta"><span class="meta-count"></span><span class="meta-date">${t("Not on this device yet")}</span></p><span class="card-storage" data-storage="cloud">${icon("cloud")}${t("Saved to Wandesk")}</span></div></button></article>`;
+  return `<article class="board-card cloud-card"><button class="board-open" data-open-cloud="${escape(id)}" aria-label="Open ${escape(title)}" aria-describedby="cloud-card-${n}-meta"><div class="board-preview"><span class="empty-preview">${icon("cloud")}<span>${t("Open")}</span></span></div><div class="board-info"><h3>${escape(title)}</h3><p id="cloud-card-${n}-meta"><span class="meta-count"></span><span class="meta-date">${t("Not on this device yet")}</span></p><span class="card-storage" data-storage="cloud">${icon("cloud")}${t("Saved")}</span></div></button></article>`;
 }
 // A card's badge says where the board is kept, in the words the open
 // board uses.
@@ -9539,7 +9539,7 @@ function cloudSaveLabel(b) {
     ? "Save shared changes now"
     : boardStorage(b) === "cloud"
       ? "Saved to Wandesk · Save again"
-      : "Save to Wandesk";
+      : "Save";
 }
 function renderBoardTag() {
   const tag = document.querySelector(".board-tag");
@@ -10433,7 +10433,7 @@ function help() {
       ["Ctrl/Cmd + Alt/Option + Shift + H", "Version history"],
       ["Ctrl or Cmd + Z", "Undo"],
       ["Ctrl or Cmd + Shift + Z or Ctrl or Cmd + Y", "Redo"],
-      ["Ctrl or Cmd + S", "Save to Wandesk"],
+      ["Ctrl or Cmd + S", "Save"],
       ["Ctrl or Cmd + A", "Select all objects"],
       ["Ctrl or Cmd + G / Shift + G", "Group / ungroup selection"],
       ["Ctrl or Cmd + D", "Duplicate selection"],

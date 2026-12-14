@@ -311,7 +311,7 @@ export async function saveAs(app) {
   });
   if (choice === 'device') return writeDevice(app, name0, null);
   if (choice !== 'cloud') return false;
-  const name = await promptDialog('Save to Wandesk', 'Project name', name0, { okLabel: 'Save', validate: (v) => (!v ? 'Enter a name.' : null) });
+  const name = await promptDialog('Save', 'Project name', name0, { okLabel: 'Save', validate: (v) => (!v ? 'Enter a name.' : null) });
   if (!name) return false;
   const path = `${CLOUD_DIR}/${safeFileName(name)}${NATIVE_EXT}`;
   try {

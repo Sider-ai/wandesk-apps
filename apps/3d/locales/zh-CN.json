@@ -883,7 +883,6 @@
   "Snap To": "吸附到",
   "Add Entry": "添加记录",
   "From WanDesk…": "从 WanDesk…",
-  "Open from Wandesk…": "从 WanDesk 打开…",
   "3D · Scene editor": "3D · 场景编辑器",
   "Modeling": "建模",
   "Sculpting": "雕刻",
@@ -914,5 +913,11 @@
   "Larger": "特大",
   "Space plays the animation": "按空格键播放动画",
   "Space opens the tool menu": "按空格键打开工具菜单",
-  "Space searches commands": "按空格键搜索命令"
+  "Space searches commands": "按空格键搜索命令",
+  "Open…": "打开…",
+  "Saved": "已保存",
+  "Save As": "另存为",
+  "Save a copy": "保存副本",
+  "Save to Files": "保存到文件",
+  "Save to Files…": "保存到文件…"
 }

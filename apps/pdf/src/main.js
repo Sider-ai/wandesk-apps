@@ -233,9 +233,9 @@ function shortcuts() {
       'div',
       { class: 'shortcut-list' },
       ...[
-        [P.launchedByWandesk() ? 'Open from Wandesk' : 'Open a PDF', keys('Mod+O')],
-        ['Save to Wandesk', keys('Mod+S')],
-        [P.launchedByWandesk() ? 'Save to another WanDesk folder' : 'Download', keys('Mod+Shift+S')],
+        [P.launchedByWandesk() ? 'Open' : 'Open a PDF', keys('Mod+O')],
+        ['Save', keys('Mod+S')],
+        [P.launchedByWandesk() ? 'Save As' : 'Download', keys('Mod+Shift+S')],
         ['Undo', keys('Mod+Z')],
         // Ctrl Y is the Windows and Linux redo; a Mac has ⇧⌘Z alone.
         ['Redo', apple ? keys('Mod+Shift+Z') : `${keys('Mod+Shift+Z')} or ${keys('Ctrl+Y')}`],
@@ -1083,7 +1083,7 @@ function showHome({ accountRefresh = false } = {}) {
               'quick-action',
             ),
             button('Pictures to PDF', 'Images', pickPictures, 'quick-action'),
-            button('Open from Wandesk', 'Cloud', pickCloud, 'quick-action'),
+            button('Open', 'Cloud', pickCloud, 'quick-action'),
             button(
               'Try a sample PDF',
               'BookOpen',

@@ -178,7 +178,7 @@ export function openCalendarExport({ projectId = null } = {}) {
     type: 'button',
     html: icon('cloud', 15, 2),
     onclick: () => run(true, wandeskBtn),
-  }, ' Save to Wandesk…');
+  }, ' Save to Files…');
 
   const modal = openModal({
     title: 'Calendar file',

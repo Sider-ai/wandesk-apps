@@ -500,7 +500,7 @@ export function createEditor({
   /** A tooltip naming a command and its shortcut, as this platform writes it. */
   const withShortcut = (label, spec) => `${label} (${formatShortcut(spec)})`;
   const saveButton = button(
-    'Save to Wandesk',
+    'Save',
     'Cloud',
     safe(() => save()),
     'btn primary',
@@ -2873,7 +2873,7 @@ export function createEditor({
     saveStatus.title = saveStatus.textContent;
     saveButton.disabled = saving || busy;
     // Without a session the button says what saving needs first.
-    const saveLabel = path ? 'Save' : 'Save to Wandesk';
+    const saveLabel = 'Save';
     setText(saveButton.querySelector('span'), saveLabel);
     saveButton.setAttribute('aria-label', saveLabel);
     saveButton.title = withShortcut(saveLabel, 'Mod+S');
@@ -9106,27 +9106,27 @@ export function createEditor({
     return [
       { label: 'New blank PDF', icon: 'FilePlus2', onSelect: onNew },
       desktop
-        ? { label: 'Open from Wandesk…', icon: 'Cloud', shortcut: 'Mod+O', onSelect: onOpenCloud }
+        ? { label: 'Open…', icon: 'Cloud', shortcut: 'Mod+O', onSelect: onOpenCloud }
         : { label: 'Open…', icon: 'FolderOpen', shortcut: 'Mod+O', onSelect: onOpen },
       desktop
         ? { label: 'Open from this device…', icon: 'FolderOpen', onSelect: onOpen }
-        : onOpenCloud && { label: 'Open from Wandesk…', icon: 'Cloud', onSelect: onOpenCloud },
+        : onOpenCloud && { label: 'Open…', icon: 'Cloud', onSelect: onOpenCloud },
       { separator: true },
       {
-        label: path ? 'Save' : 'Save to Wandesk',
+        label: 'Save',
         icon: 'CloudUpload',
         shortcut: 'Mod+S',
         disabled: cloud,
         onSelect: safe(() => save()),
       },
       {
-        label: 'Save a copy to Wandesk',
+        label: 'Save a copy',
         icon: 'Copy',
         disabled: cloud,
         onSelect: safe(() => save(true)),
       },
       {
-        label: 'Save to another WanDesk folder…',
+        label: 'Save As…',
         icon: 'FolderInput',
         ...(desktop && { shortcut: 'Mod+Shift+S' }),
         disabled: cloud,

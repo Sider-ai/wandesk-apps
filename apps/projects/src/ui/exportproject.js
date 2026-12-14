@@ -194,7 +194,7 @@ export async function openExportProject(projectId) {
     type: 'button',
     html: icon('cloud', 15, 2),
     onclick: () => run(true, wandeskBtn),
-  }, ' Save to Wandesk…');
+  }, ' Save to Files…');
 
   const modal = openModal({
     title: `Export ${entry?.name ?? 'project'}`,

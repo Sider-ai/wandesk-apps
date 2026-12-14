@@ -350,9 +350,6 @@
   "Save": "保存",
   "Sign out": "退出登录",
   "Sign in with Wandesk": "使用 WanDesk 登录",
-  "Open from Wandesk": "从 WanDesk 打开",
-  "Save to Wandesk": "保存到 WanDesk",
-  "Save a copy to Wandesk": "将副本保存到 WanDesk",
   "Keyboard shortcuts": "键盘快捷键",
   "Search": "搜索",
   "Open link": "打开链接",
@@ -387,5 +384,12 @@
   "From WanDesk…": "从 WanDesk…",
   "Opening PDF…": "正在打开 PDF…",
   "View more": "查看更多",
-  "Click to select, drag to move, or double-click text to edit.": "单击选择，拖动移动，或双击编辑文字。"
+  "Click to select, drag to move, or double-click text to edit.": "单击选择，拖动移动，或双击编辑文字。",
+  "Open…": "打开…",
+  "Saved": "已保存",
+  "Save As": "另存为",
+  "Save As…": "另存为…",
+  "Save a copy": "保存副本",
+  "Save to Files": "保存到文件",
+  "Save to Files…": "保存到文件…"
 }

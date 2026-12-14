@@ -429,5 +429,13 @@
   "Visualize flow with work-in-progress limits and an expedite lane.": "用进行中任务上限和加急泳道展示工作进度。",
   "Sprint retrospective": "迭代复盘",
   "Reflect, learn, and commit to improvements.": "回顾本次迭代并确定改进事项。",
-  "Sketch eight ideas in eight minutes, then share and vote.": "在八分钟内画出八个想法，然后分享并投票。"
+  "Sketch eight ideas in eight minutes, then share and vote.": "在八分钟内画出八个想法，然后分享并投票。",
+  "Open": "打开",
+  "Open…": "打开…",
+  "Saved": "已保存",
+  "Save As": "另存为",
+  "Save As…": "另存为…",
+  "Save a copy": "保存副本",
+  "Save to Files": "保存到文件",
+  "Save to Files…": "保存到文件…"
 }

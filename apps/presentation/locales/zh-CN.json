@@ -593,9 +593,6 @@
   "Sign out": "退出登录",
   "Account": "账户",
   "Sign in with Wandesk": "使用 WanDesk 登录",
-  "Open from Wandesk": "从 Wandesk 打开",
-  "Save to Wandesk": "保存到 Wandesk",
-  "Save a copy to Wandesk": "将副本保存到 Wandesk",
   "Keyboard shortcuts": "键盘快捷键",
   "Search": "搜索",
   "Remove link": "移除链接",
@@ -778,5 +775,12 @@
   "Font list": "字体列表",
   "Font Size list": "字号列表",
   "Highlight colors": "突出显示颜色",
-  "Font colors": "字体颜色"
+  "Font colors": "字体颜色",
+  "Open…": "打开…",
+  "Saved": "已保存",
+  "Save As": "另存为",
+  "Save As…": "另存为…",
+  "Save a copy": "保存副本",
+  "Save to Files": "保存到文件",
+  "Save to Files…": "保存到文件…"
 }

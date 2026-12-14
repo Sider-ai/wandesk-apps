@@ -49,7 +49,7 @@ export function openRecentMenu(): MenuItem[] {
 /** File ▸ Open's other source: this device inside the Wandesk desktop (where Open shows Wandesk's dialog), else WanDesk. */
 export function openFromMenu(): MenuItem[] {
   if (opensFromWandesk()) return [{ label: 'Open from This Device…', icon: 'file_folder', description: 'Open a file from this device', op: 'wm.open_mainfile', props: { source: 'DEVICE' } }];
-  if (canOpenFromWandesk()) return [{ label: 'Open from Wandesk…', icon: 'file_folder', description: 'Open a file from your Wandesk Drive', op: 'wm.open_mainfile', props: { source: 'WANDESK' } }];
+  if (canOpenFromWandesk()) return [{ label: 'Open…', icon: 'file_folder', description: 'Open a file', op: 'wm.open_mainfile', props: { source: 'WANDESK' } }];
   return [];
 }
 

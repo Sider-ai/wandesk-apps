@@ -1243,7 +1243,8 @@ const pairs = {
   "Back to boards": "Retour aux tableaux",
   "Board name": "Nom du tableau",
   "Saved on this device": "Enregistré sur cet appareil",
-  "Save to Wandesk": "Enregistrer sur WanDesk",
+  Save: "Enregistrer",
+  Saved: "Enregistré",
   "Saved to Wandesk · Save again":
     "Enregistré sur WanDesk · Enregistrer de nouveau",
   "Save shared changes now":
@@ -1251,7 +1252,7 @@ const pairs = {
   "On this device": "Sur cet appareil",
   "Boards stay in this browser until you sign in.":
     "Les tableaux restent dans ce navigateur tant que vous n’êtes pas connecté.",
-  "Open from Wandesk": "Ouvrir depuis WanDesk",
+  Open: "Ouvrir",
   "Not on this device yet": "Pas encore sur cet appareil",
   "Export board": "Exporter le tableau",
   "Drawing tools": "Outils de création",
@@ -1395,8 +1396,8 @@ const pairs = {
     "Impossible d’enregistrer cette modification sur cet appareil.",
   "Could not save locally. Export your board to keep a copy.":
     "Enregistrement local impossible. Exportez votre tableau pour en conserver une copie.",
-  "Cloud save failed. Your local copy is safe. Use Save to Wandesk to retry.":
-    "Échec de l’enregistrement sur WanDesk. Votre copie locale est conservée. Réessayez avec Enregistrer sur WanDesk.",
+  "Cloud save failed. Your local copy is safe. Use Save to retry.":
+    "Échec de l’enregistrement dans le cloud. Votre copie locale est conservée. Réessayez avec Enregistrer.",
   "Board imported.": "Tableau importé.",
   "A newer local copy was kept.":
     "La copie locale plus récente a été conservée.",

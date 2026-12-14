@@ -742,9 +742,9 @@ async function shortcutsDialog() {
       "div",
       { class: "dialog-body shortcuts" },
       ...[
-        ["Ctrl / ⌘ + S", "Save to Wandesk"],
-        ["Ctrl / ⌘ + Shift + S", "Save a copy to Wandesk"],
-        ["Ctrl / ⌘ + O", "Open from Wandesk"],
+        ["Ctrl / ⌘ + S", "Save"],
+        ["Ctrl / ⌘ + Shift + S", "Save As"],
+        ["Ctrl / ⌘ + O", "Open"],
         ["Ctrl / ⌘ + P", "Print"],
         ["Ctrl / ⌘ + F or H", "Find, or find and replace"],
         ["Ctrl / ⌘ + G or Shift + G", "Find next or previous"],
@@ -856,7 +856,7 @@ async function applyAccount(connected, request) {
     toast(
       recovered
         ? `Signed in as ${account.username}. Save to keep this presentation in Wandesk.`
-        : `Signed in as ${account.username}. Local recovery is unavailable. Save to Wandesk to keep your work.`,
+        : `Signed in as ${account.username}. Local recovery is unavailable. Save to keep your work.`,
     );
   }
   return request === accountRequest;
@@ -948,7 +948,7 @@ function renderHome() {
         el(
           "div",
           { class: "header-right" },
-          button("Open from Wandesk", "FolderOpen", run(openPicker), "secondary"),
+          button("Open", "FolderOpen", run(openPicker), "secondary"),
           appsButton(),
           accountButton(),
           sdkUserMenu(),
@@ -2369,7 +2369,7 @@ async function importFile(file) {
 // keeps failing, whatever the browser's own words for it; the save status
 // goes on showing that the work is unsaved.
 const STORAGE_WARNING =
-  "Device storage is unavailable. Save to Wandesk or download a copy to keep your work.";
+  "Device storage is unavailable. Save or download a copy to keep your work.";
 function warnStorage() {
   if (doc?.storageWarned) return;
   if (doc) doc.storageWarned = true;
@@ -3073,7 +3073,7 @@ function updateSaveStatus() {
           : problem === "error"
             ? `WanDesk could not save: ${sentence(doc.saveError.message)} Trying again shortly.`
             : doc.path ||
-              "Save to Wandesk to access this presentation on other devices.";
+              "Save to access this presentation on other devices.";
   if (
     status.dataset.state === state &&
     status.title === hint &&
@@ -3719,7 +3719,7 @@ function editorTopbar() {
           "aria-label": "Quick Access Toolbar",
         },
         quick(
-          "Save to Wandesk",
+          "Save",
           "save",
           run(() => saveCloud()),
           {
@@ -7899,7 +7899,7 @@ function fileMenu(anchor, collect = null) {
         onSelect: run(() => newDeck("blank")),
       },
       {
-        label: "Open from Wandesk",
+        label: "Open",
         icon: "FolderOpen",
         shortcut: `${M}+O`,
         onSelect: run(openPicker),
@@ -7912,13 +7912,13 @@ function fileMenu(anchor, collect = null) {
       { label: "Import PPTX", icon: "Upload", onSelect: pickLocal },
       { separator: true },
       {
-        label: "Save to Wandesk",
+        label: "Save",
         icon: "Save",
         shortcut: `${M}+S`,
         onSelect: run(() => saveCloud()),
       },
       {
-        label: "Save a copy to Wandesk",
+        label: "Save As",
         icon: "CopyPlus",
         shortcut: `${M}+Shift+S`,
         onSelect: run(saveCopy),

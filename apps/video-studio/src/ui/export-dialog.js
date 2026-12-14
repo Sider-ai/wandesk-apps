@@ -603,7 +603,7 @@ export function openExportDialog(ctx) {
       // Several files each have these buttons: their spoken names say which file.
       const dl = h('button.btn', { type: 'button', 'aria-label': `Download ${r.fileName}` }, icon('download', 16), 'Download');
       dl.addEventListener('click', () => download(r));
-      const save = cloud ? h('button.btn', { type: 'button', 'aria-label': `Save ${r.fileName} to Wandesk` }, icon('cloud', 16), 'Save to Wandesk') : null;
+      const save = cloud ? h('button.btn', { type: 'button', 'aria-label': `Save ${r.fileName} to Files` }, icon('cloud', 16), 'Save to Files') : null;
       save?.addEventListener('click', () => saveWithPicker(r, status));
       const meta = r.kind === 'video' || r.kind === 'gif'
         ? `${r.width} x ${r.height}, ${clock(r.duration)}, ${formatBytes(r.blob.size)}`

@@ -57,5 +57,12 @@
   "A project holds one board, its timeline, and its milestones.": "每個專案包含看板、時間軸和里程碑。",
   "Create a project": "建立專案",
   "Plan it. Move it. Ship it.": "專案協作",
-  "Create my first project": "建立第一個專案"
+  "Create my first project": "建立第一個專案",
+  "Open…": "開啟…",
+  "Saved": "已儲存",
+  "Save As": "另存新檔",
+  "Save As…": "另存新檔…",
+  "Save a copy": "儲存副本",
+  "Save to Files": "儲存到檔案",
+  "Save to Files…": "儲存到檔案…"
 }

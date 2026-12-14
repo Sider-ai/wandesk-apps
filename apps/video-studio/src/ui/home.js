@@ -701,7 +701,7 @@ export class Home {
     }
     const status = h('p.dialog-text', { role: 'status' }, `${fileName} (${formatSize(blob.size)})`);
     const dl = h('button.btn', { type: 'button' }, icon('download', 16), 'Download');
-    const save = h('button.btn.primary', { type: 'button' }, icon('cloud', 16), 'Save to Wandesk');
+    const save = h('button.btn.primary', { type: 'button' }, icon('cloud', 16), 'Save');
     const d = openDialog({ title: 'Project file ready', body: status, actions: [dl, save], className: 'small' });
     dl.addEventListener('click', () => {
       downloadBlob(blob, fileName);

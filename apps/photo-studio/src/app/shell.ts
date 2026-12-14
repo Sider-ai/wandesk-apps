@@ -14,7 +14,7 @@ export function appShell(root: HTMLElement) {
   <nav class="menubar" aria-label="Application menu"></nav>
   <div class="top-actions">
     <button class="top-search" data-command="edit.search" title="Search commands (${formatShortcut('Mod+F')})" aria-label="Search commands">${svg('search', 16)}</button>
-    <button data-command="file.save" class="save-button" title="Save to Wandesk">${svg('cloud-upload', 16)}<span>Save</span></button>
+    <button data-command="file.save" class="save-button" title="Save">${svg('cloud-upload', 16)}<span>Save</span></button>
     <button data-command="file.export-as" class="export-button" title="Export">Export ${svg('arrow-up-right', 16)}</button>
     <button data-command="app.account" id="account" class="account" title="Wandesk account" aria-label="Wandesk account">${svg('user-round', 16)}</button>
   </div>
@@ -69,7 +69,7 @@ Right-click, hold or press → for the list" aria-label="Change screen mode">${s
           <button type="button" data-start-view="learn">${svg('graduation-cap', 16)}Learn</button>
           <button type="button" data-start-view="files">${svg('file-clock', 16)}Recent files</button>
         </div>
-        <div class="start-rail-foot"><button type="button" data-command="file.open-cloud">${svg('cloud', 16)}Open from Wandesk…</button></div>
+        <div class="start-rail-foot"><button type="button" data-command="file.open-cloud">${svg('cloud', 16)}Open…</button></div>
       </nav>
       <div class="start-main">
         <div class="start-head">

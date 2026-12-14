@@ -22,7 +22,6 @@
   "Sign out": "登出",
   "Account": "帳戶",
   "Wandesk cloud": "WanDesk 雲端",
-  "Open from Wandesk": "從 WanDesk 開啟",
   "Keyboard Shortcuts": "鍵盤快速鍵",
   "Loading...": "正在載入...",
   "Copy": "複製",
@@ -73,5 +72,11 @@
   "Opening": "洞口",
   "Datum": "基準",
   "Work Plane": "工作平面",
-  "Project Browser": "專案瀏覽器"
+  "Project Browser": "專案瀏覽器",
+  "Open…": "開啟…",
+  "Saved": "已儲存",
+  "Save As…": "另存新檔…",
+  "Save a copy": "儲存副本",
+  "Save to Files": "儲存到檔案",
+  "Save to Files…": "儲存到檔案…"
 }

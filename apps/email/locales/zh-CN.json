@@ -12,7 +12,6 @@
   "Sign in": "登录",
   "Sign out": "退出登录",
   "Account": "账户",
-  "Save to Wandesk": "保存到 WanDesk",
   "Refresh": "刷新",
   "Keyboard shortcuts": "键盘快捷键",
   "Something went wrong": "出现错误",
@@ -46,5 +45,12 @@
   "Snoozed": "已延后",
   "No mail yet.": "暂无邮件。",
   "Messages delivered to your WanDesk mailbox appear here. Check back after your first message arrives.": "发到你的 WanDesk 邮箱的邮件会显示在这里。",
-  "Your mail lives in your own Wandesk account. This app reads and sends it for you.": "你可以在这里收发 WanDesk 邮件。"
+  "Your mail lives in your own Wandesk account. This app reads and sends it for you.": "你可以在这里收发 WanDesk 邮件。",
+  "Open…": "打开…",
+  "Saved": "已保存",
+  "Save As": "另存为",
+  "Save As…": "另存为…",
+  "Save a copy": "保存副本",
+  "Save to Files": "保存到文件",
+  "Save to Files…": "保存到文件…"
 }

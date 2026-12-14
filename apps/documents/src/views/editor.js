@@ -779,7 +779,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   const insertTab = tool('Insert tab', 'tab', () => engine?.insertTab(), { title: 'Insert tab (Tab)' });
   const exportButton = button('Download .docx', download, { disabled: true, className: 'btn btn-primary' });
   const printButton = button('Print / Save as PDF', printDocument, { disabled: true });
-  const saveButton = button('Save to Wandesk', save, { disabled: true });
+  const saveButton = button('Save', save, { disabled: true });
   const templateButton = button('Save as template…', saveTemplate, { disabled: true });
   // Choosing any other zoom leaves View → Multiple Pages.
   const singlePages = () => engine?.pages.classList.remove('is-multipage');

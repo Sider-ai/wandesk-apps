@@ -883,7 +883,6 @@
   "Snap To": "貼齊至",
   "Add Entry": "新增記錄",
   "From WanDesk…": "從 WanDesk…",
-  "Open from Wandesk…": "從 WanDesk 開啟…",
   "3D · Scene editor": "3D · 場景編輯器",
   "Modeling": "建模",
   "Sculpting": "雕刻",
@@ -898,5 +897,11 @@
   "Parent Inverse Transform": "父級逆變換",
   "Relations": "關聯",
   "Instancing": "例項化",
-  "Custom Properties": "自定義屬性"
+  "Custom Properties": "自定義屬性",
+  "Open…": "開啟…",
+  "Saved": "已儲存",
+  "Save As": "另存新檔",
+  "Save a copy": "儲存副本",
+  "Save to Files": "儲存到檔案",
+  "Save to Files…": "儲存到檔案…"
 }

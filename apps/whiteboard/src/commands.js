@@ -832,7 +832,7 @@ export function commandEntries({
     );
     add(
       "cloud-save",
-      "Save to Wandesk",
+      "Save",
       "Board",
       "save backup cloud sauvegarder nuage",
       "Ctrl/Cmd+S",

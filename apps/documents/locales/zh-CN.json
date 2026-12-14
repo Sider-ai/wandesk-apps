@@ -1219,8 +1219,6 @@
   "Sign out": "退出登录",
   "Account": "账户",
   "Sign in to Wandesk": "登录 WanDesk",
-  "Open from Wandesk": "从 WanDesk 打开",
-  "Save to Wandesk": "保存到 WanDesk",
   "offline": "离线",
   "online": "在线",
   "Preferences": "偏好设置",
@@ -1339,5 +1337,11 @@
   "Your latest changes could not be saved. Keep editing to try again, or leave and discard those changes.": "最新更改未能保存。你可以继续编辑并重试保存，或离开并丢弃这些更改。",
   "This document has not been saved yet. Keep editing to try again, or leave and discard it.": "此文档尚未保存。你可以继续编辑并重试保存，或离开并丢弃此文档。",
   "This document is not saved anywhere yet. Sign in to Wandesk to save it to your own cloud, or leave and discard it.": "此文档尚未保存。登录 Wandesk 可将它保存到云盘，直接离开会丢弃此文档。",
-  "Your changes have not synced yet. This browser will keep them and sync them the next time you open this document here.": "更改尚未同步。浏览器会保留更改，下次在此打开文档时再同步。"
+  "Your changes have not synced yet. This browser will keep them and sync them the next time you open this document here.": "更改尚未同步。浏览器会保留更改，下次在此打开文档时再同步。",
+  "Open…": "打开…",
+  "Saved": "已保存",
+  "Save As…": "另存为…",
+  "Save a copy": "保存副本",
+  "Save to Files": "保存到文件",
+  "Save to Files…": "保存到文件…"
 }

@@ -168,7 +168,6 @@
   "Unsaved changes": "有未儲存的變更",
   "Saved": "已儲存",
   "Wandesk account": "WanDesk 帳戶",
-  "Save to Wandesk": "儲存到 WanDesk",
   "offline": "離線",
   "Preferences": "偏好設定",
   "Keyboard Shortcuts": "鍵盤快速鍵",
@@ -287,5 +286,12 @@
   "Standard phone": "標準手機螢幕",
   "More presets…": "更多預設…",
   "Files you open or save show up here.": "你開啟或儲存的檔案會顯示在這裡。",
-  "All tutorials": "所有教程"
+  "All tutorials": "所有教程",
+  "Open": "開啟",
+  "Open…": "開啟…",
+  "Save As": "另存新檔",
+  "Save As…": "另存新檔…",
+  "Save a copy": "儲存副本",
+  "Save to Files": "儲存到檔案",
+  "Save to Files…": "儲存到檔案…"
 }

@@ -1,1 +1,14 @@
-{"Building Design":"Conception de bâtiment","Floor Plan":"Plan d'étage","Snaps":"Accrochages"}
+{
+  "Building Design": "Conception de bâtiment",
+  "Floor Plan": "Plan d'étage",
+  "Snaps": "Accrochages",
+  "Open": "Ouvrir",
+  "Open…": "Ouvrir…",
+  "Save": "Enregistrer",
+  "Saved": "Enregistré",
+  "Save As": "Enregistrer sous",
+  "Save As…": "Enregistrer sous…",
+  "Save a copy": "Enregistrer une copie",
+  "Save to Files": "Enregistrer dans Fichiers",
+  "Save to Files…": "Enregistrer dans Fichiers…"
+}

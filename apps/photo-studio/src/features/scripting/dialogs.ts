@@ -128,7 +128,7 @@ export function scriptUI(e: Editor, scriptName: string, progress: (fraction: num
       const total = files.reduce((n, f) => n + f.data.length, 0);
       const size = total < 1024 * 1024 ? `${Math.max(1, Math.round(total / 1024))} KB` : `${(total / 1048576).toFixed(1)} MB`;
       const what = files.length === 1 ? `“${files[0].name}”` : `${files.length} files as “${zipName}”`;
-      const r = await scriptDialog(scriptName, 'Save Files', `<p class="script-message">The script wants to save ${esc(what)} (${size}).</p>`, [['cancel', 'Cancel'], ['wandesk', 'Save to Wandesk…'], ['download', 'Download']]);
+      const r = await scriptDialog(scriptName, 'Save Files', `<p class="script-message">The script wants to save ${esc(what)} (${size}).</p>`, [['cancel', 'Cancel'], ['wandesk', 'Save to Files…'], ['download', 'Download']]);
       if (!r) return false;
       let blob: Blob, name: string;
       if (files.length === 1) {

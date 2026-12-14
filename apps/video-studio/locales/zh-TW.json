@@ -233,7 +233,6 @@
   "Account": "帳戶",
   "Sign in with Wandesk": "使用 WanDesk 登入",
   "Sign in to Wandesk": "登入 WanDesk",
-  "Save to Wandesk": "儲存到 WanDesk",
   "Powered by Wandesk": "由 WanDesk 提供支援",
   "Refresh": "重新整理",
   "Preferences": "偏好設定",
@@ -320,5 +319,11 @@
   "Turn a script or a topic into a narrated video with AI": "用 AI 根據指令碼或主題製作帶旁白的影片",
   "BLANK PROJECT BY SHAPE": "按畫幅新建專案",
   "Feed post": "動態影片",
-  "Title intro": "片頭"
+  "Title intro": "片頭",
+  "Open…": "開啟…",
+  "Save As": "另存新檔",
+  "Save As…": "另存新檔…",
+  "Save a copy": "儲存副本",
+  "Save to Files": "儲存到檔案",
+  "Save to Files…": "儲存到檔案…"
 }

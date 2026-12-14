@@ -3493,7 +3493,7 @@ export function renderApp(root, ctx) {
         el('span.spacer'),
         ctx.saveToWandesk && el('button.btn', {
           type: 'button', onclick: () => saveAttachment(attachment),
-        }, el('span.btn-icon', { html: icon('cloudUpload', 15) }), 'Save to Wandesk'),
+        }, el('span.btn-icon', { html: icon('cloudUpload', 15) }), 'Save to Files'),
         el('button.btn.btn-primary', {
           type: 'button', onclick: () => downloadAttachment(attachment),
         }, el('span.btn-icon', { html: icon('download', 15) }), 'Download'),

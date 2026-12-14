@@ -57,5 +57,12 @@
   "A project holds one board, its timeline, and its milestones.": "每个项目包含看板、时间轴和里程碑。",
   "Create a project": "创建项目",
   "Plan it. Move it. Ship it.": "项目协作",
-  "Create my first project": "创建第一个项目"
+  "Create my first project": "创建第一个项目",
+  "Open…": "打开…",
+  "Saved": "已保存",
+  "Save As": "另存为",
+  "Save As…": "另存为…",
+  "Save a copy": "保存副本",
+  "Save to Files": "保存到文件",
+  "Save to Files…": "保存到文件…"
 }
