@@ -1,6 +1,6 @@
 # Ledger (ledger)
 
-Read `help/database.md` with `app_help(app_id="ledger", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="ledger", topic="database")` before using `db_sql` with `database="ledger"`. Check relationships and revision fields before writing. No open window is required.
 
 
 A skeuomorphic black leather passbook: leather spine + gold-stamped title, metal binding,

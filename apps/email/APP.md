@@ -1,6 +1,6 @@
 # Email (`email`)
 
-Read `help/database.md` with `app_help(app_id="email", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="email", topic="database")` before using `db_sql` with `database="email"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Cloud email client supporting inbox, drafts, and rich-text composition. Control via `desktop_app_run(app_id="email", code)`.

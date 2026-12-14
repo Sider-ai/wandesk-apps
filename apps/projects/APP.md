@@ -1,6 +1,6 @@
 # Projects (`projects`)
 
-Read `help/database.md` with `app_help(app_id="projects", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="projects", topic="database")` before using `db_sql` with `database="projects"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Kanban & task project workspace supporting multiple projects, custom status columns, priorities, due dates, and ordering. Control via `desktop_app_run(app_id="projects", code)`.

@@ -1,6 +1,6 @@
 # Notes (`notes`)
 
-Read `help/database.md` with `app_help(app_id="notes", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="notes", topic="database")` before using `db_sql` with `database="notes"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Multi-notebook, multi-section rich-text cloud notes app. Control via `desktop_app_run(app_id="notes", code)`.

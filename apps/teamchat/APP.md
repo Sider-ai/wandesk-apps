@@ -1,6 +1,6 @@
 # Team Chat (`teamchat`)
 
-Read `help/database.md` with `app_help(app_id="teamchat", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="teamchat", topic="database")` before using `db_sql` with `database="teamchat"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Multi-workspace team messaging app with channels, pinned messages, and threads. Control via `desktop_app_run(app_id="teamchat", code)`.

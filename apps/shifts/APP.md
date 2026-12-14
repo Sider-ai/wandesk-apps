@@ -1,6 +1,6 @@
 # Shifts (`shifts`)
 
-Read `help/database.md` with `app_help(app_id="shifts", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="shifts", topic="database")` before using `db_sql` with `database="shifts"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Team shift scheduling, conflict checks, and labor cost planner. Control via `desktop_app_run(app_id="shifts", code)`.

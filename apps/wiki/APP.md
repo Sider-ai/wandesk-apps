@@ -1,6 +1,6 @@
 # Wiki (`wiki`)
 
-Read `help/database.md` with `app_help(app_id="wiki", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="wiki", topic="database")` before using `db_sql` with `database="wiki"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Block-based knowledge base supporting spaces and nested page trees. Control via `desktop_app_run(app_id="wiki", code)`.

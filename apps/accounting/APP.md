@@ -1,6 +1,6 @@
 # Accounting (`accounting`)
 
-Read `help/database.md` with `app_help(app_id="accounting", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="accounting", topic="database")` before using `db_sql` with `database="accounting"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Double-entry bookkeeping app supporting chart of accounts, customers/vendors, items/services, transactions, and financial reports. Control via `desktop_app_run(app_id="accounting", code)`.

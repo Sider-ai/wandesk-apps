@@ -1,6 +1,6 @@
 # Point of Sale (`pos`)
 
-Read `help/database.md` with `app_help(app_id="pos", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="pos", topic="database")` before using `db_sql` with `database="pos"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Retail register and product catalog manager with categories, tax rates, cart checkout, and daily reconciliation. Control via `desktop_app_run(app_id="pos", code)`.

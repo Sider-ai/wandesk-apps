@@ -1,6 +1,6 @@
 # Inventory (`inventory`)
 
-Read `help/database.md` with `app_help(app_id="inventory", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="inventory", topic="database")` before using `db_sql` with `database="inventory"`. Check relationships and revision fields before writing. No open window is required.
 
 
 SKU inventory and multi-warehouse stock manager. Control via `desktop_app_run(app_id="inventory", code)`.

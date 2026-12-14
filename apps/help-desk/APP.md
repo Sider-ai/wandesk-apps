@@ -1,6 +1,6 @@
 # Help Desk (`help-desk`)
 
-Read `help/database.md` with `app_help(app_id="help-desk", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="help-desk", topic="database")` before using `db_sql` with `database="help-desk"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Team support ticketing system with ticket creation, priority/status routing, agent replies, and internal notes. Control via `desktop_app_run(app_id="help-desk", code)`.

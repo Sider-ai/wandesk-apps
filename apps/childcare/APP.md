@@ -1,6 +1,6 @@
 # Childcare (`childcare`)
 
-Read `help/database.md` with `app_help(app_id="childcare", topic="database")` for read-only Space queries before opening a window.
+Read `help/database.md` with `app_help(app_id="childcare", topic="database")` before using `db_sql` with `database="childcare"`. Check relationships and revision fields before writing. No open window is required.
 
 
 Childcare center manager for student records, rooms, staff, and daily attendance. Control via `desktop_app_run(app_id="childcare", code)`.
