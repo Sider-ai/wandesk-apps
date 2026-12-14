@@ -301,11 +301,10 @@ export class Store extends EventTarget {
       await this.#save('lists');
     }
 
-    // #resolveAccount usually has this already; retry quietly if it could
-    // not reach the account service (offline boot).
+    // Profile access is independent of the offline cache identity.
     if (!this.user) {
       Promise.resolve().then(() => this.cloud.auth.getUser())
-        .then((u) => { this.user = u; writeAccount(u?.username); })
+        .then((u) => { this.user = u; })
         .catch(() => {});
     }
     // init() can run more than once (error-retry flows); bind once.
@@ -700,14 +699,13 @@ export class Store extends EventTarget {
   async #resolveAccount() {
     try {
       // A hung account service must not hold up a boot the mirror could serve.
-      const user = await Promise.race([
-        this.cloud.auth.getUser(),
+      const scope = await Promise.race([
+        this.cloud.db.scope(),
         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000)),
       ]);
-      if (user?.username) {
-        this.user = user;
-        writeAccount(user.username);
-        return user.username;
+      if (scope.id) {
+        writeAccount(scope.id);
+        return scope.id;
       }
     } catch { /* offline or unreachable: fall back to the cached account */ }
     return readAccount();
@@ -718,10 +716,8 @@ export class Store extends EventTarget {
       const raw = localStorage.getItem(MIRROR_KEY);
       const m = raw ? JSON.parse(raw) : null;
       if (!m) return null;
-      // Stamped for someone else: this mirror belongs to whoever used the
-      // browser before, and none of it may reach the current account. An
-      // unstamped mirror predates the stamp and can only be this account's.
-      if (m.account && account && m.account !== account) return null;
+      // Never restore edits from another installation.
+      if (account && m.account !== account) return null;
       return m;
     } catch {
       return null;
@@ -732,7 +728,7 @@ export class Store extends EventTarget {
     try {
       localStorage.setItem(MIRROR_KEY, JSON.stringify({
         v: 2,
-        account: this.user?.username || readAccount() || null,
+        account: readAccount() || null,
         settings: this.settings,
         lists: this.#docFor('lists'),
         items: this.#docFor('items'),

@@ -383,9 +383,11 @@ class Store extends EventTarget {
     } catch {
       user = null;
     }
-    if (user?.uuid) {
-      if (offline.hasCache() && !offline.matches(user)) offline.clearAll();
-      offline.setUser(user);
+    const scope = await wandesk.db.scope().catch(() => null);
+    if (scope) {
+      const owner = { uuid: scope.id, username: user?.username };
+      if (offline.hasCache() && !offline.matches(owner)) offline.clearAll();
+      offline.setUser(owner);
     }
 
     const [settings, clients, projects, months, timer, backups, invoices] = await Promise.all([

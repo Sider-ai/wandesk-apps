@@ -9,7 +9,9 @@ export function sdk() {
 let userPromise = null;
 export function currentUser({ refresh = false } = {}) {
   if (refresh) userPromise = null;
-  userPromise ||= sdk().auth.getUser().then((u) => u && ({ uuid: String(u.uuid), username: String(u.username || ''), email: u.email || null }));
+  userPromise ||= Promise.all([sdk().db.scope(), sdk().auth.getUser()]).then(([scope, user]) => ({
+    uuid: scope.id, username: user?.username || '', email: user?.email || null,
+  }));
   userPromise.catch(() => { userPromise = null; });
   return userPromise;
 }

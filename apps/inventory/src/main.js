@@ -31,8 +31,8 @@ async function boot() {
     /* The offline mirror and write queue belong to whoever used this
        browser last; a different account signing in must not read them
        or have them replayed into its data. Before any KV read. */
-    const user = await Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null);
-    await adoptAccount(user?.uuid || user?.username);
+    const scope = await wandesk.db.scope().catch(() => null);
+    await adoptAccount(scope?.id);
     await initSync();
     await store.init();
   } catch (err) {

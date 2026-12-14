@@ -1,4 +1,4 @@
-// Keep the ledger and its change log in Space DO. The local cache and
+// Keep the ledger and its change log in App DO. The local cache and
 // outbox include the revisions on which unsent changes are based.
 const LOG_TTL_DAYS = 30;
 const DAY = 86400 * 1000;

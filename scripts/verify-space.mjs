@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 // Run only with the platform's isolated Miniflare fixture. The fixture supplies
-// an authenticated session and local D1, R2, Wandesk DO and Space DO bindings.
+// an authenticated session and local D1, R2, Wandesk DO, App DO and Space DO bindings.
 import { readFile } from 'node:fs/promises';
 const app = (file) => import(new URL('../apps/' + file, import.meta.url));
 export async function verify({ req, cookie, db, tools, r2 }) {
@@ -10,12 +10,11 @@ export async function verify({ req, cookie, db, tools, r2 }) {
   ]);
   try {
     const checked = new Map();
-    const post = async (path, data, grant) => {
+    const post = async (path, data) => {
       const resp = await req('/api/desktop/' + path, {
         method: 'POST',
         cookie,
         data,
-        headers: { 'x-app-grant': grant || '' },
       });
       const r = await resp.json();
       if (!resp.ok)
@@ -31,12 +30,11 @@ export async function verify({ req, cookie, db, tools, r2 }) {
         .bind(id)
         .run();
       await post('store/install', { app_id: id });
-      const { grant, profile } = await post('app-auth', { app: id, action: 'approve', database: true });
-      const send = (data) => post('apps/' + id + '/db', data, grant);
+      const send = (data) => post('apps/' + id + '/db', data);
       const sdk = {
         send,
-        db: { transaction: (operations) => send({ action: 'transaction', operations }) },
-        auth: { getUser: async () => profile },
+        db: { scope: () => send({ action: 'scope' }), transaction: (operations) => send({ action: 'transaction', operations }) },
+        auth: { getUser: async () => null },
         kv: {
           get: async (k) => (await post('kv/get', { scope: id, keys: [k] })).values[0],
           set: async (key, value) => {
@@ -91,15 +89,15 @@ export async function verify({ req, cookie, db, tools, r2 }) {
         );
         const manual = JSON.parse(result.output);
         checked.set(id, manual.doc?.match(/~~~sql\s+(.+)\n/)[1]);
-        assert.ok(manual.doc?.includes(id + '__'), id + ' ' + JSON.stringify(manual.error));
+        assert.ok(manual.doc?.includes('database="' + id + '"'), id + ' ' + JSON.stringify(manual.error));
       }
       return sdk;
     }
-    const sql = async (sql, params = []) =>
+    const sql = async (database, sql, params = []) =>
       JSON.parse(
         (
           await tools.execute(
-            { name: 'db_sql', call_id: crypto.randomUUID(), arguments: { sql, params } },
+            { name: 'db_sql', call_id: crypto.randomUUID(), arguments: { database, sql, params } },
             { signal: new AbortController().signal },
           )
         ).output,
@@ -115,7 +113,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
     assert.equal(first.offline.queued, 0);
     assert.deepEqual(
       await sql(
-        'SELECT sum(d.value) FROM crm__deals d JOIN crm__deal_contacts c ON c.parentRecordId=d.recordId WHERE c.contactId=?',
+        'crm', 'SELECT sum(d.value) FROM deals d JOIN deal_contacts c ON c.parentRecordId=d.recordId WHERE c.contactId=?',
         [ct.id],
       ),
       [[400]],
@@ -156,14 +154,14 @@ export async function verify({ req, cookie, db, tools, r2 }) {
     };
     const inv = await store('inventory');
     const product = await inv.addProduct({ name: 'Sample', sku: 'ITEM1', quantity: 12, cost: 1 });
-    assert.deepEqual(await sql('SELECT qty FROM inventory__stock'), [[12]]);
+    assert.deepEqual(await sql('inventory', 'SELECT qty FROM stock'), [[12]]);
     await inv.init();
     assert.equal(inv.products[0].quantity, 12);
     console.log('inventory PASS');
     const expense = await store('expense');
     const e = await expense.addExpense({ merchant: 'Test', date: '2026-12-01', amount: 12.34 });
     await expense.updateExpense(e.id, { date: '2027-01-01' });
-    assert.deepEqual(await sql('SELECT date,amount FROM expense__expenses'), [['2027-01-01', 12.34]]);
+    assert.deepEqual(await sql('expense', 'SELECT date,amount FROM expenses'), [['2027-01-01', 12.34]]);
     console.log('expense PASS');
     const invoice = await store('invoicing');
     const client = await invoice.addClient({ name: 'Company' });
@@ -184,7 +182,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
     const c = await time.addClient({ name: 'Customer' });
     const pr = await time.addProject({ name: 'Test', clientId: c.id });
     await time.addEntry({ date: '2026-12-01', projectId: pr.id, seconds: 3660 });
-    assert.deepEqual(await sql('SELECT seconds FROM "time-tracking__entries"'), [[3660]]);
+    assert.deepEqual(await sql('time-tracking', 'SELECT seconds FROM "entries"'), [[3660]]);
     console.log('time PASS');
     const pos = await store('pos');
     const item = await pos.addProduct({ name: 'Item', price: 5, trackStock: true, stock: 6 });
@@ -192,8 +190,8 @@ export async function verify({ req, cookie, db, tools, r2 }) {
       lines: [{ name: 'Item', productId: item.id, qty: 2, unitPrice: 5 }],
       payment: { method: 'cash', tendered: 10 },
     });
-    assert.deepEqual(await sql('SELECT total FROM pos__sales'), [[10]]);
-    assert.deepEqual(await sql('SELECT stock FROM pos__products'), [[4]]);
+    assert.deepEqual(await sql('pos', 'SELECT total FROM sales'), [[10]]);
+    assert.deepEqual(await sql('pos', 'SELECT stock FROM products'), [[4]]);
     // Inject a stale revision at the end of the real Worker transaction.
     // Stock, receipt and settlement must roll back as a unit.
     const transport = wandesk.db.transaction;
@@ -209,10 +207,10 @@ export async function verify({ req, cookie, db, tools, r2 }) {
     await assert.rejects(pos.voidSale(sale.id, sale.date), { status: 409 });
     wandesk.db.transaction = transport;
     assert.ok(tested);
-    assert.deepEqual(await sql('SELECT stock FROM pos__products'), [[4]]);
-    assert.deepEqual(await sql('SELECT voidedAt FROM pos__sales'), [[null]]);
+    assert.deepEqual(await sql('pos', 'SELECT stock FROM products'), [[4]]);
+    assert.deepEqual(await sql('pos', 'SELECT voidedAt FROM sales'), [[null]]);
     await pos.voidSale(sale.id, sale.date);
-    assert.deepEqual(await sql('SELECT stock FROM pos__products'), [[6]]);
+    assert.deepEqual(await sql('pos', 'SELECT stock FROM products'), [[6]]);
     console.log('pos PASS');
     await new Promise((r) => setTimeout(r, 120));
     await connect('accounting');
@@ -238,7 +236,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
     sync.put('t:j1', journal);
     await sync.flush();
     assert.deepEqual(await books.get('t:j1'), journal);
-    assert.deepEqual(await sql('SELECT SUM(amount),count(*) FROM accounting__lines'), [[0, 2]]);
+    assert.deepEqual(await sql('accounting', 'SELECT SUM(amount),count(*) FROM lines'), [[0, 2]]);
     console.log('accounting PASS');
     globalThis.window = new EventTarget();
     globalThis.BroadcastChannel = undefined;
@@ -258,20 +256,11 @@ export async function verify({ req, cookie, db, tools, r2 }) {
       return store;
     }
     // Only a confirmed, unambiguous address can identify one person across apps.
-    const dealValueByBilling = (email) =>
-      sql(
-        `WITH matched AS (
-          SELECT c.recordId
-          FROM crm__contacts c
-          WHERE c.email = ?1
-            AND (SELECT COUNT(*) FROM crm__contacts WHERE email = ?1) = 1
-            AND (SELECT COUNT(DISTINCT parentRecordId) FROM contacts__emails WHERE value = ?1) = 1
-        )
-        SELECT d.billing, SUM(d.value)
-        FROM crm__deals d JOIN matched m ON m.recordId = d.contactId
-        GROUP BY d.billing`,
-        [email],
-      );
+    const dealValueByBilling = async (email) => {
+      const [[count]] = await sql('contacts', 'SELECT count(DISTINCT parentRecordId) FROM emails WHERE value=?', [email]);
+      if (count !== 1) return [];
+      return sql('crm', 'SELECT d.billing,sum(d.value) FROM deals d JOIN contacts c ON c.recordId=d.contactId WHERE c.email=?1 AND (SELECT count(*) FROM contacts WHERE email=?1)=1 GROUP BY d.billing', [email]);
+    };
     const confirmed = await dealValueByBilling('test@example.test');
     assert.equal(confirmed.length, 1);
     assert.equal(confirmed[0][1], 800);
@@ -305,12 +294,12 @@ export async function verify({ req, cookie, db, tools, r2 }) {
     const tasks = await store('tasks');
     const list = await tasks.addList({ name: 'Check' });
     await tasks.addTask({ title: 'Check', listId: list.id });
-    assert.deepEqual(await sql('SELECT title FROM tasks__tasks'), [['Check']]);
+    assert.deepEqual(await sql('tasks', 'SELECT title FROM tasks'), [['Check']]);
     const projects = await store('projects');
     const board = await projects.createProject({ name: 'Board' });
     projects.addTask(board.id, board.columns[0].id, { title: 'Check' });
     await projects.flushAll();
-    assert.deepEqual(await sql('SELECT title FROM projects__tasks'), [['Check']]);
+    assert.deepEqual(await sql('projects', 'SELECT title FROM tasks'), [['Check']]);
     console.log('contracts tasks projects PASS');
     for (const id of [
       'hiring',
@@ -394,7 +383,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
         (await b.backend.read('bases/' + id + '/t/' + t.id + '/0.json')).text,
         JSON.stringify({ v: 1, records: [row] }),
       );
-      assert.deepEqual(await sql('SELECT value FROM records__cells WHERE fieldId=?', [field]), [['entry']]);
+      assert.deepEqual(await sql('records', 'SELECT value FROM cells WHERE fieldId=?', [field]), [['entry']]);
       console.log('records PASS');
     }
     {
@@ -413,9 +402,9 @@ export async function verify({ req, cookie, db, tools, r2 }) {
         (await createRepo(wandeskBackend(sdk)).loadSurvey(doc.id)).pages[0].questions[0].title,
         'Choose',
       );
-      assert.deepEqual(await sql('SELECT count(*) FROM survey__choices'), [[3]]);
+      assert.deepEqual(await sql('survey', 'SELECT count(*) FROM choices'), [[3]]);
       await repo.deleteSurvey(doc.id);
-      assert.deepEqual(await sql('SELECT count(*) FROM survey__questions'), [[0]]);
+      assert.deepEqual(await sql('survey', 'SELECT count(*) FROM questions'), [[0]]);
       console.log('survey PASS');
     }
     {
@@ -432,7 +421,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
       const again = new Store(wandeskBackend(sdk));
       await again.load();
       assert.equal(again.notebook(book.id).sections[0].pages[0].title, 'Screen');
-      assert.deepEqual(await sql('SELECT title FROM notes__pages WHERE parentRecordId=?', [section.id]), [
+      assert.deepEqual(await sql('notes', 'SELECT title FROM pages WHERE parentRecordId=?', [section.id]), [
         ['Screen'],
       ]);
       console.log('notes PASS');
@@ -452,7 +441,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
       await wiki.save(wiki.entries.get('tree'));
       const again = await open();
       assert.equal(allPages(again.tree)[0].title, 'Hello');
-      assert.deepEqual(await sql('SELECT title FROM wiki__pages'), [['Hello']]);
+      assert.deepEqual(await sql('wiki', 'SELECT title FROM pages'), [['Hello']]);
       console.log('wiki PASS');
     }
     {
@@ -465,7 +454,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
         requester: { name: 'Requester', email: 'requester@example.test' },
       });
       assert.equal((await api.get('/tickets/' + ticket.id)).ticket.subject, 'Test');
-      assert.deepEqual(await sql('SELECT subject FROM "help-desk__tickets"'), [['Test']]);
+      assert.deepEqual(await sql('help-desk', 'SELECT subject FROM "tickets"'), [['Test']]);
       const { database } = await app('help-desk/src/database.js');
       const key = 'hd:' + desk + ':rl:expire';
       await database.set(key, 1, Math.floor(Date.now() / 1000) - 1);
@@ -491,7 +480,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
       const other = new Store();
       await other.init();
       assert.equal(other.securities[0].stakeholderId, holder.id);
-      assert.deepEqual(await sql('SELECT SUM(quantity) FROM "cap-table__securities"'), [[120]]);
+      assert.deepEqual(await sql('cap-table', 'SELECT SUM(quantity) FROM "securities"'), [[120]]);
       const { AuditJournal } = await app('cap-table/src/lib/audit.js');
       assert.equal((await new AuditJournal(cap.activeCompanyId).head()).value.pending.length, 0);
       console.log('cap-table PASS');
@@ -531,7 +520,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
       }));
       await database.set('transactions', rows);
       assert.deepEqual(await database.get('transactions'), rows);
-      assert.deepEqual(await sql('SELECT SUM(amount) FROM ledger__transactions'), [[640]]);
+      assert.deepEqual(await sql('ledger', 'SELECT SUM(amount) FROM transactions'), [[640]]);
       const { openSpace } = await import('../shared/space.js');
       const { model } = await app('ledger/src/database.js');
       const revisions = database.versions();
@@ -575,7 +564,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
         {
           name: 'db_sql',
           call_id: crypto.randomUUID(),
-          arguments: { sql: statement, params: statement.includes('?') ? ['test'] : [] },
+          arguments: { database: id, sql: statement, params: statement.includes('?') ? ['test'] : [] },
         },
         { signal: new AbortController().signal },
       );

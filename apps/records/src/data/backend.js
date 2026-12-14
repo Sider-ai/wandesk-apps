@@ -12,7 +12,7 @@ import { openSpace } from '../../../../shared/space.js';
  *   remove(path)    -> removes a file or a folder (missing is fine)
  *   copy(from, to)  -> copies a file
  *
- * wandesk.kv only holds small per-person settings (theme and the like). Space DO stores base records. Attachments stay in files.
+ * wandesk.kv only holds small per-person settings (theme and the like). App DO stores base records. Attachments stay in files.
  */
 
 export function isMissing(err) {

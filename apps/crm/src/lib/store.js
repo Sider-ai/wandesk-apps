@@ -415,9 +415,7 @@ class Store extends EventTarget {
     let owner;
     try {
       await this.#database.ready();
-      this.user = await wandesk.auth.getUser();
-      owner = this.user?.uuid;
-      if (!owner) throw Object.assign(new Error('Sign in to open CRM'), { status: 403 });
+      owner = (await wandesk.db.scope()).id;
       try { localStorage.setItem(last, owner); } catch {}
     } catch (error) {
       if (error.status === 401 || error.status === 403) throw error;

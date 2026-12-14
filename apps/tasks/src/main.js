@@ -23,7 +23,7 @@ function installOfflineShim() {
   window.wandesk = {
     env: 'web',
     offlineShim: true,
-    db: { transaction: offline },
+    db: { scope: offline, transaction: offline },
     kv: { get: offline, set: offline, del: offline },
     fs: { write: offline, read: offline, delete: offline, getReadURL: offline },
     auth: { getUser: offline },

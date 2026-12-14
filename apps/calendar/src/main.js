@@ -121,12 +121,13 @@ async function bootInner() {
 
   try {
     const user = await getUser();
+    const scope = await wandesk.db.scope().catch(() => null);
     // Wrap the database so store.load() transparently falls back to a local
     // snapshot when offline. The store is otherwise unchanged.
     // Listings go page by page, so the store can trust each one as complete.
     const cloudKv = createPagedKv(database);
     const kv = createOfflineKv(cloudKv);
-    kv.ensureUser(user && (user.uuid || user.id || user.username));
+    kv.ensureUser(scope?.id);
 
     const rawStore = createStore(kv);
     // React to the initially-loaded theme as early as possible.
@@ -164,7 +165,7 @@ async function bootInner() {
     if (launch.callerApp) serveApi(launch.callerApp, { store });
     // Keep this account’s guest suggestions separate from other desktop sessions.
     const contacts = createContacts({
-      userKey: (user && (user.uuid || user.id || user.username)) || '',
+      userKey: scope?.id || '',
     });
     // Meeting links for the WanDesk Meetings app, minted locally from its
     // published stateless recipe (see meetings.js) — no API, no launch,
