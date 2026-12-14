@@ -15,7 +15,7 @@ export default defineConfig({
   },
   test: {
     // Pure logic only — no DOM needed, so the fast node environment is enough.
-    environment: 'node',
+    environment: 'node', setupFiles: ['./src/test-storage.js'],
     include: ['src/**/*.test.js'],
   },
 })

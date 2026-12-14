@@ -18,7 +18,7 @@
  * embedded views): the mirror simply reports that it has nothing.
  */
 
-const DB_NAME = 'pm-mirror';
+const DB_NAME = 'pm-space';
 const DB_VERSION = 1;
 const STORE = 'kv';
 

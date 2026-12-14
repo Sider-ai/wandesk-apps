@@ -1,38 +1,4 @@
-/**
- * Data layer on top of WanDesk.
- *
- * Storage design:
- *
- *  KV (small, hot, single-key reads — never kv.list() scans):
- *    tasks:settings:v1  { theme, onboarded, sampleData, reminders, startMonday,
- *                         defaultListId, calFeed }
- *    tasks:lists:v1     { lists: [{ id, name, icon, slot, order, shared? }],
- *                         deleted: [tombstone…] }
- *    tasks:items:v1     { tasks: [task…], logMonths: ['2026-07', …],
- *                         deleted: [tombstone…] }
- *
- *  Every KV value is wrapped in an envelope { v: 2, rev, epoch, at, device,
- *  data } (legacy bare values are still read). `rev`/`at`/`device` identify
- *  a write so other devices can tell "changed" apart from "my own write";
- *  `epoch` identifies the dataset — import/wipe mint a new one, telling
- *  other devices to adopt wholesale instead of merging.
- *
- *  FS (grows unbounded, or must be readable by others):
- *    tasks-data/log-YYYY-MM.json   archived completed tasks, by month done
- *    tasks-data/shares/<id>.json   live snapshot for each shared list
- *    tasks-data/tasks.ics          calendar feed, when enabled
- *
- *  The active KV document holds every open task plus recent completions;
- *  completions older than ARCHIVE_DAYS move to monthly fs files on boot, so
- *  the hot document stays small no matter how long the app is used.
- *
- *  Multi-device: the store refetches on focus and before writing on top of
- *  a stale read, merging by record id (newer updatedAt wins) with
- *  tombstones for deletions — see merge.js. A localStorage mirror gives
- *  instant boots and offline reads; failed KV writes are marked dirty and
- *  merged-then-flushed when the connection returns.
- */
-
+import { database } from '../database.js';
 import { uid } from './util.js';
 import { todayISO, monthKeyOf, isValidISODate, isValidTime } from './dates.js';
 import { nextDue, normalizeRule, reanchorRule } from './recur.js';
@@ -46,7 +12,7 @@ const KV = {
   items: 'tasks:items:v1',
 };
 
-const MIRROR_KEY = 'tasks:mirror:v1';
+const MIRROR_KEY = 'tasks:space:mirror';
 const DEVICE_KEY = 'tasks:device:v1';
 /** Last account seen on this device, so an offline boot can vet the mirror. */
 const ACCOUNT_KEY = 'tasks:account:v1';
@@ -57,7 +23,7 @@ const ICS_PATH = `${DATA_DIR}/tasks.ics`;
    import can never point a write or delete outside the app's directories.
    Normal uid()-shaped ids pass through unchanged. */
 const fsName = (s) => encodeURIComponent(String(s));
-const logPath = (key) => `${DATA_DIR}/log-${fsName(key)}.json`;
+const logPath = (key) => `tasks:log:${key}`;
 const sharePath = (listId) => `${SHARE_DIR}/${fsName(listId)}.json`;
 
 /** Completed tasks stay in the hot document this long before archiving. */
@@ -286,9 +252,9 @@ export class Store extends EventTarget {
     // account's mirror would hand their tasks to whoever signed in next.
     const accountPromise = this.#resolveAccount();
     const cloudPromise = Promise.all([
-      this.cloud.kv.get(KV.settings),
-      this.cloud.kv.get(KV.lists),
-      this.cloud.kv.get(KV.items),
+      database.get(KV.settings),
+      database.get(KV.lists),
+      database.get(KV.items),
     ]).then((docs) => ({ docs }), (err) => ({ err }));
 
     const mirror = this.#readMirror(await accountPromise);
@@ -356,7 +322,7 @@ export class Store extends EventTarget {
 
   #adopt(settings, listsDoc, itemsDoc) {
     this.settings = { ...DEFAULT_SETTINGS, ...(settings || {}) };
-    const ld = Array.isArray(listsDoc) ? { lists: listsDoc } : (listsDoc || {});
+    const ld = listsDoc || {};
     this.lists = (Array.isArray(ld.lists) ? ld.lists : []).map((l, i) => normalizeList(l, i))
       .sort((a, b) => a.order - b.order);
     this.deletedLists = normalizeTombstones(ld.deleted);
@@ -503,7 +469,7 @@ export class Store extends EventTarget {
         await this.refreshFromCloud().catch(() => {});
       }
       const env = this.#envelope(key);
-      await this.cloud.kv.set(KV[key], env);
+      await database.set(KV[key], env);
       this.#revs[key] = env.rev;
       this.#sigs[key] = sigOf(env);
       this.#dirty.delete(key);
@@ -560,7 +526,7 @@ export class Store extends EventTarget {
     for (const key of [...this.#dirty]) {
       try {
         const env = this.#envelope(key);
-        await this.cloud.kv.set(KV[key], env);
+        await database.set(KV[key], env);
         this.#revs[key] = env.rev;
         this.#sigs[key] = sigOf(env);
         this.#dirty.delete(key);
@@ -616,9 +582,9 @@ export class Store extends EventTarget {
     let raw;
     try {
       raw = await Promise.all([
-        this.cloud.kv.get(KV.settings),
-        this.cloud.kv.get(KV.lists),
-        this.cloud.kv.get(KV.items),
+        database.get(KV.settings),
+        database.get(KV.lists),
+        database.get(KV.items),
       ]);
     } catch {
       return false;
@@ -686,7 +652,7 @@ export class Store extends EventTarget {
     if (lRaw && sigOf(l) !== this.#sigs.lists) {
       this.#revs.lists = l.rev;
       this.#sigs.lists = sigOf(l);
-      const ld = Array.isArray(l.data) ? { lists: l.data } : (l.data || {});
+      const ld = l.data || {};
       const remote = (Array.isArray(ld.lists) ? ld.lists : []).map((x, idx) => normalizeList(x, idx));
       const remoteDel = normalizeTombstones(ld.deleted);
       const merged = mergeRecords(this.lists, remote, this.deletedLists, remoteDel, { pruneBefore: prune });
@@ -1132,7 +1098,7 @@ export class Store extends EventTarget {
       const ids = new Set(batch.map((t) => t.id));
       const merged = existing.filter((t) => !ids.has(t.id)).concat(batch);
       try {
-        await this.cloud.fs.write(logPath(key), JSON.stringify(merged), { createMissingParents: true });
+        await database.set(logPath(key), merged);
         this.#deadFiles.delete(logPath(key));
       } catch {
         continue; // not written → its tasks stay in the hot doc for now
@@ -1154,9 +1120,7 @@ export class Store extends EventTarget {
   }
 
   async loadLog(monthKey) {
-    const blob = await this.cloud.fs.read(logPath(monthKey));
-    const text = typeof blob === 'string' ? blob : await blob.text();
-    const arr = JSON.parse(text);
+    const arr = await database.get(logPath(monthKey));
     return Array.isArray(arr) ? arr.map((t) => normalizeTask(t)) : [];
   }
 
@@ -1381,12 +1345,10 @@ export class Store extends EventTarget {
   async importAll(data) {
     // Import replaces the whole dataset (and mints a new epoch, so every
     // device adopts it) — picking the wrong file must fail loudly, never
-    // wipe. Accept only declared exports, or files that at least carry a
-    // recognizable payload (exports from before `kind` existed).
-    const isExport = data?.kind === 'tasks.export';
-    const legacyShape = !data?.kind && (Array.isArray(data?.lists)
-      || Array.isArray(data?.tasks) || Array.isArray(data?.items?.tasks));
-    if (!isExport && !legacyShape) throw new Error('Not a Tasks export');
+    // wipe.
+    if (data?.kind !== 'tasks.export' || !Array.isArray(data.lists) || !Array.isArray(data.items?.tasks)) {
+      throw new Error('Not a Tasks export');
+    }
     // Imports replace the dataset: share snapshots of lists that are not in
     // the incoming data would otherwise stay published forever.
     const incoming = new Set((data.lists || []).map((l) => l.id));
@@ -1396,8 +1358,8 @@ export class Store extends EventTarget {
     this.#syncSig.clear();
     this.#adopt(
       { ...this.settings, ...(data.settings || {}) },
-      data.lists || [],
-      data.items || { tasks: data.tasks || [], logMonths: [] },
+      { lists: data.lists },
+      data.items,
     );
     this.#dropForeignPublications(data);
     // A replaced dataset is a new epoch: other devices adopt it wholesale
@@ -1426,7 +1388,7 @@ export class Store extends EventTarget {
     this.tasks = [];
     this.logMonths = [];
     // After the state reset, so #fileIsLive no longer counts these months.
-    for (const key of oldMonths) this.#deleteFile(logPath(key));
+    await Promise.all(oldMonths.map(key => database.del(logPath(key))));
     this.deletedTasks = [];
     this.deletedLists = [];
     this.epoch = uid();

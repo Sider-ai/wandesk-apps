@@ -28,8 +28,8 @@ export function unwrapDoc(raw) {
       data: raw.data ?? null,
     };
   }
-  // Legacy documents (pre-envelope) are the bare payload.
-  return { v: 1, rev: 0, epoch: null, epochAt: 0, at: 0, device: null, data: raw ?? null };
+  if (raw != null) throw new Error('Invalid Tasks document');
+  return { v: 2, rev: 0, epoch: null, epochAt: 0, at: 0, device: null, data: null };
 }
 
 /** Cheap identity of a fetched envelope, to skip no-op merges. */

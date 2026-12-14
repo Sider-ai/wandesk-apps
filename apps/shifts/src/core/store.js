@@ -241,17 +241,7 @@ export function createStore(
       COLLECTIONS.forEach((c, i) => {
         if (loaded[i] !== null && loaded[i] !== undefined) state[c] = loaded[i];
       });
-      const rawSettings = loaded[COLLECTIONS.indexOf('settings')];
       state.settings = { ...DEFAULT_SETTINGS, ...state.settings };
-      // Datasets from before managed roles get theirs seeded from the
-      // distinct strings already in the data (one-time soft migration).
-      if (rawSettings?.roles === undefined) {
-        const seeded = deriveRoles(state);
-        if (seeded.length > 0) {
-          state.settings = { ...state.settings, roles: seeded };
-          await persist('settings');
-        }
-      }
       state.loaded = true;
       notify();
     },

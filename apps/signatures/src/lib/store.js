@@ -1,22 +1,4 @@
-/**
- * Data layer on top of WanDesk.
- *
- * Storage design:
- *
- *  KV (small, hot records; one kv.list on boot, point reads after):
- *    sig:settings:v1    { theme, fullName, onboarded, sampleData, ... }
- *    sig:doc:<id>       one document record: signers, fields, statuses,
- *                       audit trail. Never holds image data.
- *    sig:tpl:<id>       a reusable template: roles + field layout
- *    sig:signature:v1   the owner's reusable signature images
- *
- *  FS (bulky, per document):
- *    signatures-data/<id>/original.pdf   the uploaded file
- *    signatures-data/<id>/sigdata.json   field values incl. signature images
- *    signatures-data/<id>/signed.pdf     flattened copy, written on completion
- *    signatures-data/templates/<id>/original.pdf   a template's own PDF
- */
-
+import { database } from '../database.js';
 import { coerce, copyTitle, sha256HexBytes, uid } from './util.js';
 import { deriveStatus, templateSeed, templateInstance, duplicateSeed } from './model.js';
 
@@ -24,7 +6,6 @@ export const KV_KEYS = {
   settings: 'sig:settings:v1',
   docPrefix: 'sig:doc:',
   tplPrefix: 'sig:tpl:',
-  signature: 'sig:signature:v1',
 };
 
 export const DATA_DIR = 'signatures-data';
@@ -84,9 +65,9 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
       user = null;
     }
     const [storedSettings, entries, tplEntries] = await Promise.all([
-      p().kv.get(KV_KEYS.settings),
-      p().kv.list(`${KV_KEYS.docPrefix}*`, true),
-      p().kv.list(`${KV_KEYS.tplPrefix}*`, true).catch(() => []),
+      database.get(KV_KEYS.settings),
+      database.list(`${KV_KEYS.docPrefix}*`, true),
+      database.list(`${KV_KEYS.tplPrefix}*`, true).catch(() => []),
     ]);
     settings = { ...DEFAULT_SETTINGS, ...(coerce(storedSettings) || {}) };
     docs.clear();
@@ -109,7 +90,7 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
 
   async function updateSettings(patch) {
     settings = { ...settings, ...patch };
-    await p().kv.set(KV_KEYS.settings, settings);
+    await database.set(KV_KEYS.settings, settings);
     emit();
     return settings;
   }
@@ -134,7 +115,7 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
 
   async function persistDoc(doc) {
     doc.updatedAt = Date.now();
-    await p().kv.set(KV_KEYS.docPrefix + doc.id, doc);
+    await database.set(KV_KEYS.docPrefix + doc.id, doc);
     docs.set(doc.id, doc);
     emit();
     return doc;
@@ -234,7 +215,7 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
   }
 
   async function deleteDoc(id) {
-    await p().kv.del(KV_KEYS.docPrefix + id);
+    await database.del(KV_KEYS.docPrefix + id);
     docs.delete(id);
     try {
       await p().fs.delete(`${DATA_DIR}/${id}`, { recursive: true });
@@ -296,7 +277,7 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
 
   async function persistTemplate(template) {
     template.updatedAt = Date.now();
-    await p().kv.set(KV_KEYS.tplPrefix + template.id, template);
+    await database.set(KV_KEYS.tplPrefix + template.id, template);
     templates.set(template.id, template);
     emit();
     return template;
@@ -341,7 +322,7 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
   }
 
   async function deleteTemplate(id) {
-    await p().kv.del(KV_KEYS.tplPrefix + id);
+    await database.del(KV_KEYS.tplPrefix + id);
     templates.delete(id);
     try {
       await p().fs.delete(templateDir(id), { recursive: true });
@@ -491,7 +472,8 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
 
   async function getSavedSignature() {
     if (!savedSignatureLoaded) {
-      savedSignature = coerce(await p().kv.get(KV_KEYS.signature));
+      const blob = await p().fs.read('signatures-data/personal/signature.json');
+      savedSignature = JSON.parse(await blob.text());
       savedSignatureLoaded = true;
     }
     return savedSignature;
@@ -500,8 +482,8 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
   async function setSavedSignature(value) {
     savedSignature = value;
     savedSignatureLoaded = true;
-    if (value) await p().kv.set(KV_KEYS.signature, value);
-    else await p().kv.del(KV_KEYS.signature);
+    if (value) await p().fs.write('signatures-data/personal/signature.json', JSON.stringify(value), { createMissingParents:true, overwrite:true });
+    else await p().fs.delete('signatures-data/personal/signature.json');
   }
 
   /* ---- Sample data ----------------------------------------------------------- */
@@ -523,7 +505,7 @@ export function createStore({ getWandesk = () => (typeof wandesk !== 'undefined'
           createMissingParents: true,
         });
       }
-      await p().kv.set(KV_KEYS.docPrefix + item.doc.id, item.doc);
+      await database.set(KV_KEYS.docPrefix + item.doc.id, item.doc);
       docs.set(item.doc.id, item.doc);
     }
     await updateSettings({ sampleData: true, onboarded: true });

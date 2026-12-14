@@ -1,5 +1,8 @@
 # Signatures (`signatures`)
 
+Read `help/database.md` with `app_help(app_id="signatures", topic="database")` for read-only Space queries before opening a window.
+
+
 Electronic document signing and template manager. Control via `desktop_app_run(app_id="signatures", code)`.
 
 ## Exposed `app` API

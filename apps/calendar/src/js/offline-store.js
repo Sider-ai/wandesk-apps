@@ -21,7 +21,7 @@
 import { isCompleteListing } from './paged-kv.js';
 import { looksTruncated } from './store.js';
 
-const SNAPSHOT_KEY = 'cal:snapshot';
+const SNAPSHOT_KEY = 'cal:space:snapshot';
 
 function readBlob() {
   try {

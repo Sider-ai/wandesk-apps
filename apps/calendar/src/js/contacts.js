@@ -8,7 +8,7 @@ const MAX_RETRY_MS = 10 * 60 * 1000; // …doubling per failure, up to this
 const DIRECTORY_MAX = 10_000; // hard ceiling on addresses held in memory
 
 /* ---- The stored snapshot -------------------------------------------------- */
-const STORE_PREFIX = 'cal:contacts:dir:';
+const STORE_PREFIX = 'cal:space:dir:';
 const STORE_VERSION = 1;
 const STORE_MAX_CHARS = 1_500_000; // don't push a huge book at a ~5MB quota
 

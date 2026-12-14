@@ -1,9 +1,29 @@
-// Reactive contact store backed by wandesk.kv. Contacts are the only cloud data;
-// each is stored under its own key ("contact:<id>") so reads/writes scale and
-// never collide. UI preferences are kept device-local via env.getPref.
+import { database } from './database.js';
 import { normalizeContact, normalizeTags, contactKey, displayName } from './model.js'
 import { withTimeout, getPref, setPref } from './env.js'
 import { SORT_KEYS } from './search.js'
+
+async function saveContact({photo, ...contact}) {
+  if (photo?.startsWith('data:image/')) {
+    const path = 'contacts/photos/' + crypto.randomUUID()
+    const blob = await (await fetch(photo)).blob()
+    await wandesk.fs.write(path, blob, {createMissingParents:true})
+    contact.photoPath = path
+  } else contact.photo = photo
+  return database.set(contactKey(contact.id), contact)
+}
+
+async function withPhoto(contact) {
+  if (!/^contacts\/photos\/[a-f0-9-]+$/.test(contact.photoPath)) return contact
+  const blob = await wandesk.fs.read(contact.photoPath)
+  const photo = await new Promise((resolve,reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+  return {...contact, photo}
+}
 
 // Identity signatures used to skip duplicates on import. Email is the strong
 // key; phone is qualified by name so people who share a number (e.g. a home
@@ -143,7 +163,7 @@ class Store {
     // a book that has aged. The client-side prefix check below still stands, so
     // a backend that ignores the pattern behaves exactly as it always did.
     const raw = await withTimeout(
-      window.wandesk.kv.list('contact:*', true),
+      database.list('contact:*', true),
       20000,
       'Loading contacts',
     )
@@ -159,7 +179,7 @@ class Store {
           continue
         }
       }
-      const c = normalizeContact(value)
+      const c = normalizeContact(await withPhoto(value))
       next.set(c.id, c)
     }
     this.contacts = next
@@ -237,7 +257,7 @@ class Store {
     this.contacts.set(c.id, c)
     this.emit()
     try {
-      await withTimeout(window.wandesk.kv.set(contactKey(c.id), c), 15000, 'Saving contact')
+      await withTimeout(saveContact(c), 15000, 'Saving contact')
     } catch (err) {
       // Roll back optimistic state to whatever the cloud actually holds.
       if (existing) this.contacts.set(c.id, existing)
@@ -256,7 +276,7 @@ class Store {
     if (this.ui.selectedId === id) this.ui.selectedId = null
     this.emit()
     try {
-      await withTimeout(window.wandesk.kv.del(contactKey(id)), 15000, 'Deleting contact')
+      await withTimeout(database.del(contactKey(id)), 15000, 'Deleting contact')
     } catch (err) {
       this.contacts.set(id, existing)
       this.emit()
@@ -288,7 +308,7 @@ class Store {
       while (queue.length) {
         const id = queue.shift()
         try {
-          await withTimeout(window.wandesk.kv.del(contactKey(id)), 15000, 'Deleting contacts')
+          await withTimeout(database.del(contactKey(id)), 15000, 'Deleting contacts')
           this.contacts.delete(id)
           this.ui.checked.delete(id)
           if (this.ui.selectedId === id) this.ui.selectedId = null
@@ -345,7 +365,7 @@ class Store {
       while (queue.length) {
         const c = queue.shift()
         try {
-          await withTimeout(window.wandesk.kv.set(contactKey(c.id), c), 15000, 'Importing contacts')
+          await withTimeout(saveContact(c), 15000, 'Importing contacts')
           this.contacts.set(c.id, c)
           written++
         } catch (_e) {
@@ -381,7 +401,7 @@ class Store {
       while (queue.length) {
         const c = queue.shift()
         try {
-          await withTimeout(window.wandesk.kv.set(contactKey(c.id), c), 15000, 'Saving contacts')
+          await withTimeout(saveContact(c), 15000, 'Saving contacts')
           this.contacts.set(c.id, c)
           saved++
         } catch (_e) {

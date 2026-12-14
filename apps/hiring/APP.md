@@ -1,5 +1,8 @@
 # Hiring (`hiring`)
 
+Read `help/database.md` with `app_help(app_id="hiring", topic="database")` for read-only Space queries before opening a window.
+
+
 Applicant tracking system (ATS) for job openings, candidate pipelines, interviews, scorecards, and offers. Control via `desktop_app_run(app_id="hiring", code)`.
 
 ## Exposed `app` API

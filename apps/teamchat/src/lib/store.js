@@ -1,8 +1,9 @@
+import { database } from '../database.js';
 import { deleteDraft, draftKey } from './drafts.js';
 
 const directoryKey = 'tcu:channels';
 const avatar = 'teamchat/avatar.jpg';
-const historyPath = id => 'teamchat/channels/' + id + '.json';
+const historyPath = id => 'messages:' + id;
 const write = (path, data) => wandesk.fs.write(path, data, {
   overwrite: true, createMissingParents: true, dedupeName: false,
 });
@@ -22,7 +23,7 @@ export class Store extends EventTarget {
   get pins() { return this.messages.filter(m => m.pinned); }
 
   async loadMe() {
-    this.user = await wandesk.kv.get('tcu:me') || {};
+    this.user = await database.get('tcu:me') || {};
     if (!this.profile?.name) {
       const account = await wandesk.auth.getUser();
       this.user.profile = { ...this.profile, name: account?.username || 'Me' };
@@ -30,14 +31,14 @@ export class Store extends EventTarget {
     try {
       this.avatar = URL.createObjectURL(await wandesk.fs.read(avatar));
     } catch { /* A profile photo is optional. */ }
-    this.workspaces = await wandesk.kv.get(directoryKey) || [];
+    this.workspaces = await database.get(directoryKey) || [];
     if (!this.workspaces.length) return this.createWorkspace('Personal');
     await this.openWorkspace(this.workspaces[0].id);
   }
 
   async updateProfile(patch) {
     const user = { ...this.user, profile: { ...this.profile, ...patch } };
-    await wandesk.kv.set('tcu:me', user);
+    await database.set('tcu:me', user);
     this.user = user;
     this.changed();
   }
@@ -64,8 +65,7 @@ export class Store extends EventTarget {
   }
 
   async saveDirectory(list, workspace, channel) {
-    await write(historyPath(channel.id), '[]');
-    await wandesk.kv.set(directoryKey, list);
+    await database.set([{key:historyPath(channel.id),value:[]}, {key:directoryKey,value:list}]);
     this.workspaces = list;
     this.select(workspace, channel, []);
   }
@@ -77,8 +77,7 @@ export class Store extends EventTarget {
 
   async openChannel(id, workspace = this.workspace) {
     const channel = workspace.channels.find(c => c.id === id);
-    const file = await wandesk.fs.read(historyPath(channel.id));
-    this.select(workspace, channel, JSON.parse(await file.text()));
+    this.select(workspace, channel, await database.get(historyPath(channel.id)) ?? []);
   }
 
   select(workspace, channel, messages) {
@@ -89,7 +88,7 @@ export class Store extends EventTarget {
   changed() { this.dispatchEvent(new Event('change')); }
 
   async saveMessages(messages, channel, onSaved) {
-    await write(historyPath(channel.id), JSON.stringify(messages));
+    await database.set(historyPath(channel.id), messages);
     onSaved?.();
     if (channel === this.channel) {
       this.messages = messages;
@@ -130,7 +129,7 @@ export class Store extends EventTarget {
   async archive() {
     const workspace = this.workspace;
     const channels = await Promise.all(workspace.channels.map(async channel => ({
-      ...channel, messages: JSON.parse(await (await wandesk.fs.read(historyPath(channel.id))).text()),
+      ...channel, messages: await database.get(historyPath(channel.id)),
     })));
     return write('teamchat/archives/' + workspace.id + '-' + Date.now() + '.json',
       JSON.stringify({ name: workspace.name, channels }, null, 2));

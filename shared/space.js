@@ -63,6 +63,8 @@ function encode(model, key, input) {
   }
   const table = model.resolve(key);
   if (!Object.hasOwn(model.tables, table)) throw new Error('Unknown collection: ' + key);
+  const dictionary = model.dictionaries?.[table];
+  if (dictionary) input = { rows:Object.entries(input).map(([id,row]) => ({...row,[dictionary]:id})) };
   const many = Array.isArray(input);
   (many ? input : [input]).forEach((item, i) => visit(item, table, '', '', root, i, many));
   return { rows, many, table };
@@ -163,7 +165,13 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
     for (const [key,state] of states) snapshots.set(key,state);
     return states;
   }
-  const valueOf = state => state?.head ? decode(state.rows,state.head.many) : null;
+  function valueOf(state) {
+    if (!state?.head) return null;
+    const value = decode(state.rows,state.head.many);
+    const field = model.dictionaries?.[state.head.entity];
+    if (!field) return value;
+    return Object.fromEntries(value.rows.map(({[field]:key, ...row}) => [key,row]));
+  }
   const empty = () => ({rows:new Map()});
   async function fetchOne(key) {
     const states = await load({scopeKey:key});
@@ -252,7 +260,7 @@ export function openSpace(model, sdk = () => globalThis.wandesk) {
           if (object(delta)) {
             value ??= {};
             for (const [field,n] of Object.entries(delta)) {
-              const parts = field.split('.');
+              const parts = [field];
               let node = value;
               if (parts.some(p => ['__proto__','constructor','prototype'].includes(p))) throw new Error('Invalid counter');
               for (const name of parts.slice(0,-1)) node = node[name] ??= {};

@@ -1,42 +1,23 @@
-/**
- * Storage backends. The store only talks to this interface:
- *
- *   loadMeta()                 -> { [collection]: version }
- *   loadCollection(name)       -> record[]
- *   loadSettings()             -> object | null
- *   putRecords(name, records)  -> void
- *   deleteRecords(name, ids)   -> void
- *   saveSettings(settings)     -> void
- *   bumpVersions(names)        -> { [collection]: version } (whole map)
- *   nextNumber(kind, atLeast)  -> integer, atomically increasing, >= atLeast
- *
- * WanDesk KV layout (one item per record keeps writes small and lets a whole
- * collection load with a single prefix query, the access pattern KV is
- * cheapest at):
- *
- *   fs1:r:<collection>:<id>   one record
- *   fs1:settings              business settings
- *   fs1:meta                  { collection: version } bumped with incr
- *   fs1:seq                   { quote: n, job: n, invoice: n, request: n }
- */
+import { model } from '../database.js';
+import { openSpace } from '../../../../shared/space.js';
 
 export const PREFIX = 'fs1:';
 const recordKey = (name, id) => `${PREFIX}r:${name}:${id}`;
 const BATCH = 100;
 
 export function createWandeskBackend(wandesk) {
-  const kv = wandesk.kv;
+  const db = openSpace(model, () => wandesk);
   return {
     kind: 'wandesk',
     async loadMeta() {
-      return (await kv.get(`${PREFIX}meta`)) || {};
+      return (await db.get(`${PREFIX}meta`)) || {};
     },
     async loadCollection(name) {
       const out = [];
       let cursor;
       const pattern = `${PREFIX}r:${name}:`;
       for (let guard = 0; guard < 1000; guard++) {
-        const page = await kv.list({ pattern, returnValues: true, limit: 1000, ...(cursor ? { cursor } : {}) });
+        const page = await db.list({ pattern, returnValues: true, limit: 1000, ...(cursor ? { cursor } : {}) });
         const items = Array.isArray(page) ? page : page?.items || [];
         for (const it of items) if (it && it.value && typeof it.value === 'object') out.push(it.value);
         cursor = Array.isArray(page) ? null : page?.cursor;
@@ -45,41 +26,41 @@ export function createWandeskBackend(wandesk) {
       return out;
     },
     async loadSettings() {
-      return (await kv.get(`${PREFIX}settings`)) || null;
+      return (await db.get(`${PREFIX}settings`)) || null;
     },
     async putRecords(name, records) {
       if (records.length === 1) {
-        await kv.set(recordKey(name, records[0].id), records[0]);
+        await db.set(recordKey(name, records[0].id), records[0]);
         return;
       }
       for (let i = 0; i < records.length; i += BATCH) {
         const chunk = records.slice(i, i + BATCH).map((r) => ({ key: recordKey(name, r.id), value: r }));
-        await kv.set(chunk);
+        await db.set(chunk);
       }
     },
     async deleteRecords(name, ids) {
       // No batch delete in KV; keep a few in flight to respect rate limits.
       const queue = [...ids];
       const worker = async () => {
-        while (queue.length) await kv.del(recordKey(name, queue.shift()));
+        while (queue.length) await db.del(recordKey(name, queue.shift()));
       };
       await Promise.all([worker(), worker(), worker()]);
     },
     async saveSettings(settings) {
-      await kv.set(`${PREFIX}settings`, settings);
+      await db.set(`${PREFIX}settings`, settings);
     },
     async bumpVersions(names) {
       const paths = {};
       for (const n of names) paths[n] = 1;
-      const res = await kv.incr(`${PREFIX}meta`, paths);
+      const res = await db.incr(`${PREFIX}meta`, paths);
       return res && typeof res === 'object' ? res : {};
     },
     async nextNumber(kind, atLeast = 1) {
       const read = (res) => Number(typeof res === 'object' ? res?.[kind] : res) || 0;
-      let n = read(await kv.incr(`${PREFIX}seq`, { [kind]: 1 }));
+      let n = read(await db.incr(`${PREFIX}seq`, { [kind]: 1 }));
       // Catch the counter up with numbers already used; the increment keeps
       // it atomic if another device does the same at the same time.
-      if (n < atLeast) n = read(await kv.incr(`${PREFIX}seq`, { [kind]: atLeast - n }));
+      if (n < atLeast) n = read(await db.incr(`${PREFIX}seq`, { [kind]: atLeast - n }));
       return n;
     },
   };

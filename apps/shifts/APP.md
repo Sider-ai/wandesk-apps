@@ -1,5 +1,8 @@
 # Shifts (`shifts`)
 
+Read `help/database.md` with `app_help(app_id="shifts", topic="database")` for read-only Space queries before opening a window.
+
+
 Team shift scheduling, conflict checks, and labor cost planner. Control via `desktop_app_run(app_id="shifts", code)`.
 
 ## Exposed `app` API

@@ -1,5 +1,8 @@
 # Fleet (`fleet`)
 
+Read `help/database.md` with `app_help(app_id="fleet", topic="database")` for read-only Space queries before opening a window.
+
+
 Vehicle fleet tracker for vehicles, drivers, maintenance logs, and fuel records. Control via `desktop_app_run(app_id="fleet", code)`.
 
 ## Exposed `app` API

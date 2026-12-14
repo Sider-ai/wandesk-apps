@@ -1,5 +1,8 @@
 # Projects (`projects`)
 
+Read `help/database.md` with `app_help(app_id="projects", topic="database")` for read-only Space queries before opening a window.
+
+
 Kanban & task project workspace supporting multiple projects, custom status columns, priorities, due dates, and ordering. Control via `desktop_app_run(app_id="projects", code)`.
 
 ## Exposed `app` API

@@ -4,9 +4,9 @@
  * app's offline module.
  *
  * The mirror stores the same raw JSON strings WanDesk holds:
- *   shifts:cache:v1:user               { uuid, username }
- *   shifts:cache:v1:<uuid>:kv:<name>   raw collection JSON ('null' = known-missing)
- *   shifts:cache:v1:<uuid>:dirty       ["employees", "shifts", ...]
+ *   shifts:space:cache:user               { uuid, username }
+ *   shifts:space:cache:<uuid>:kv:<name>   raw collection JSON ('null' = known-missing)
+ *   shifts:space:cache:<uuid>:dirty       ["employees", "shifts", ...]
  *
  * Every collection is written whole-document, so the queue is just a
  * dirty set: replaying a write sends the current cached value, no
@@ -15,7 +15,7 @@
  * is best-effort: without localStorage the app is simply online-only.
  */
 
-const ROOT = 'shifts:cache:v1';
+const ROOT = 'shifts:space:cache';
 const META_KEY = `${ROOT}:user`;
 
 function lsGet(key) {

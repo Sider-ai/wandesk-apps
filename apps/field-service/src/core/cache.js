@@ -2,7 +2,7 @@
  * IndexedDB snapshot cache, one entry per signed-in user. Holds the last
  * known data plus writes that have not reached WanDesk yet.
  */
-const DB = 'field-service';
+const DB = 'field-service-space';
 const STORE = 'snapshots';
 
 function open() {

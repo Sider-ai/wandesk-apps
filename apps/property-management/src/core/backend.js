@@ -1,25 +1,5 @@
-/**
- * Storage backends. The store only talks to this interface:
- *
- *   loadMeta()                 -> { [collection]: version }
- *   loadCollection(name)       -> record[]
- *   loadSettings()             -> object | null
- *   putRecords(name, records)  -> void
- *   deleteRecords(name, ids)   -> void
- *   saveSettings(settings)     -> void
- *   bumpVersions(names)        -> { [collection]: version } (whole map)
- *   nextNumber(kind, atLeast)  -> integer, atomically increasing, >= atLeast
- *
- * WanDesk KV layout (one item per record keeps writes small and lets a whole
- * collection load with a single prefix query, the access pattern KV is
- * cheapest at):
- *
- *   pm1:r:<collection>:<id>   one record; the ledger uses monthly
- *                             collections (pm1:r:tx.2026-10:<id>)
- *   pm1:settings              company settings
- *   pm1:meta                  { collection: version } bumped with incr
- *   pm1:seq                   { lease: n, workOrder: n, task: n }
- */
+import { model } from '../database.js';
+import { openSpace } from '../../../../shared/space.js';
 
 import { physicalName } from './store.js';
 
@@ -27,50 +7,22 @@ export const PREFIX = 'pm1:';
 const recordKey = (name, id) => `${PREFIX}r:${name}:${id}`;
 const BATCH = 100;
 
-/**
- * The kv.incr path for a version field. KV reads dots in a path as nesting,
- * so a ledger month ('tx.2026-10') is quoted to stay one top-level field.
- */
-export const metaPath = (name) => (/^[A-Za-z0-9_]+$/.test(name) ? name : `[${JSON.stringify(name)}]`);
-
-export function metaPaths(names) {
-  const paths = {};
-  for (const n of names) paths[metaPath(n)] = 1;
-  return paths;
-}
-
-/**
- * pm1:meta as { name: version }. Earlier builds bumped ledger months as
- * dotted paths, which KV stored nested ({ tx: { '2026-10': 3 } }); those
- * counts are added to the quoted field's, so each version keeps rising
- * from where it was and the "+1" check for other writers still holds.
- */
-export function readMeta(meta) {
-  const out = {};
-  if (!meta || typeof meta !== 'object') return out;
-  const add = (k, v) => {
-    if (Number.isFinite(v)) out[k] = (out[k] || 0) + v;
-  };
-  for (const [k, v] of Object.entries(meta)) {
-    if (v && typeof v === 'object') for (const [sub, n] of Object.entries(v)) add(`${k}.${sub}`, n);
-    else add(k, v);
-  }
-  return out;
-}
+export const metaPaths = names => Object.fromEntries(names.map(name => [name,1]));
+export const readMeta = value => value ?? {};
 
 export function createWandeskBackend(wandesk) {
-  const kv = wandesk.kv;
+  const db = openSpace(model, () => wandesk);
   return {
     kind: 'wandesk',
     async loadMeta() {
-      return readMeta(await kv.get(`${PREFIX}meta`));
+      return readMeta(await db.get(`${PREFIX}meta`));
     },
     async loadCollection(name) {
       const out = [];
       let cursor;
       const pattern = `${PREFIX}r:${name}:`;
       for (let guard = 0; guard < 1000; guard++) {
-        const page = await kv.list({ pattern, returnValues: true, limit: 1000, ...(cursor ? { cursor } : {}) });
+        const page = await db.list({ pattern, returnValues: true, limit: 1000, ...(cursor ? { cursor } : {}) });
         const items = Array.isArray(page) ? page : page?.items || [];
         for (const it of items) if (it && it.value && typeof it.value === 'object') out.push(it.value);
         cursor = Array.isArray(page) ? null : page?.cursor;
@@ -79,38 +31,38 @@ export function createWandeskBackend(wandesk) {
       return out;
     },
     async loadSettings() {
-      return (await kv.get(`${PREFIX}settings`)) || null;
+      return (await db.get(`${PREFIX}settings`)) || null;
     },
     async putRecords(name, records) {
       if (records.length === 1) {
-        await kv.set(recordKey(name, records[0].id), records[0]);
+        await db.set(recordKey(name, records[0].id), records[0]);
         return;
       }
       for (let i = 0; i < records.length; i += BATCH) {
         const chunk = records.slice(i, i + BATCH).map((r) => ({ key: recordKey(name, r.id), value: r }));
-        await kv.set(chunk);
+        await db.set(chunk);
       }
     },
     async deleteRecords(name, ids) {
       // No batch delete in KV; keep a few in flight to respect rate limits.
       const queue = [...ids];
       const worker = async () => {
-        while (queue.length) await kv.del(recordKey(name, queue.shift()));
+        while (queue.length) await db.del(recordKey(name, queue.shift()));
       };
       await Promise.all([worker(), worker(), worker()]);
     },
     async saveSettings(settings) {
-      await kv.set(`${PREFIX}settings`, settings);
+      await db.set(`${PREFIX}settings`, settings);
     },
     async bumpVersions(names) {
-      return readMeta(await kv.incr(`${PREFIX}meta`, metaPaths(names)));
+      return readMeta(await db.incr(`${PREFIX}meta`, metaPaths(names)));
     },
     async nextNumber(kind, atLeast = 1) {
       const read = (res) => Number(typeof res === 'object' ? res?.[kind] : res) || 0;
-      let n = read(await kv.incr(`${PREFIX}seq`, { [kind]: 1 }));
+      let n = read(await db.incr(`${PREFIX}seq`, { [kind]: 1 }));
       // Catch the counter up with numbers already used; the increment keeps
       // it atomic if another device does the same at the same time.
-      if (n < atLeast) n = read(await kv.incr(`${PREFIX}seq`, { [kind]: atLeast - n }));
+      if (n < atLeast) n = read(await db.incr(`${PREFIX}seq`, { [kind]: atLeast - n }));
       return n;
     },
   };

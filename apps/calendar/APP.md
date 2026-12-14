@@ -1,5 +1,8 @@
 # Calendar (`calendar`)
 
+Read `help/database.md` with `app_help(app_id="calendar", topic="database")` for read-only Space queries before opening a window.
+
+
 Cloud calendar and task scheduler supporting batch event CRUD and day/week/month/agenda view switching. Control via `desktop_app_run(app_id="calendar", code)`.
 
 ## Exposed `app` API

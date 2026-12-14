@@ -1,3 +1,4 @@
+import { database } from './database.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
@@ -120,10 +121,10 @@ async function bootInner() {
 
   try {
     const user = await getUser();
-    // Wrap wandesk.kv so store.load() transparently falls back to a local
+    // Wrap the database so store.load() transparently falls back to a local
     // snapshot when offline. The store is otherwise unchanged.
     // Listings go page by page, so the store can trust each one as complete.
-    const cloudKv = createPagedKv(wandesk.kv);
+    const cloudKv = createPagedKv(database);
     const kv = createOfflineKv(cloudKv);
     kv.ensureUser(user && (user.uuid || user.id || user.username));
 
@@ -284,7 +285,7 @@ async function bootService() {
   // a *window* usable and honest while disconnected, and a caller is better told
   // that a read failed than handed this device's last-synced copy of a calendar
   // it is about to write to.
-  const store = createStore(createPagedKv(wandesk.kv));
+  const store = createStore(createPagedKv(database));
 
   let idleTimer = null;
   const touch = () => {

@@ -1,25 +1,4 @@
-/**
- * Data layer on top of WanDesk.
- *
- * Storage design:
- *
- *  KV (small, hot, single-key reads — never kv.list() scans):
- *    pm:settings:v1  { theme, onboarded, sampleData }
- *    pm:projects:v1  [{ id, name, color, sample?, createdAt }]   (index)
- *    pm:trash:v1     [{ ...entry, deletedAt }]                   (deleted projects)
- *    pm:templates:v1 [{ id, name, createdAt, doc }]              (structure-only)
- *    pm:views:v1     [{ id, name, scope, filter, sort, group }]  (saved views)
- *
- *  FS (bulky, grows with use — one JSON document per project):
- *    projects-data/project-<id>.json
- *    projects-data/attachments/<projectId>/<taskId>/<attachmentId>-<name>
- *
- * Reads scale with the projects you open, not the total number of tasks,
- * and no KV listing is ever required. All mutations are optimistic: the
- * in-memory doc changes immediately, a debounced write persists it, and a
- * failed write surfaces through the 'save-error' event.
- */
-
+import { database } from '../database.js';
 import { uid, safeFileName } from './util.js';
 import { todayISO } from './dates.js';
 import { computeMove, orderForAppend, columnTasks, doneColumnIds } from './board.js';
@@ -49,7 +28,7 @@ export const TRASH_DAYS = 30;
 const TRASH_MS = TRASH_DAYS * 24 * 3600 * 1000;
 
 const DATA_DIR = 'projects-data';
-const projectPath = (id) => `${DATA_DIR}/project-${id}.json`;
+const projectPath = (id) => `pm:boards:${id}`;
 const attachmentDir = (projectId, taskId) => `${DATA_DIR}/attachments/${projectId}/${taskId}`;
 const snapshotDir = (projectId) => `${DATA_DIR}/snapshots/project-${projectId}`;
 
@@ -186,14 +165,6 @@ const SYNC_CHANNEL = 'pm:sync:v1';
  * about what the file says, so a write that finds a different stamp than
  * the one it loaded stops rather than overwriting.
  */
-function stampOf(info) {
-  if (!info) return null;
-  const modified = info.modified ?? info.mtime ?? info.updated ?? null;
-  const size = info.size ?? null;
-  if (modified === null && size === null) return null;
-  return `${modified}:${size}`;
-}
-
 export class ConflictError extends Error {
   constructor(projectId) {
     super('This project changed somewhere else');
@@ -417,7 +388,7 @@ export class Store extends EventTarget {
   // ---- kv helpers ------------------------------------------------------
 
   async #kvGet(key) {
-    const raw = await wandesk.kv.get(key);
+    const raw = await database.get(key);
     if (raw === null || raw === undefined) return null;
     if (typeof raw === 'string') {
       try { return JSON.parse(raw); } catch { return null; }
@@ -426,7 +397,7 @@ export class Store extends EventTarget {
   }
 
   async #kvSet(key, value) {
-    await wandesk.kv.set(key, JSON.stringify(value));
+    await database.set(key, value);
   }
 
   /**
@@ -492,7 +463,7 @@ export class Store extends EventTarget {
     } catch (err) {
       this.#docs.delete(finalDoc.id);
       this.projects = this.projects.filter((p) => p.id !== finalDoc.id);
-      wandesk.fs.delete(projectPath(finalDoc.id)).catch(() => {});
+      database.del(projectPath(finalDoc.id)).catch(() => {});
       throw err;
     }
     this.#emit('change', { scope: 'projects' });
@@ -527,9 +498,9 @@ export class Store extends EventTarget {
     try {
       // The stamp is read alongside the document, so the very first save
       // already knows what it is allowed to overwrite.
-      const [blob, current] = await Promise.all([wandesk.fs.read(path), this.#stat(path)]);
-      doc = JSON.parse(await blob.text());
-      stamp = current;
+      doc = await database.get(path);
+      if (!doc) throw new Error('Project not found');
+      stamp = database.stamp(path);
       this.#setOffline(false);
       if (this.#outbox.has(id)) {
         // Local work from an offline session has not been sent yet, so the
@@ -729,7 +700,7 @@ export class Store extends EventTarget {
     await this.#saveTrashIndex();
     this.#emit('change', { scope: 'projects' });
     // Best-effort cleanup; a dangling file is invisible without its index entry.
-    wandesk.fs.delete(projectPath(id)).catch(() => {});
+    database.del(projectPath(id)).catch(() => {});
     wandesk.fs.delete(`${DATA_DIR}/attachments/${id}`, { recursive: true }).catch(() => {});
     wandesk.fs.delete(snapshotDir(id), { recursive: true }).catch(() => {});
   }
@@ -744,35 +715,18 @@ export class Store extends EventTarget {
   // ---- persistence -----------------------------------------------------
 
   /** What the file on disk looks like right now, or null when unknowable. */
-  async #stat(path) {
-    if (typeof wandesk.fs?.stat !== 'function') return null;
-    try {
-      return stampOf(await wandesk.fs.stat(path));
-    } catch (err) {
-      // A missing file is not a conflict — it is a first write.
-      if (isMissingFileError(err)) return null;
-      console.error(err);
-      return null;
-    }
-  }
-
-  /**
-   * Every write first checks that the file is still the one this tab loaded.
-   * It costs a stat per save, which is the price of never silently throwing
-   * away what another window or device wrote.
-   *
-   * `force` is the user answering "keep mine" to that question.
-   */
   async #writeDoc(doc, { force = false } = {}) {
     const path = projectPath(doc.id);
     const known = this.#stamps.get(doc.id);
-    if (known && !force) {
-      const current = await this.#stat(path);
-      if (current && current !== known) throw new ConflictError(doc.id);
+    if (force || (known && !database.stamp(path))) await database.get(path);
+    if (!force && known && known !== database.stamp(path)) throw new ConflictError(doc.id);
+    try {
+      await database.set(path, doc);
+      this.#stamps.set(doc.id, database.stamp(path));
+    } catch (error) {
+      if (error.status === 409) throw new ConflictError(doc.id);
+      throw error;
     }
-    const result = await wandesk.fs.write(path, JSON.stringify(doc), { createMissingParents: true });
-    // Prefer what the write itself reported; stat only when it said nothing.
-    this.#stamps.set(doc.id, stampOf(result) ?? await this.#stat(path));
   }
 
   #markConflict(projectId) {
@@ -925,7 +879,7 @@ export class Store extends EventTarget {
     // already moved on, which is exactly the version we do not want.
     let previous = null;
     try {
-      previous = JSON.parse(await (await wandesk.fs.read(projectPath(projectId))).text());
+      previous = await database.get(projectPath(projectId));
     } catch (err) {
       if (!isMissingFileError(err)) console.error(err);
       return; // nothing on disk yet: the project is brand new

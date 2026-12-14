@@ -1,21 +1,4 @@
-/**
- * Data layer on top of WanDesk.
- *
- * Storage design:
- *
- *  KV (small, hot, single-key reads — never kv.list() scans):
- *    cm:settings:v1   { theme, currency, noticeDefault, onboarded, sampleData }
- *
- *  FS (grows with use — one JSON file per collection, docs as real files):
- *    contract-manager/contracts.json          [contract, ...]
- *    contract-manager/contacts.json           [contact, ...]
- *    contract-manager/docs/<contractId>/<file>  uploaded documents
- *
- * Contract metadata (including obligations and document pointers) lives in
- * one file so a boot is exactly three reads; uploaded documents are streamed
- * to the FS and only referenced from the contract.
- */
-
+import { database } from '../database.js';
 import { uid } from './util.js';
 import {
   todayISO, renewalInfo, isValidISO, daysBetween, addMonths, completedTerms, nextTermEnd,
@@ -25,8 +8,8 @@ import { normalizeCurrency } from './money.js';
 
 const KV_SETTINGS = 'cm:settings:v1';
 const DATA_DIR = 'contract-manager';
-const CONTRACTS_PATH = `${DATA_DIR}/contracts.json`;
-const CONTACTS_PATH = `${DATA_DIR}/contacts.json`;
+const CONTRACTS_PATH = 'cm:contracts';
+const CONTACTS_PATH = 'cm:contacts';
 const docDir = (contractId) => `${DATA_DIR}/docs/${contractId}`;
 
 export const CONTRACT_TYPES = [
@@ -614,26 +597,6 @@ function normalizeSettings(data) {
   return settings;
 }
 
-/** fs rejections for missing paths, as opposed to transport failures. */
-export function isMissingFileError(err) {
-  if (err?.status === 404) return true;
-  const code = err?.code ?? err?.error?.code;
-  if (typeof code === 'string' && /does_not_exist|not_found/.test(code)) return true;
-  const msg = String(err?.message ?? err?.error?.message ?? '');
-  return /no such file|not found|does not exist/i.test(msg);
-}
-
-async function readJSON(path, fallback) {
-  try {
-    const blob = await wandesk.fs.read(path);
-    const text = await blob.text();
-    return text.trim() ? JSON.parse(text) : fallback;
-  } catch (err) {
-    if (isMissingFileError(err)) return fallback;
-    throw err;
-  }
-}
-
 export class Store extends EventTarget {
   settings = { ...DEFAULT_SETTINGS };
   user = null;
@@ -673,9 +636,9 @@ export class Store extends EventTarget {
 
   async init() {
     const [settings, contractList, contactList, user] = await Promise.all([
-      wandesk.kv.get(KV_SETTINGS),
-      readJSON(CONTRACTS_PATH, []),
-      readJSON(CONTACTS_PATH, []),
+      database.get(KV_SETTINGS),
+      database.get(CONTRACTS_PATH),
+      database.get(CONTACTS_PATH),
       Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null),
     ]);
     this.settings = normalizeSettings(settings);
@@ -710,7 +673,7 @@ export class Store extends EventTarget {
    */
   #persist(path, read) {
     return this.#enqueue(path, () =>
-      wandesk.fs.write(path, JSON.stringify(read()), { createMissingParents: true }));
+      database.set(path, read()));
   }
 
   /* Deleted records are part of the file: the trash outlives a reload. */
@@ -736,7 +699,7 @@ export class Store extends EventTarget {
     this.settings = next;
     this.#emit();
     try {
-      await wandesk.kv.set(KV_SETTINGS, this.settings);
+      await database.set(KV_SETTINGS, this.settings);
     } catch (err) {
       if (this.settings === next) {
         this.settings = prev;
@@ -1259,7 +1222,7 @@ export class Store extends EventTarget {
     this.#emit();
     try {
       await Promise.all([
-        wandesk.kv.set(KV_SETTINGS, this.settings),
+        database.set(KV_SETTINGS, this.settings),
         this.#saveContracts(),
         this.#saveContacts(),
       ]);

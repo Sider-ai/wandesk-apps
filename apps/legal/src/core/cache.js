@@ -2,7 +2,7 @@
  * IndexedDB snapshot cache, one entry per signed-in user and firm. Holds the
  * last known data plus writes that have not reached WanDesk yet.
  */
-const DB = 'legal';
+const DB = 'legal-space';
 const STORE = 'snapshots';
 
 function open() {

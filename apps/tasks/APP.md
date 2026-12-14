@@ -1,5 +1,8 @@
 # Tasks (`tasks`)
 
+Read `help/database.md` with `app_help(app_id="tasks", topic="database")` for read-only Space queries before opening a window.
+
+
 Personal and collaborative to-do lists with custom lists, due dates, priorities, and completion tracking. Control via `desktop_app_run(app_id="tasks", code)`.
 
 ## Exposed `app` API

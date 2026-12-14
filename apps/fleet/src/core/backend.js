@@ -1,34 +1,16 @@
-/**
- * Storage backends. The store only talks to this interface:
- *
- *   loadMeta()                  -> { [bucket]: version }
- *   loadBucket(bucket)          -> record[]
- *   loadSettings()              -> object | null
- *   putRecords(bucket, records) -> void
- *   deleteRecords(bucket, ids)  -> void
- *   saveSettings(settings)      -> void
- *   bumpVersions(buckets)       -> { [bucket]: version } (whole map)
- *   nextNumber(kind, atLeast)   -> integer, atomically increasing, >= atLeast
- *
- * WanDesk KV layout. KV is backed by DynamoDB, so every read is a key lookup
- * or a prefix query, never a scan, and every write touches one small item:
- *
- *   fl1:r:<bucket>:<id>   one record (bucket = `vehicles` or `fuel_202610`)
- *   fl1:settings          fleet settings
- *   fl1:meta              { bucket: version } bumped with an atomic incr
- *   fl1:seq               { issue: n, workOrder: n, purchaseOrder: n }
- */
+import { model } from '../database.js';
+import { openSpace } from '../../../../shared/space.js';
 
 export const PREFIX = 'fl1:';
 const recordKey = (bucket, id) => `${PREFIX}r:${bucket}:${id}`;
 const BATCH = 100;
 
 export function createWandeskBackend(wandesk) {
-  const kv = wandesk.kv;
+  const db = openSpace(model, () => wandesk);
   return {
     kind: 'wandesk',
     async loadMeta() {
-      return (await kv.get(`${PREFIX}meta`)) || {};
+      return (await db.get(`${PREFIX}meta`)) || {};
     },
     async loadBucket(bucket) {
       const out = [];
@@ -36,7 +18,7 @@ export function createWandeskBackend(wandesk) {
       // The trailing colon keeps `fuel` from matching `fuel_202610`.
       const pattern = `${PREFIX}r:${bucket}:`;
       for (let guard = 0; guard < 1000; guard++) {
-        const page = await kv.list({ pattern, returnValues: true, limit: 1000, ...(cursor ? { cursor } : {}) });
+        const page = await db.list({ pattern, returnValues: true, limit: 1000, ...(cursor ? { cursor } : {}) });
         const items = Array.isArray(page) ? page : page?.items || [];
         for (const it of items) if (it && it.value && typeof it.value === 'object') out.push(it.value);
         cursor = Array.isArray(page) ? null : page?.cursor;
@@ -45,41 +27,41 @@ export function createWandeskBackend(wandesk) {
       return out;
     },
     async loadSettings() {
-      return (await kv.get(`${PREFIX}settings`)) || null;
+      return (await db.get(`${PREFIX}settings`)) || null;
     },
     async putRecords(bucket, records) {
       if (records.length === 1) {
-        await kv.set(recordKey(bucket, records[0].id), records[0]);
+        await db.set(recordKey(bucket, records[0].id), records[0]);
         return;
       }
       for (let i = 0; i < records.length; i += BATCH) {
         const chunk = records.slice(i, i + BATCH).map((r) => ({ key: recordKey(bucket, r.id), value: r }));
-        await kv.set(chunk);
+        await db.set(chunk);
       }
     },
     async deleteRecords(bucket, ids) {
       // No batch delete in KV; keep a few in flight to respect rate limits.
       const queue = [...ids];
       const worker = async () => {
-        while (queue.length) await kv.del(recordKey(bucket, queue.shift()));
+        while (queue.length) await db.del(recordKey(bucket, queue.shift()));
       };
       await Promise.all([worker(), worker(), worker()]);
     },
     async saveSettings(settings) {
-      await kv.set(`${PREFIX}settings`, settings);
+      await db.set(`${PREFIX}settings`, settings);
     },
     async bumpVersions(buckets) {
       const paths = {};
       for (const n of buckets) paths[n] = 1;
-      const res = await kv.incr(`${PREFIX}meta`, paths);
+      const res = await db.incr(`${PREFIX}meta`, paths);
       return res && typeof res === 'object' ? res : {};
     },
     async nextNumber(kind, atLeast = 1) {
       const read = (res) => Number(typeof res === 'object' ? res?.[kind] : res) || 0;
-      let n = read(await kv.incr(`${PREFIX}seq`, { [kind]: 1 }));
+      let n = read(await db.incr(`${PREFIX}seq`, { [kind]: 1 }));
       // Catch the counter up with numbers already used; the increment keeps
       // it atomic if another device does the same at the same time.
-      if (n < atLeast) n = read(await kv.incr(`${PREFIX}seq`, { [kind]: atLeast - n }));
+      if (n < atLeast) n = read(await db.incr(`${PREFIX}seq`, { [kind]: atLeast - n }));
       return n;
     },
   };
