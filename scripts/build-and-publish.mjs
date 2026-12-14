@@ -27,6 +27,9 @@ function loadLocalR2Creds() {
 const LOCAL_R2 = !process.env.CF_R2_ACCOUNT_ID && !process.env.CF_R2_API_TOKEN ? loadLocalR2Creds() : {};
 const R2_ACCOUNT_ID = process.env.CF_R2_ACCOUNT_ID || LOCAL_R2.account_id;
 const R2_API_TOKEN = process.env.CF_R2_API_TOKEN || LOCAL_R2.api_token;
+const R2_S3_ACCESS_KEY_ID = process.env.CF_R2_S3_ACCESS_KEY_ID || LOCAL_R2.s3_access_key_id;
+const R2_S3_SECRET_ACCESS_KEY = process.env.CF_R2_S3_SECRET_ACCESS_KEY || LOCAL_R2.s3_secret_access_key;
+const USE_R2_S3 = Boolean(R2_ACCOUNT_ID && R2_S3_ACCESS_KEY_ID && R2_S3_SECRET_ACCESS_KEY);
 const USE_R2_API = Boolean(R2_ACCOUNT_ID && R2_API_TOKEN);
 
 const ALL_APPS = fs
@@ -302,8 +305,76 @@ async function retryR2(action, retries = 3) {
   }
 }
 
+function hmac(key, data) {
+  return crypto.createHmac("sha256", key).update(data).digest();
+}
+
+function encodeS3Path(key) {
+  return key
+    .split("/")
+    .map((seg) => encodeURIComponent(seg).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase()))
+    .join("/");
+}
+
+async function uploadViaS3(key, filePath, contentType) {
+  const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${encodeURIComponent(BUCKET)}/${encodeS3Path(key)}`;
+  const body = fs.readFileSync(filePath);
+  const payloadHash = crypto.createHash("sha256").update(body).digest("hex");
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const region = "auto";
+  const service = "s3";
+  const canonicalHeaders =
+    `content-type:${contentType}\n` +
+    `host:${host}\n` +
+    `x-amz-content-sha256:${payloadHash}\n` +
+    `x-amz-date:${amzDate}\n`;
+  const signedHeaders = "content-type;host;x-amz-content-sha256;x-amz-date";
+  const canonicalRequest = [
+    "PUT",
+    canonicalUri,
+    "",
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash,
+  ].join("\n");
+  const scope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    scope,
+    crypto.createHash("sha256").update(canonicalRequest).digest("hex"),
+  ].join("\n");
+  const kDate = hmac("AWS4" + R2_S3_SECRET_ACCESS_KEY, dateStamp);
+  const kRegion = hmac(kDate, region);
+  const kService = hmac(kRegion, service);
+  const kSigning = hmac(kService, "aws4_request");
+  const signature = crypto.createHmac("sha256", kSigning).update(stringToSign).digest("hex");
+  const auth = `AWS4-HMAC-SHA256 Credential=${R2_S3_ACCESS_KEY_ID}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+  const response = await fetch(`https://${host}${canonicalUri}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": contentType,
+      "Content-Length": String(body.length),
+      "x-amz-content-sha256": payloadHash,
+      "x-amz-date": amzDate,
+      Authorization: auth,
+    },
+    body,
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    throw new Error(`R2 S3 PUT failed (HTTP ${response.status}) for ${key}: ${errText.slice(0, 200)}`);
+  }
+  await response.arrayBuffer();
+}
+
 function uploadOneWithRetry(key, filePath, contentType) {
-  const upload = USE_R2_API ? uploadViaApi : uploadViaCli;
+  const upload = USE_R2_S3 ? uploadViaS3 : USE_R2_API ? uploadViaApi : uploadViaCli;
   return retryR2(() => upload(key, filePath, contentType));
 }
 
@@ -345,7 +416,7 @@ async function uploadApp(appId, files) {
       return !matches || object.http_metadata?.contentType !== mimeOf(file.rel);
     });
     console.log(`[${appId}] Publishing ${pending.length}/${assets.length} files (${release})`);
-    const concurrency = Math.max(1, Math.min(32, Number(process.env.UPLOAD_CONCURRENCY) || (USE_R2_API ? 16 : 6)));
+    const concurrency = Math.max(1, Math.min(64, Number(process.env.UPLOAD_CONCURRENCY) || (USE_R2_S3 ? 32 : USE_R2_API ? 16 : 6)));
     const results = await Promise.allSettled(Array.from({length:concurrency},uploadAssets));
     for (const result of results) if (result.status === "rejected") throw result.reason;
     const pointer = path.join(staged,".current");
