@@ -64,5 +64,11 @@
   "Sat": "週六",
   "Today": "今天",
   "km/h": "公里/小時",
-  "Failed to fetch": "網路請求失敗"
+  "Failed to fetch": "網路請求失敗",
+  "H": "最高",
+  "L": "最低",
+  "Request failed (HTTP {0})": "請求失敗（HTTP {0}）",
+  "Search failed, try again later": "搜尋失敗，請稍後重試",
+  "Couldn't understand the search results": "無法解析搜尋結果",
+  "\"": "”"
 }

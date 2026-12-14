@@ -64,5 +64,11 @@
   "Sat": "周六",
   "Today": "今天",
   "km/h": "公里/小时",
-  "Failed to fetch": "网络请求失败"
+  "Failed to fetch": "网络请求失败",
+  "H": "最高",
+  "L": "最低",
+  "Request failed (HTTP {0})": "请求失败（HTTP {0}）",
+  "Search failed, try again later": "搜索失败，请稍后重试",
+  "Couldn't understand the search results": "无法解析搜索结果",
+  "\"": "”"
 }

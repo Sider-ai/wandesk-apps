@@ -25,6 +25,7 @@ export function createTrack(
   scene: THREE.Scene,
   renderer: THREE.WebGLRenderer,
   tuning: Tuning,
+  signal: AbortSignal,
 ): Track {
   const T = tuning;
   const rnd = random;
@@ -239,17 +240,41 @@ function roadTexture(){
   poles.count = heads.count = k;
   scene.add(poles, heads);
 
+  // The SDK translates the canvas fallback text. Repaint only the sign whose text changed.
+  function sign(canvas: HTMLCanvasElement, labels: string[], paint: (labels: string[]) => void) {
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const caption = document.createElement('div');
+    const lines = labels.map(label => {
+      const line = document.createElement('span');
+      line.textContent = label;
+      caption.append(line);
+      return line;
+    });
+    renderer.domElement.append(caption);
+    const redraw = () => {
+      paint(lines.map(line => line.textContent!));
+      texture.needsUpdate = true;
+    };
+    const observer = new MutationObserver(redraw);
+    observer.observe(caption, { characterData: true, subtree: true });
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+    redraw();
+    return texture;
+  }
+
   // Billboards
   function board(text: string, sub: string, idx: number, side: number){
     const c = document.createElement('canvas'); c.width=512; c.height=224;
     const g = c.getContext('2d')!;
-    g.fillStyle='#101218'; g.fillRect(0,0,512,224);
-    g.strokeStyle='#ffb000'; g.lineWidth=10; g.strokeRect(8,8,496,208);
-    g.fillStyle='#ffb000'; g.font='italic 900 86px Arial'; g.textAlign='center';
-    g.fillText(text, 256, 112);
-    g.fillStyle='rgba(255,255,255,.75)'; g.font='600 34px Arial';
-    g.fillText(sub, 256, 174);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = sign(c, [text, sub], ([heading, detail]) => {
+      g.fillStyle='#101218'; g.fillRect(0,0,512,224);
+      g.strokeStyle='#ffb000'; g.lineWidth=10; g.strokeRect(8,8,496,208);
+      g.fillStyle='#ffb000'; g.font='italic 900 86px Arial'; g.textAlign='center';
+      g.fillText(heading, 256, 112, 464);
+      g.fillStyle='rgba(255,255,255,.75)'; g.font='600 34px Arial';
+      g.fillText(detail, 256, 174, 464);
+    });
     const sm = SMP[idx];
     const pos = sm.p.clone().addScaledVector(sm.r, side*(T.roadHalf+8));
     const grp = new THREE.Group();
@@ -287,9 +312,11 @@ function roadTexture(){
   gantry.add(span);
   const bc = document.createElement('canvas'); bc.width=512; bc.height=64;
   const bg = bc.getContext('2d')!;
-  for(let x=0;x<16;x++) for(let y=0;y<2;y++){ bg.fillStyle=(x+y)%2?'#0d0d0f':'#f2efe6'; bg.fillRect(x*32,y*32,32,32); }
-  bg.fillStyle='#ffb000'; bg.font='italic 900 40px Arial'; bg.textAlign='center'; bg.fillText('START · FINISH',256,46);
-  const bt = new THREE.CanvasTexture(bc); bt.colorSpace=THREE.SRGBColorSpace;
+  const bt = sign(bc, ['START · FINISH'], ([label]) => {
+    for(let x=0;x<16;x++) for(let y=0;y<2;y++){ bg.fillStyle=(x+y)%2?'#0d0d0f':'#f2efe6'; bg.fillRect(x*32,y*32,32,32); }
+    bg.fillStyle='#ffb000'; bg.font='italic 900 40px Arial'; bg.textAlign='center';
+    bg.fillText(label,256,46,496);
+  });
   const banner = new THREE.Mesh(new THREE.PlaneGeometry((T.roadHalf+1.2)*2, 1.05),
     new THREE.MeshStandardMaterial({ map:bt, side:THREE.DoubleSide, emissive:0xffffff, emissiveMap:bt, emissiveIntensity:0.3 }));
   banner.position.copy(sm0.p); banner.position.y=6.6;

@@ -34,5 +34,5 @@ export function Md({ src }: { src: string }) {
     while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\s*[-*]\s+|\s*\d+[.)]\s+)/.test(lines[i])) { buf.push(lines[i]); i++; }
     out.push(<p key={k++}>{buf.map((l, j) => <span key={j}>{j > 0 && <br />}{inline(l)}</span>)}</p>);
   }
-  return <div className="md">{out}</div>;
+  return <div className="md" data-no-i18n>{out}</div>;
 }

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Md } from './md';
 import * as data from './db';
 import type { Hit, HistoryRow } from './db';
 import './style.css';
 
 // Hacker News — headline reader. Per-story AI analysis (agentic + cached) + favorites + analysis history.
-const APP = 'hackernews';
+type Analysis = string | { error: string | null };
 type View = 'list' | 'fav' | 'history';
 
 const SOURCES = [
@@ -16,11 +16,12 @@ const SOURCES = [
 
 const HN_ITEM = (id: string) => `https://news.ycombinator.com/item?id=${id}`;
 const domainOf = (url: string | null) => { try { return url ? new URL(url).hostname.replace(/^www\./, '') : ''; } catch { return ''; } };
-function ago(iso: string) {
+function ago(iso: string, format: Intl.RelativeTimeFormat) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 3600) return `${Math.floor(s / 60)} minutes ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} hours ago`;
-  return `${Math.floor(s / 86400)} days ago`;
+  if (!Number.isFinite(s)) return '';
+  if (s < 3600) return format.format(-Math.floor(s / 60), 'minute');
+  if (s < 86400) return format.format(-Math.floor(s / 3600), 'hour');
+  return format.format(-Math.floor(s / 86400), 'day');
 }
 
 const analyzePrompt = (h: Hit) =>
@@ -29,13 +30,15 @@ const analyzePrompt = (h: Hit) =>
   `The analysis should cover: what this is about, why it's worth attention, roughly what the HN community is discussing / what viewpoints exist, and a one-sentence takeaway for the reader.\nReturn only the analysis body (English, markdown).\n\n` +
   `Title: ${h.title}\nLink: ${h.url || '(no external link, this is the HN discussion post itself)'}\nPoints: ${h.points} · Comments: ${h.num_comments}`;
 
-export default function HackerNews({ appId }: { appId: string }) {
+export default function HackerNews({ appId, lang }: { appId: string; lang: string }) {
+  const relativeTime = useMemo(() => new Intl.RelativeTimeFormat(lang), [lang]);
+  const date = useMemo(() => new Intl.DateTimeFormat(lang, { timeZone: 'UTC' }), [lang]);
   const [view, setView] = useState<View>('list');
   const [src, setSrc] = useState(0);
   const [hits, setHits] = useState<Hit[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
-  const [analyses, setAnalyses] = useState<Record<string, string>>({});
+  const [analyses, setAnalyses] = useState<Record<string, Analysis>>({});
   const [analyzing, setAnalyzing] = useState<Set<string>>(new Set());
   const [favs, setFavs] = useState<Set<string>>(new Set());
   const [favHits, setFavHits] = useState<Hit[]>([]);
@@ -57,7 +60,11 @@ export default function HackerNews({ appId }: { appId: string }) {
         setHits(list);
         setAnalyses(await data.cachedAnalyses(list.map((x) => x.objectID)));
       })
-      .catch((e) => !cancelled && setErr(String(e.message || e)))
+      .catch((e) => {
+        if (cancelled) return;
+        setErr(e instanceof SyntaxError ? 'Invalid response'
+          : e instanceof TypeError ? 'Failed to fetch' : String(e.message || e));
+      })
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
   }, [appId, src, view]);
@@ -84,10 +91,10 @@ export default function HackerNews({ appId }: { appId: string }) {
         prompt: analyzePrompt(h),
       });
       const text = String(res?.text || '').trim();
-      setAnalyses((a) => ({ ...a, [h.objectID]: text || '(No analysis returned)' }));
+      setAnalyses((a) => ({ ...a, [h.objectID]: text || { error: null } }));
       if (text) await data.saveAnalysis(h.objectID, h.title, text);
     } catch (e: any) {
-      setAnalyses((a) => ({ ...a, [h.objectID]: `(Analysis failed: ${e?.message || 'error'})` }));
+      setAnalyses((a) => ({ ...a, [h.objectID]: { error: e?.message || 'Unknown error' } }));
     } finally {
       setAnalyzing((s) => { const n = new Set(s); n.delete(h.objectID); return n; });
     }
@@ -102,7 +109,8 @@ export default function HackerNews({ appId }: { appId: string }) {
 
   const card = (h: Hit, i: number) => {
     const dom = domainOf(h.url);
-    const done = !!analyses[h.objectID];
+    const analysis = analyses[h.objectID];
+    const done = typeof analysis === 'string';
     const busy = analyzing.has(h.objectID);
     const fav = favs.has(h.objectID);
     return (
@@ -110,24 +118,29 @@ export default function HackerNews({ appId }: { appId: string }) {
         <div className="hn-row">
           {view === 'list' && <span className="hn-rank">{i + 1}</span>}
           <div className="hn-body">
-            <div className="hn-titline">
+            <div className="hn-titline" data-no-i18n>
               <span className="hn-t" onClick={() => open(h.url || HN_ITEM(h.objectID))}>{h.title}</span>
               {dom && <span className="hn-dom">({dom})</span>}
             </div>
             <div className="hn-meta">
               <span className="hn-pts">▲ {h.points}</span>
-              <span>{h.author}</span>
-              {h.created_at && <span>{ago(h.created_at)}</span>}
+              <span data-no-i18n>{h.author}</span>
+              {h.created_at && <span data-no-i18n>{ago(h.created_at, relativeTime)}</span>}
               <span className="hn-cmt" onClick={() => open(HN_ITEM(h.objectID))}>💬 {h.num_comments}</span>
-              <button className={`hn-ai${done ? ' done' : ''}`} disabled={busy || done} onClick={() => analyzeStory(h)}>
-                {busy ? '⟳ Analyzing…' : done ? '✓ Analyzed' : '✦ AI Analyze'}
+              <button className={`hn-ai${done ? ' done' : ''}`} disabled={busy || !!analysis} onClick={() => analyzeStory(h)}>
+                {busy ? '⟳ Analyzing…' : done ? '✓ Analyzed' : analysis ? 'Analysis unavailable' : '✦ AI Analyze'}
               </button>
             </div>
           </div>
           <button className={`hn-fav${fav ? ' on' : ''}`} title={fav ? 'Remove from favorites' : 'Favorite'} onClick={() => toggleFav(h)}>{fav ? '★' : '☆'}</button>
         </div>
         {busy && <div className="hn-analysis hn-mini">⟳ AI is reading the article and discussion…</div>}
-        {done && <div className="hn-analysis"><Md src={analyses[h.objectID]} /></div>}
+        {analysis && (
+          <div className="hn-analysis">
+            {done ? <Md src={analysis} />
+              : analysis.error ? <>Analysis failed: {analysis.error}</> : 'No analysis returned'}
+          </div>
+        )}
       </div>
     );
   };
@@ -161,8 +174,8 @@ export default function HackerNews({ appId }: { appId: string }) {
           history.length === 0 ? <div className="hn-state">No AI analysis yet — click "✦ AI Analyze" on a headline</div> : history.map((h) => (
             <div key={h.story_id} className="hn-hist">
               <button className="hn-hist-head" onClick={() => setOpenHist(openHist === h.story_id ? null : h.story_id)}>
-                <span className="hn-hist-name">{h.title}</span>
-                <span className="hn-hist-date">{h.created_at.slice(0, 10)}</span>
+                <span className="hn-hist-name" data-no-i18n>{h.title}</span>
+                <span className="hn-hist-date">{date.format(new Date(h.created_at))}</span>
                 <span className="hn-hist-caret">{openHist === h.story_id ? '▾' : '▸'}</span>
               </button>
               {openHist === h.story_id && <div className="hn-analysis"><Md src={h.analysis} /></div>}

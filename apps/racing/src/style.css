@@ -7,7 +7,7 @@
   container-type: size;
 }
 
-.racing-root .actions { pointer-events: auto; }
+.racing-root .actions { pointer-events: auto; display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; max-width: 92cqw; }
 
 .racing-root{
     --amber:#ffb000; --hot:#ff4d00; --cyan:#35d6ff; --red:#ff2e4d;
@@ -22,7 +22,8 @@
 
   /* ── General ─────────────────────────── */
   .racing-root .hidden{display:none!important}
-  .racing-root .overlay{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:center}
+  .racing-root .overlay{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:safe center;overflow-y:auto;text-align:center}
+  .racing-root .overlay>*{flex-shrink:0}
   .racing-root .skew{transform:skewX(-8deg)}
   .racing-root .btn{font-family:var(--ui);font-weight:700;font-size:17px;letter-spacing:.14em;cursor:pointer;
     border:none;color:#0a0a0a;background:linear-gradient(100deg,var(--amber),#ffcf4d);
@@ -32,7 +33,6 @@
   .racing-root .btn:hover{filter:brightness(1.12);transform:skewX(-8deg) translateX(3px)}
   .racing-root .btn.ghost{background:transparent;color:var(--txt);box-shadow:inset 0 0 0 1px rgba(243,239,230,.45)}
   .racing-root .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--amber);color:var(--amber)}
-  .racing-root .btn+.btn{margin-left:14px}
   .racing-root kbd{font-family:var(--num);font-weight:700;font-size:13px;background:rgba(255,255,255,.10);
     border:1px solid rgba(255,255,255,.28);border-bottom-width:2.5px;border-radius:4px;padding:2px 8px;color:#fff}
 
@@ -51,21 +51,22 @@
   .racing-root #errbox p{font-size:14px;line-height:1.8;color:var(--dim);margin-bottom:20px}
 
   /* ── Title Screen ────────────────────────── */
-  .racing-root #title{background:linear-gradient(100deg,rgba(6,7,11,.93) 0%,rgba(6,7,11,.72) 34%,rgba(6,7,11,.18) 62%,rgba(6,7,11,0) 80%)}
-  .racing-root #title .inner{padding:0 0 0 7.5cqw;max-width:680px}
+  .racing-root #title{text-align:left;background:linear-gradient(100deg,rgba(6,7,11,.93) 0%,rgba(6,7,11,.72) 34%,rgba(6,7,11,.18) 62%,rgba(6,7,11,0) 80%)}
+  .racing-root #title .inner{padding:0 5cqw 0 7.5cqw;max-width:680px}
   .racing-root #title .kicker{display:flex;align-items:center;gap:12px;color:var(--amber);letter-spacing:.42em;
     font-size:13px;font-weight:600;margin-bottom:14px}
   .racing-root #title .kicker::before{content:"";width:38px;height:2px;background:var(--amber)}
-  .racing-root #title h1{font-family:'PingFang SC','Saira Condensed',sans-serif;font-weight:800;font-size:clamp(54px,8.5cqw,96px);
+  .racing-root #title h1{font-family:'PingFang SC','Saira Condensed',sans-serif;font-weight:800;font-size:clamp(26px,7.5cqw,66px);overflow-wrap:anywhere;
     line-height:1.04;letter-spacing:.02em;transform:skewX(-4deg);
     background:linear-gradient(180deg,#fff 30%,#ffd9a8 70%,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 6px 30px rgba(255,140,0,.25))}
   .racing-root #title h1 .en{display:block;font-family:var(--num);font-weight:900;font-style:italic;font-size:.42em;
     letter-spacing:.18em;color:var(--txt);-webkit-text-fill-color:var(--txt);opacity:.92;margin-top:2px}
+  .racing-root:lang(en) #title h1 .en{display:none}
   .racing-root #title .tag{margin:20px 0 36px;color:var(--dim);font-size:15px;letter-spacing:.30em}
   .racing-root #title .keys{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:42px;max-width:560px}
   .racing-root #title .keys div{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:8px;letter-spacing:.08em}
-  .racing-root #title .foot{position:absolute;left:7.5cqw;bottom:4.5cqh;font-size:12px;color:rgba(243,239,230,.35);letter-spacing:.22em}
+  .racing-root #title .foot{margin:5cqh 7.5cqw 0;font-size:12px;color:var(--dim);letter-spacing:.08em}
   .racing-root #title .stripes,.racing-root #results .stripes,.racing-root #pause .stripes{position:absolute;right:0;top:0;bottom:0;width:13cqw;pointer-events:none;
     background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,176,0,.07) 26px 36px)}
 
@@ -132,19 +133,19 @@
   .racing-root #center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .racing-root #countNum{font-family:var(--num);font-weight:900;font-style:italic;font-size:188px;color:var(--amber);
     text-shadow:0 0 60px rgba(255,140,0,.65),0 6px 14px rgba(0,0,0,.5)}
-  .racing-root #countNum.go{color:var(--cyan);text-shadow:0 0 70px rgba(53,214,255,.8)}
+  .racing-root #countNum.go{font-size:min(16cqw,150px);color:var(--cyan);text-shadow:0 0 70px rgba(53,214,255,.8)}
   @keyframes racing-pop{0%{transform:scale(1.7) skewX(-8deg);opacity:0}18%{transform:scale(1) skewX(-8deg);opacity:1}
     78%{opacity:1}100%{transform:scale(.85) skewX(-8deg);opacity:0}}
   .racing-root #countNum.anim{animation:racing-pop .94s ease forwards}
-  .racing-root #lapToast{position:absolute;top:17%;left:50%;transform:translateX(-50%) skewX(-8deg);text-align:center;opacity:0;
+  .racing-root #lapToast{position:absolute;width:80cqw;top:17%;left:50%;transform:translateX(-50%) skewX(-8deg);text-align:center;opacity:0;
     transition:opacity .3s}
   .racing-root #lapToast.show{opacity:1}
   .racing-root #lapToast b{font-family:var(--num);font-style:italic;font-weight:900;font-size:46px;letter-spacing:.1em;color:#fff}
   .racing-root #lapToast b em{font-style:italic;color:var(--amber)}
   .racing-root #lapToast p{font-family:var(--num);font-size:17px;letter-spacing:.18em;color:var(--dim);margin-top:2px}
   .racing-root #lapToast p.best{color:var(--amber)}
-  .racing-root #wrongWay{position:absolute;top:26%;left:50%;transform:translateX(-50%) skewX(-8deg);padding:10px 34px;
-    background:rgba(160,10,30,.78);border:1px solid var(--red);font-weight:700;font-size:21px;letter-spacing:.34em;
+  .racing-root #wrongWay{position:absolute;width:max-content;max-width:90cqw;text-align:center;top:26%;left:50%;transform:translateX(-50%) skewX(-8deg);padding:10px 34px;
+    background:rgba(160,10,30,.78);border:1px solid var(--red);font-weight:700;font-size:21px;letter-spacing:.12em;
     color:#fff;animation:racing-blink .7s infinite;display:none}
   .racing-root #wrongWay.show{display:block}
   @keyframes racing-blink{50%{opacity:.25}}
@@ -168,7 +169,7 @@
   .racing-root #results .stats{display:flex;gap:38px;margin:14px 0 30px;font-size:13px;color:var(--dim);letter-spacing:.16em}
   .racing-root #results .stats b{font-family:var(--num);font-style:italic;font-size:21px;color:#fff;margin-left:9px}
   .racing-root #board{width:min(560px,86cqw);margin-bottom:38px}
-  .racing-root #board .row{display:grid;grid-template-columns:52px 22px 1fr 110px 84px;align-items:center;gap:12px;
+  .racing-root #board .row{display:grid;grid-template-columns:42px 18px 1fr 100px 100px;align-items:center;gap:12px;
     padding:11px 20px;margin-bottom:7px;background:var(--panel);border:1px solid rgba(255,255,255,.08);
     transform:skewX(-8deg);font-size:14.5px}
   .racing-root #board .row>*{transform:skewX(8deg)}
@@ -180,3 +181,27 @@
   .racing-root #board .row .tm,.racing-root #board .row .gap{font-family:var(--num);font-style:italic;font-weight:700;text-align:right;color:#fff}
   .racing-root #board .row .gap{color:var(--dim);font-size:13px}
 
+  @container (max-width: 680px) {
+    .racing-root #title{background-color:rgba(6,7,11,.5);--dim:rgba(243,239,230,.83)}
+    .racing-root #title .kicker,.racing-root #title .tag,.racing-root #results .head,.racing-root #pause p{letter-spacing:.08em}
+    .racing-root #title .keys{gap:8px 14px;margin-top:24px}
+    .racing-root #title .foot{font-size:11px}
+    .racing-root #loading .logo,.racing-root #pause h2{font-size:7cqw}
+    .racing-root #loading,.racing-root #errbox{text-align:center}
+    .racing-root .btn{font-size:14px;padding:12px 22px;letter-spacing:.06em}
+    .racing-root #results .stats{gap:15px;margin:8px 0 16px;letter-spacing:normal}
+    .racing-root #results .stats b{display:block;margin:0}
+    .racing-root #board{margin-bottom:16px;width:94cqw}
+    .racing-root #board .row{grid-template-columns:20px 14px 1fr auto minmax(70px,23cqw);gap:5px;padding:6px;font-size:12px}
+    .racing-root #board .row .gap{font-size:11px}
+    .racing-root #raceInfo{top:10px;left:18px;transform:scale(.7) skewX(-8deg)}
+    .racing-root #minimapWrap{top:10px;right:12px;transform-origin:top right;transform:scale(.65)}
+    .racing-root #speedo{bottom:10px;right:12px;transform-origin:bottom right;transform:scale(.65)}
+    .racing-root #hints{left:10px;bottom:12px;max-width:44cqw;font-size:11px}
+    .racing-root #hints div{gap:4px;letter-spacing:normal;flex-wrap:wrap}
+    .racing-root #lapToast,.racing-root #wrongWay{top:34%}
+    .racing-root #lapToast b{font-size:7cqw}
+    .racing-root #lapToast p,.racing-root #wrongWay{font-size:14px;letter-spacing:.04em}
+    .racing-root #driftTag{right:12px;bottom:190px;font-size:20px}
+    .racing-root #driftTag small{letter-spacing:.08em}
+  }

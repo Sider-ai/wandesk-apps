@@ -5,7 +5,7 @@ import * as data from '../db';
 import { DEFAULT_CITY, FORECAST_URL, GEO_URL, SKY_GRADIENT, describe, parseForecast, parseGeo } from './weather';
 import type { Candidate, City, Forecast, SkyKind } from './types';
 
-export function useWeather(appId: string) {
+export function useWeather(appId: string, lang: string) {
   const [cities, setCities] = useState<City[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [forecast, setForecast] = useState<Forecast | null>(null);
@@ -56,7 +56,9 @@ export function useWeather(appId: string) {
       setForecast(parseForecast(await res.text()));
       setMorphKey((k) => k + 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The network seems unreliable right now');
+      setError(e instanceof SyntaxError ? 'The weather service returned an error'
+        : e instanceof TypeError ? 'Failed to fetch'
+        : e instanceof Error ? e.message : 'The network seems unreliable right now');
     } finally {
       setLoading(false);
     }
@@ -72,7 +74,7 @@ export function useWeather(appId: string) {
     setSearching(true);
     setSearchErr('');
     try {
-      const res = await fetch(GEO_URL(term));
+      const res = await fetch(GEO_URL(term, lang));
       if (seq !== searchSeq.current) return;
       if (!res.ok) {
         setSearchErr('Search failed, try again later');
@@ -95,7 +97,7 @@ export function useWeather(appId: string) {
     const id = setTimeout(() => runSearch(query), 350); // debounce
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, searchOpen]);
+  }, [query, searchOpen, lang]);
 
   function closeSearch() { setSearchOpen(false); setQuery(''); setResults([]); setSearchErr(''); }
 

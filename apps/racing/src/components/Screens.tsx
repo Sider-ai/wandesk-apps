@@ -4,7 +4,7 @@ export function TitleScreen() {
       <div className="stripes" />
       <div className="inner">
         <div className="kicker">NITRO CIRCUIT · TWILIGHT TRACK</div>
-        <h1>APEX RUSH<span className="en">APEX RUSH</span></h1>
+        <h1>APEX RUSH<span className="en" data-no-i18n>APEX RUSH</span></h1>
         <p className="tag">Reloading starts a new race.</p>
         <button id="btnStart" className="btn"><span>Start Race&nbsp;▸</span></button>
         <div className="keys">

@@ -4,5 +4,7 @@
   "Pool": "檯球",
   "🎱 Cue ball scratch — respotted": "🎱 母球落袋，已放回球檯",
   "POTTED": "已進球",
-  "🏆 Table cleared!": "🏆 已清檯！"
+  "🏆 Table cleared!": "🏆 已清檯！",
+  "Could not load table": "無法載入球局",
+  "Could not save table": "無法儲存球局"
 }

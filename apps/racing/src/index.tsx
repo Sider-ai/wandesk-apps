@@ -16,10 +16,11 @@ export default function Racing(_props: { appId: string }) {
     setError('');
     void import('./engine/runtime')
       .then(({ mountRacing }) => {
-        if (!disposed) cleanup = mountRacing(root);
+        if (!disposed) cleanup = mountRacing(root, setError);
       })
       .catch((e) => {
-        if (!disposed) setError((e as Error)?.message || 'Game failed to initialize');
+        console.error(e);
+        if (!disposed) setError('Game failed to initialize');
       });
     return () => {
       disposed = true;

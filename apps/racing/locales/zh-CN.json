@@ -45,5 +45,19 @@
   "Total Time": "总用时",
   "Reload": "重新加载",
   "THREE.JS PROCEDURAL MODELING · WEBAUDIO SYNTHESIZED ENGINE SOUND": "Three.js 赛车建模 · Web Audio 引擎音效",
-  "Reloading starts a new race.": "重新加载后将开始新的比赛。"
+  "Reloading starts a new race.": "重新加载后将开始新的比赛。",
+  "SUNSET TRACK · NITRO CIRCUIT": "日落赛道 · 氮气环路",
+  "TURN 4": "4 号弯",
+  "SLOW DOWN · CORNERS SEPARATE THE PROS": "减速 · 弯道见高下",
+  "NITRO ⚡": "氮气 ⚡",
+  "HOLD SHIFT TO IGNITE NITRO": "按住 SHIFT 开启氮气",
+  "SPACE TO DRIFT · RECHARGES NITRO": "空格键漂移 · 补充氮气",
+  "Last lap {0} ★ Best": "上一圈 {0} ★ 最快圈",
+  "YOU": "你",
+  "WINNER": "冠军",
+  "+{0}s": "+{0} 秒",
+  "Game failed to initialize": "游戏初始化失败",
+  "This browser could not initialize the 3D game.": "浏览器无法启动 3D 游戏。",
+  "This browser cannot enable WebGL. Please use the latest Chrome or Safari.": "此浏览器无法启用 WebGL。请使用最新版 Chrome 或 Safari。",
+  "Last lap {0}": "上一圈 {0}"
 }

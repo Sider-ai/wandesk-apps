@@ -17,7 +17,7 @@ import { clamp, damp, formatRaceTime, moveToward, random } from '../lib/math';
 
 // The original game is an imperative realtime engine. React owns the interface tree;
 // this module owns Three.js, physics, audio and the frame loop for one mounted window.
-export function mountRacing(root: RacingRoot): () => void {
+export function mountRacing(root: RacingRoot, showError: (message: string) => void): () => void {
 
   const abort = new AbortController();
   let active = true;
@@ -39,12 +39,7 @@ export function mountRacing(root: RacingRoot): () => void {
     if (!element) throw new Error(`Racing UI is missing element: ${selector}`);
     return element;
   };
-  function showError(message: string): void {
-    $('#errMsg').textContent = message;
-    $('#errbox').classList.remove('hidden');
-    $('#loading').classList.add('hidden');
-  }
-  window.addEventListener('error', e => { if(!bootOK) showError('Initialization failed: ' + (e.message||'unknown error')); }, { signal: abort.signal });
+  window.addEventListener('error', () => { if(!bootOK) showError('Game failed to initialize'); }, { signal: abort.signal });
 
   const T = TUNING;
   const fmtT = formatRaceTime;
@@ -54,7 +49,11 @@ export function mountRacing(root: RacingRoot): () => void {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
-  } catch(e){ showError('This browser cannot enable WebGL. Please use the latest Chrome or Safari.'); throw e; }
+  } catch (error) {
+    console.error(error);
+    showError('This browser cannot enable WebGL. Please use the latest Chrome or Safari.');
+    return () => abort.abort();
+  }
   // Software rendering (SwiftShader or other no-GPU environments) auto-downgrades quality to keep the game playable
   const GL_INFO = (()=>{ try{ const gl=renderer.getContext();
     const ext=gl.getExtension('WEBGL_debug_renderer_info');
@@ -137,7 +136,7 @@ export function mountRacing(root: RacingRoot): () => void {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
-  const track = createTrack(scene, renderer, T);
+  const track = createTrack(scene, renderer, T, abort.signal);
   const SMP = track.samples;
   const LEN = track.length;
   const DS = track.spacing;

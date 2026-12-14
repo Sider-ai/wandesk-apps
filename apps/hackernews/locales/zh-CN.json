@@ -12,5 +12,14 @@
   "No favorites yet — click ☆ on a headline to favorite it": "暂无收藏。点击标题旁的 ☆ 即可收藏。",
   "No AI analysis yet — click \"✦ AI Analyze\" on a headline": "暂无分析记录。点击标题旁的“✦ AI 分析”开始分析。",
   "Top": "热门",
-  "Favorites": "收藏"
+  "Favorites": "收藏",
+  "New": "最新",
+  "Ask": "问答",
+  "Request failed (HTTP {0})": "请求失败（HTTP {0}）",
+  "Failed to fetch": "网络请求失败",
+  "No analysis returned": "未收到分析结果",
+  "Analysis failed:": "分析失败：",
+  "Unknown error": "未知错误",
+  "Invalid response": "响应格式错误",
+  "Analysis unavailable": "暂无分析结果"
 }
