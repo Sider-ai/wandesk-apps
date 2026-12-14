@@ -7,7 +7,7 @@ import type { Panel } from '../../app/registry';
 import { svg } from '../../app/icons';
 import { escapeXML } from '../../model/assets';
 import { isRegion, LIMITS, type CommentFilter, type CommentThread } from '../../collab/comments';
-import { commentsOf, sharedOf, view, visibleThreads } from './state';
+import { commentsOf, view, visibleThreads } from './state';
 import { formDialog } from '../../ui/dialog';
 import { formatShortcut } from '../../app/shortcuts';
 
@@ -36,10 +36,6 @@ function when(t: number) {
 export function richText(text: string) {
   return escapeXML(text).replace(/(^|[^\w@])@([A-Za-z0-9._-]{1,64})/g, (_, pre, name) => `${pre}<span class="comment-mention">@${name}</span>`);
 }
-/** Names that can be mentioned: people in a shared document. */
-function mentionable(e: Editor): string[] {
-  return sharedOf(e.session)?.people?.() ?? [];
-}
 
 function threadHtml(e: Editor, t: CommentThread, n: number) {
   const store = commentsOf(e);
@@ -53,13 +49,12 @@ function threadHtml(e: Editor, t: CommentThread, n: number) {
     return `<li class="comment-thread${t.resolved ? ' resolved' : ''}" data-thread="${t.id}">${head}<div class="comment-text" data-open="${t.id}">${first ? (first.deleted ? '<em class="muted">Removed</em>' : richText(first.text)) : ''}</div>${more > 0 ? `<div class="muted comment-replies">${more} repl${more === 1 ? 'y' : 'ies'}</div>` : ''}</li>`;
   }
   const can = store.canComment();
-  const owner = sharedOf(e.session)?.role === 'owner' || !store.shared;
   const msgs = t.messages
     .map((m) => {
       if (m.deleted) return `<div class="comment-message removed muted"><em>Message removed</em></div>`;
       const mine = m.author.id === me;
       const actions =
-        can && (mine || owner)
+        can
           ? `<span class="comment-actions">${mine ? `<button class="icon-button" data-edit="${m.id}" aria-label="Edit message" title="Edit">${svg('pen-line', 13)}</button>` : ''}<button class="icon-button" data-remove="${m.id}" aria-label="Remove message" title="Remove">${svg('trash-2', 13)}</button></span>`
           : '';
       const body =
@@ -70,7 +65,7 @@ function threadHtml(e: Editor, t: CommentThread, n: number) {
     })
     .join('');
   const reply = can
-    ? `<textarea class="comment-input" data-reply="${t.id}" aria-label="Reply" placeholder="Reply… (@ to mention)" maxlength="${LIMITS.text}">${escapeXML(replies.get(t.id) ?? '')}</textarea><div class="comment-suggest" data-suggest-for="reply"></div><div class="comment-buttons"><button data-resolve="${t.id}">${svg(t.resolved ? 'rotate-ccw' : 'check', 13)}${t.resolved ? 'Reopen' : 'Resolve'}</button>${t.author.id === me || owner ? `<button data-remove-thread="${t.id}" aria-label="Remove comment" title="Remove comment">${svg('trash-2', 13)}</button>` : ''}<span class="panel-tabs-spacer"></span><button class="primary" data-send="${t.id}" title="Reply (${sendKeys()})">Reply</button></div>`
+    ? `<textarea class="comment-input" data-reply="${t.id}" aria-label="Reply" placeholder="Reply…" maxlength="${LIMITS.text}">${escapeXML(replies.get(t.id) ?? '')}</textarea><div class="comment-suggest" data-suggest-for="reply"></div><div class="comment-buttons"><button data-resolve="${t.id}">${svg(t.resolved ? 'rotate-ccw' : 'check', 13)}${t.resolved ? 'Reopen' : 'Resolve'}</button>${can ? `<button data-remove-thread="${t.id}" aria-label="Remove comment" title="Remove comment">${svg('trash-2', 13)}</button>` : ''}<span class="panel-tabs-spacer"></span><button class="primary" data-send="${t.id}" title="Reply (${sendKeys()})">Reply</button></div>`
     : '';
   return `<li class="comment-thread selected${t.resolved ? ' resolved' : ''}" data-thread="${t.id}">${head}${msgs}${reply}</li>`;
 }
@@ -83,16 +78,14 @@ function panelHtml(e: Editor) {
   const tabs = filters.map(([f, label]) => `<button data-filter="${f}" aria-pressed="${view.filter === f}">${label}</button>`).join('');
   const can = store.canComment() && e.hasDocument;
   const draft = view.draft
-    ? `<div class="comment-draft"><div class="muted">New comment on ${view.draft.width ? `a ${view.draft.width} × ${view.draft.height} region` : `the point ${view.draft.x}, ${view.draft.y}`}</div><textarea class="comment-input" id="comment-draft" aria-label="New comment" placeholder="Write a comment… (@ to mention)" maxlength="${LIMITS.text}">${escapeXML(draftText)}</textarea><div class="comment-suggest" data-suggest-for="draft"></div><div class="comment-buttons"><button data-cancel-draft>Cancel</button><span class="panel-tabs-spacer"></span><button class="primary" data-post title="Post the comment (${sendKeys()})">Comment</button></div></div>`
+    ? `<div class="comment-draft"><div class="muted">New comment on ${view.draft.width ? `a ${view.draft.width} × ${view.draft.height} region` : `the point ${view.draft.x}, ${view.draft.y}`}</div><textarea class="comment-input" id="comment-draft" aria-label="New comment" placeholder="Write a comment…" maxlength="${LIMITS.text}">${escapeXML(draftText)}</textarea><div class="comment-suggest" data-suggest-for="draft"></div><div class="comment-buttons"><button data-cancel-draft>Cancel</button><span class="panel-tabs-spacer"></span><button class="primary" data-post title="Post the comment (${sendKeys()})">Comment</button></div></div>`
     : '';
   const empty = !e.hasDocument
     ? '<p class="muted">Open a document to review it with comments.</p>'
     : all.length
       ? `<p class="muted">No ${view.filter === 'all' ? '' : `${filters.find(([f]) => f === view.filter)![1].toLowerCase()} `}comments.</p>`
       : `<p class="muted">No comments yet.${can ? ' Choose New Comment, then click the image to pin one or drag to comment on a region.' : ''}</p>`;
-  const sh = sharedOf(e.session);
-  const scope = sh ? `<p class="muted comment-scope">${sh.role === 'viewer' ? 'You can read comments on this shared document.' : 'Comments are shared with everyone on this document.'}</p>` : '';
-  return `<div class="comments-head"><div class="comments-filter" role="group" aria-label="Show comments">${tabs}</div><button class="icon-button" data-command="comments.new" title="New comment" aria-label="New comment" ${can ? '' : 'disabled'}>${svg('comment-add', 16)}</button></div>${draft}${list.length ? `<ul class="comments-list">${list.map((t) => threadHtml(e, t, number.get(t.id) ?? 0)).join('')}</ul>` : view.draft ? '' : empty}${scope}`;
+  return `<div class="comments-head"><div class="comments-filter" role="group" aria-label="Show comments">${tabs}</div><button class="icon-button" data-command="comments.new" title="New comment" aria-label="New comment" ${can ? '' : 'disabled'}>${svg('comment-add', 16)}</button></div>${draft}${list.length ? `<ul class="comments-list">${list.map((t) => threadHtml(e, t, number.get(t.id) ?? 0)).join('')}</ul>` : view.draft ? '' : empty}`;
 }
 
 /** Center the view on a thread's pin (and fit a region) and open it. */
@@ -123,15 +116,6 @@ export function focusComposer(e: Editor) {
   setTimeout(attempt, 0);
 }
 
-function suggest(e: Editor, input: HTMLTextAreaElement) {
-  const box = input.parentElement?.querySelector<HTMLElement>(`.comment-suggest`);
-  if (!box) return;
-  const before = input.value.slice(0, input.selectionStart ?? input.value.length);
-  const m = /(?:^|[^\w@])@([A-Za-z0-9._-]{0,64})$/.exec(before);
-  const names = m ? mentionable(e).filter((n) => n.toLowerCase().startsWith(m[1].toLowerCase()) && n !== commentsOf(e).me().name).slice(0, 6) : [];
-  box.innerHTML = names.map((n) => `<button type="button" data-mention="${escapeXML(n)}">@${escapeXML(n)}</button>`).join('');
-}
-
 export const commentsPanel: Pick<Panel, 'mount' | 'update' | 'menu'> = {
   mount: (e, el) => {
     el.classList.add('comments-panel');
@@ -149,7 +133,6 @@ export const commentsPanel: Pick<Panel, 'mount' | 'update' | 'menu'> = {
       const t = ev.target as HTMLTextAreaElement;
       if (t.id === 'comment-draft') draftText = t.value;
       if (t.dataset.reply) replies.set(t.dataset.reply, t.value);
-      if (t.matches('.comment-input')) suggest(e, t);
     });
     el.addEventListener('keydown', (ev) => {
       const t = ev.target as HTMLElement;
@@ -164,19 +147,6 @@ export const commentsPanel: Pick<Panel, 'mount' | 'update' | 'menu'> = {
       const target = ev.target as HTMLElement;
       const store = commentsOf(e);
       const get = (attr: string) => target.closest<HTMLElement>(`[data-${attr}]`)?.dataset[attr.replace(/-(\w)/g, (_, c) => c.toUpperCase())];
-      const mention = get('mention');
-      if (mention) {
-        const input = target.closest('.comment-thread,.comment-draft')?.querySelector<HTMLTextAreaElement>('.comment-input');
-        if (input) {
-          const at = input.selectionStart ?? input.value.length;
-          const before = input.value.slice(0, at).replace(/@([A-Za-z0-9._-]{0,64})$/, `@${mention} `);
-          input.value = before + input.value.slice(at);
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          input.focus();
-          input.setSelectionRange(before.length, before.length);
-        }
-        return;
-      }
       const filter = get('filter');
       if (filter) return run(() => (view.filter = filter as CommentFilter));
       const locate = get('locate');
@@ -237,7 +207,7 @@ export const commentsPanel: Pick<Panel, 'mount' | 'update' | 'menu'> = {
   },
   update: (e, el) => {
     const store = commentsOf(e);
-    const key = JSON.stringify([e.session.id, store.version, store.threads().length, view.filter, view.selected, view.draft, editing, e.hasDocument, store.canComment(), sharedOf(e.session)?.role]);
+    const key = JSON.stringify([e.session.id, store.version, store.threads().length, view.filter, view.selected, view.draft, editing, e.hasDocument, store.canComment()]);
     if (el.dataset.key === key) return;
     // Keep typing undisturbed: redraw once the field loses focus.
     const focused = el.contains(document.activeElement) && document.activeElement?.matches('textarea');
@@ -251,5 +221,5 @@ export const commentsPanel: Pick<Panel, 'mount' | 'update' | 'menu'> = {
     el.innerHTML = panelHtml(e);
     el.querySelector('.comment-thread.selected')?.scrollIntoView({ block: 'nearest' });
   },
-  menu: () => ['comments.new', '-', 'view.show-comments', '-', 'file.share-for-review'],
+  menu: () => ['comments.new', '-', 'view.show-comments'],
 };

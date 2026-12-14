@@ -270,8 +270,6 @@ const languageName = (value = language) =>
   value === "fr" ? "Canadian French" : "English";
 
 export function createAI({
-  org,
-  session,
   board,
   // What this person may see of the board, which is what AI prompts may
   // include: private round notes and hidden objects stay out of them.
@@ -336,20 +334,6 @@ export function createAI({
   }
   // Whether AI is available here, and why not when it is not.
   function availability(feature) {
-    if (org.info?.role) {
-      if (!org.allows("ai"))
-        return "Your organization has turned off AI features.";
-      if (feature && !org.allows("ai." + feature))
-        return "Your organization has turned off this AI feature.";
-    }
-    // A shared board follows its organization's choices for everyone on
-    // it, guests and people from other organizations included.
-    const shared = session()?.features?.ai;
-    if (shared?.enabled === false)
-      return "This board’s organization has turned off AI features.";
-    if (feature && shared?.[feature] === false)
-      return "This board’s organization has turned off this AI feature.";
-    if (org.info?.role) return null;
     return personalAIEnabled()
       ? null
       : "AI features are turned off on this device.";
@@ -378,17 +362,6 @@ export function createAI({
     }[task];
     const blocked = availability(feature);
     if (blocked) throw Error(t(blocked));
-    // Members use the organization's AI; guests, whose use it does not pay
-    // for, use their own Wandesk account, within the organization's policy.
-    if (org.info?.role && org.info.role !== "guest")
-      return (
-        await org.request("org.ai", {
-          task,
-          prompt,
-          image,
-          room: session()?.room,
-        })
-      ).text;
     const p = wandesk();
     if (!p?.ai?.chat) throw Error(t("Wandesk AI is not available."));
     if (image) {
@@ -452,7 +425,7 @@ export function createAI({
         selectedCount = selected.size;
       return modal(
         "AI assistant",
-        `<p class="dialog-copy">${t(org.info?.role && org.info.role !== "guest" ? "Requests go through your organization, which controls these features and records their use in the audit log." : "Requests use Wandesk AI with your Wandesk account. Board content you choose is sent to the AI model.")}</p>${blocked ? `<p class="dialog-copy" role="alert">${t(blocked)}</p>` : ""}<div class="ai-actions"><button class="secondary" data-ai="summarize" ${blocked ? "disabled" : ""}>${icon("text-quote")}<span><strong>${t("Summarize")}</strong><small>${t(selectedCount ? "The selected objects" : "The whole board")}</small></span></button><button class="secondary" data-ai="themes" ${blocked || selectedCount < 2 ? "disabled" : ""}>${icon("group")}<span><strong>${t("Group into themes")}</strong><small>${t("Select two or more sticky notes")}</small></span></button><button class="secondary" data-ai="handwriting" ${blocked ? "disabled" : ""}>${icon("scan-text")}<span><strong>${t("Photo to sticky notes")}</strong><small>${t("Turn handwritten notes into digital ones")}</small></span></button><button class="secondary" data-ai="generate" ${blocked ? "disabled" : ""}>${icon("sparkles")}<span><strong>${t("Generate ideas")}</strong><small>${t("Sticky notes from a prompt")}</small></span></button></div>${org.info?.role ? "" : `<label class="check-field"><input type="checkbox" id="ai-enabled" ${personalAIEnabled() ? "checked" : ""}><span>${t("Allow AI features on this device")}</span></label>`}<div id="ai-work"></div><p id="ai-status" role="status" aria-live="polite"></p>`,
+        `<p class="dialog-copy">${t("Requests use Wandesk AI with your Wandesk account. Board content you choose is sent to the AI model.")}</p>${blocked ? `<p class="dialog-copy" role="alert">${t(blocked)}</p>` : ""}<div class="ai-actions"><button class="secondary" data-ai="summarize" ${blocked ? "disabled" : ""}>${icon("text-quote")}<span><strong>${t("Summarize")}</strong><small>${t(selectedCount ? "The selected objects" : "The whole board")}</small></span></button><button class="secondary" data-ai="themes" ${blocked || selectedCount < 2 ? "disabled" : ""}>${icon("group")}<span><strong>${t("Group into themes")}</strong><small>${t("Select two or more sticky notes")}</small></span></button><button class="secondary" data-ai="handwriting" ${blocked ? "disabled" : ""}>${icon("scan-text")}<span><strong>${t("Photo to sticky notes")}</strong><small>${t("Turn handwritten notes into digital ones")}</small></span></button><button class="secondary" data-ai="generate" ${blocked ? "disabled" : ""}>${icon("sparkles")}<span><strong>${t("Generate ideas")}</strong><small>${t("Sticky notes from a prompt")}</small></span></button></div><label class="check-field"><input type="checkbox" id="ai-enabled" ${personalAIEnabled() ? "checked" : ""}><span>${t("Allow AI features on this device")}</span></label><div id="ai-work"></div><p id="ai-status" role="status" aria-live="polite"></p>`,
         (d) => {
           watchDialog(d);
           // Keep the scope promised by the action, even if remote changes

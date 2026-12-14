@@ -18,11 +18,11 @@ import { CURRENCIES } from './settings-currencies.js';
 
 function needsOnboarding() {
   const s = app.store.state;
-  return !app.demo && (!app.team || app.team.role === 'owner') && s.synced && !s.settings.onboarded && !app.store.all('users').length;
+  return !app.demo && s.synced && !s.settings.onboarded && !app.store.all('users').length;
 }
 
 export function maybeOnboard() {
-  if (app.demo || (app.team && app.team.role !== 'owner')) return;
+  if (app.demo) return;
   if (app.store.state.synced) {
     if (needsOnboarding()) open();
     return;

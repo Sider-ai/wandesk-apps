@@ -11,7 +11,7 @@ import { requestsIn, leavesIn } from '../core/model.js';
 import { relativeDay, timeOfDay } from '../lib/format.js';
 import { icon } from './icons.js';
 import { prefs } from './prefs.js';
-import { openImportDialog, openExportDialog, openSettingsDialog, openShortcutsDialog, openCookiesDialog } from './dialogs.js';
+import { openImportDialog, openExportDialog, openSettingsDialog, openShortcutsDialog } from './dialogs.js';
 
 const MAX_RESULTS = 50;
 const GROUP_LIMIT = { requests: 25, collections: 10, environments: 10, history: 10, commands: 15, tabs: 8, recent: 6 };
@@ -250,7 +250,6 @@ function activeCollectionId(app) {
 
 function commandEntries(app) {
   const cmd = (key, label, ic, run, extra = {}) => ({ group: 'commands', key: `cmd:${key}`, label, icon: ic, run, ...extra });
-  const relayAvailable = !!app.session?.wandesk?.net;
   const tab = app.activeTab;
   const list = [
     cmd('new-request', 'New request', 'plus', () => app.newRequest(), { kbd: 'Mod+Alt+N', top: true }),
@@ -276,11 +275,6 @@ function commandEntries(app) {
   const layout = prefs.get('layout');
   list.push(cmd('layout-stacked', 'Response layout: Below the request', 'rows', () => app.setLayout('stacked'), { detail: layout !== 'side' ? 'Current' : '' }));
   list.push(cmd('layout-side', 'Response layout: Beside the request', 'columns', () => app.setLayout('side'), { detail: layout === 'side' ? 'Current' : '' }));
-  const transport = prefs.get('transport');
-  list.push(cmd('transport-auto', 'Send through: Automatic', 'zap', () => app.setTransport('auto'), { keywords: 'transport relay browser cors', detail: transport === 'auto' ? 'Current' : '' }));
-  list.push(cmd('transport-browser', 'Send through: Browser only', 'globe', () => app.setTransport('browser'), { keywords: 'transport cors', detail: transport === 'browser' ? 'Current' : '' }));
-  if (relayAvailable) list.push(cmd('transport-relay', 'Send through: WanDesk relay', 'server', () => app.setTransport('relay'), { keywords: 'transport cors proxy', detail: transport === 'relay' ? 'Current' : '' }));
-  list.push(cmd('cookies', 'Manage cookies', 'cookie', () => openCookiesDialog(app)));
   list.push(cmd('settings', 'Settings', 'settings', () => openSettingsDialog(app), { keywords: 'preferences options', top: true }));
   list.push(cmd('shortcuts', 'Keyboard shortcuts', 'keyboard', () => openShortcutsDialog(), { kbd: 'Mod+/', keywords: 'keys help', top: true }));
   list.push(cmd('env-none', 'Select environment: No environment', 'circleSlash', () => app.setEnvironment(null), { keywords: 'switch', detail: app.environmentId ? '' : 'Active' }));

@@ -70,8 +70,7 @@ export function listsView({ navigate }) {
           }),
           el('div.grow', {},
             el('div.l-name', {}, l.name,
-              l.collab ? el('span.shared-mark', { html: icon('users', 13, 2.2), title: 'Shared: everyone can edit' })
-                : l.shared ? el('span.shared-mark', { html: icon('eye', 13, 2.2), title: 'Shared as a view-only link' }) : null),
+                l.shared ? el('span.shared-mark', { html: icon('eye', 13, 2.2), title: 'Shared as a view-only link' }) : null),
             el('div.l-sub', {}, open ? plural(open, 'open task') : 'All done')
           ),
           el('span.l-count', {}, String(open || ''))
@@ -166,21 +165,17 @@ export function listDetailView(listId, { navigate }) {
       el('div.grow', { style: { minWidth: 0 } },
         el('h1.view-title', {}, list.name),
         el('p.view-sub', {},
-          list.collab?.role === 'member' ? `Shared by ${list.collab.ownerName || 'the owner'}`
-            : list.collab ? 'Shared: everyone can edit'
-              : list.shared ? 'Shared as a live link'
+              list.shared ? 'Shared as a live link'
                 : plural(open.length, 'open task'))
       ),
       el('div.view-actions', {},
         el('button.icon-btn', {
           html: icon('share', 18),
-          'aria-label': list.shared || list.collab ? 'Sharing options' : 'Share list',
-          style: list.shared || list.collab ? { color: 'var(--accent)' } : null,
+          'aria-label': list.shared ? 'Sharing options' : 'Share list',
+          style: list.shared ? { color: 'var(--accent)' } : null,
           onclick: () => openShareSheet(list),
         }),
-        // Members don't own the list's name/color — the owner's manifest
-        // would overwrite any local edit on the next sync.
-        list.collab?.role !== 'member' && el('button.icon-btn', {
+        el('button.icon-btn', {
           html: icon('pencil', 18), 'aria-label': 'Edit list',
           onclick: () => openListForm({ list }),
         }),

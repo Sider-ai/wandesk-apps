@@ -153,8 +153,6 @@ export function createCommands(ctx) {
     { id: 'nextTimeline', label: 'Next timeline', group: 'File', keys: [], run: () => stepTimeline(1), enabled: () => (ctx.timelines?.list().length || 0) > 1 },
     { id: 'export', label: 'Export', group: 'File', keys: ['Mod+E'], run: () => ctx.openExport?.(), typing: 'fields' },
     { id: 'scriptToVideo', label: 'Script to video', group: 'File', keys: [], run: () => ctx.openScriptVideo?.() },
-    { id: 'shareReview', label: 'Share for review', group: 'File', keys: [], run: () => ctx.openShareReview?.() },
-    { id: 'reviewComments', label: 'Show review comments', group: 'File', keys: [], run: () => ctx.review?.toggle() },
     { id: 'save', label: 'Save now', group: 'File', keys: ['Mod+S'], run: () => ctx.saveNow?.(), typing: 'anywhere' },
 
     { id: 'preferences', label: 'Preferences', group: 'File', keys: ['Mod+Comma'], run: () => ctx.openPreferences?.(), typing: 'fields' },

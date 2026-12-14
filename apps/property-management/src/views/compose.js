@@ -19,7 +19,7 @@ import { formatDate } from '../core/dates.js';
 import { monthlyRent, leaseStatus, rentItem } from '../core/leases.js';
 import { newId } from '../core/ids.js';
 import { money } from './common.js';
-import { sendEmail, mailerAvailable, describeResult, recipientResults, mailtoHref, isEmail, MAX_TOTAL_RECIPIENTS, MAX_SUBJECT_CHARS, MAX_BODY_CHARS } from '../mailer.js';
+import { mailtoHref, isEmail, MAX_TOTAL_RECIPIENTS, MAX_SUBJECT_CHARS, MAX_BODY_CHARS } from '../mailer.js';
 
 /** Everyone with an email address, for the recipient picker. */
 export function contactOptions(store = app.store, today = app.today()) {
@@ -194,7 +194,6 @@ export function composeEmail({ to = [], subject = '', body = '', related = {}, t
   templateSel.addEventListener('change', () => applyTemplate(templateSel.value));
   if (template || (!subject && !body)) applyTemplate(template || 'general');
 
-  const canSend = mailerAvailable() && !app.demo;
   const messageBase = () => ({
     kind,
     subject: subjectIn.value.trim(),
@@ -246,16 +245,12 @@ export function composeEmail({ to = [], subject = '', body = '', related = {}, t
           h('div.form-grid', field('Template', templateSel), h('div')),
           field('Subject', subjectIn),
           field('Message', bodyIn, { hint: 'Plain text. Each person receives their own copy and cannot see the other recipients.' }),
-          !canSend
-            ? h('div.notice', icon('info'), h('span', app.demo ? 'Email is not sent from the sample portfolio. Use Open in email app or Copy, or Save to log.' : 'Email sending is not available right now. Open the message in your email app or copy it; it is still saved to the log.'))
-            : null,
           status,
         ),
       footer: ({ close }) => {
-        const sendBtn = h('button.btn.primary', { type: 'button', disabled: !canSend || null }, icon('send', 16), 'Send');
         const mailtoBtn = h('button.btn', { type: 'button' }, icon('external', 16), h('span.hide-mobile', 'Open in email app'), h('span.show-mobile', 'Email app'));
         const copyBtn = h('button.btn.ghost', { type: 'button' }, icon('copy', 16), 'Copy');
-        const logBtn = !canSend ? h('button.btn.ghost', { type: 'button' }, icon('archive', 16), 'Save to log') : null;
+        const logBtn = h('button.btn.ghost', { type: 'button' }, icon('archive', 16), 'Save to log');
 
         copyBtn.addEventListener('click', async () => {
           try {
@@ -277,34 +272,7 @@ export function composeEmail({ to = [], subject = '', body = '', related = {}, t
           close();
           toast('Saved to the communication log');
         });
-        sendBtn.addEventListener('click', async () => {
-          if (busy || !validate()) return;
-          busy = true;
-          sendBtn.disabled = true;
-          status.textContent = recipients.length > 5 ? `Sending to ${recipients.length} people...` : 'Sending...';
-          const base = messageBase();
-          try {
-            const out = await sendEmail({
-              id: msgId,
-              kind,
-              to: recipients,
-              subject: base.subject,
-              body: base.body,
-              senderName: app.settings().company?.name || '',
-              replyTo: app.settings().company?.email || '',
-            });
-            const summary = describeResult(out);
-            result = logMessage({ ...base, id: msgId, status: summary.ok ? 'sent' : 'failed', results: recipientResults(out), error: summary.ok && !summary.partial ? '' : summary.message });
-            close();
-            toast(summary.message, { type: !summary.ok ? 'error' : summary.partial ? 'info' : 'success', ...(summary.partial ? { duration: 8000 } : {}) });
-          } catch (err) {
-            busy = false;
-            sendBtn.disabled = false;
-            status.textContent = err.message;
-            result = logMessage({ ...base, id: msgId, status: 'failed', error: err.message });
-          }
-        });
-        return [copyBtn, logBtn, h('div.spacer'), h('button.btn.ghost.hide-mobile', { type: 'button', onClick: () => close() }, 'Cancel'), mailtoBtn, sendBtn];
+        return [copyBtn, logBtn, h('div.spacer'), h('button.btn.ghost.hide-mobile', { type: 'button', onClick: () => close() }, 'Cancel'), mailtoBtn];
       },
       initialFocus: recipients.length ? (subject ? 'textarea' : 'input[name="subject"]') : '.combo input',
     });

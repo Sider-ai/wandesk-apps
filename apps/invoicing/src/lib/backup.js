@@ -7,7 +7,7 @@
  * input store.importAll() expects.
  */
 
-import { DEFAULT_SETTINGS, SHARE_DIR, isMissingFileError, ownsAttachmentPath } from './store.js';
+import { DEFAULT_SETTINGS, isMissingFileError, ownsAttachmentPath } from './store.js';
 
 export const BACKUP_VERSION = 1;
 
@@ -29,7 +29,7 @@ export function parseBackup(text) {
  * validateBackup(raw) ->
  *   { ok: false, error }
  *   { ok: true, data: { app, version, settings, clients, items, recurring, docs },
- *     counts: { docs, clients, recurring, shared, years }, tokens: [...] }
+ *     counts: { docs, clients, recurring, years } }
  *
  * Unknown extra fields on documents and settings are preserved: a backup from
  * a newer minor build should round-trip, not get quietly trimmed.
@@ -83,7 +83,6 @@ export function validateBackup(raw) {
   }));
 
   const docs = {};
-  const tokens = [];
   let docCount = 0;
   let attachmentCount = 0;
   for (const [year, list] of Object.entries(raw.docs || {})) {
@@ -144,13 +143,6 @@ export function validateBackup(raw) {
               .filter((e) => isPlainObject(e) && Array.isArray(e.to) && e.to.length),
           }),
       };
-      // A share token names a file that this backup does not carry, so it
-      // can never point at a live page again. Restored documents come back
-      // unshared; the tokens are handed to the caller to clean up after.
-      if (doc.shareToken) {
-        tokens.push(String(doc.shareToken));
-        delete doc.shareToken;
-      }
       attachmentCount += (doc.attachments || []).length;
       clean.push(doc);
     }
@@ -161,12 +153,10 @@ export function validateBackup(raw) {
   const years = Object.keys(docs).sort();
   return {
     ok: true,
-    tokens,
     counts: {
       docs: docCount,
       clients: clients.length,
       recurring: recurring.length,
-      shared: tokens.length,
       attachments: attachmentCount,
       years: years.length ? (years[0] === years.at(-1) ? years[0] : `${years[0]}–${years.at(-1)}`) : '',
     },
@@ -183,41 +173,6 @@ export function restoreSummary(counts) {
   if (counts.attachments) parts.push(n(counts.attachments, 'attached file'));
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
   return `${list}${counts.years ? ` from ${counts.years}` : ''}`;
-}
-
-/**
- * Take every share page involved in a restore offline: the ones this account
- * publishes now (their documents are about to be replaced) and the ones named
- * in the backup (whose files may still be live here from an earlier session).
- * Returns how many could not be deleted, so the caller can say so.
- */
-export async function retireSharePages(store, backupTokens = []) {
-  const tokens = new Set();
-  for (const t of backupTokens) if (t) tokens.add(String(t));
-  for (const d of store.docs()) if (d.shareToken) tokens.add(String(d.shareToken));
-  let failed = 0;
-  for (const token of tokens) {
-    // Never build a path out of something that isn't a token.
-    if (!/^[a-z0-9]{6,64}$/i.test(token)) continue;
-    // The published copies of a document's attachments sit in a folder beside
-    // its page, exactly as un-sharing takes both down together: leaving the
-    // folder would keep those files downloadable at a URL somebody kept,
-    // after a restore that reported every page taken offline. Attempt both
-    // deletions, counting the token once if either fails; missing is fine.
-    let tokenFailed = false;
-    try {
-      await wandesk.fs.delete(`${SHARE_DIR}/${token}`, { recursive: true });
-    } catch (err) {
-      if (!isMissingFileError(err)) tokenFailed = true;
-    }
-    try {
-      await wandesk.fs.delete(`${SHARE_DIR}/${token}.html`);
-    } catch (err) {
-      if (!isMissingFileError(err)) tokenFailed = true;
-    }
-    if (tokenFailed) failed++;
-  }
-  return failed;
 }
 
 /**

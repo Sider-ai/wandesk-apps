@@ -14,7 +14,6 @@ import { Home } from './ui/home.js';
 import { importProjectBundle } from './storage/bundle.js';
 import { toast, confirmDialog } from './ui/dialog.js';
 import { loadDsp } from './media/dsp.js';
-import { parseReviewHash } from './review/protocol.js';
 import { confirmLeave, finishUploads } from './ui/leave.js';
 import { installLaunchOpen, isBundleName } from './ui/launch.js';
 
@@ -63,7 +62,7 @@ function cantLoad(err, what) {
 function showHome() {
   navigation++;
   view?.dispose?.();
-  if (/#(project|review)=/.test(location.hash)) history.replaceState(null, '', `${location.pathname}${location.search}`);
+  if (/#(project)=/.test(location.hash)) history.replaceState(null, '', `${location.pathname}${location.search}`);
   view = new Home(root, {
     library,
     account,
@@ -312,65 +311,9 @@ function startLocal(env) {
   if (typeof wandesk !== 'undefined') installLaunchOpen(wandesk, openHandedOver);
 }
 
-/** A review link (#review=...): the focused review screen, for reviewers and the owner alike. */
-function openReview(link) {
-  return navigate((current) => openReviewNow(link, current));
-}
-
-async function openReviewNow(link, current) {
-  // A review link pasted over the editor: save first, and stay if the user wants to after a failed save.
-  if (view?.prepareToLeave) {
-    if (!(await view.prepareToLeave())) {
-      if (!current()) return;
-      history.replaceState(null, '', `#project=${encodeURIComponent(view.store.project.id)}`);
-      return;
-    }
-    if (!current()) return;
-    await view.saveCover?.();
-    if (!current()) return;
-    // An edit made while the cover was saved is saved as well.
-    if (view.store?.dirty && !(await view.prepareToLeave())) {
-      if (!current()) return;
-      history.replaceState(null, '', `#project=${encodeURIComponent(view.store.project.id)}`);
-      return;
-    }
-  }
-  if (!current()) return;
-  view?.dispose?.();
-  view = null;
-  loading('Opening review...');
-  let ReviewPage;
-  try {
-    ({ ReviewPage } = await import('./ui/review/review-page.js'));
-  } catch (err) {
-    if (!current()) return;
-    view = null;
-    cantLoad(err, 'the review');
-    showHome();
-    return;
-  }
-  if (!current()) return;
-  view = new ReviewPage(root, {
-    wandesk: typeof wandesk !== 'undefined' ? wandesk : null,
-    account,
-    link,
-    onHome: () => showHome(),
-    // Signing in changes which library and account the app uses, so start over.
-    onSignedIn: () => location.reload(),
-  });
-}
-
 function route() {
-  let review = null;
-  try {
-    review = parseReviewHash(location.hash);
-  } catch (err) {
-    errorScreen('This review link does not work', err.message, null);
-    return;
-  }
   const m = /#project=([^&]+)/.exec(location.hash);
-  if (review) openReview(review);
-  else if (m) {
+  if (m) {
     let id;
     try {
       id = decodeURIComponent(m[1]);
@@ -400,18 +343,6 @@ async function boot() {
   const env = wandesk.env;
   await openLibrary(env);
 }
-
-// A review link pasted into an open tab only changes the hash.
-window.addEventListener('hashchange', () => {
-  if (!library) return;
-  let link = null;
-  try {
-    link = parseReviewHash(location.hash);
-  } catch {
-    return;
-  }
-  if (link && (view?.link?.review !== link.review || link.token)) openReview(link);
-});
 
 // Media still uploading (or waiting to be tried again) after leaving the editor: warn before the page closes.
 window.addEventListener('beforeunload', (e) => {

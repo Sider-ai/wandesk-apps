@@ -27,7 +27,7 @@ import { VDocument } from '../../model/document.js';
 import { serializeDocument, parseDocument, documentId, newFileId, FileFormatError, toBytes, isGzip, gunzip, canCompress } from './format.js';
 import { isPDF, embeddedDocument, plainContainer } from './container.js';
 import { renderThumbnail } from './thumbnail.js';
-import { NATIVE_EXT, NATIVE_MIME, LEGACY_EXT, LEGACY_MIME, baseName, ensureExtension, extensionOf, fileKind, joinPath, stripExtension, suggestFileName, uniqueName } from './naming.js';
+import { NATIVE_EXT, NATIVE_MIME, LEGACY_EXT, LEGACY_MIME, baseName, ensureExtension, extensionOf, fileKind, joinPath, stripExtension, suggestFileName } from './naming.js';
 import { classifyError, errorText, saveErrorDialog, sleep } from './errors.js';
 import { handleStore, ensurePermission, fsAccessAvailable } from './handles.js';
 import { isMissing, toMs } from './backends.js';
@@ -91,7 +91,6 @@ export class FileService {
     this.recent = recent;
     this.recovery = recovery;
     this.handles = handles;
-    this.docsDir = null; // resolved absolute "Documents/Vector Studio" path once granted
   }
 
   get wandesk() {
@@ -150,46 +149,14 @@ export class FileService {
 
   /**
    * The folders "Your files" lists and the default Save location writes to.
-   * Documents/Vector Studio in the user's home when Documents access is
-   * granted (checked without prompting), plus the app's own folder.
    */
-  async folders({ prompt = false } = {}) {
+  async folders() {
     const out = [];
-    const docs = await this.documentsDir({ prompt });
-    if (docs) out.push(docs);
     out.push(APPDATA_DIR);
     return out;
   }
 
-  async documentsDir({ prompt = false } = {}) {
-    if (this.docsDir) return this.docsDir;
-    const perms = this.wandesk?.perms;
-    const username = this.app.user?.username;
-    if (!perms?.check || !this.cloud) return null;
-    const details = { name: 'Documents', access: 'write' };
-    try {
-      let granted = await perms.check('folder', details);
-      let base = null;
-      if (!granted && prompt && perms.request) {
-        base = await perms.request('folder', details);
-        granted = Boolean(base);
-      }
-      if (!granted) return null;
-      if (typeof base !== 'string') base = username ? `/${username}/Documents` : null;
-      if (!base) return null;
-      this.docsDir = joinPath(base, DOCS_SUBDIR);
-      return this.docsDir;
-    } catch {
-      return null;
-    }
-  }
-
-  /** Default Save location: Documents/Vector Studio when allowed, else the app folder. */
-  async defaultDir({ prompt = true } = {}) {
-    if (this.app.prefs.get('filesUseDocuments') !== false) {
-      const d = await this.documentsDir({ prompt });
-      if (d) return d;
-    }
+  async defaultDir() {
     return APPDATA_DIR;
   }
 
@@ -462,14 +429,10 @@ export class FileService {
     const error = h('p.form-error', { role: 'alert' });
     // A message about the name goes away once the name changes.
     nameInput.addEventListener('input', () => (error.textContent = ''));
-    const usingDocs = dir !== APPDATA_DIR;
     const body = h(
       'div.form.files-save',
       h('div.form-row', h('label', { for: 'files-save-name' }, 'File name'), h('div.files-name-wrap', nameInput, h('span.files-ext', NATIVE_EXT))),
       where,
-      !usingDocs && this.wandesk?.perms?.request && this.app.prefs.get('filesUseDocuments') !== false
-        ? h('p.form-help', 'Tip: allow access to your Documents folder when asked to keep your files in Documents/Vector Studio.')
-        : null,
       error,
     );
     let chosenDir = dir;
@@ -491,8 +454,6 @@ export class FileService {
               nameInput.focus();
               return false;
             }
-            // The click is a user gesture, so the Documents permission prompt may show here.
-            if (!usingDocs) chosenDir = await this.defaultDir({ prompt: true });
             const path = joinPath(chosenDir, ensureExtension(stem));
             if (await this.#exists(path)) {
               const ok = await openDialog({

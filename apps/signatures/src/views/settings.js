@@ -8,7 +8,6 @@ import { openOnboarding } from '../ui/onboarding.js';
 import { openTemplatesModal } from '../ui/templates.js';
 import { toast } from '../ui/toast.js';
 import { initialsOf } from '../lib/util.js';
-import { EXPIRY_CHOICES, REMINDER_CHOICES } from '../lib/model.js';
 
 export function settingsView({ navigate } = {}) {
   const root = el('div.main-inner');
@@ -45,7 +44,7 @@ export function settingsView({ navigate } = {}) {
       el('label', { for: nameId }, 'Name shown to signers'),
       nameInput,
       el('p.small.faint', { style: { marginTop: '5px' } },
-        'Used in email requests and on the signature certificate.'))
+        'Used on the signature certificate.'))
   );
 
   /* Appearance */
@@ -73,79 +72,6 @@ export function settingsView({ navigate } = {}) {
   renderTheme();
   const appearanceCard = el('div.card', {},
     el('div.card-title', {}, 'Appearance'), themeSeg);
-
-  /* Being told about your own documents */
-  const notifyWrap = el('div');
-  function renderNotify() {
-    clear(notifyWrap);
-    const rows = [
-      { key: 'notifyComplete', label: 'A document is fully signed', sub: 'With a link to the completed copy', on: store.settings.notifyComplete !== false },
-      { key: 'notifyDecline', label: 'A signer declines', sub: 'Signing closes for everyone, so this one usually needs you', on: store.settings.notifyDecline !== false },
-      { key: 'notifySign', label: 'Any signer signs', sub: 'One email per signature', on: store.settings.notifySign === true },
-    ];
-    for (const row of rows) {
-      const id = fieldId(row.key);
-      notifyWrap.append(el('label.check-row.notify-row', { for: id },
-        el('input', {
-          type: 'checkbox', id, checked: row.on,
-          onchange: (e) => {
-            store.updateSettings({ [row.key]: e.target.checked })
-              .catch(() => toast('Could not save. Check your connection', { icon: 'wifiOff' }));
-          },
-        }),
-        el('span.grow', {},
-          el('span.title', {}, row.label),
-          el('span.sub', {}, row.sub))));
-    }
-    notifyWrap.append(el('p.small.faint', { style: { marginTop: '12px' } },
-      user?.email
-        ? `Sent to ${user.email} by your own signing service, so they arrive even when this app is closed.`
-        : 'Sent to your Wandesk account address.'));
-  }
-  renderNotify();
-  const notifyCard = el('div.card', {},
-    el('div.card-title', {}, 'Email me when'), notifyWrap);
-
-  /* What a new send starts with */
-  const defaultsWrap = el('div');
-  function renderDefaults() {
-    clear(defaultsWrap);
-    const expiryId = fieldId('dexp');
-    const remId = fieldId('drem');
-    append(defaultsWrap, [
-      el('div.field', {},
-        el('label', { for: expiryId }, 'Documents expire'),
-        el('div.select-wrap', {},
-          el('select.select', {
-            id: expiryId,
-            onchange: (e) => {
-              store.updateSettings({ defaultExpiryDays: Number(e.target.value) })
-                .catch(() => toast('Could not save. Check your connection', { icon: 'wifiOff' }));
-            },
-          }, EXPIRY_CHOICES.map((choice) => el('option', {
-            value: String(choice.days),
-            selected: (Number(store.settings.defaultExpiryDays) || 0) === choice.days,
-          }, choice.label))))),
-      el('div.field', { style: { marginBottom: '0' } },
-        el('label', { for: remId }, 'Remind signers'),
-        el('div.select-wrap', {},
-          el('select.select', {
-            id: remId,
-            onchange: (e) => {
-              store.updateSettings({ defaultReminderDays: Number(e.target.value) })
-                .catch(() => toast('Could not save. Check your connection', { icon: 'wifiOff' }));
-            },
-          }, REMINDER_CHOICES.map((choice) => el('option', {
-            value: String(choice.days),
-            selected: (Number(store.settings.defaultReminderDays) || 0) === choice.days,
-          }, choice.label))))),
-      el('p.small.faint', { style: { marginTop: '10px' } },
-        'Where every send starts. You can change both while sending, per document.'),
-    ]);
-  }
-  renderDefaults();
-  const defaultsCard = el('div.card', {},
-    el('div.card-title', {}, 'Sending defaults'), defaultsWrap);
 
   /* Saved signature */
   const sigWrap = el('div');
@@ -251,7 +177,7 @@ export function settingsView({ navigate } = {}) {
         el('span', { html: icon('externalLink', 19), style: { color: 'var(--ink-3)' } }),
         el('div.grow', {},
           el('div.title', {}, 'Signatures on GitHub'),
-          el('div.sub', {}, 'Send documents for signature, powered by WanDesk'))),
+          el('div.sub', {}, 'Sign PDF documents'))),
       el('a.settings-row', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' },
         el('span', { html: icon('cloud', 19), style: { color: 'var(--ink-3)' } }),
         el('div.grow', {},
@@ -261,7 +187,7 @@ export function settingsView({ navigate } = {}) {
 
   root.append(
     el('div.view-head', {}, el('h1', {}, 'Settings')),
-    profileCard, appearanceCard, defaultsCard, notifyCard, signatureCard, dataCard, aboutCard
+    profileCard, appearanceCard, signatureCard, dataCard, aboutCard
   );
   root.destroy = () => store.removeEventListener('change', onStoreChange);
   return root;

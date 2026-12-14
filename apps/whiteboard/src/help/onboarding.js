@@ -41,12 +41,6 @@ export const EDITOR_TOUR = [
     text: "Pin comments to objects, reply in threads, and mention people with @name so they are notified.",
   },
   {
-    target: '[data-action="share"]',
-    edits: true,
-    title: "Share and collaborate",
-    text: "Invite people to edit, comment, or view. Everyone sees live cursors and changes as they happen.",
-  },
-  {
     target: "[data-timer-access]",
     edits: true,
     title: "Run workshops",

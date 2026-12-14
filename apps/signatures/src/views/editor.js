@@ -88,7 +88,7 @@ export function editorView({ navigate, docId }) {
   const sendBtn = el('button.btn.btn-primary', {
     type: 'button', html: icon('send', 15, 2.2),
     onclick: () => openSendFlow(doc, { navigate }),
-  }, ' Send');
+  }, ' Sign');
 
   const head = el('div.view-head', {},
     el('button.icon-btn', {
@@ -242,35 +242,14 @@ export function editorView({ navigate, docId }) {
         })
       );
     });
-    const orderId = fieldId('order');
     append(recipientsWrap, [
       rows,
       el('div.row', { style: { marginTop: '10px' } },
-        el('button.btn.btn-soft.btn-sm', {
-          type: 'button', html: icon('userPlus', 14, 2.2),
-          onclick: () => addSigner(),
-        }, ' Add signer'),
         !doc.signers.some((s) => s.isMe) && el('button.btn.btn-ghost.btn-sm', {
           type: 'button', html: icon('penLine', 14, 2.2),
           onclick: () => addSigner({ isMe: true }),
-        }, ' I sign too')
+        }, ' Add myself')
       ),
-      // Off by default: parallel signing stays the behaviour you get without
-      // asking for anything.
-      doc.signers.length > 1 && el('div.order-toggle', {},
-        el('label.check-row', { for: orderId },
-          el('input', {
-            type: 'checkbox', id: orderId, checked: ordered,
-            onchange: (e) => {
-              doc.signOrder = e.target.checked;
-              save();
-              renderRecipients();
-              renderReady();
-            },
-          }), 'Sign in order'),
-        el('p.small.faint', { style: { margin: '4px 0 0 26px' } }, ordered
-          ? `Each signer's link opens only once the one before them has signed. ${doc.signers[0]?.name || 'The first signer'} goes first.`
-          : 'Everyone can sign as soon as the document goes out.')),
     ]);
   }
 
@@ -692,7 +671,7 @@ export function editorView({ navigate, docId }) {
     const problems = sendBlockers(doc);
     if (!problems.length) {
       readyWrap.append(el('p.small', { style: { color: 'var(--ok)', display: 'flex', gap: '6px', alignItems: 'center' }, html: icon('circleCheck', 15, 2.2) },
-        el('span', {}, 'Ready to send.')));
+        el('span', {}, 'Ready to sign.')));
       return;
     }
     append(readyWrap, problems.map((p) =>
@@ -834,11 +813,11 @@ export function editorView({ navigate, docId }) {
     el('div.editor-side', {},
       el('div.card', {}, el('div.card-title', {}, 'Signers'), recipientsWrap),
       el('div.card', {}, el('div.card-title', {}, 'Fields'), paletteWrap),
-      el('div.card', {}, el('div.card-title', {}, 'Send'), readyWrap,
+      el('div.card', {}, el('div.card-title', {}, 'Sign'), readyWrap,
         el('button.btn.btn-primary.btn-block', {
           type: 'button', style: { marginTop: '10px' }, html: icon('send', 15, 2.2),
           onclick: () => openSendFlow(doc, { navigate }),
-        }, ' Review and send'),
+        }, ' Sign document'),
         // Right where the layout was just finished: keep it for next time.
         el('button.btn.btn-ghost.btn-block', {
           type: 'button', style: { marginTop: '9px' }, html: icon('template', 15, 2),

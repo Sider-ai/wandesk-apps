@@ -1,5 +1,5 @@
 import "./i18n.js";
-import { createElement, ListChecks, ChartGantt, SquareCheck } from "lucide";
+import { createElement, ListChecks, SquareCheck } from "lucide";
 import { bounds, escape, validateBoard, MAX_OBJECTS } from "../model.js";
 import { t, labelled } from "../i18n.js";
 import { addMoreTools, addShapeChoices } from "../features.js";
@@ -28,7 +28,6 @@ import {
   alignColumnStatuses,
   statusSyncEnabled,
 } from "./kanban.js";
-import { jiraStatus, jiraIssues, applyCreated, applyStatuses } from "./jira.js";
 import { collectTasks } from "./tasks.js";
 import { concealment } from "../facilitation/model.js";
 
@@ -79,137 +78,6 @@ export function createPlanning(api) {
       ) || []
     );
   };
-  // One send at a time: items are only linked once Jira answers, so a
-  // second send meanwhile would create duplicate issues.
-  let sending = false;
-  const jira = {
-    status: () => jiraStatus(api.org, api.session()),
-    available: () => jiraStatus(api.org, api.session()).available,
-    get sending() {
-      return sending;
-    },
-    // The Tasks dialog passes `report` to keep the outcome on screen while
-    // it is open; it returns false once the dialog has closed.
-    async send(items, report) {
-      if (sending) return;
-      const say = (message) => report?.(message) || api.toast(message);
-      const status = jiraStatus(api.org, api.session());
-      if (!status.available) return say(status.message);
-      const issues = jiraIssues(items);
-      if (!issues.length)
-        return say("Select tasks that are not linked to Jira yet.");
-      if (!writable(new Set(issues.map((i) => i.item)))) return say(refusal());
-      const target = board();
-      // Up to 50 go per request; the toast says when more are waiting.
-      const waiting =
-        items.filter((i) => hasTask(i) && !i.task.jira).length - issues.length;
-      sending = true;
-      try {
-        const { created } = await api.org.request("org.jira.create", {
-          room: api.session().room,
-          issues,
-        });
-        let result;
-        // A lock or read-only access that arrived meanwhile keeps the
-        // issues unlinked rather than reporting links that were refused.
-        if (board() === target && writable(new Set(issues.map((i) => i.item))))
-          api.mutate(() => {
-            result = applyCreated(target.items, created);
-          });
-        const named = (keys) =>
-          keys.slice(0, 5).join(", ") +
-          (keys.length > 5 ? ` +${keys.length - 5}` : "");
-        // The board was closed or became read-only meanwhile, so the new
-        // issues are named for the person to find them in Jira.
-        if (!result) {
-          const made = (created || []).filter((c) => c.key).map((c) => c.key);
-          if (made.length)
-            say(
-              `${labelled(t("Jira issues created"), "")}${made.length} (${named(made)}). ${t("They are not linked to their tasks because the board was closed, locked, or became read-only.")}`,
-            );
-          return;
-        }
-        const { unlinked } = result;
-        say(
-          (result.failed
-            ? `${labelled(t("Jira issues created"), "")}${result.linked + unlinked.length}. ${labelled(t("Not created"), "")}${result.failed}. ${t(result.error || "Jira did not accept the request.")}${result.detail ? ` ${labelled(t("Jira says"), "")}${result.detail}` : ""}`
-            : `${labelled(t("Jira issues created"), "")}${result.linked + unlinked.length}.`) +
-            (unlinked.length
-              ? ` ${labelled(t("Not linked because their tasks were deleted or linked by someone else meanwhile"), "")}${named(unlinked)}.`
-              : "") +
-            (waiting > 0
-              ? ` ${labelled(t("Not sent yet"), "")}${waiting}. ${t("Send to Jira again to create them.")}`
-              : ""),
-        );
-      } catch (error) {
-        say(error.message || "Could not reach Jira.");
-      } finally {
-        sending = false;
-      }
-    },
-    async refresh(report) {
-      const say = (message) => report?.(message) || api.toast(message);
-      const status = jiraStatus(api.org, api.session());
-      if (!status.available) return say(status.message);
-      const target = board();
-      const hidden = concealed(),
-        // Tasks a lock protects, including group members of a locked
-        // object, are skipped rather than stopping every other update.
-        blocked = protectedIds(target.items);
-      const linked = target.items.filter(
-        (i) =>
-          hasTask(i) && i.task.jira && !blocked.has(i.id) && !hidden.has(i.id),
-      );
-      if (!linked.length) return say("No tasks are linked to Jira.");
-      const ids = new Set(linked.map((i) => i.id));
-      if (!writable(ids)) return say(refusal());
-      try {
-        // The worker checks up to 100 issues a request.
-        const keys = [...new Set(linked.map((i) => i.task.jira.key))];
-        const issues = [];
-        for (let n = 0; n < keys.length; n += 100)
-          issues.push(
-            ...(
-              await api.org.request("org.jira.status", {
-                room: api.session().room,
-                keys: keys.slice(n, n + 100),
-              })
-            ).issues,
-          );
-        if (board() !== target) return;
-        if (!writable(ids)) return say(refusal());
-        let changed = 0;
-        const probe = linked.map((i) => ({ ...i, task: { ...i.task } }));
-        if (applyStatuses(probe, issues))
-          api.mutate(() => {
-            changed = applyStatuses(linked, issues);
-          });
-        // Jira leaves out issues it no longer has, or that moved out of the
-        // organization's project; their tasks keep their last status.
-        const returned = new Set(issues.map((issue) => issue.key));
-        const missing = keys.filter((key) => !returned.has(key));
-        const updated = `${labelled(t("Jira status updated"), "")}${changed}`;
-        const notFound = `${labelled(t("Not found in Jira, so not updated"), "")}${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ` +${missing.length - 5}` : ""}.`;
-        say(
-          !missing.length
-            ? changed
-              ? updated
-              : t("Jira status is up to date.")
-            : changed
-              ? `${updated}. ${notFound}`
-              : missing.length < keys.length
-                ? `${notFound} ${t("The others are up to date.")}`
-                : notFound,
-        );
-      } catch (error) {
-        say(
-          error.detail
-            ? `${t(error.message)} ${labelled(t("Jira says"), "")}${error.detail}`
-            : error.message || "Could not reach Jira.",
-        );
-      }
-    },
-  };
   const panel = createTaskPanel({
     board,
     selection: api.selection,
@@ -220,61 +88,9 @@ export function createPlanning(api) {
     toast: api.toast,
     announce: api.toast,
     prepare: api.prepare,
-    people,
     concealed,
-    jira,
     layout: api.layout,
   });
-  const peopleCache = new WeakMap();
-  // Shared boards assign board members; organization administrators can also
-  // choose anyone in the organization, marked as not on the board because
-  // only members are notified and can open it. Personal boards use free text.
-  // The list is kept for the session; `refresh` fetches it again, unless a
-  // fetch is already under way, so people who joined or left are current.
-  function people(refresh = false) {
-    const session = api.session();
-    if (!session) return Promise.resolve(null);
-    const cached = peopleCache.get(session);
-    if (cached && (!refresh || cached.pending)) return cached.list;
-    const entry = { pending: true };
-    entry.list = (async () => {
-      const list = new Map();
-      const { members } = await session.request("members");
-      for (const m of members || [])
-        if (m.role !== "removed" && !m.inactive && m.uuid)
-          list.set(m.uuid, { name: m.username || m.uuid, member: true });
-      const org = api.org;
-      if (org?.isAdmin && org.server === session.server)
-        try {
-          const { users } = await org.request("org.users.list");
-          for (const u of users || [])
-            if (u.uuid && u.status === "active" && !list.has(u.uuid))
-              list.set(u.uuid, {
-                name: u.username || u.email || u.uuid,
-                member: false,
-              });
-        } catch {
-          /* Board members remain available. */
-        }
-      return [...list]
-        .map(([id, person]) => ({ id, ...person }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-    })().then(
-      (list) => {
-        entry.pending = false;
-        return list;
-      },
-      (error) => {
-        // A failed refresh keeps the list from before.
-        if (peopleCache.get(session) === entry)
-          if (cached) peopleCache.set(session, cached);
-          else peopleCache.delete(session);
-        throw error;
-      },
-    );
-    peopleCache.set(session, entry);
-    return entry.list;
-  }
   function focusObject(id) {
     const i = board()?.items.find((x) => x.id === id);
     if (!i) return api.toast("This task is no longer on the board.");
@@ -466,7 +282,6 @@ export function createPlanning(api) {
         placeTimeline,
         setStatusSync,
         selectedTasks,
-        jira,
         download: (blob, ext) => {
           // A title of only symbols leaves no stem to name the file by.
           const stem = (board().title || "")
@@ -570,8 +385,6 @@ export function createPlanning(api) {
     "task-details": () => panel.open(),
     "task-card": addTaskCard,
     "task-make": makeTask,
-    "task-jira-send": () => jira.send(selectedTasks()),
-    "task-jira-refresh": () => jira.refresh(),
     "task-status-sync": () => setStatusSync(!statusSyncEnabled(board())),
     "timeline-refresh": refreshTimeline,
   };
@@ -661,25 +474,6 @@ export function createPlanning(api) {
       "kanban columns status frames synchronisation colonnes",
       "",
       edit,
-    );
-    const jiraState = jiraStatus(api.org, api.session());
-    add(
-      "task-jira-send",
-      "Send selected tasks to Jira",
-      "Board",
-      "jira issue export tracking billet",
-      "",
-      !jiraState.available
-        ? jiraState.message
-        : can || (chosen.some(hasTask) ? "" : "Select tasks first."),
-    );
-    add(
-      "task-jira-refresh",
-      "Refresh Jira status",
-      "Board",
-      "jira sync status update actualiser",
-      "",
-      jiraState.available ? "" : jiraState.message,
     );
   });
   return {

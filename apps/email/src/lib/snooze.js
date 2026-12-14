@@ -1,7 +1,6 @@
 import { boxPath, dayFolder } from './mailbox.js';
 import { flagId } from './readstate.js';
 
-export const SNOOZE_HANDLER = 'mail-snooze-v1';
 const PREFIX = 'snooze:';
 const WOKEN = 'woken:';
 const missing = (error) => ['subject_does_not_exist', 'not_found'].includes(error?.code);
@@ -35,7 +34,7 @@ export const snoozeTime = (until) => new Date(until).toLocaleString(undefined, {
 });
 
 /** One KV entry per message: a worker never overwrites another message's state. */
-export function createSnooze({ fs, mailPath, scope, storage, kv = null, events = null, perms = null }) {
+export function createSnooze({ fs, mailPath, scope, storage, kv = null }) {
   const localKey = `wandesk-mail:snooze:${scope}`;
   let records = {};
   let woken = {};
@@ -92,66 +91,10 @@ export function createSnooze({ fs, mailPath, scope, storage, kv = null, events =
     [records, woken] = await Promise.all([list(PREFIX), list(WOKEN)]);
     try { persist(); } catch {}
   };
-  const removeSchedule = async (record) => {
-    if (!record?.scheduleId || !events?.removeSchedule) return;
-    try { await events.removeSchedule(record.scheduleId); }
-    catch (error) { if (error?.code !== 'events_schedule_not_found') throw error; }
-  };
-  // Asked once per device; after a decline, snoozes wake when Mail is open.
-  const consent = async () => {
-    if (!kv || !events?.onSchedule || !perms?.request) return false;
-    try {
-      if (perms.check && await perms.check('backgroundEvents')) return true;
-      readDeclined();
-      if (declined) return false;
-      const granted = !!(await perms.request('backgroundEvents'));
-      if (!granted) {
-        declined = true;
-        try { persist(); } catch {}
-      }
-      return granted;
-    } catch { return false; }
-  };
-  // `prior`: the schedule of an earlier snooze, moved to the new time rather than replaced.
-  const schedule = async (id, record, background, prior = null) => {
-    let reason = 'unavailable';
-    if (background && kv && events?.onSchedule) {
-      try {
-        const context = { id, token: record.token, mailPath };
-        let scheduleId = null;
-        if (prior) {
-          try { ({ scheduleId } = await events.updateSchedule(prior, { at: record.until, context })); }
-          catch (error) {
-            if (error?.code !== 'events_schedule_not_found') {
-              await removeSchedule({ scheduleId: prior }).catch(() => {});
-              throw error;
-            }
-          }
-        }
-        scheduleId ??= (await events.onSchedule({ at: record.until, handlerName: SNOOZE_HANDLER, context })).scheduleId;
-        const current = await read(id);
-        if (current?.token !== record.token) {
-          await removeSchedule({ scheduleId });
-          return { background: false, reason: 'changed' };
-        }
-        try { await save(id, { ...current, scheduleId }); }
-        catch (error) {
-          await removeSchedule({ scheduleId });
-          throw error;
-        }
-        return { background: true };
-      } catch (error) { reason = error?.code || 'unavailable'; }
-    }
-    return { background: false, reason };
-  };
-
-  const snooze = async (message, until, { background = false, previews = true } = {}) => {
+  const snooze = async (message, until, { previews = true } = {}) => {
     if (!Number.isFinite(until) || until <= Date.now()) throw new Error('Choose a future time.');
     const id = flagId(message.name);
     const old = await read(id);
-    // Kept to be moved; until then its run finds the token changed and does nothing.
-    const prior = background && events?.updateSchedule ? old?.scheduleId : null;
-    if (!prior) await removeSchedule(old);
     const path = `${boxPath(mailPath, 'snoozed')}/${message.day}/${message.name}`;
     const record = {
       until, from: old?.from ?? { box: message.box, path: message.path, day: message.day },
@@ -168,22 +111,20 @@ export function createSnooze({ fs, mailPath, scope, storage, kv = null, events =
       }
     }
     await promote(id, null).catch(() => {});
-    return { path, record, previous: old, ...await schedule(id, record, background, prior) };
+    return { path, record, previous: old };
   };
 
   /** Invalidate the old handler before another action moves a snoozed file. */
   const leave = async (message, operation) => {
     const id = flagId(message.name);
     const old = await read(id);
-    await removeSchedule(old);
-    if (old) await save(id, { ...old, scheduleId: undefined, token: crypto.randomUUID() });
+    if (old) await save(id, { ...old, token: crypto.randomUUID() });
     let result;
     try { result = await operation(); }
     catch (error) {
       if (old) {
-        const restored = { ...old, scheduleId: undefined, token: crypto.randomUUID() };
+        const restored = { ...old, token: crypto.randomUUID() };
         await save(id, restored);
-        await schedule(id, restored, !!old.scheduleId);
       }
       throw error;
     }
@@ -195,10 +136,8 @@ export function createSnooze({ fs, mailPath, scope, storage, kv = null, events =
   const wake = async (id, { now = Date.now(), force = false } = {}) => {
     const record = await read(id);
     if (!record || (!force && record.until > now)) return null;
-    // A suspended or disabled scheduler must not prevent the client fallback.
-    await removeSchedule(record).catch(() => {});
     const token = crypto.randomUUID();
-    await save(id, { ...record, token, scheduleId: undefined });
+    await save(id, { ...record, token });
     if ((await read(id))?.token !== token) return null;
     const day = dayFolder(new Date(now));
     const dir = `${boxPath(mailPath, 'inbox')}/${day}`;
@@ -232,14 +171,13 @@ export function createSnooze({ fs, mailPath, scope, storage, kv = null, events =
     return waking;
   };
   return {
-    snooze, leave, wake, wakeDue, pull, consent,
+    snooze, leave, wake, wakeDue, pull,
     forgetPromotion: (name) => promote(flagId(name), null),
     markReturned: (name, path) => promote(flagId(name), { path, at: Date.now() }),
     get: (name) => records[flagId(name)] ?? null,
     promotions: () => Object.values(woken),
     async restore(message, record, background) {
       await save(flagId(message.name), record);
-      return schedule(flagId(message.name), record, background);
     },
   };
 }

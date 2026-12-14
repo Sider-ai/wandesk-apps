@@ -14,7 +14,6 @@ import { computeTotals } from '../core/totals.js';
 import { amountPaid } from '../core/totals.js';
 import { lineItemsTable, totalsBlock, money } from './common.js';
 import { PAYMENT_TERMS } from '../core/settings.js';
-import { mailerAvailable, sendDocument, parseRecipients, describeResult } from '../mailer.js';
 
 const NOUN = { quotes: 'Quote', invoices: 'Invoice' };
 
@@ -133,60 +132,18 @@ export function sendDialog(coll, doc, { onSent } = {}) {
   const to = textInput({ type: 'email', value: primaryEmail(client), autocomplete: 'email', multiple: true });
   const subject = textInput({ value: `${NOUN[coll]} #${doc.number} from ${s.company.name || 'us'}` });
   const body = textarea({ value: documentText(coll, doc), rows: 12 });
-  const canSend = !app.demo && mailerAvailable();
-  const status = h('div', { role: 'status', 'aria-live': 'polite' });
   const { dialog } = openDialog({
     title: `Send ${NOUN[coll].toLowerCase()} #${doc.number}`,
     size: 'wide',
     body: h(
       'div.stack',
       h('div.form-grid', field('To', to, { hint: 'Separate several addresses with commas' }), field('Subject', subject), field('Message', body, { span2: true })),
-      canSend
-        ? h('div.notice', icon('info'), h('span', `Sent from Wandesk on your behalf${s.company.email ? `, with replies going to ${s.company.email}` : ''}. To attach a PDF, choose Print, then Save as PDF, and send it from your email app.`))
-        : h('div.notice', icon('info'), h('span', app.demo ? 'Emailing is turned off in the demo. You can still open the message in your email app.' : 'This opens your email app with the message ready to send.')),
-      status,
     ),
     footer: ({ close }) => {
       const record = (addresses) => {
         app.store.patch(coll, doc.id, (d) => ((d.emails = [...(d.emails || []), { to: addresses, at: new Date().toISOString() }].slice(-20)), d));
         onSent?.();
       };
-      const sendBtn = canSend
-        ? h(
-            'button.btn.primary',
-            {
-              type: 'button',
-              onClick: async () => {
-                const parsed = parseRecipients(to.value);
-                if (parsed.error) {
-                  to.setAttribute('aria-invalid', 'true');
-                  to.focus();
-                  status.replaceChildren(h('p.error-text', parsed.error));
-                  return;
-                }
-                sendBtn.disabled = true;
-                sendBtn.replaceChildren(icon('loader', 16, 'spin'), 'Sending');
-                try {
-                  const out = await sendDocument({ kind, doc, settings: s, to: parsed.list, subject: subject.value, body: body.value });
-                  const res = describeResult(out);
-                  if (res.ok) {
-                    // Only the addresses that got it: the rest were skipped or failed.
-                    record(res.delivered.length ? res.delivered : parsed.list);
-                    close();
-                    toast(res.message, res.partial ? { type: 'info', duration: 9000 } : {});
-                  } else status.replaceChildren(h('div.notice.danger', icon('alert'), h('span', res.message)));
-                } catch (err) {
-                  status.replaceChildren(h('div.notice.danger', icon('alert'), h('span', err.message)));
-                } finally {
-                  sendBtn.disabled = false;
-                  sendBtn.replaceChildren(icon('send', 16), 'Send email');
-                }
-              },
-            },
-            icon('send', 16),
-            'Send email',
-          )
-        : null;
       return [
         h(
           'button.btn',
@@ -210,7 +167,7 @@ export function sendDialog(coll, doc, { onSent } = {}) {
         h('div.spacer'),
         h('button.btn.ghost.hide-mobile', { type: 'button', onClick: () => (onSent?.(), close()) }, 'Mark as sent'),
         h(
-          `button.btn${canSend ? '' : '.primary'}`,
+          'button.btn.primary',
           {
             type: 'button',
             onClick: () => {
@@ -223,7 +180,6 @@ export function sendDialog(coll, doc, { onSent } = {}) {
           icon('mail', 16),
           'Open in email app',
         ),
-        sendBtn,
       ];
     },
   });

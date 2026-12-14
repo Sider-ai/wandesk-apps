@@ -11,7 +11,6 @@ import { el } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { confirmDialog } from '../ui/modal.js';
 import * as P from '../lib/cloud.js';
-import { dialog, button } from './mailings-ui.js';
 import { createWizard } from './mailings-wizard.js';
 import { openRecipientGrid, openRecipientList, chooseSheet } from './mailings-recipients.js';
 import { openAddressBlock, openGreetingLine, openInsertField, openRule, openMatchFields, openFindRecipient, openCheckErrors, askPrompts, openFinish, RULES, mergeFieldInstruction } from './mailings-fields.js';
@@ -277,10 +276,10 @@ export function createMailings({ editor, pkg, error, onChange = () => {}, markDi
         await job.engine.fontRefresh;
         await eachCopy(job, () => { sheets.push(...job.engine.printSheets()); });
         await print(() => sheets);
-      } else if (kind === 'email') await sendEmail(job);
+      } else if (kind === 'email') await downloadMessages(job);
     } catch (e) { fail(e); }
   }
-  async function sendEmail(job) {
+  async function downloadMessages(job) {
     const s = state(), column = s.email?.to, html = s.email?.format !== 'text';
     const { plainText, documentHtml, emlMessage, emlName, EMAIL_PATTERN } = await import('../lib/mail-messages.js');
     const messages = [], skipped = [];
@@ -291,13 +290,7 @@ export function createMailings({ editor, pkg, error, onChange = () => {}, markDi
       messages.push({ to, subject: s.subject || '', text: plainText(job.engine.model), html: html ? documentHtml(job.engine.model) : null });
     });
     if (!messages.length) throw new Error(`None of the merged recipients has a valid address in “${column}”.`);
-    const p = sdk(), canSend = !!p?.email?.send && P.hasSDK();
-    const note = skipped.length ? ` ${skipped.length} without a valid address will be left out.` : '';
-    if (canSend) {
-      const choice = await chooseDelivery(messages.length, note);
-      if (!choice) return;
-      if (choice === 'send') { await sendWithWandesk(p, messages); return; }
-    } else if (skipped.length) toast(`${skipped.length} ${skipped.length === 1 ? 'recipient has' : 'recipients have'} no valid email address and ${skipped.length === 1 ? 'was' : 'were'} left out`, { icon: 'info', duration: 5000 });
+    if (skipped.length) toast(`${skipped.length} ${skipped.length === 1 ? 'recipient has' : 'recipients have'} no valid email address and ${skipped.length === 1 ? 'was' : 'were'} left out`, { icon: 'info', duration: 5000 });
     // Downloadable messages open in any mail client as unsent drafts.
     if (messages.length === 1) P.downloadBlob(new Blob([emlMessage(messages[0])], { type: 'message/rfc822' }), emlName(1, messages[0].to));
     else {
@@ -305,33 +298,6 @@ export function createMailings({ editor, pkg, error, onChange = () => {}, markDi
       P.downloadBlob(new Blob([job.m.zip.zipSync(files)], { type: 'application/zip' }), `${(documentTitle() || 'Mail merge').replace(/\.docx$/i, '')} – messages.zip`);
     }
     toast(`Saved ${messages.length} ${messages.length === 1 ? 'message' : 'messages'} to open in your mail app`);
-  }
-  function chooseDelivery(count, note) {
-    return new Promise(resolve => {
-      let choice = null;
-      const modal = dialog({ title: 'Send Email Messages', submit: `Send ${count} ${count === 1 ? 'Message' : 'Messages'}`, body: el('p.modal-text', {}, `Each recipient gets a separate message from your WanDesk email address.${note} You can also download them as files to send from another mail app.`),
-        actions: [button('Download Instead', () => { choice = 'download'; modal.close(); })], onSubmit: () => { choice = 'send'; }, onClose: () => resolve(choice) });
-    });
-  }
-  async function sendWithWandesk(p, messages) {
-    let sent = 0, failed = 0, retried = false;
-    const progress = toast(`Sending 0 of ${messages.length}…`, { icon: 'info', duration: 600000 });
-    for (const message of messages) {
-      let body;
-      try { body = await p.email.send({ to: message.to, subject: message.subject, text: message.text, ...(message.html ? { html: message.html } : {}) }); }
-      catch { failed++; continue; }
-      if (body?.code === 'forbidden' && !retried) {
-        retried = true;
-        try { const user = await P.getUser(); await p.perms?.request?.('permission', { permission: `fs:/${user?.username}/.mail:write`, create: true }); body = await p.email.send({ to: message.to, subject: message.subject, text: message.text, ...(message.html ? { html: message.html } : {}) }); } catch { /* reported below */ }
-      }
-      if (body?.code === 'too_many_requests') { failed += messages.length - sent - failed; break; }
-      const delivered = Array.isArray(body?.delivered) ? body.delivered.map(a => String(a).toLowerCase()) : null;
-      if (delivered ? delivered.includes(message.to.toLowerCase()) : !body?.code && !body?.error) sent++; else failed++;
-      progress?.update?.(`Sending ${sent + failed} of ${messages.length}…`);
-    }
-    progress?.dismiss?.();
-    if (failed) error(new Error(`Sent ${sent} of ${messages.length} messages. ${failed} could not be sent; try again later or download them instead.`));
-    else toast(`Sent ${sent} ${sent === 1 ? 'message' : 'messages'}`);
   }
 
   /* ---- Ribbon, menus and pane ---- */
@@ -369,7 +335,7 @@ export function createMailings({ editor, pkg, error, onChange = () => {}, markDi
   const finishItems = () => [
     { label: 'Edit Individual Documents…', disabled: !ready() || !records().length, onSelect: () => finish('document') },
     { label: 'Print Documents…', disabled: !ready() || !records().length, onSelect: () => finish('print') },
-    { label: 'Send Email Messages…', disabled: !ready() || !records().length, onSelect: () => finish('email') },
+    { label: 'Download Email Drafts…', disabled: !ready() || !records().length, onSelect: () => finish('email') },
   ];
 
   function extraTabs(kit) {

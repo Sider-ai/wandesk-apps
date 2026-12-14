@@ -272,14 +272,14 @@ export function openFinish(kind, mm) {
   const from = input('1', { type: 'number', min: 1, max: total, 'aria-label': 'From record' }), to = input(String(total), { type: 'number', min: 1, max: total, 'aria-label': 'To record' });
   const sync = () => { from.disabled = to.disabled = range.value !== 'range'; };
   sync();
-  const titles = { document: 'Merge to New Document', print: 'Merge to Printer', email: 'Merge to Email' };
+  const titles = { document: 'Merge to New Document', print: 'Merge to Printer', email: 'Download Email Drafts' };
   const columns = mm.state().list?.columns || [];
   const emailColumn = select(columns.map(c => [c, c]), mm.state().email?.to || mm.mapping().email || columns.find(c => /e-?mail/i.test(c)) || columns[0], { 'aria-label': 'To' });
   const subject = input(mm.state().subject || '', { 'aria-label': 'Subject line' });
   const format = select([['html', 'HTML'], ['text', 'Plain text']], mm.state().email?.format || 'html', { 'aria-label': 'Mail format' });
   return new Promise(resolve => {
     let result = null;
-    dialog({ title: titles[kind], size: kind === 'email' ? 'wide' : '', submit: kind === 'email' ? 'Continue' : 'OK', body: [
+    dialog({ title: titles[kind], size: kind === 'email' ? 'wide' : '', submit: kind === 'email' ? 'Download' : 'OK', body: [
       ...(kind === 'email' ? [field('To', emailColumn), field('Subject line', subject), field('Mail format', format)] : []),
       el('p.field-label', {}, 'Merge records'), range, el('div.mm-inline', {}, field('From record', from), field('To record', to)),
     ], onSubmit: () => {

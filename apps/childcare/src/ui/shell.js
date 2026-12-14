@@ -13,7 +13,6 @@ import { getThemeMode, setThemeMode } from './theme.js';
 import { app } from '../app.js';
 import { openSearch } from './search.js';
 import { createActions } from '../views/create.js';
-import { switchWorkspace } from '../team.js';
 import { role, isFamily, isManager, myStudents, myName } from '../app.js';
 import { unreadCount } from '../core/messages.js';
 import { allAccounts } from '../core/billing.js';
@@ -238,7 +237,7 @@ export function buildShell() {
 
   function updateBrand() {
     const s = store.state.settings;
-    const name = s.school.name || app.team?.school || 'Childcare';
+    const name = s.school.name || 'Childcare';
     schoolName.textContent = name;
     schoolSub.textContent = roleLabel();
     const mb = topbar.querySelector('.mobile-school');
@@ -368,7 +367,6 @@ function openAccountMenu(anchor) {
             onChange: (v) => setThemeMode(v),
           }),
         ),
-        schoolSwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
       );
@@ -385,39 +383,6 @@ function roleLabel() {
     return g ? `Family · ${personName(g)}` : 'Family';
   }
   return r === 'owner' ? 'Director' : r === 'admin' ? 'Admin' : 'Staff';
-}
-
-/** Lists the person's own school and those they joined, when there is a choice. */
-function schoolSwitcher(close) {
-  const ws = app.workspaces;
-  if (app.demo || !ws || !ws.joined?.length) return null;
-  const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
-  const label = (r) => (r === 'parent' ? 'Family' : r === 'admin' ? 'Admin' : 'Staff');
-  const options = [{ id: 'own', label: 'My school', sub: app.team?.role === 'owner' || current === 'own' ? app.store.state.settings.school.name || '' : '' }, ...ws.joined.map((j) => ({ id: j.url, label: j.school || 'School', sub: label(j.role) }))];
-  return [
-    h('div.menu-sep'),
-    h('div.menu-label', 'School'),
-    h(
-      'div',
-      { role: 'group', 'aria-label': 'Switch school' },
-      options.map((o) =>
-        h(
-          'button.menu-item',
-          {
-            type: 'button',
-            'aria-current': o.id === current ? 'true' : null,
-            onClick: () => {
-              close();
-              if (o.id !== current) switchWorkspace(o.id);
-            },
-          },
-          icon(o.id === 'own' ? 'home' : 'school', 16),
-          h('span.grow', o.label, o.sub ? h('span.menu-desc', o.sub) : null),
-          o.id === current ? icon('check', 16) : null,
-        ),
-      ),
-    ),
-  ];
 }
 
 function openMoreSheet() {

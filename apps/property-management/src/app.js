@@ -12,8 +12,6 @@ export const app = {
   demo: false,
   env: 'web',
   avatarUrl: null,
-  team: null, // { url, role, business } when working in a team business
-  workspaces: null,
   today: () => todayISO(),
   settings: () => app.store.state.settings,
   /** Every balance in the app comes from here (memoized on the ledger). */

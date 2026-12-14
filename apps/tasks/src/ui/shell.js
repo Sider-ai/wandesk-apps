@@ -19,7 +19,6 @@ import { calendarView } from '../views/calendar.js';
 import { logbookView } from '../views/logbook.js';
 import { settingsView } from '../views/settings.js';
 import { sharedView } from '../views/shared.js';
-import { joinView, approveView } from '../views/collab.js';
 import { tagView } from '../views/tag.js';
 
 /* The mobile tab bar holds four destinations plus More; routes marked
@@ -137,12 +136,6 @@ export function mountShell(appRoot) {
       try { tag = decodeURIComponent(tag); } catch { /* keep raw */ }
       return { hash: clean, label: 'Tag', view: (nav) => tagView(tag, nav) };
     }
-    if (clean.startsWith('#/join')) {
-      return { hash: clean, label: 'Join list', view: joinView };
-    }
-    if (clean.startsWith('#/approve')) {
-      return { hash: clean, label: 'Approve member', view: approveView };
-    }
     return ROUTES.find((r) => r.hash === clean) || ROUTES[0];
   }
 
@@ -179,8 +172,7 @@ export function mountShell(appRoot) {
         el('span.nav-dot', { style: { background: `var(--slot-${l.slot})` } }),
         el('span.grow', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
           l.name,
-          l.collab ? el('span.shared-mark', { html: icon('users', 12, 2.2), title: 'Shared: everyone can edit', style: { marginLeft: '6px' } })
-            : l.shared ? el('span.shared-mark', { html: icon('eye', 12, 2.2), title: 'Shared as a view-only link', style: { marginLeft: '6px' } }) : null
+            l.shared ? el('span.shared-mark', { html: icon('eye', 12, 2.2), title: 'Shared as a view-only link', style: { marginLeft: '6px' } }) : null
         ),
         open ? el('span.count', {}, String(open)) : null
       ));
@@ -301,15 +293,6 @@ export function mountShell(appRoot) {
     if (Date.now() - lastRemoteToast < 30000) return;
     lastRemoteToast = Date.now();
     toast('Updated with the latest changes', { icon: 'cloud' });
-  });
-
-  store.addEventListener('collab-joined', (e) => {
-    const { name, owner } = e.detail;
-    toast(owner ? `${owner} shared "${name}" with you` : `"${name}" was shared with you`, { icon: 'users', duration: 6000 });
-  });
-
-  store.addEventListener('collab-ended', (e) => {
-    toast(`"${e.detail.name}" is no longer shared. You keep your copy`, { icon: 'users', duration: 6000 });
   });
 
   /* ---------- search ---------- */

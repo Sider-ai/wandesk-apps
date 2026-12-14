@@ -1,9 +1,4 @@
-/**
- * Screens shown before the workspace: sign in, create your first help desk,
- * and join one from an invite link.
- */
 import { h, clear, uid } from '../ui/dom.js';
-import { icon } from '../ui/icons.js';
 import { REPO_URL } from './shell.js';
 
 function frame(root, ...content) {
@@ -48,48 +43,15 @@ export function createDeskScreen(root, { user, onCreate, onCancel = null }) {
       }
     },
   },
-  h('div.field', h('label.field-label', { for: nameId }, 'Help desk name'), name, h('p.field-hint', 'Usually your company or team name. Customers see it in the help center and emails.')),
+  h('div.field', h('label.field-label', { for: nameId }, 'Help desk name'), name, h('p.field-hint', 'Usually your company or team name.')),
   h('div.field', h('label.field-label', { for: agentId }, 'Your name'), agent),
   err,
   submit,
   onCancel ? h('button.btn.btn-ghost.btn-block', { type: 'button', onclick: onCancel }, 'Cancel') : null);
   frame(root,
     h('h1', 'Create your help desk'),
-    h('p.start-lead', 'It is ready right away. Invite teammates and open your help center whenever you like.'),
-    form,
-    h('p.start-note', icon('info', { size: 14 }), 'Joining a team? Open the invite link an administrator sent you.'));
-  name.focus();
-}
-
-export function joinScreen(root, { user, server, desk, invite = null, onJoin, onCancel }) {
-  const nameId = uid('agent-name');
-  const err = h('p.field-error', { role: 'alert' });
-  const agent = h(`input#${nameId}.input`, { required: true, maxlength: 80, value: user?.username || '', autocomplete: 'name' });
-  const submit = h('button.btn.btn-primary.btn-lg.btn-block', { type: 'submit' }, 'Join help desk');
-  const form = h('form.stack', {
-    onsubmit: async (e) => {
-      e.preventDefault();
-      submit.disabled = true;
-      try {
-        await onJoin({ name: agent.value.trim() });
-      } catch (e2) {
-        err.textContent = e2?.message || 'Could not join';
-        submit.disabled = false;
-      }
-    },
-  },
-  h('div.field', h('label.field-label', { for: nameId }, 'Your name'), agent, h('p.field-hint', 'Shown to your teammates and on your replies to customers.')),
-  err, submit,
-  h('button.btn.btn-ghost.btn-block', { type: 'button', onclick: onCancel }, 'Not now'));
-  const role = invite?.role === 'admin' ? 'an administrator' : 'an agent';
-  frame(root,
-    h('h1', invite?.name ? `Join ${invite.name}` : 'You are invited'),
-    h('p.start-lead', invite?.by
-      ? `${invite.by} invited you to join as ${role}, to answer and organize customer requests together.`
-      : `Join this help desk as ${role} to answer and organize its requests.`),
-    invite ? null : h('p.start-meta', icon('server', { size: 14 }), h('span.mono', `${server} / ${desk}`)),
     form);
-  agent.focus();
+  name.focus();
 }
 
 export function errorScreen(root, { title, message, action = null }) {

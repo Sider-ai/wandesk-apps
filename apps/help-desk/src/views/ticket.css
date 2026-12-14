@@ -33,11 +33,6 @@
 .csat { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-size: 13px; }
 .csat.good { color: var(--success); }
 .csat.bad { color: var(--danger); }
-.t-presence:empty { display: none; }
-.t-presence { padding: 6px 20px; border-bottom: 1px solid var(--border); background: var(--accent-soft); color: var(--accent-text); font-size: 13px; }
-.presence { display: flex; align-items: center; gap: 6px; }
-.presence .avatar { margin-right: -10px; box-shadow: 0 0 0 2px var(--accent-soft); }
-.presence .avatar:last-of-type { margin-right: 4px; }
 .t-banner { display: flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--warning-soft); color: var(--text); font-size: 13px; border-bottom: 1px solid var(--border); }
 .t-banner[hidden] { display: none; }
 .t-banner .icon-btn { margin-left: auto; }

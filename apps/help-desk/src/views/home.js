@@ -14,7 +14,6 @@ import { isUnsolved } from '../shared/model.js';
 import { app } from '../app.js';
 import { slaBadge } from './ticket-table.js';
 import { playQueue } from './views.js';
-import { LOCAL } from '../client/api.js';
 
 const LISTS = {
   mine: { label: 'Your tickets', icon: 'inbox', filter: (t, me) => t.assignee === me && isUnsolved(t.status) },
@@ -139,8 +138,6 @@ export function mount(main, { route }) {
     const r = app.replica;
     const steps = [
       { done: r.tickets.size > 0, label: 'Create your first ticket', run: () => go('/tickets/new') },
-      { done: Object.keys(r.members).length > 1, label: 'Invite your team', run: () => go('/admin/team') },
-      { done: !!r.meta?.portal?.enabled && app.server !== LOCAL, label: 'Open your help center', run: () => go('/admin/help-center') },
       { done: [...r.articles.values()].some((a) => a.status === 'published'), label: 'Publish a help article', run: () => go('/kb/new') },
       { done: (r.cfg.macros || []).length > 3, label: 'Add your own macros', run: () => go('/admin/macros') },
     ];

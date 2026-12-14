@@ -15,8 +15,6 @@ import { LOCAL } from '../client/api.js';
 import { showShortcuts } from './shortcuts-dialog.js';
 import { notifications } from './notifications.js';
 import { STATUS_LABEL } from '../shared/model.js';
-import { watchMailbox } from '../client/mailbox.js';
-import { toast } from '../ui/toast.js';
 
 export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/help-desk';
 
@@ -196,7 +194,6 @@ export function mountShell(root) {
       });
     }
     items.push({ separator: true }, { label: 'Create a help desk', icon: 'plus', run: async () => { if (await confirmLeave()) app.emit('create'); } });
-    if (app.helpCenterUrl()) items.push({ label: 'Open help center', icon: 'external-link', run: () => window.open(app.helpCenterUrl(), '_blank', 'noopener') });
     openMenu(anchor, items, { label: 'Help desks' });
   }
 
@@ -314,21 +311,11 @@ export function mountShell(root) {
     announce(`Ticket tab ${next.id}`);
   }
 
-  const stopMailbox = watchMailbox(app, {
-    onImported: (s) => {
-      const parts = [];
-      if (s.created) parts.push(`${s.created} new request${s.created === 1 ? '' : 's'}`);
-      if (s.appended) parts.push(`${s.appended} repl${s.appended === 1 ? 'y' : 'ies'}`);
-      toast(`From email: ${parts.join(' and ')}.`, { kind: 'info' });
-    },
-  });
-
   paintDesk();
   paintStatus();
   route(current());
 
   return () => {
-    stopMailbox();
     offRoute();
     // A route still loading its screen must not mount it into this shell
     // once it is gone (switching desks starts one just before this runs).

@@ -15,7 +15,6 @@ import { errorView } from './views/gate.js';
 import { homeView } from './views/home.js';
 import { editorView } from './views/editor.js';
 import { parseAppHash, editHash } from './lib/links.js';
-import { roomForFile, openRoom } from './collab/session.js';
 import { appOptions, appOption, syncAppOptions } from './lib/app-options.js';
 import { installAppOptions } from './lib/apply-options.js';
 import { fileProblem } from './core/filetypes.js';
@@ -62,7 +61,6 @@ async function unmount() {
   return true;
 }
 
-
 /** The offline strip, when shown, stays above whichever screen is mounted. */
 let offlineBanner = null;
 function show(node) {
@@ -101,16 +99,7 @@ const nav = {
   templateDoc: (id) => go(`#/template/${encodeURIComponent(id)}`),
   importFile: (file) => route({ file }),
   recoverDraft: (draftKey) => route({ draftKey }),
-  // A shared workbook (editing together): its room, and the owner's file when known.
-  openLive: ({ server, room, path = null, uid = null }) => {
-    liveFile = path ? { path, uid } : null;
-    const hash = `#/live/${encodeURIComponent(room)}?${new URLSearchParams({ server })}`;
-    history.replaceState(null, '', hash);
-    route({ reload: true });
-  },
 };
-/** The owner's file a shared workbook was opened from, while its room is being opened. */
-let liveFile = null;
 
 function openEditor(doc, initialRange = null) {
   const view = editorView({ doc, ...nav, initialRange });
@@ -197,24 +186,6 @@ async function route({ reload = false, file = null, draftKey = null } = {}) {
       return;
     }
     // Reading a file without a session would pop the SDK's dialog by itself; ask first, in place.
-    if (r === 'live') {
-      showLoading(t('app.joiningShared'));
-      const { room, server, token, range } = parseHash();
-      try {
-        const doc = await openRoom({ server, room, token, ...(liveFile || {}) });
-        liveFile = null;
-        // The invitation was used: the address left behind opens the workbook for members, without it.
-        if (token) history.replaceState(null, '', `#/live/${encodeURIComponent(room)}?${new URLSearchParams({ server })}`);
-        openEditor(doc, range);
-        if (token) toast(t('app.joinedShared', { name: doc.name }), { icon: 'people', duration: 4000 });
-      } catch (e) {
-        console.error(e);
-        liveFile = null;
-        toast(e?.message || t('app.couldNotOpenShared'), { icon: 'alert', duration: 6000 });
-        go(HOME);
-      }
-      return;
-    }
     if (r === 'file') {
       // A shared spreadsheet's link names the file by its id: whoever follows it finds it at the
       // address their own drive shows for it (a shared one's masked path), and opens it there.
@@ -251,25 +222,6 @@ async function route({ reload = false, file = null, draftKey = null } = {}) {
         history.replaceState(null, '', '#/new');
         toast(t('app.fileGoneDraftOpened'), { icon: 'info', duration: 6000 });
       } else if (!P.samePath(doc.path, path)) forgetRecent(path); // the file was found where the drive keeps it now
-      // A file its owner shares for editing together opens as the shared workbook, which may be ahead of the file.
-      const shared = doc.path ? await roomForFile(doc.file) : null;
-      if (shared) {
-        try {
-          const live = await openRoom({ ...shared, path: doc.path, uid: doc.uid });
-          doc.destroy();
-          openEditor(live, range);
-          return;
-        } catch (e) {
-          console.warn('The shared workbook could not be opened; opening the file instead', e);
-          // Closed or deleted (from another device, say), the room writes the file no more: it opens as any file does.
-          if ([404, 410].includes(e?.status)) toast(t('app.noLongerShared'), { icon: 'info', duration: 5000 });
-          else {
-            // Otherwise the room still writes the file, over whatever would be saved into it here (see Doc.holdForRoom).
-            doc.holdForRoom();
-            toast(t('app.sharedUnreachable'), { icon: 'info', duration: 8000 });
-          }
-        }
-      }
       openEditor(doc, range);
     } catch (e) {
       console.error(e);

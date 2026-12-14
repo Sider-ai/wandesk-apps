@@ -10,8 +10,6 @@ import { plural } from '../lib/format.js';
 import { confirmDialog, ignoreChanges, notifyChanged, openModal } from './modal.js';
 import { primeToastRegion, toast } from './toast.js';
 import { openOnboarding } from './onboarding.js';
-import { calendarFeedUrl, reconcilePublishedPages, startFeedSync, unpublishJob } from './publish.js';
-import { openCalendarShare } from './calendar.js';
 import { openGuidesEditor } from './guides.js';
 import { openTemplatesEditor } from './plans.js';
 import { openSnapshots, snapshotSummary } from './snapshots.js';
@@ -248,18 +246,6 @@ export function startApp({ store, user }) {
     const modalRef = { current: null };
     const { settings } = store.state;
     const company = el('input', { class: 'input', type: 'text', value: settings.companyName ?? '', placeholder: 'Shown on offer letters and emails' });
-    /* Where the apply button on every published page sends applications.
-       It used to live only in the Publish dialog — which is offered for a
-       job that is not published yet — so once every open role was live
-       there was no way left to change it: a recruiter leaving, or a
-       switch to a shared inbox, meant unpublishing a page to reach the
-       field. One address serves the whole site, so it belongs here. */
-    const applyEmail = el('input', {
-      class: 'input',
-      type: 'email',
-      value: settings.applyEmail ?? '',
-      placeholder: 'applications@yourcompany.com',
-    });
 
     /* Pipeline stages: rename, reorder, add, and remove intermediate steps.
        Applied and Hired stay pinned; Offer keeps its signing semantics. */
@@ -563,25 +549,6 @@ export function startApp({ store, user }) {
         toast('Pick at least one working day — open interview times are suggested inside them.', 'error');
         return;
       }
-      // The same test publishing applies: the address is baked into every
-      // live page's apply button, and there is no second chance to notice
-      // a typo there.
-      const applyTo = applyEmail.value.trim();
-      if (applyTo && !applyTo.includes('@')) {
-        toast('That does not look like an email address applications can reach.', 'error');
-        return;
-      }
-      // And a live page cannot be left with nowhere to apply: clearing the
-      // address re-renders every published posting without its apply
-      // button, so the page would invite nobody to do anything.
-      const livePages = store.state.jobs.filter((j) => j.published && j.status === 'open').length;
-      if (!applyTo && livePages > 0) {
-        toast(
-          `${plural(livePages, 'job page')} ${livePages === 1 ? 'is' : 'are'} live and ${livePages === 1 ? 'needs' : 'need'} an address for the apply button. Unpublish first if you want the pages without one.`,
-          'error'
-        );
-        return;
-      }
       save.disabled = true;
       // Store only real overrides so improved defaults reach existing users.
       const overrides = {};
@@ -610,12 +577,9 @@ export function startApp({ store, user }) {
       // untouched account keeps following the app defaults.
       const cleanStages = stageDraft.map((s) => ({ key: s.key, label: s.label.trim() }));
       const stagesChanged = JSON.stringify(cleanStages) !== JSON.stringify(stagesAtOpen);
-      const companyRenamed = company.value.trim() !== String(settings.companyName ?? '').trim();
-      const applyAddressChanged = applyTo !== String(settings.applyEmail ?? '').trim();
       try {
         await store.updateSettings({
           companyName: company.value.trim(),
-          applyEmail: applyTo,
           timeZone: timeZone.value,
           emailTemplates: overrides,
           offerTemplate: letterBody.trim() && letterBody !== DEFAULT_OFFER_TEMPLATE ? letterBody : null,
@@ -644,22 +608,6 @@ export function startApp({ store, user }) {
       }
       modal.close();
       toast('Settings saved');
-      // Every published job page prints the company name — in its heading,
-      // its <title>, its share card, and its JobPosting data — and bakes
-      // the applications address into its apply button; so does the index
-      // of open roles. They are static files, so a change here left the
-      // live site introducing the company under its old name, or sending
-      // applicants to an address nobody reads, until each job happened to
-      // be edited. Re-render them (best-effort: a failure here must not
-      // cast doubt on the settings that did save).
-      if (companyRenamed || applyAddressChanged) {
-        try {
-          await reconcilePublishedPages(ctx);
-        } catch (err) {
-          console.error(err);
-          toast('Couldn’t update the published job pages. Review them from the Jobs view.', 'error');
-        }
-      }
     });
     company.addEventListener('keydown', (e) => e.key === 'Enter' && save.click());
 
@@ -668,17 +616,6 @@ export function startApp({ store, user }) {
       wide: true,
       content: [
         field('Company name', company, 'set-company'),
-        el(
-          'div',
-          { class: 'field' },
-          el('label', { for: 'set-apply-email' }, 'Applications go to'),
-          applyEmail,
-          el(
-            'p',
-            { class: 'muted small' },
-            'Where the apply button on your published job pages sends applications. Changing it re-renders the pages that are live.'
-          )
-        ),
         el(
           'div',
           { class: 'field' },
@@ -786,35 +723,6 @@ export function startApp({ store, user }) {
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'Interview calendar'),
-          el(
-            'div',
-            { class: 'input-row' },
-            el(
-              'button',
-              {
-                class: 'btn btn-sm',
-                // Swapping one dialog for another is a dismissal, not a
-                // save: unsaved settings get the same "Discard changes?".
-                onClick: async () => {
-                  if ((await modalRef.current?.requestClose()) === false) return;
-                  openCalendarShare(ctx);
-                },
-              },
-              icon('calendar', 14),
-              calendarFeedUrl(settings) ? 'Manage the calendar link…' : 'Subscribe in your calendar…'
-            ),
-            calendarFeedUrl(settings) ? el('span', { class: 'muted small' }, 'Sharing is on') : null
-          ),
-          el(
-            'p',
-            { class: 'muted small' },
-            'Publishes your interviews as one calendar your own app can subscribe to, instead of a file per interview. The link is public but unlisted; the dialog explains exactly what it carries.'
-          )
-        ),
-        el(
-          'div',
-          { class: 'field' },
           el('label', {}, 'Reminders'),
           el('label', { class: 'task-label', for: 'rem-browser' }, browserCheck, el('span', {}, 'Browser notifications (asks for permission)')),
           reminderRow('interviews', 'Interviews starting soon'),
@@ -863,7 +771,6 @@ export function startApp({ store, user }) {
       ],
       footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), save],
     });
-    applyEmail.id = 'set-apply-email';
     timeZone.id = 'set-zone';
     modalRef.current = modal;
   }
@@ -922,16 +829,6 @@ export function startApp({ store, user }) {
       } catch (err) {
         toast(err.message, 'error');
         return;
-      }
-      // The hosted job pages must match the restored data — a restore can
-      // drop jobs whose pages would otherwise stay public with no record
-      // (and no Unpublish button) left pointing at them. Best-effort: a
-      // failure here must not cast doubt on the completed restore.
-      try {
-        await reconcilePublishedPages(ctx);
-      } catch (err) {
-        console.error(err);
-        toast('Couldn’t sync the published job pages. Review them from the Jobs view.', 'error');
       }
     });
 
@@ -1206,12 +1103,6 @@ export function startApp({ store, user }) {
                 danger: true,
               });
               if (!ok) return;
-              // Public pages must not outlive the jobs they describe; take
-              // them down first, best-effort like a single job deletion.
-              // Sequential, because each unpublish rewrites the site index.
-              for (const job of store.state.jobs.filter((j) => j.published)) {
-                await unpublishJob(ctx, job.id).catch(() => {});
-              }
               try {
                 await store.wipeSampleData();
               } catch (err) {
@@ -1321,7 +1212,6 @@ export function startApp({ store, user }) {
   // A shared calendar has to keep up with the data on its own: interviews
   // change from half a dozen places, and a feed only some of them updated
   // would be worse than no feed at all.
-  const stopFeedSync = startFeedSync(ctx);
   const onHashChange = () => {
     content.scrollTop = 0;
     render();
@@ -1346,7 +1236,6 @@ export function startApp({ store, user }) {
   teardownApp = () => {
     unsubscribe();
     stopNotifications();
-    stopFeedSync();
     window.removeEventListener('hashchange', onHashChange);
     window.removeEventListener('keydown', onGlobalKey);
   };

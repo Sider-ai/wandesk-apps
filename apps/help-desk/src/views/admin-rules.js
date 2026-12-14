@@ -276,7 +276,6 @@ function sampleData() {
     requester,
     agent: app.me || { name: 'You' },
     desk: app.replica.meta || { name: 'Help desk' },
-    link: app.helpCenterUrl() ? `${app.helpCenterUrl()}/requests/${t?.id || 1042}` : 'https://help.example.com/requests/1042',
   };
 }
 
@@ -560,7 +559,7 @@ function triggersList(root) {
   root.append(
     head('Triggers', null, h('a.btn.btn-primary', { href: '#/admin/triggers/new' }, icon('plus', { size: 15 }), 'New trigger')),
     callout('workflow',
-      h('p', h('strong', 'Triggers act on tickets automatically. '), 'Each time a ticket is created or updated, active triggers are checked from top to bottom. When a trigger\'s conditions match, its actions run, such as setting a priority, assigning a group or emailing the requester.'),
+      h('p', h('strong', 'Triggers act on tickets automatically. '), 'Each time a ticket is created or updated, active triggers are checked from top to bottom. When a trigger\'s conditions match, its actions run, such as setting a priority or assigning a group.'),
       h('p.subtle', 'A trigger runs at most once per update, and later triggers see the changes earlier ones made, so order matters.')),
     items,
   );
@@ -568,7 +567,7 @@ function triggersList(root) {
     clear(items);
     const triggers = list();
     if (!triggers.length) {
-      items.append(h('li', emptyState({ glyph: 'workflow', title: 'No triggers', text: 'Without triggers nobody is emailed automatically. Create one to confirm new requests or send replies to customers.', action: h('a.btn.btn-primary', { href: '#/admin/triggers/new' }, 'Create a trigger') })));
+      items.append(h('li', emptyState({ glyph: 'workflow', title: 'No triggers', text: 'Create a trigger to assign tickets or set their priority.', action: h('a.btn.btn-primary', { href: '#/admin/triggers/new' }, 'Create a trigger') })));
       return;
     }
     triggers.forEach((t, i) => {
@@ -651,7 +650,7 @@ function triggerEditor(root, id) {
     editorSection('Details', null, title.el, activeRow(draft.active !== false, (on) => { draft.active = on; frame.refresh(); }, 'Active', 'Inactive triggers are skipped.')),
     editorSection('Runs when', null, events),
     editorSection('Conditions', 'Use "Updated by" and "Comment" to react to who made the change and whether they wrote a message.', conds.el),
-    editorSection('Actions', 'What happens when the conditions match. Email actions use the help desk\'s email settings.', acts.el),
+    editorSection('Actions', 'What happens when the conditions match.', acts.el),
     h('div.ar-summary-wrap', summary),
   );
   paintSummary();
@@ -694,7 +693,7 @@ function fieldsList(root) {
           h('span.ar-item-icon', icon(ic, { size: 16 })),
           h('span.ar-item-text',
             h('span.ar-item-title', f.title, f.active === false ? h('span.badge', 'Inactive') : null),
-            h('span.ar-item-sub', [typeLabel, f.type === 'dropdown' ? `${f.options?.length || 0} options` : null, f.required ? 'Required to solve' : null, f.portal ? 'In the help center' : null].filter(Boolean).join(' · ')))),
+            h('span.ar-item-sub', [typeLabel, f.type === 'dropdown' ? `${f.options?.length || 0} options` : null, f.required ? 'Required to solve' : null].filter(Boolean).join(' · ')))),
         switchInput({ checked: f.active !== false, label: `${f.title} active`, onChange: (on) => editList('fields', (l) => l.map((x) => (x.id === f.id ? { ...x, active: on } : x)), on ? `"${f.title}" is shown on tickets.` : `"${f.title}" is hidden from tickets.`) }),
         moreButton(`Actions for ${f.title}`, () => [
           { label: 'Edit', icon: 'pencil', run: () => go(`/admin/fields/${f.id}`) },
@@ -782,7 +781,7 @@ function fieldEditor(root, id) {
     root.append(emptyState({ glyph: 'text-cursor-input', title: 'This field no longer exists', action: h('a.btn', { href: '#/admin/fields' }, 'Back to ticket fields') }));
     return null;
   }
-  const original = existing ? clone(existing) : { id: newId(), title: '', type: 'dropdown', desc: '', active: true, portal: false, required: false, options: [] };
+  const original = existing ? clone(existing) : { id: newId(), title: '', type: 'dropdown', desc: '', active: true, required: false, options: [] };
   if (!original.options) original.options = [];
   const draft = clone(original);
   const value = () => {
@@ -824,15 +823,12 @@ function fieldEditor(root, id) {
     if (draft.type !== 'dropdown') return;
     optionsWrap.append(editorSection('Options', null, optionsEditor(draft.options, (v) => { draft.options = v; frame.refresh(); }).el));
   }
-  const portalId = uid('p');
   const reqId = uid('rq');
   frame.body.append(
     editorSection('Details', null, h('div.ar-grid-2', title.el, desc.el), activeRow(draft.active !== false, (on) => { draft.active = on; frame.refresh(); }, 'Active', 'Inactive fields are hidden from tickets; their values are kept.')),
     editorSection('Type', isNew ? null : 'The type cannot change after a field is created, so existing values stay valid.', typeCards),
     optionsWrap,
     editorSection('Behavior', null,
-      h('label.ar-check', { for: portalId }, h(`input#${portalId}`, { type: 'checkbox', checked: !!draft.portal, onchange: (e) => { draft.portal = e.target.checked; frame.refresh(); } }),
-        h('span', h('span.ar-check-label', 'Customers can see and fill it in the help center'), h('span.field-hint', 'Shown on the help center request form.'))),
       h('label.ar-check', { for: reqId }, h(`input#${reqId}`, { type: 'checkbox', checked: !!draft.required, onchange: (e) => { draft.required = e.target.checked; frame.refresh(); } }),
         h('span', h('span.ar-check-label', 'Required to solve'), h('span.field-hint', 'Agents must fill it in before submitting a ticket as Solved.')))),
   );

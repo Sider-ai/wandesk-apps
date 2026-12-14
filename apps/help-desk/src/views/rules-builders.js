@@ -296,24 +296,6 @@ export function actionBuilder({ kind = 'macro', value = [], onChange, emptyText 
     return state.map((a) => ({ ...a }));
   }
 
-  function emailEditor(a, i) {
-    const n = i + 1;
-    const toId = uid('to');
-    const subjId = uid('subj');
-    const bodyId = uid('body');
-    let last = null;
-    const to = a.field === 'notify_email'
-      ? h(`input#${toId}.input`, { type: 'email', value: a.to || '', placeholder: 'team@example.com', autocomplete: 'off', oninput: (e) => { state[i].to = e.target.value.trim(); changed(); } })
-      : null;
-    const subject = h(`input#${subjId}.input`, { type: 'text', value: a.subject || '', maxlength: 300, oninput: (e) => { state[i].subject = e.target.value; changed(); }, onfocus: (e) => { last = e.target; } });
-    const body = h(`textarea#${bodyId}.textarea.rb-body`, { rows: 6, maxlength: 8000, oninput: (e) => { state[i].body = e.target.value; changed(); }, onfocus: (e) => { last = e.target; } }, a.body || '');
-    return h('div.rb-email',
-      to ? h('div.field', h('label.field-label', { for: toId }, `Action ${n}: send to`), to) : h('p.rb-email-note', icon('mail', { size: 14 }), 'Sent to the requester and the ticket\'s CCs. Customers can unsubscribe from the link in every email.'),
-      h('div.field', h('label.field-label', { for: subjId }, 'Email subject'), subject),
-      h('div.field', h('div.rb-label-row', h('label.field-label', { for: bodyId }, 'Email body'), placeholderButton(() => last || body)), body,
-        h('p.field-hint', 'Plain text. A link to the request in the help center and the request number are added at the end.')));
-  }
-
   function rowEl(a, i) {
     const n = i + 1;
     const fields = actionFields(kind, customFields());
@@ -329,9 +311,7 @@ export function actionBuilder({ kind = 'macro', value = [], onChange, emptyText 
     fieldBtn.classList.add('rb-control', 'rb-field');
     fieldBtn.dataset.focus = `a-${i}-field`;
     const vk = actionValueKind(a.field, allFields());
-    const valueEl = vk === 'email'
-      ? null
-      : valueControl(vk, a.value, (v) => {
+    const valueEl = valueControl(vk, a.value, (v) => {
         state[i].value = v;
         changed();
       }, { label: `Action ${n} value`, field: a.field, context: kind === 'trigger' ? 'trigger' : 'action' });
@@ -343,10 +323,9 @@ export function actionBuilder({ kind = 'macro', value = [], onChange, emptyText 
         changed();
       },
     }, icon('x', { size: 16 }));
-    return h(`li.rb-row${vk === 'email' ? '.rb-row-email' : ''}`,
+    return h('li.rb-row',
       h('div.rb-sentence', labelSelect(fieldBtn, `Action ${n}`), valueEl ? h('div.rb-value', { dataset: { focusWrap: `a-${i}-value` } }, valueEl) : null),
-      remove,
-      vk === 'email' ? h('div.rb-email-wrap', { dataset: { focusWrap: `a-${i}-value` } }, emailEditor(a, i)) : null);
+      remove);
   }
 
   function render(focusKey) {

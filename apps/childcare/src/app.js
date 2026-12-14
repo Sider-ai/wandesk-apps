@@ -11,8 +11,6 @@ export const app = {
   demo: false,
   env: 'web',
   avatarUrl: null,
-  team: null, // { url, role, school } when working through a school server
-  workspaces: null,
   // In a school with family access: { guardianId, studentIds } for a parent,
   // { staffId } for staff. In the demo's family preview, the chosen family.
   me: { guardianId: null, staffId: null, studentIds: null },
@@ -26,7 +24,7 @@ export const app = {
 // localStorage per person and school; only leaving the kiosk clears it.
 // The director's own school stays 'own' when it runs through its server.
 const KIOSK_KEY = 'childcare.kiosk';
-const kioskScope = () => (app.user ? `${app.user.uuid}|${app.team && app.team.role !== 'owner' ? app.team.url : 'own'}` : null);
+const kioskScope = () => (app.user ? `${app.user.uuid}|own` : null);
 
 function kioskScopes() {
   try {
@@ -60,7 +58,7 @@ export function restoreKioskLock() {
 /** 'owner' | 'admin' | 'staff' | 'parent' */
 export function role() {
   if (app.demo) return app.demoRole === 'family' ? 'parent' : 'owner';
-  return app.team?.role || 'owner';
+  return 'owner';
 }
 
 export const isFamily = () => role() === 'parent';

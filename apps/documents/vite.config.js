@@ -1,9 +1,7 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
-import collabDevServer from './dev/collab-dev-server.mjs';
 
 export default defineConfig({
-  plugins: [collabDevServer()],
   base: './',
   build: {
     target: 'es2022',

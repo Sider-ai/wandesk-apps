@@ -20,7 +20,6 @@
  * are cached per device (see responses.js).
  */
 import { normalizeSurvey, questionCount } from '../model/survey.js';
-import { coerce } from './collector-client.js';
 import { surveyId as newSurveyId, folderId as newFolderId } from '../lib/ids.js';
 
 export const INDEX_KEY = 'sv:index';
@@ -232,4 +231,16 @@ export function createRepo({ kv, fs }) {
       await kv.remove(collectorsKey(sid), cid);
     },
   };
+}
+
+export function coerce(value) {
+  if (value == null) return null;
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  return value;
 }

@@ -18,20 +18,6 @@ import { colorFor, initials } from './protocol.js';
 let composerCounter = 0;
 const esc = (s) => (globalThis.CSS?.escape ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&'));
 
-/** Usernames that can be @mentioned in the active document. */
-function mentionable(app) {
-  const ed = app.editor;
-  const s = ed?.collab;
-  if (!s) return [];
-  const names = new Map();
-  for (const p of s.participants()) names.set(p.username.toLowerCase(), p.username);
-  const cached = app.collab.membersCache.get(s)?.data;
-  for (const m of cached?.members || []) names.set(m.username.toLowerCase(), m.username);
-  if (s.owner?.username) names.set(s.owner.username.toLowerCase(), s.owner.username);
-  names.delete(s.user.username.toLowerCase());
-  return [...names.values()].sort((a, b) => a.localeCompare(b));
-}
-
 /**
  * A comment text box with @mention suggestions (a listbox the arrow keys,
  * Enter and Tab work in), Send and Cancel.
@@ -76,7 +62,7 @@ function composer(app, { key, label, placeholder, initial = '', submitLabel = 'S
     const m = /(^|[^\w@])@([A-Za-z0-9_.-]{0,64})$/.exec(before);
     if (!m) return close();
     const q = m[2].toLowerCase();
-    options = mentionable(app)
+    options = []
       .filter((n) => n.toLowerCase().startsWith(q))
       .slice(0, 8);
     index = 0;
@@ -184,7 +170,6 @@ export class CommentsPanel extends Panel {
       this.editing = null;
       if (this.visible) this.update();
     });
-    app.collab.on('change', () => this.visible && this.update());
     attach();
   }
 
@@ -214,9 +199,9 @@ export class CommentsPanel extends Panel {
       this.note.textContent = 'You can read comments on this document but not add any.';
     } else if (!session && !app.user) {
       this.note.hidden = false;
-      this.note.textContent = 'Comments are saved with this file. Sign in and share the document to discuss it with others.';
+      this.note.textContent = 'Comments are saved with this file.';
     } else this.note.hidden = true;
-    const known = new Set([...mentionable(app).map((n) => n.toLowerCase()), (session?.user.username || '').toLowerCase()].filter(Boolean));
+    const known = new Set([...[].map((n) => n.toLowerCase()), (session?.user.username || '').toLowerCase()].filter(Boolean));
     const parts = [];
     if (c.draft) parts.push(this.renderDraft(ed));
     const listed = c.listed(ed);

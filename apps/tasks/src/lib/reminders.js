@@ -72,7 +72,7 @@ async function show(title, body, { tag, onclick } = {}) {
     return true;
   } catch { /* fall through */ }
   // Some platforms (notably Chrome on Android) only allow notifications
-  // from a service worker. Clicks focus the app (see sw.template.js).
+  // from a service worker.
   try {
     const reg = await navigator.serviceWorker?.getRegistration?.();
     if (!reg?.showNotification) return false;

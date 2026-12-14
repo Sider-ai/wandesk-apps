@@ -13,11 +13,6 @@ import { createSnooze, snoozeTime } from '../lib/snooze.js';
 import { openSignatureDialog } from './signature.js';
 import { discardComposer } from './compose.js';
 import {
-  turnOnPush, turnOffPush, ensureSubscription, listenForPushes, stopListening,
-  pushNeedsHomeScreen, openHomeScreenHint, pushErrorCode, notificationStatus, dismissNewMail,
-  pushHealth, subscriptionIssue, healthText, healthAction, openUnblockHint,
-} from './push.js';
-import {
   createMailbox, enrichMessage, moveMessage, boxPath, BOX_DIRS, dayFolder, messageOrder,
 } from '../lib/mailbox.js';
 import { createMessageReads } from '../lib/messagereads.js';
@@ -76,13 +71,6 @@ const NAV_LS_KEY = 'wandesk-mail:nav';
 const THREAD_LS_KEY = 'wandesk-mail:conversations';
 // New-mail notifications are on unless turned off here; this marks the off.
 const NOTIFY_OFF_LS_KEY = 'wandesk-mail:notify-off';
-// Set once this device has been asked; after that only the menu asks.
-const NOTIFY_ASKED_LS_KEY = 'wandesk-mail:notify-asked';
-// When the "notifications are off" notice was put away, and for what.
-const PUSH_NOTICE_LS_KEY = 'wandesk-mail:push-notice';
-const PUSH_NOTICE_SNOOZE_MS = 7 * 24 * 3600_000;
-// A tab coming back checks pushes again, at most this often.
-const PUSH_CHECK_MS = 60_000;
 // Seconds a send can be taken back for, and the one it is until changed.
 const UNDO_SEND_CHOICES = [0, 5, 10, 20, 30];
 const UNDO_SEND_DEFAULT = 5;
@@ -194,7 +182,6 @@ export function renderApp(root, ctx) {
     fs: ctx.fs, mailPath: ctx.mailPath, scope, storage,
     kv: ctx.sample ? null : ctx.kv ?? null,
     events: ctx.sample ? null : ctx.events ?? null,
-    perms: ctx.sample ? null : ctx.perms ?? null,
   });
 
   const boxes = {
@@ -638,18 +625,10 @@ export function renderApp(root, ctx) {
     !ctx.sample && {
       label: 'Notify me on this device',
       icon: 'bell',
-      checked: notifyWanted(),
-      sub: ctx.canPush ? healthText(currentHealth()) : null,
+      checked: tabNotifyOn(),
       // On or off, not one of a set: the three themes above are the set.
       toggle: true,
-      onSelect: () => setNotify(!notifyWanted()),
-    },
-    pushOn() && {
-      label: 'Show sender and subject',
-      icon: 'eye',
-      checked: previewsOn(),
-      toggle: true,
-      onSelect: () => setPreviews(!previewsOn()),
+      onSelect: () => setNotify(!tabNotifyOn()),
     },
     { separator: true },
     // `?` opens the same sheet, and is on it. This is how anyone who has never
@@ -659,7 +638,7 @@ export function renderApp(root, ctx) {
       icon: 'keyboard',
       onSelect: () => openShortcuts({ folders: VIEWS, canCompose: Boolean(ctx.onCompose) }),
     },
-  ], { beforeOpen: ctx.canPush ? () => refreshPushStatus() : null });
+  ]);
 
   // The account, at the end of the bar: wandesk.js's <wandesk-user-menu> where the
   // SDK has it (usermenu.js), with the Apps launcher beside the picture, and
@@ -937,7 +916,6 @@ export function renderApp(root, ctx) {
     // search over it is started.
     resultOffset = 0;
     clearNewMail();
-    if (id === 'inbox' && !ctx.sample && !document.hidden) dismissNewMail().catch(() => {});
     clearSelection();
     renderActionBar();
     for (const n of navs) n.item.setAttribute('aria-current', String(n.id === id));
@@ -1019,8 +997,6 @@ export function renderApp(root, ctx) {
   // Mail that arrived while the user was reading something, or was scrolled
   // down the list, is announced here rather than by moving what they are
   // looking at.
-  // Says when new mail cannot reach this device, and the one way to fix it.
-  const pushNotice = el('div.push-notice', { role: 'status', hidden: true });
 
   const newMailPill = el('button.new-mail', {
     type: 'button', hidden: true,
@@ -1047,7 +1023,6 @@ export function renderApp(root, ctx) {
       newMailPill,
       meta,
     ),
-    pushNotice,
     listEl,
   );
 
@@ -2080,7 +2055,7 @@ export function renderApp(root, ctx) {
    * message restored *into* Archive, so the next Restore filed it straight
    * back into Trash -- and said "Restored to Trash" while doing it.
    */
-  const move = async (list, to, { restoring = false, onProgress, until, background = false, unsnoozing = false } = {}) => {
+  const move = async (list, to, { restoring = false, onProgress, until, unsnoozing = false } = {}) => {
     list = idle(list);
     const moved = [];
     let failed = 0;
@@ -2102,11 +2077,9 @@ export function renderApp(root, ctx) {
         const targetDay = unsnoozing ? dayFolder(new Date()) : oldDay;
         own(was, `${boxPath(ctx.mailPath, to)}/${targetDay}/${message.name}`);
         let previousSnooze = null;
-        let fallback = null;
         const path = await mailWrite(async () => {
           if (until) {
-            const result = await snooze.snooze(message, until, { background, previews: previewsOn() });
-            fallback = result.background ? null : result.reason;
+            const result = await snooze.snooze(message, until);
             return result.path;
           }
           const operation = () => moveMessage({ fs: ctx.fs, mailPath: ctx.mailPath,
@@ -2122,7 +2095,7 @@ export function renderApp(root, ctx) {
           return path;
         });
         boxes[from].remove(message);
-        moved.push({ unit, message, from, was, restoring, oldDay, previousSnooze, fallback });
+        moved.push({ unit, message, from, was, restoring, oldDay, previousSnooze});
         gone.get(unit).push(message);
         message.path = path;
         message.box = to;
@@ -2169,10 +2142,10 @@ export function renderApp(root, ctx) {
           if (landed === 'snoozed') await snooze.leave(message, operation);
           else await operation();
           if (previousSnooze) {
-            const result = await snooze.restore(message, {
+            await snooze.restore(message, {
               ...previousSnooze, token: crypto.randomUUID(), scheduleId: undefined,
             }, Boolean(previousSnooze.scheduleId));
-            restoredSnoozes.push({ fallback: result.background ? null : result.reason });
+            restoredSnoozes.push(message);
           }
         });
         // The folder the move had filed it in may have been opened since, and
@@ -2408,7 +2381,6 @@ export function renderApp(root, ctx) {
   const performSnooze = async (list, until) => {
     list = idle(list);
     if (!list.length) return;
-    const background = await snooze.consent();
     list = idle(list);
     if (!list.length) return;
     const changing = list.every((unit) => unit.latest.box === 'snoozed');
@@ -2419,8 +2391,8 @@ export function renderApp(root, ctx) {
         const previous = snooze.get(message.name);
         writing.add(message);
         try {
-          const result = await snooze.snooze(message, until, { background, previews: previewsOn() });
-          changed.push({ message, previous, fallback: result.background ? null : result.reason });
+          await snooze.snooze(message, until);
+          changed.push({ message, previous });
         } catch { failed++; }
         finally { writing.delete(message); }
       });
@@ -2444,7 +2416,7 @@ export function renderApp(root, ctx) {
       return;
     }
     const at = Math.max(0, visibleRows().indexOf(list[0].row));
-    const { moved, failed } = await move(list, 'snoozed', { until, background,
+    const { moved, failed } = await move(list, 'snoozed', { until,
       onProgress: progressLine('Snoozing', countOf(list)) });
     renderAfterChange();
     restoreFocus(at);
@@ -2459,9 +2431,7 @@ export function renderApp(root, ctx) {
   };
 
   const snoozeFallback = (results) => {
-    if (!results.some((result) => result.fallback)) return '';
-    return (results.some((result) => result.fallback === 'events_schedule_limit')
-      ? ' Background schedule limit reached.' : '') + ' It will come back when Mail is open.';
+    return results.length ? ' It will come back when Mail is open.' : '';
   };
 
   const runAction = async (id, list) => {
@@ -4933,24 +4903,6 @@ export function renderApp(root, ctx) {
 
   // -- new mail ---------------------------------------------------------------
 
-  /**
-   * Two ways to hear about new mail. Pushes, where this WanDesk has them: the
-   * published handler notifies, and the notification reaches this browser
-   * whether or not the app is open. They are on per account and per browser,
-   * since enable() registers the browser it runs in. Failing that, the tab
-   * shows a Notification itself while it is open but not looked at.
-   */
-  let browserPushStatus = 'off';
-  let subscriptionReady = false;
-  // Why the account's new-mail subscription will not run (see subscriptionIssue).
-  let subscriptionProblem = null;
-  const pushOn = () => Boolean(ctx.canPush) && browserPushStatus === 'on';
-  const refreshPushStatus = async () => {
-    if (ctx.canPush) browserPushStatus = await notificationStatus();
-    return pushOn();
-  };
-
-  const previewsOn = () => settings.get('notifyPreviews', true);
   const notifyOff = () => {
     try {
       return storage.getItem(NOTIFY_OFF_LS_KEY) === '1';
@@ -4965,155 +4917,6 @@ export function renderApp(root, ctx) {
     } catch {}
   };
   const tabNotifyOn = () => !notifyOff() && window.Notification?.permission === 'granted';
-  // With pushes the switch is this browser's push status; the tab's own
-  // banner stays the fallback while one is open.
-  const notifyWanted = () => (ctx.canPush ? pushOn() : tabNotifyOn());
-  const currentHealth = () => pushHealth({
-    canPush: Boolean(ctx.canPush),
-    off: notifyOff(),
-    homeScreen: pushNeedsHomeScreen(),
-    env: globalThis.wandesk?.env === 'app' ? 'app' : 'web',
-    status: browserPushStatus,
-    permission: window.Notification?.permission,
-    subscription: subscriptionProblem,
-  });
-
-  const noticeSnoozed = (health) => {
-    try {
-      const put = JSON.parse(storage.getItem(PUSH_NOTICE_LS_KEY) ?? 'null');
-      return put?.health === health && put.until > Date.now();
-    } catch {
-      return false;
-    }
-  };
-  const asked = () => {
-    try {
-      return Boolean(storage.getItem(NOTIFY_ASKED_LS_KEY));
-    } catch {
-      return true;
-    }
-  };
-
-  const updatePushNotice = () => {
-    if (!frame.isConnected) return;
-    const health = currentHealth();
-    const text = ctx.sample ? null : healthText(health);
-    // Not yet asked here: the first click asks, which says it better.
-    const waiting = health === 'not-set-up' && window.Notification?.permission === 'default' && !asked();
-    if (!text || waiting || noticeSnoozed(health)) {
-      pushNotice.hidden = true;
-      clear(pushNotice);
-      return;
-    }
-    const action = healthAction(health);
-    clear(pushNotice);
-    append(pushNotice, [
-      el('span.btn-icon', { html: icon('bell', 15), 'aria-hidden': 'true' }),
-      el('span.push-notice-text', {}, text),
-      action && el('button.btn.btn-small', {
-        type: 'button',
-        // From the click: turnOnPush() reaches enable() before any await.
-        onclick: action === 'turn-on' ? () => setNotify(true)
-          : action === 'unblock' ? () => openUnblockHint()
-            : () => openHomeScreenHint(),
-      }, action === 'turn-on' ? 'Turn on' : action === 'unblock' ? 'How to allow' : 'How to set up'),
-      el('button.icon-btn', {
-        type: 'button', html: icon('x', 16), 'aria-label': 'Dismiss', title: 'Dismiss',
-        onclick: () => {
-          try {
-            storage.setItem(PUSH_NOTICE_LS_KEY, JSON.stringify({ health, until: Date.now() + PUSH_NOTICE_SNOOZE_MS }));
-          } catch {}
-          pushNotice.hidden = true;
-        },
-      }),
-    ]);
-    pushNotice.hidden = false;
-  };
-
-  // What the handler runs with: whether to name sender and subject, and the
-  // user's own addresses, whose mail to themselves is not announced.
-  const pushContext = () => ({ previews: previewsOn(), self: [...ownAddresses] });
-
-  const pushProblem = (error) => {
-    const code = pushErrorCode(error);
-    if (code.startsWith('push_')) return 'This browser could not be set up for notifications.';
-    switch (code) {
-      case 'events_handler_not_found':
-      case 'events_handler_hash_mismatch':
-        return 'New mail notifications are not set up for this app yet.';
-      case 'events_handler_suspended':
-        return 'The notification handler needs to be published again.';
-      case 'insufficient_funds':
-        return 'Background notifications are paused until your Wandesk account has credit.';
-      case 'events_background_consent_required':
-        return 'Notifications need permission to run while WanDesk Mail is closed.';
-      case 'events_durable_requires_account':
-        return 'Notifications need a full Wandesk account.';
-      case 'events_disabled':
-        return 'This WanDesk server cannot run tasks in the background.';
-      case 'events_subscription_limit':
-      case 'too_many_requests':
-        return 'Too many requests. Try again in a moment.';
-      default:
-        return error?.message || 'Something went wrong.';
-    }
-  };
-
-  // Pushes could not be had, but the tab can still say so while it is open.
-  // Returns whether it will.
-  const fallBackToTab = (why) => {
-    if (window.Notification?.permission !== 'granted') {
-      toast(why, { iconName: 'alert' });
-      return false;
-    }
-    toast(`${why} You will be notified while WanDesk Mail is open.`, { iconName: 'bell' });
-    return true;
-  };
-
-  // One run at a time: the first-gesture ask and the welcome dialog's button
-  // can start together. turnOnPush() reaches enable() synchronously.
-  let pushing = null;
-  const startPush = () => (pushing ??= turnOnPush(pushContext()).finally(() => {
-    pushing = null;
-  }));
-
-  // From a click: nothing may be awaited before turnOnPush() reaches the
-  // browser's prompt.
-  const enablePush = async () => {
-    if (pushNeedsHomeScreen()) {
-      openHomeScreenHint();
-      return false;
-    }
-    const working = toast('Turning on notifications…', { iconName: 'bell', duration: 60_000 });
-    let result;
-    try {
-      result = await startPush();
-    } catch (error) {
-      working();
-      subscriptionProblem = subscriptionIssue(error) ?? subscriptionProblem;
-      await refreshPushStatus();
-      return fallBackToTab(pushProblem(error));
-    }
-    working();
-    if (result === 'declined') subscriptionProblem = 'permission_revoked';
-    if (result === 'on') {
-      subscriptionProblem = null;
-      await refreshPushStatus();
-      subscriptionReady = true;
-      toast(pushOn() ? 'You will be notified when mail arrives.' : 'Notification setup saved. This browser is being confirmed.',
-        { iconName: 'bell' });
-      return pushOn();
-    }
-    if (result === 'unavailable') return fallBackToTab('This WanDesk server does not send push notifications.');
-    await refreshPushStatus();
-    let why = 'This browser did not turn on notifications.';
-    if (result === 'declined') why = 'Notifications need permission to run while WanDesk Mail is closed.';
-    else if (browserPushStatus === 'blocked') why = 'Notifications are blocked for this site.';
-    toast(why, { iconName: 'alert' });
-    return false;
-  };
-
-  // Where this WanDesk has no pushes at all.
   const enableTabNotify = async () => {
     if (!window.Notification) {
       toast('This browser cannot show notifications.', { iconName: 'alert' });
@@ -5134,33 +4937,10 @@ export function renderApp(root, ctx) {
   const setNotify = async (on) => {
     rememberNotifyOff(!on);
     if (on) {
-      const turning = ctx.canPush ? enablePush() : enableTabNotify();
-      turning.finally(updatePushNotice).catch(() => {});
-      return turning;
+      return enableTabNotify();
     }
-    if (ctx.canPush) {
-      subscriptionReady = false;
-      await turnOffPush();
-      await refreshPushStatus();
-    }
-    updatePushNotice();
     toast('New mail notifications are off.', { iconName: 'bell' });
     return false;
-  };
-
-  // The handler's `context` is fixed when its subscription is made, so this
-  // makes a new one.
-  const setPreviews = async (on) => {
-    settings.set('notifyPreviews', on);
-    try {
-      await ensureSubscription(pushContext(), { replace: true });
-    } catch (error) {
-      settings.set('notifyPreviews', !on);
-      toast(`Could not change notifications: ${pushProblem(error)}`, { iconName: 'alert' });
-      return;
-    }
-    toast(on ? 'Notifications show the sender and subject.' : 'Notifications only say that mail arrived.',
-      { iconName: 'bell' });
   };
 
   /**
@@ -5195,10 +4975,7 @@ export function renderApp(root, ctx) {
   };
 
   const notifyNewMail = async (added) => {
-    // A notification while the user is looking at the app would tell them
-    // something they can already see. With pushes on, Wandesk's notification
-    // is the one: a page in the background shows it itself.
-    if ((pushOn() && subscriptionReady) || !tabNotifyOn() || document.hasFocus()) return;
+    if (!tabNotifyOn() || document.hasFocus()) return;
     let body = `${added.length} new messages`;
     if (added.length === 1) {
       const [message] = added;
@@ -5637,7 +5414,6 @@ export function renderApp(root, ctx) {
       stopWatching();
       stopPolling();
       // The next shell may be another account's.
-      stopListening();
     }).observe(root, { childList: true });
 
     // A tab coming back is when the answer matters most -- and the moment a
@@ -5659,8 +5435,6 @@ export function renderApp(root, ctx) {
       syncInbox();
       pullFlags();
       checkSnoozes();
-      if (ctx.canPush && !ctx.sample) checkPush();
-      if (folder === 'inbox' && !ctx.sample) dismissNewMail().catch(() => {});
     }, listening);
     window.addEventListener('online', () => {
       if (!frame.isConnected) return;
@@ -5734,99 +5508,6 @@ export function renderApp(root, ctx) {
   const initialSnoozes = checkSnoozes();
   Promise.resolve(setFolder('inbox')).then(() => { if (frame.isConnected) startWatching(); });
   pullFlags(true);
-  // Notifications are on unless turned off. Where this browser already allows
-  // them, pushes are turned on without asking; where it hasn't decided, it is
-  // asked once, from the first click or key press.
-  const browserAllows = async () => (globalThis.wandesk?.env !== 'app'
-    ? window.Notification?.permission === 'granted'
-    : Boolean(await Promise.resolve(globalThis.wandesk?.notifications?.hasPermission?.()).catch(() => false)));
-  const autoNotify = async () => {
-    if (ctx.sample || notifyOff() || !frame.isConnected) return;
-    const web = globalThis.wandesk?.env !== 'app';
-    if (web && !window.Notification) return;
-    if (ctx.canPush) {
-      if (pushNeedsHomeScreen()) return;
-      if (await browserAllows()) {
-        await quietPush();
-        return;
-      }
-    } else if (Notification.permission === 'granted') return;
-    if (web && Notification.permission === 'denied') return;
-    try {
-      if (storage.getItem(NOTIFY_ASKED_LS_KEY)) return;
-    } catch {
-      return;
-    }
-    const ask = () => {
-      document.removeEventListener('pointerdown', ask, true);
-      document.removeEventListener('keydown', ask, true);
-      try {
-        storage.setItem(NOTIFY_ASKED_LS_KEY, '1');
-      } catch {}
-      // Synchronously from the gesture, so the browser shows its prompt.
-      if (ctx.canPush) quietPush();
-      else Notification.requestPermission().catch(() => {});
-    };
-    document.addEventListener('pointerdown', ask, true);
-    document.addEventListener('keydown', ask, true);
-  };
-  // Not from a control of its own: Wandesk's "Notifications are on" push is the
-  // confirmation, and failures are only logged.
-  const quietPush = () => startPush().then(async (result) => {
-    if (result === 'declined') subscriptionProblem = 'permission_revoked';
-    if (result !== 'on') return;
-    subscriptionProblem = null;
-    await refreshPushStatus();
-    subscriptionReady = true;
-  }).catch((error) => {
-    subscriptionProblem = subscriptionIssue(error) ?? subscriptionProblem;
-    console.warn('[wandesk-mail] notifications not turned on', error);
-  }).finally(async () => {
-    await refreshPushStatus().catch(() => {});
-    updatePushNotice();
-  });
-
-  /**
-   * Repair what can be repaired without asking, and say what cannot: on
-   * load, and when the tab comes back. Pushes meant to be on where the
-   * browser allows them are turned on again; with them on, the account's
-   * subscription is made again if it lapsed, or its suspension is named.
-   */
-  let pushCheckedAt = 0;
-  let pushChecking = null;
-  const checkPush = ({ load = false } = {}) => {
-    if (!load && Date.now() - pushCheckedAt < PUSH_CHECK_MS) return pushChecking;
-    pushCheckedAt = Date.now();
-    pushChecking = (async () => {
-      const on = await refreshPushStatus().catch(() => false);
-      if (!frame.isConnected) return;
-      if (!on) {
-        if (load) await autoNotify();
-        else if (!notifyOff() && !pushNeedsHomeScreen() && await browserAllows()) await quietPush();
-        updatePushNotice();
-        return;
-      }
-      listenForPushes();
-      try {
-        await ensureSubscription(pushContext());
-        subscriptionReady = true;
-        subscriptionProblem = null;
-      } catch (error) {
-        subscriptionReady = false;
-        subscriptionProblem = subscriptionIssue(error);
-        console.warn('[wandesk-mail] new-mail subscription', pushErrorCode(error) || error);
-        // A problem the notice names is said there; anything else, once.
-        if (load && !subscriptionProblem) fallBackToTab(pushProblem(error));
-      }
-      updatePushNotice();
-    })().finally(() => {
-      pushChecking = null;
-    });
-    return pushChecking;
-  };
-
-  if (!ctx.canPush && !ctx.sample) autoNotify();
-  if (ctx.canPush && !ctx.sample) checkPush({ load: true });
   return {
     mailWrite,
     async refreshInbox() {
@@ -5838,7 +5519,7 @@ export function renderApp(root, ctx) {
     },
     /** Turn notifications on, from a click. Resolves whether they are on. */
     enableNotifications: () => setNotify(true),
-    notificationsOn: () => refreshPushStatus(),
+    notificationsOn: () => tabNotifyOn(),
     /** Open the message a notification was about, by its id. */
     openMessage: (id) => showArrived(
       id ? (unit) => unit.messages.some((message) => flagId(message.name) === id) : null,

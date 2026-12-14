@@ -1,17 +1,15 @@
 {
   "name": "teamchat",
   "version": "1.0.0",
-  "description": "Team messaging on WanDesk: workspaces, channels, threads, and direct messages",
+  "description": "Personal workspaces with channels, pinned messages and threads",
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "npm run build:worker && vite",
-    "build": "npm run build:worker && vite build",
+    "dev": "vite",
+    "build": "vite build",
     "build:app": "vite build",
     "build:icons": "node scripts/build-icons.mjs",
-    "build:worker": "vite build --config vite.worker.config.js",
     "preview": "vite preview",
-    "publish:handlers": "node scripts/publish-handlers.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

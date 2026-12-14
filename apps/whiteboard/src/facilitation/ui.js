@@ -73,7 +73,6 @@ import {
   resultsJSON,
 } from "./results.js";
 import { createOverlay } from "./overlay.js";
-import { createPeopleView } from "./people-view.js";
 import {
   createAuthoredField,
   fieldContent,
@@ -85,7 +84,6 @@ const TABS = [
   ["vote", "Voting"],
   ["poll", "Poll"],
   ["agenda", "Agenda"],
-  ["people", "People"],
   ["summary", "Summary"],
   ["history", "History"],
 ];
@@ -140,11 +138,6 @@ export function createFacilitationUI(api) {
     resultsVote = null,
     summaryPage = 0;
   const caches = {};
-  const peopleView = createPeopleView({
-    ...api,
-    announce,
-    refresh: renderPanel,
-  });
   const board = () => api.board();
   const me = () => api.identity();
   const role = () => api.role();
@@ -470,10 +463,6 @@ export function createFacilitationUI(api) {
       return;
     if (Date.now() - recordedAt < 30000) return;
     const people = new Map([[me().id, { name: me().name, role: role() }]]);
-    if (manage())
-      for (const p of api.roster())
-        if (!people.has(p.user))
-          people.set(p.user, { name: p.username, role: p.role });
     const stamp = now();
     const stale = [...people].filter(([id]) => {
       const p = b.workshop[participantKey(id)];
@@ -1007,7 +996,6 @@ export function createFacilitationUI(api) {
     const s = steps[n],
       run = board().workshop?.run;
     api.focusFrame(s.frame);
-    api.bring();
     if (s.minutes && run && api.canEdit()) {
       // A step's time limit takes the board timer, as it always has; one
       // someone else started is not replaced without a word.
@@ -1163,7 +1151,7 @@ export function createFacilitationUI(api) {
       session?.state === "active"
         ? `<button type="button" class="secondary" data-fac="session-end">${t("End workshop session")}</button>`
         : `<button type="button" class="primary" data-fac="session-start">${t("Start workshop session")}</button>`
-    }<button type="button" class="secondary" data-fac="bring" ${b.shared ? "" : "disabled"}>${t("Bring everyone to my view")}</button></div>
+    }</div>
     <h3>${t("Private mode")}</h3><p class="dialog-copy">${t("While private mode is on, each person sees only their own new sticky notes. Others appear face down until you reveal them. Private mode hides notes in this app. It is not encryption: anyone with access to the board data could read them.")}</p><div class="fac-actions">${
       s.private
         ? `<button type="button" class="primary" data-fac="private-reveal">${t("Reveal all contributions")}</button>`
@@ -1553,16 +1541,6 @@ export function createFacilitationUI(api) {
     const content = panel.querySelector("#fac-tabpanel");
     if (content.getAttribute("aria-labelledby") !== `fac-tab-${tab}`)
       content.setAttribute("aria-labelledby", `fac-tab-${tab}`);
-    if (tab === "people") {
-      // The People view owns its persistent controls. Release authored fields
-      // from the previous tab before it replaces that tab's markup.
-      if (!content.querySelector("#fac-people-view"))
-        for (const input of content.querySelectorAll(".fac-authored-input"))
-          input.destroy();
-      peopleView.render(content);
-      tabSignature = null;
-      return;
-    }
     const w = b.workshop || {};
     // Only the open tab's inputs are gathered; this runs on every draw.
     const inputs = {
@@ -1901,7 +1879,6 @@ export function createFacilitationUI(api) {
     const actions = {
       "session-start": () => toggleSession(true),
       "session-end": () => toggleSession(false),
-      bring: () => api.bring(),
       "private-on": () => setSetting({ private: newId() }),
       "private-reveal": () => setSetting({ private: null }),
       "stage-start": () => {
@@ -1936,7 +1913,6 @@ export function createFacilitationUI(api) {
           ),
         });
         api.focusFrame(byId().get(next));
-        api.bring();
       },
       "stage-all": () => setSetting({ stage: null }),
       "vote-add": () => vote(id, 1),
@@ -2650,7 +2626,6 @@ export function createFacilitationUI(api) {
   function detach() {
     clearTimeout(attendance);
     attendance = null;
-    peopleView.reset();
     close(false);
     overlay.detach();
     banner?.remove();
@@ -2968,7 +2943,6 @@ export function createFacilitationUI(api) {
     render,
     rosterChanged,
     // Raised hands changed: the People tab lists them as they are now.
-    handsChanged: () => renderPanel(),
     open,
     close,
     toggle: (next) => (panel ? close() : open(next)),

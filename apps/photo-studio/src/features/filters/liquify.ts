@@ -1082,11 +1082,7 @@ class LiquifyWorkspace {
     const img = this.level(k),
       scale = 2 ** k;
     await this.busyWhile('Finding faces with AI…', async () => {
-      const [{ ensureSignedIn }, { locateFaces }] = await Promise.all([
-        import('../retouch/ai'),
-        import('../../imaging/ai/desktop-ai'),
-      ]);
-      await ensureSignedIn();
+      const { locateFaces } = await import('../../imaging/ai/desktop-ai');
       const answer = await locateFaces(img);
       const list = parseFaceAnswer(answer, img.width, img.height).map((lm) => {
         for (const id of LANDMARKS) lm[id] = { x: lm[id].x * scale, y: lm[id].y * scale };

@@ -104,20 +104,6 @@ export class Sidebar {
         this.section('favorites', 'Favorites', collapsed.favorites, null, () => h('div.tree', { role: 'tree', 'aria-label': 'Favorites' }, ...favs.map((f) => this.item(f.space, getPage(f.space.tree, f.page), 1, 'fav')))),
       );
     }
-    const shared = ws.sharedSpaces();
-    const pendingRooms = ws.rooms.filter((r) => !ws.space(r.room)?.tree);
-    if (shared.length || pendingRooms.length) {
-      sections.push(
-        this.section('shared', 'Shared', collapsed.shared, null, () =>
-          h(
-            'div.tree',
-            { role: 'tree', 'aria-label': 'Shared pages' },
-            ...shared.flatMap((space) => childrenOf(space.tree).map((p) => this.item(space, p, 1, 'tree'))),
-            ...pendingRooms.map((r) => this.pendingRoom(r)),
-          ),
-        ),
-      );
-    }
     const privatePages = childrenOf(ws.personal.tree);
     sections.push(
       this.section(

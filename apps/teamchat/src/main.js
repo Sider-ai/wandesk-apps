@@ -1,222 +1,161 @@
 import './styles/index.css';
-import { el } from './ui/dom.js';
-import { icon } from './ui/icons.js';
-import { applyTheme } from './ui/theme.js';
-import { mountShell } from './ui/shell.js';
-import { store } from './lib/store.js';
-import { parseHash } from './lib/router.js';
+import { Store } from './lib/store.js';
+import { getDraft, draftKey, setDraft } from './lib/drafts.js';
 import { loadEmoji } from './lib/emoji.js';
-import { registerServiceWorker, captureInstallPrompt, listenForPushes } from './lib/pwa.js';
+import { formatMessage, formatBytes } from './lib/format.js';
+import { el, composing, enterSends } from './ui/dom.js';
 import { toast } from './ui/toast.js';
-import { mountOfflineBanner } from './ui/offline.js';
-import { navigate } from './lib/router.js';
-import { populateSampleData } from './lib/demo.js';
+import { applyTheme, currentTheme } from './ui/theme.js';
 
-const appRoot = document.getElementById('app');
+const root = document.getElementById('app');
+const store = new Store();
+let parent = null;
+let pinned = false;
+let active;
+let busy = false;
 
-function showError(title, message, onRetry) {
-  appRoot.replaceChildren(el('main.auth-view', {},
-    el('div.empty-icon', { html: icon('wifiOff', 30) }),
-    el('h1.auth-title', { style: { fontSize: '22px' } }, title),
-    el('p.auth-sub', {}, message),
-    el('button.btn.btn-primary.auth-cta', { type: 'button', onclick: onRetry }, 'Try again')));
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  root.inert = true;
+  try { await action(); }
+  catch (error) { toast(error.message || String(error)); }
+  finally { busy = false; root.inert = false; }
 }
 
-const SDK_URL = '/apps/wandesk-sdk.js';
+function button(label, action, cls = '') {
+  return el('button' + cls, { type: 'button', onclick: () => run(action) }, label);
+}
 
-/**
- * Wait for the deferred WanDesk SDK script (it loads ahead of this module).
- * Offline, the wait is short: a script the service worker had cached has
- * run by now, and one it had not cannot load until the network is back.
- */
-async function waitForWandesk(ms = navigator.onLine === false ? 1000 : 6000) {
-  const start = Date.now();
-  while (typeof wandesk === 'undefined') {
-    if (Date.now() - start > ms) return false;
-    await new Promise((r) => setTimeout(r, 50));
+function dialog(title, submit, value = '') {
+  const input = value !== null && el('textarea', { required: true, value, 'aria-label': title, rows: 2 });
+  const panel = el('dialog', {}, el('form', {
+    onsubmit(event) {
+      event.preventDefault();
+      if (input && !input.value.trim()) return;
+      panel.close();
+      run(() => submit(input && input.value.trim()));
+    },
+  }, el('h3', {}, title), input, el('footer', {},
+    button('Cancel', () => panel.close(), '.btn'),
+    el('button.btn.btn-primary', { type: 'submit' }, input ? 'Save' : 'Delete'))));
+  panel.onclose = () => panel.remove();
+  document.body.append(panel);
+  panel.showModal();
+  input?.focus?.();
+}
+
+function fileControl(label, props) {
+  const picker = el('input', { type: 'file', hidden: true, ...props });
+  return el('span', {}, button(label, () => picker.click()), picker);
+}
+
+async function download(file) {
+  const url = URL.createObjectURL(await wandesk.fs.read(file.path));
+  el('a', { download: file.name, href: url }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function sidebar() {
+  const workspaces = el('select', { 'aria-label': 'Workspace',
+    onchange: e => run(() => store.openWorkspace(e.target.value)) },
+    store.workspaces.map(w => el('option', { value: w.id, selected: w === store.workspace }, w.name)));
+  return el('aside', {},
+    el('h2', {}, 'Teamchat'), workspaces,
+    button('+ New workspace', () => dialog('New workspace', name => store.createWorkspace(name))),
+    el('h3', {}, 'Channels'),
+    el('nav', {}, store.channels.map(c => button('# ' + c.name,
+      () => store.openChannel(c.id), c === store.channel ? '.active' : ''))),
+    button('+ New channel', () => dialog('New channel', name => store.createChannel(name))),
+    el('div.spacer'),
+    button('Archive workspace', async () => { await store.archive(); toast('Saved in teamchat/archives'); }),
+    button('Theme · ' + currentTheme(), () => {
+      applyTheme({ system: 'light', light: 'dark', dark: 'system' }[currentTheme()]);
+      render();
+    }),
+    fileControl('Change photo', { accept: 'image/*', onchange: e => run(() => store.updateAvatar(e.target.files[0])) }),
+    button(store.profile.name, () => dialog('Display name', name => store.updateProfile({ name }), store.profile.name), '.active'));
+}
+
+function message(m) {
+  const replies = store.thread(m.id).length;
+  return el('article', {},
+    el('header', {}, store.avatar && el('img', { src: store.avatar, alt: '' }),
+      el('strong', {}, store.profile.name), el('time', {}, new Date(m.time).toLocaleString())),
+    el('div.body', { html: formatMessage(m.text) }),
+    m.attachments.map(f => button(f.name + ' · ' + formatBytes(f.size), () => download(f))),
+    el('footer', {},
+      button(m.pinned ? 'Unpin' : 'Pin', () => store.togglePin(m.id)),
+      !parent && button(m.parent ? 'View thread' : replies ? 'Replies · ' + replies : 'Reply',
+        () => { parent = m.parent || m.id; pinned = false; render(); }),
+      button('Edit', () => dialog('Edit message', text => store.editMessage(m.id, text), m.text)),
+      button('Delete', () => dialog(replies ? 'Delete message and replies?' : 'Delete message?', async () => {
+        if (parent === m.id) parent = null;
+        await store.deleteMessage(m.id);
+      }, null))));
+}
+
+function composer() {
+  const key = draftKey(store.workspace.id, parent || store.channel.id);
+  const input = el('textarea', {
+    rows: 2, placeholder: parent ? 'Reply' : 'Message #' + store.channel.name, value: getDraft(key)?.text || '',
+    oninput: () => setDraft(key, { text: input.value }),
+    onkeydown(e) {
+      if (!composing(e) && e.key === 'Enter' && !e.shiftKey && (e.metaKey || e.ctrlKey || enterSends(store.prefs))) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    },
+  });
+  const files = el('input', { type: 'file', multiple: true, 'aria-label': 'Attachments' });
+  const form = el('form.composer', { onsubmit(e) {
+    e.preventDefault();
+    run(async () => {
+      await store.send(store.channel.id, { text: input.value, files: files.files, parent });
+      requestAnimationFrame(() => root.querySelector('.composer textarea')?.focus());
+    });
+  } }, input, el('footer', {}, files, el('button.btn.btn-primary', { type: 'submit' }, 'Send')));
+  return form;
+}
+
+function render() {
+  if (active !== store.channel) {
+    active = store.channel;
+    parent = null;
+    pinned = false;
   }
-  return true;
-}
-
-/**
- * Ask for the SDK again after its first load failed (the app opened with no
- * network, the script not yet in the service worker's cache): a browser does
- * not retry a script tag that failed, so a fresh one is added, at the same
- * address the page names.
- */
-function loadSdk() {
-  const src = document.querySelector('script[src*="/apps/wandesk-sdk.js"]')?.getAttribute('src') || SDK_URL;
-  document.head.append(el('script', { src, async: true }));
+  const list = el('section', { 'aria-label': 'Messages' });
+  const search = el('input', { type: 'search', placeholder: 'Search messages', oninput: draw });
+  function draw() {
+    const messages = parent ? store.messages.filter(m => m.id === parent || m.parent === parent)
+      : pinned ? store.pins : store.messages.filter(m => !m.parent || search.value);
+    const rows = messages.filter(m => m.text.toLowerCase().includes(search.value.toLowerCase()));
+    list.replaceChildren(...rows.map(message));
+    if (!rows.length) list.append(el('p', {}, search.value ? 'No results' : pinned ? 'No pinned messages' : 'No messages yet'));
+  }
+  root.replaceChildren(sidebar(), el('main', {},
+    el('header', {}, el('h3', {}, '# ' + active.name), search,
+      button(parent ? 'Close thread' : pinned ? 'All messages' : 'Pinned', () => {
+        pinned = !parent && !pinned;
+        parent = null;
+        render();
+      }, '.btn')), list, !pinned && composer()));
+  draw();
+  list.scrollTop = list.scrollHeight;
 }
 
 async function start() {
-  // The offline strip, before anything can fail for want of a network: an
-  // installed app opened offline finds its shell in the cache, gets as far
-  // as reading the account, and lands on "Could not load your account" with
-  // a message from the SDK that says nothing about the network. Mounted here
-  // it says "You are offline" over that page, the sign-in page and the app
-  // alike, and clears when the network is back. Its line about messages
-  // going out later is kept for the app itself (nothing is sent from the
-  // pages before it), and a reconnect brings the poll forward when a
-  // workspace is open (pokeSync does nothing before one is).
-  mountOfflineBanner({ onReconnect: () => store.pokeSync(), note: () => !!appRoot.querySelector('.app-frame') });
-  // The network coming back while "Could not load your account" or "Could
-  // not reach WanDesk" is showing asks again on its own for what could not be
-  // had without it, the account or the SDK itself: those pages are where an
-  // app opened offline lands, and their Try again reloads the whole page,
-  // which is a lot to ask of someone who only had to wait for the
-  // connection. Only then: the sign-in page and the app itself are left
-  // alone, and a boot or an entry already in flight is not doubled.
-  window.addEventListener('online', () => {
-    if (accountFailed) boot();
-    else if (sdkFailed) enter();
-  });
-  // The installable app: cached shell, an update prompt when a new build is
-  // waiting, and notification clicks that land on the right message. This
-  // runs before sign-in so the shell is cached from the first visit.
-  // The update prompt stays until it is answered: it used to leave after
-  // fifteen seconds, and landing while the reader was typing it went unseen,
-  // with the new version then waiting until the tab was next opened. Reload
-  // is the reader's to press (a draft being typed is kept for the page that
-  // comes back); Dismiss puts the prompt away for this visit. One at a time:
-  // a second build arriving replaces the prompt rather than stacking one.
-  let updatePrompt = null;
-  registerServiceWorker({
-    onUpdate: (apply) => {
-      updatePrompt?.dismiss();
-      updatePrompt = toast('A new version of Teamchat is ready', { icon: 'sparkle', duration: Infinity, dismissible: true, action: { label: 'Reload', onClick: apply } });
-    },
-    onMessage: (msg) => { if (msg?.type === 'navigate' && typeof msg.route === 'string' && msg.route.startsWith('#/')) navigate(msg.route); },
-    // Which workspace this window shows, for the push handler deciding
-    // whether a banner would only repeat the screen: the bare workspace id,
-    // since a push names its workspace without the server half of the ref.
-    // Only a page actually running that workspace answers with it — the
-    // hash survives sign-out and boot failures, and a window that merely
-    // wears the address cannot badge, bold, or chime in the banner's place.
-    onRoute: () => {
-      const ws = String(parseHash(location.hash).ws || '').split('@')[0];
-      const open = !!store.ws && String(store.wsId || '').split('@')[0] === ws;
-      return { ws: open && ws ? ws : null };
-    },
-  }).catch(() => {});
-  await enter();
-}
-
-/**
- * A tap on one of Teamchat's WanDesk notifications opens the message it is
- * about. Added as soon as the SDK is there, so the tap that launched the app
- * reaches it too (WanDesk hands that one to the first handler only).
- */
-let clicksHeard = false;
-function listenForNotificationClicks() {
-  if (clicksHeard || typeof wandesk.notifications?.on !== 'function') return;
-  clicksHeard = true;
-  wandesk.notifications.on('click', ({ uid, target, data } = {}) => {
-    const route = typeof data?.r === 'string' ? data.r : String(target || '').replace(/^\//, '');
-    if (route.startsWith('#/')) navigate(route);
-    // Closes the same notification on the user's other devices.
-    if (uid) wandesk.notifications.dismiss(uid).catch(() => {});
-  });
-}
-
-// Whether "Could not reach WanDesk" is the page showing, for the retry the
-// network's return brings (see start); and whether an entry is in flight, so
-// that retry cannot run two at once.
-let sdkFailed = false;
-let entering = false;
-
-/**
- * From the SDK on: wait for it (asking for it afresh when its first load
- * failed), then the sign-in page, or the app.
- */
-async function enter() {
-  if (entering) return;
-  entering = true;
-  const again = sdkFailed;
-  sdkFailed = false;
-  try {
-    if (again && typeof wandesk === 'undefined') loadSdk();
-    // Offline, the wait is the short one (see waitForWandesk). A network that
-    // comes back inside it says so before the wait has failed, so no
-    // `online` event follows the failure to bring the retry (see start):
-    // when the browser says the network is back by then, the SDK is asked
-    // for once more before anything is shown.
-    const offline = navigator.onLine === false;
-    let ok = await waitForWandesk();
-    if (!ok && offline && navigator.onLine !== false && typeof wandesk === 'undefined') {
-      loadSdk();
-      ok = await waitForWandesk(6000);
-    }
-    if (!ok) {
-      sdkFailed = true;
-      // What failed and what to try: the script is what did not come, and a
-      // content blocker stops it as surely as a lost connection does, so
-      // "check your connection" alone sent a reader who was online looking
-      // in the wrong place.
-      showError('Could not reach WanDesk', 'The WanDesk script (js.wandesk.ai) did not load. Check your connection or a content blocker, then try again.', () => location.reload());
-      return;
-    }
-    listenForNotificationClicks();
-    listenForPushes();
-  } finally {
-    entering = false;
-  }
-  await boot();
-}
-
-// Whether the "Could not load your account" page is the one showing, for the
-// retry the network's return brings (see start); and whether a boot is in
-// flight, so that retry and a sign-in cannot run two at once.
-let accountFailed = false;
-let booting = false;
-
-async function boot() {
-  if (booting) return;
-  booting = true;
-  try {
-    await store.loadMe();
-  } catch (e) {
-    console.error(e);
-    booting = false;
-    accountFailed = true;
-    showError('Could not load your account', e?.message || 'Something went wrong talking to Wandesk.', () => location.reload());
-    return;
-  }
-  booting = false;
-  accountFailed = false;
-  // The saved preference wins over the pre-paint localStorage value (it syncs across devices).
-  if (store.profile?.prefs?.theme) applyTheme(store.profile.prefs.theme);
-  mountShell(appRoot);
-  window.wandesk?.app?.expose?.({
+  await store.loadMe();
+  if (store.prefs.theme) applyTheme(store.prefs.theme);
+  store.addEventListener('change', render);
+  render();
+  window.wandesk.app.expose({
     store,
-    get profile() {
-      return store.profile;
-    },
-    get workspaces() {
-      return store.workspaces || [];
-    },
-    get channels() {
-      return store.channels || [];
-    },
+    get profile() { return store.profile; },
+    get workspaces() { return store.workspaces; },
+    get channels() { return store.channels; },
   });
-  // The emoji table is a separate chunk; fetch it now so messages and the
-  // picker have it by the time a workspace is on screen.
-  loadEmoji().catch(() => {});
+  loadEmoji().then(render).catch(() => {});
 }
 
-captureInstallPrompt();
-
-// A file dropped anywhere but the composer would otherwise be opened by the
-// browser in place of the app, taking an unsent message with it. The composer
-// handles its own drops before this runs; everywhere else the drop is inert.
-for (const type of ['dragover', 'drop']) {
-  document.addEventListener(type, (e) => {
-    if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
-  });
-}
-
-// Console demo helper is available in deployed builds as well as development.
-window.teamchat = { populateSampleData };
-if (import.meta.env?.DEV) window.__tc = { store };
-
-start();
+start().catch(error => root.replaceChildren(el('p', { role: 'alert' }, error.message), button('Retry', () => location.reload())));

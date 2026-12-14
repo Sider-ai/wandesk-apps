@@ -1,12 +1,4 @@
-/**
- * The platform the app runs on: WanDesk (the real thing), or local demo mode,
- * which keeps everything in this browser and runs the collector worker
- * in-page. Local mode starts with ?local in the URL and exists for trying the
- * app without an account, for development, and for tests. Everything above
- * this file sees the same small interface either way.
- */
 import { createLocalKv } from './local-kv.js';
-import { LOCAL_WORKER_URL, LOCAL_WORKER_FILE_KEY, localWorkerFetch, localWorkerFile } from './local-worker.js';
 
 function wandeskBackend(wandesk) {
   return {
@@ -21,13 +13,11 @@ function wandeskBackend(wandesk) {
       },
       delete: (path) => wandesk.fs.delete(path),
     },
-    workers: wandesk.workers,
     auth: {
       getUser: () => wandesk.auth.getUser(),
       getProfilePicture: () =>
         typeof wandesk.auth?.getProfilePicture === 'function' ? wandesk.auth.getProfilePicture() : Promise.resolve(null),
     },
-    fetchWorker: (url, init) => fetch(url, init),
     ai: wandesk.ai,
   };
 }
@@ -54,30 +44,16 @@ function localBackend(storage = globalThis.localStorage) {
       storage.removeItem(fsKey(path));
     },
   };
-  const workers = {
-    async create(name, filePath) {
-      storage.setItem(LOCAL_WORKER_FILE_KEY, filePath);
-      return { name, url: LOCAL_WORKER_URL, file_path: filePath };
-    },
-    async get(name) {
-      return { name, url: LOCAL_WORKER_URL, file_path: localWorkerFile(storage) };
-    },
-    async delete() {
-      return true;
-    },
-  };
   const user = { username: 'local', uuid: 'local' };
   return {
     mode: 'local',
     env: 'web',
     kv,
     fs,
-    workers,
     auth: {
       getUser: async () => user,
       getProfilePicture: async () => null,
     },
-    fetchWorker: localWorkerFetch(storage),
     ai: null,
   };
 }

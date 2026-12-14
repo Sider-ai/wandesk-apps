@@ -219,14 +219,10 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
   const comments = w.toggleReviewingPane ? el('button.ed-pill.ed-comments-button', { type: 'button', 'aria-label': 'Comments', title: 'Comments and changes', 'aria-pressed': 'false',
     onclick: () => w.toggleReviewingPane() }, commandIconEl('comment', 16)) : null;
   comments?.addEventListener('mousedown', e => e.preventDefault());
-  const shareItems = w.shareItems;
-  const share = shareItems ? el('button.ed-pill.ed-share', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Share', title: 'Share',
-    onclick: e => openMenu({ anchor: share, label: 'Share', minWidth: 240, align: 'end', pointer: !!e.detail, onClose: e.detail ? focusEditor : null, items: shareItems() }) },
-  commandIconEl('share', 16), el('span.ed-pill-label', {}, 'Share'), el('span.ribbon-caret', { 'aria-hidden': 'true' })) : null;
 
   const left = el('div.ed-title-left', {}, autosave, quick, customize, menubar.el, allMenus);
   const middle = el('div.canvas-title-wrap', {}, title, details, status);
-  const right = el('div.canvas-title-actions', {}, search, modeButton, comments, share, local ? c.exportButton : account);
+  const right = el('div.canvas-title-actions', {}, search, modeButton, comments, local ? c.exportButton : account);
   const node = el('div.ed-titlebar', {}, left, middle, right);
   renderQuick();
   // The room changes with the window and with what the rest of the title bar shows: the menu names and the actions
@@ -245,7 +241,6 @@ export function createTitleBar({ w, c, a, local, title, status, account, menus, 
     if (modeLabel.textContent !== label) { modeLabel.textContent = label; modeIcon.replaceChildren(commandIconEl(icon, 16)); modeButton.setAttribute('aria-label', `Editing mode: ${label}`); }
     modeButton.disabled = !a.hasDocument?.();
     if (comments) { comments.setAttribute('aria-pressed', String(!!w.reviewingPaneShown?.())); comments.disabled = !a.hasDocument?.(); }
-    if (share) share.disabled = !a.hasDocument?.();
     for (const node of built.values()) if (node) node.disabled = !a.hasDocument?.();
     if (autosave) autosaveInput.checked = w.autosaveEnabled?.() ?? true;
   }

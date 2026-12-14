@@ -21,25 +21,12 @@ function showError(title, message, onRetry) {
 }
 
 async function start() {
-  registerWorker();
   if (typeof wandesk === 'undefined') {
     showError('Couldn’t reach Wandesk', 'The Wandesk SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
   }
 
   await boot();
-}
-
-/**
- * The app shell, cached so an installed copy launches with no network. Not
- * in dev: a worker in front of the dev server serves yesterday's modules.
- */
-function registerWorker() {
-  if (import.meta.env?.DEV) return;
-  if (!('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
 }
 
 async function boot() {

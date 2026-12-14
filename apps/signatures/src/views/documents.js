@@ -1,4 +1,4 @@
-import { el, clear, append } from '../ui/dom.js';
+import { el, clear } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { store } from '../lib/store.js';
 import {
@@ -15,7 +15,7 @@ import { toast } from '../ui/toast.js';
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'draft', label: 'Drafts' },
-  { id: 'sent', label: 'Out for signature' },
+  { id: 'sent', label: 'Awaiting signature' },
   { id: 'waiting', label: 'Waiting for you' },
   { id: 'completed', label: 'Completed' },
   { id: 'closed', label: 'Closed' },
@@ -23,7 +23,7 @@ const FILTERS = [
 
 /** The three tiles above the list, each also a shortcut to its own filter. */
 const STATS = [
-  { id: 'sent', label: 'Out for signature', icon: 'send', count: (docs) => docs.filter((d) => d.status === 'sent').length },
+  { id: 'sent', label: 'Awaiting signature', icon: 'send', count: (docs) => docs.filter((d) => d.status === 'sent').length },
   { id: 'waiting', label: 'Waiting for you', icon: 'penLine', count: (docs) => docs.filter(waitingForMe).length },
   { id: 'completed', label: 'Completed', icon: 'circleCheckBig', count: (docs) => docs.filter((d) => d.status === 'completed').length },
 ];
@@ -327,7 +327,7 @@ export function documentsView({ navigate }) {
         el('div.empty-icon', { html: icon(isEmpty ? 'filePlus' : 'search', 26) }),
         el('h3', {}, isEmpty ? 'No documents yet' : 'Nothing matches'),
         el('p', {}, isEmpty
-          ? 'Upload a PDF to place signature fields and send it out for signature.'
+          ? 'Upload a PDF to place signature fields and sign the document.'
           : 'Try a different search or filter.'),
         isEmpty && el('button.btn.btn-primary', {
           type: 'button', style: { marginTop: '18px' },

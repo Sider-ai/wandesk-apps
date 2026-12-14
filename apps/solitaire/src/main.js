@@ -3,18 +3,6 @@ import './styles/layout.css';
 import './styles/card.css';
 import './styles/animations.css';
 
-// Offline support (public/sw.js). Production-only: a service worker on the
-// dev server would turn every subsequent change into a stale-cache mystery,
-// since it would start intercepting fetches for files Vite hasn't rebuilt
-// yet. .catch(() => {}) matters -- registration rejects on file:// and in
-// some private-browsing modes, and an unhandled rejection here is a bug
-// report waiting to happen for something that isn't actually a bug.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
-
 import {
   MODES, DEFAULT_MODE, findMode, modeOf, dealMode, rulesFor, serialize, deserialize,
 } from './game/modes.js';

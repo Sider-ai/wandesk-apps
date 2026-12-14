@@ -54,30 +54,6 @@ export function defaultConfig() {
     triggers: [
       {
         id: randomId(8),
-        title: 'Confirm new requests to the requester',
-        active: true,
-        event: 'created',
-        conditions: { all: [{ field: 'actor', op: 'is', value: 'customer' }], any: [] },
-        actions: [
-          {
-            field: 'notify_requester',
-            // No text from the request is repeated here: anyone can submit the
-            // form with any address, so this mail must not carry their words.
-            subject: 'We received your request',
-            body: 'Hello,\n\nThanks for contacting {{desk.name}}. Your request has been received and an agent will reply soon. You can follow it at the link below.',
-          },
-        ],
-      },
-      {
-        id: randomId(8),
-        title: 'Email the requester about public replies',
-        active: true,
-        event: 'any',
-        conditions: { all: [{ field: 'actor', op: 'is', value: 'agent' }, { field: 'comment', op: 'is', value: 'public' }], any: [] },
-        actions: [{ field: 'notify_requester', subject: 'Re: {{ticket.subject}}', body: '{{comment.text}}' }],
-      },
-      {
-        id: randomId(8),
         title: 'Tag urgent words',
         active: false,
         event: 'created',

@@ -10,7 +10,6 @@ import { openModal, fieldAlert, focusListRow, promptDialog } from './modal.js';
 import { toast } from './toast.js';
 import * as P from '../lib/cloud.js';
 import { fileLink } from '../lib/links.js';
-import { coauthorSection } from './coauthor.js';
 import { t } from '../i18n/index.js';
 
 /** [mode, label] for each level of access; the label is read when drawn, in the interface language. */
@@ -37,7 +36,7 @@ function rowMeta(row) {
  * the link). `onChange` runs after access was given or withdrawn; `onEmailLink`, when given, offers to
  * email a link to people (Send a link) in place of copying it.
  */
-export function openShareDialog({ path, name, uid = null, onChange = null, doc = null, onLive = null, onEmailLink = null }) {
+export function openShareDialog({ path, name, uid = null, onChange = null, doc = null, onEmailLink = null }) {
   const { alert, refuse, clear } = fieldAlert('share');
   const who = el('input.input', {
     type: 'text', placeholder: t('share.whoPlaceholder'), 'aria-label': t('share.whoPlaceholder'),
@@ -230,12 +229,7 @@ export function openShareDialog({ path, name, uid = null, onChange = null, doc =
   const hint = el('p.field-hint', {}, t('share.hint'));
   const doneBtn = el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, t('common.done'));
   // Editing together (see coauthor.js) comes first: it is what most people sharing a spreadsheet want.
-  const live = doc && coauthorSection({ doc, onStarted: (room) => { modal.close(); onLive?.(room); } });
-  // A shared workbook opened by someone it was shared with has no file of theirs: only the live part applies.
-  const fileless = !path && !!live;
-  const content = fileless ? el('div.share-dialog', {}, live, el('div.row.share-foot', {}, el('div.grow'), doneBtn)) : el('div.share-dialog', {},
-    live,
-    live && el('h3.share-h3', {}, t('share.shareTheFile')),
+  const content = el('div.share-dialog', {},
     addForm,
     alert,
     hint,
@@ -244,11 +238,10 @@ export function openShareDialog({ path, name, uid = null, onChange = null, doc =
     list,
     el('div.row.share-foot', {},
       linkBtn,
-      onEmailLink && el('button.btn.btn-outline', { type: 'button', html: icon('sendLink', 16), onclick: () => { modal.close(); onEmailLink(); } }, el('span', {}, t('share.emailLink'))),
       el('div.grow'),
       doneBtn));
-  const modal = openModal({ title: t('share.title', { name }), content, initialFocus: fileless ? null : who, onClose: () => { closed = true; } });
+  const modal = openModal({ title: t('share.title', { name }), content, initialFocus: who, onClose: () => { closed = true; } });
   modal.panel.classList.add('share-panel');
-  if (!fileless) refresh();
+  refresh();
   return modal;
 }

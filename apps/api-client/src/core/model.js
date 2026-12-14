@@ -65,7 +65,7 @@ export function emptyAuth(type = 'inherit') {
 }
 
 export function defaultSettings() {
-  return { followRedirects: true, timeoutMs: 0, transport: 'auto', encodeUrl: true };
+  return { followRedirects: true, timeoutMs: 0, encodeUrl: true };
 }
 
 export function request(fields = {}) {
@@ -169,7 +169,6 @@ function normalizeSettings(s) {
   return {
     followRedirects: s.followRedirects !== false,
     timeoutMs: Math.max(0, Number(s.timeoutMs) || 0),
-    transport: ['auto', 'browser', 'relay'].includes(s.transport) ? s.transport : 'auto',
     encodeUrl: s.encodeUrl !== false,
   };
 }

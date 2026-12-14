@@ -42,8 +42,6 @@ export async function defaultFetcher(url, init) {
   } catch (error) {
     const wandesk = typeof window !== "undefined" ? window.wandesk : null;
     if (init?.signal?.aborted) throw error;
-    if (wandesk?.net?.fetch)
-      return wandesk.net.fetch(url, init);
     if (typeof navigator !== "undefined" && navigator.onLine === false)
       throw error;
     throw Object.assign(Error(ACCESS_ERROR), { access: true, cause: error });

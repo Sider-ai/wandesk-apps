@@ -1,30 +1,21 @@
 /**
- * Document detail: live signer statuses, per-signer actions (copy link,
- * remind), the audit trail, downloads, and the read-only page preview with
+ * Document detail: signer statuses, the audit trail, downloads, and the read-only page preview with
  * every collected signature in place.
  */
 
 import { el, clear, append } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { store } from '../lib/store.js';
-import { signlinks, emailer } from '../lib/services.js';
 import { openPdf } from '../lib/pdfdoc.js';
-import {
-  docStatusMeta, signerStatusMeta, signerColor, signerProgress, auditLabel,
-  effectiveSignerStatus, isSignerTurn, currentTurn, displayValue,
-  expiresInWords, isExpired, REMINDER_CHOICES, DAY_MS,
-} from '../lib/model.js';
+import { docStatusMeta, signerStatusMeta, signerColor, signerProgress, auditLabel, effectiveSignerStatus, isSignerTurn, currentTurn, displayValue, isExpired } from '../lib/model.js';
 import { formatDate, formatDateTime, relativeTime, initialsOf } from '../lib/util.js';
 import { evidenceLine, stampWithOffset, groupHex } from '../lib/consent.js';
 import { mountPages, pagesError, staticFieldBox } from '../ui/pages.js';
-import { openModal } from '../ui/modal.js';
 import {
-  downloadOriginal, downloadSigned, copySignLink, remindSigner,
-  voidDocFlow, deleteDocFlow, duplicateDocFlow, afterPull,
-  resetCodeFlow, clearCodeFlow, extendExpiry,
+  downloadOriginal, downloadSigned,
+  voidDocFlow, deleteDocFlow, duplicateDocFlow,
 } from '../ui/actions.js';
 import { saveAsTemplateFlow } from '../ui/templates.js';
-import { openCorrectSigner, canCorrect } from '../ui/correct.js';
 import { toast } from '../ui/toast.js';
 
 export function detailView({ navigate, docId }) {
@@ -126,12 +117,6 @@ export function detailView({ navigate, docId }) {
     const signerRows = doc.signers.map((signer, index) => {
       const shown = effectiveSignerStatus(doc, signer);
       const sMeta = signerStatusMeta(shown);
-      const link = (doc.links || {})[signer.id];
-      // Chasing a signer whose link still answers "not yet" would only
-      // confuse them, so the bell waits for their turn too.
-      const canRemind = doc.status === 'sent' && !signer.isMe && signer.status !== 'signed'
-        && signer.status !== 'declined' && !doc.sample && emailer.available() && link
-        && isSignerTurn(doc, signer.id);
       return el('div.signer-row', {},
         ordered
           ? el('span.order-badge', { 'aria-hidden': 'true' }, String(index + 1))
@@ -167,58 +152,6 @@ export function detailView({ navigate, docId }) {
           signer.declineReason && el('div.decline-note', {}, `"${signer.declineReason}"`)
         ),
         el(`span.chip.${sMeta.tone}`, { html: icon(sMeta.icon, 12, 2.2) }, el('span', {}, sMeta.label)),
-        el('div.acts', {},
-          !signer.isMe && link && !doc.sample && el('button.icon-btn', {
-            type: 'button', html: icon('link', 16), title: 'Copy sign link',
-            'aria-label': `Copy sign link for ${signer.name || signer.email}`,
-            dataset: { act: `link:${signer.id}` },
-            onclick: () => copySignLink(doc, signer),
-          }),
-          // One mistyped address used to mean voiding the document and
-          // starting over; now it is a correction on the signer itself.
-          canCorrect(doc, signer) && el('button.icon-btn', {
-            type: 'button', html: icon('userPen', 16), title: 'Correct name, email, or link',
-            'aria-label': `Correct ${signer.name || signer.email}`,
-            dataset: { act: `correct:${signer.id}` },
-            onclick: () => openCorrectSigner(doc, signer, { onDone: refresh }),
-          }),
-          // The second factor is the owner's to manage after sending: a code
-          // that went to the wrong person can be replaced without touching
-          // the link.
-          !signer.isMe && doc.status === 'sent' && !doc.sample && el('button.icon-btn', {
-            // A closed padlock locks it down; a circular arrow swaps the code
-            // for a new one. Two padlocks side by side read as one control.
-            type: 'button', html: icon(signer.hasCode ? 'rotate' : 'lock', 16),
-            title: signer.hasCode ? 'Replace access code' : 'Require an access code',
-            'aria-label': `${signer.hasCode ? 'Replace' : 'Require'} an access code for ${signer.name || signer.email}`,
-            dataset: { act: `code:${signer.id}` },
-            onclick: async (e) => {
-              const btn = e.currentTarget;
-              btn.disabled = true;
-              await resetCodeFlow(doc, signer);
-              btn.disabled = false;
-            },
-          }),
-          signer.hasCode && doc.status === 'sent' && !doc.sample && el('button.icon-btn', {
-            type: 'button', html: icon('unlock', 16), title: 'Remove access code',
-            'aria-label': `Remove the access code for ${signer.name || signer.email}`,
-            dataset: { act: `uncode:${signer.id}` },
-            onclick: () => clearCodeFlow(doc, signer),
-          }),
-          canRemind && el('button.icon-btn', {
-            type: 'button', html: icon('bell', 16), title: 'Send email reminder',
-            'aria-label': `Send reminder to ${signer.name || signer.email}`,
-            dataset: { act: `remind:${signer.id}` },
-            onclick: async (e) => {
-              // A successful send re-renders this panel; on failure the same
-              // button survives, so re-arm it for a retry.
-              const btn = e.currentTarget;
-              btn.disabled = true;
-              await remindSigner(doc, signer);
-              btn.disabled = false;
-            },
-          })
-        )
       );
     });
 
@@ -244,7 +177,7 @@ export function detailView({ navigate, docId }) {
     // rest (message, activity, danger zone) stays below them.
     append(sideWrap, [
       doc.sample && el('div.sample-banner.detail-top', { html: icon('sparkle', 14, 2.2) },
-        el('span.grow', {}, 'Sample document. Links and email are disabled')),
+        el('span.grow', {}, 'Sample document')),
       el('div.card.detail-top', {}, el('div.card-title', {}, 'Actions'),
         el('div', { style: { display: 'flex', flexDirection: 'column', gap: '9px' } }, actions)),
       el('div.card.detail-top', {},
@@ -256,31 +189,6 @@ export function detailView({ navigate, docId }) {
         signerRows),
       doc.note && el('div.card', {}, el('div.card-title', {}, 'Message'),
         el('p.small.muted', { style: { whiteSpace: 'pre-wrap' } }, doc.note)),
-      // The clock side of a sent document: when it runs out, how often
-      // signers are chased, and the one action that changes either.
-      (doc.status === 'sent' || doc.status === 'expired') && el('div.card.detail-top', {},
-        el('div.card-title', {}, 'Timing'),
-        el('div.timing-row', { html: icon(isExpired(doc) ? 'hourglass' : 'clock', 15, 2) },
-          el('span.grow', {}, doc.expiresAt
-            ? (isExpired(doc)
-              ? `Expired ${formatDate(doc.expiresAt)}. The links no longer work.`
-              : `Expires ${expiresInWords(doc)}, on ${formatDate(doc.expiresAt)}`)
-            : 'No expiry. The links keep working until everyone signs.')),
-        el('div.timing-row', { html: icon('bell', 15, 2) },
-          el('span.grow', {}, (() => {
-            const every = Number((doc.reminder || {}).every) || 0;
-            if (!every) return 'No automatic reminders. The bell on a signer sends one now.';
-            const label = (REMINDER_CHOICES.find((c) => c.days === every) || {}).label || `Every ${every} days`;
-            const since = (doc.reminder || {}).lastAt || doc.sentAt || 0;
-            const next = since ? formatDate(since + every * DAY_MS) : '';
-            return `${label}${next && !isExpired(doc) ? ` · next around ${next}` : ''}`;
-          })())),
-        el('div.row', { style: { marginTop: '11px' } },
-          el('button.btn.btn-soft.btn-sm', {
-            type: 'button', html: icon('calendar', 14, 2),
-            dataset: { act: 'deadline' },
-            onclick: () => openExtendMenu(doc),
-          }, doc.expiresAt ? ' Change deadline' : ' Set a deadline'))),
       // What ties the completed copy to the bytes signers were served.
       doc.fingerprint && doc.fingerprint.hex && el('div.card', {},
         el('div.card-title', {}, 'Document fingerprint'),
@@ -295,35 +203,6 @@ export function detailView({ navigate, docId }) {
       el('div.card', {}, el('div.card-title', {}, 'Danger zone'),
         el('div', { style: { display: 'flex', flexDirection: 'column', gap: '9px' } }, danger)),
     ]);
-  }
-
-  /**
-   * Extending is the answer to an expired document, so the choices are
-   * relative ("another 7 days") rather than a calendar the sender has to
-   * reason about.
-   */
-  function openExtendMenu(target) {
-    const options = [7, 14, 30];
-    const content = el('div', {},
-      el('p.modal-message', {}, target.expiresAt
-        ? `The deadline is ${formatDate(target.expiresAt)}. Extending counts from ${isExpired(target) ? 'today' : 'the current deadline'}.`
-        : 'Set a deadline and every sign link stops working after it.'),
-      el('div', { style: { display: 'flex', flexDirection: 'column', gap: '9px' } },
-        options.map((days) => el('button.btn.btn-soft.btn-block', {
-          type: 'button',
-          onclick: async () => {
-            modal.close();
-            if (await extendExpiry(target, days)) refresh();
-          },
-        }, `${target.expiresAt && !isExpired(target) ? 'Another' : 'In'} ${days} days`)),
-        target.expiresAt && el('button.btn.btn-ghost.btn-block', {
-          type: 'button',
-          onclick: async () => {
-            modal.close();
-            if (await extendExpiry(target, 0)) refresh();
-          },
-        }, 'Remove the deadline')));
-    const modal = openModal({ title: target.expiresAt ? 'Change the deadline' : 'Set a deadline', content });
   }
 
   /* ---- Pages -------------------------------------------------------------------- */
@@ -390,11 +269,6 @@ export function detailView({ navigate, docId }) {
 
   const onStoreChange = () => refresh();
   store.addEventListener('change', onStoreChange);
-
-  /* Fresh statuses on open (throttled inside signlinks). */
-  if (doc.status === 'sent' && !doc.sample) {
-    signlinks.pull({ force: true }).then(afterPull).catch(() => {});
-  }
 
   renderHead();
   renderSide();

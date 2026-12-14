@@ -18,12 +18,10 @@
  */
 import { app } from './app.js';
 import { newId } from './core/ids.js';
-import { uploadFile, downloadFile, call } from './team.js';
 
 const MAX_EDGE = 1920;
 const THUMB_EDGE = 480;
 const MAX_BYTES = 25 * 1024 * 1024;
-export const TEAM_MAX_BYTES = 12 * 1024 * 1024; // what the school server accepts per file
 const memory = new Map(); // demo: path -> Blob
 const urlCache = new Map(); // path -> object URL, least recently used first
 const MAX_URLS = 400; // each object URL keeps its file in memory
@@ -68,7 +66,6 @@ function safeName(name) {
 
 async function writeBlob(path, blob) {
   if (app.demo || typeof wandesk === 'undefined') memory.set(path, blob);
-  else if (app.team?.url) await uploadFile(app.team.url, path, blob);
   else await wandesk.fs.write(path, blob, { createMissingParents: true, overwrite: true });
 }
 
@@ -79,7 +76,6 @@ async function writeBlob(path, blob) {
 export async function saveFile(file, { area, owner }) {
   if (file.size > MAX_BYTES) throw new Error(`${file.name} is larger than 25 MB.`);
   const { blob, thumb, w, h } = await preparePhoto(file);
-  if (app.team?.url && blob.size > TEAM_MAX_BYTES) throw new Error(`${file.name} is larger than 12 MB, the limit for a shared school.`);
   const id = newId();
   // A photo converted to JPEG gets a name that says so.
   const name = blob !== file && blob.type === 'image/jpeg' && !/\.jpe?g$/i.test(file.name) ? `${String(file.name || 'photo').replace(/\.[^.]*$/, '')}.jpg` : file.name;
@@ -140,7 +136,7 @@ export function fileUrl(att, { thumb = false, ref, id } = {}) {
     let blob = memory.get(path) || (await blobCache.get(path));
     if (!blob) {
       if (app.demo || typeof wandesk === 'undefined') throw new Error('File not available');
-      blob = app.team?.url ? await downloadFile(app.team.url, path, { ref, id, type: att.type }) : await wandesk.fs.read(path);
+      blob = await wandesk.fs.read(path);
       blobCache.put(path, blob);
     }
     const type = path === att.thumb ? 'image/jpeg' : att.type;
@@ -162,9 +158,7 @@ export async function deleteFile(att) {
     urlCache.delete(path);
     blobCache.del(path);
     if (app.demo || typeof wandesk === 'undefined') continue;
-    if (app.team?.url) {
-      await call(app.team.url, 'fileDelete', { path }).catch(() => {});
-    } else {
+    {
       try {
         await wandesk.fs.delete(path);
       } catch (err) {
@@ -219,7 +213,7 @@ const blobCache = (() => {
       req.onerror = () => reject(req.error);
       req.onblocked = () => reject(new Error('file cache blocked by another tab'));
     }));
-  const scope = () => (app.user ? `${app.user.uuid}|${app.team?.url || 'own'}|` : null);
+  const scope = () => (app.user ? `${app.user.uuid}|own|` : null);
   let writes = 0;
   function prune(db) {
     const store = db.transaction(STORE, 'readwrite').objectStore(STORE);

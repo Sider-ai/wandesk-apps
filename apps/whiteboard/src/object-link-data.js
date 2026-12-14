@@ -1,5 +1,4 @@
 import { textLinkURL } from "./text-link-data.js";
-import { workerURL, ID } from "./collaboration/protocol.js";
 
 const identifier = (value) =>
   typeof value === "string" &&
@@ -28,13 +27,7 @@ export function objectAddress(board, objectId, base) {
   url.search = "";
   url.username = url.password = "";
   url.hash = new URLSearchParams(
-    board.shared
-      ? {
-          server: workerURL(board.shared.server),
-          board: board.shared.room,
-          ...(objectId ? { object: objectId } : {}),
-        }
-      : { local: board.id, ...(objectId ? { object: objectId } : {}) },
+    { local: board.id, ...(objectId ? { object: objectId } : {}) },
   ).toString();
   return url.href;
 }
@@ -51,22 +44,10 @@ export function boardDestination(value, base) {
     )
       return null;
     const p = new URLSearchParams(url.hash.slice(1)),
-      objectId = p.get("object") || undefined,
-      // A notification about a comment names its discussion, which opens
-      // with the board; an address without one is unchanged.
-      thread = p.get("thread") || undefined;
+      objectId = p.get("object") || undefined;
     if (objectId !== undefined && !identifier(objectId)) return null;
-    if (thread !== undefined && !identifier(thread)) return null;
     if (p.has("local") && !p.has("board") && identifier(p.get("local")))
       return { localId: p.get("local"), objectId };
-    if (p.has("board") && !p.has("local") && ID.test(p.get("board")))
-      return {
-        server: workerURL(p.get("server")),
-        room: p.get("board"),
-        token: p.get("invite") || undefined,
-        objectId,
-        ...(thread ? { thread } : {}),
-      };
   } catch {}
   return null;
 }
@@ -76,10 +57,7 @@ export function linkTo(value, board, base) {
   const target = boardDestination(url, base);
   if (
     target?.objectId &&
-    (target.localId === board.id ||
-      (board.shared &&
-        target.server === board.shared.server &&
-        target.room === board.shared.room))
+    target.localId === board.id
   )
     return { objectId: target.objectId };
   return { url };

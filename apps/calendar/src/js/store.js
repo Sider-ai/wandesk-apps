@@ -147,7 +147,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // The sidebar's two folding sections, shut (see renderSidebar). View
   // preferences, but synced ones: it is the same person's sidebar everywhere.
   categoriesCollapsed: false,
-  bookingLinksCollapsed: false,
   secondaryTz: '', // IANA id shown as a secondary time zone, or '' for off
   // Public holidays: a country id (see holidays.js), 'auto' to take the
   // browser's word for where the user is, or '' for off.
@@ -155,38 +154,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Mark the days the clocks go forward or back (see dst.js). Derived from
   // the browser's own zone, so it is self-silencing where clocks never move.
   clockChanges: true,
-  storedReminders: false,
-  // The name guests see on booking pages and in booking emails, or '' to show
-  // the account's username (the default; see displayName in booking.js).
-  bookingName: '',
-  // Which mail-detected invitations (see mail-intake.js) get added to the
-  // calendar automatically vs. waiting in the tray for a click. Only prior
-  // interaction ever counts as "known" — there is no "anyone" setting.
-  mailInvites: 'known', // 'known' | 'never'
-  mailInvitesCollapsed: false,
-  // An unknown sender's invitation is hidden entirely by default (see
-  // mail-intake.js's isKnown). This surfaces it in the tray instead, labelled
-  // "Unknown sender".
-  mailInvitesShowUnknown: false,
 });
-
-/** Settings are one KV value every device writes; a foreign or hand-edited
- *  copy may hold anything under this key. Only a string is a name. */
-function sanitizeBookingName(value) {
-  return typeof value === 'string' ? value : '';
-}
-
-const MAIL_INVITES_MODES = new Set(['known', 'never']);
-/** Same reasoning as `sanitizeBookingName`: only a known mode survives. */
-function sanitizeMailInvites(value) {
-  return MAIL_INVITES_MODES.has(value) ? value : DEFAULT_SETTINGS.mailInvites;
-}
-
-/** Only a real boolean survives — a foreign or hand-edited copy could hold
- *  anything under this key. */
-function sanitizeShowUnknown(value) {
-  return value === true;
-}
 
 function uid() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -235,9 +203,7 @@ function normalizeOrganizer(input) {
   return name ? { email, name } : { email };
 }
 
-/** Guests deduped by email, each with a validated response status. A guest
- *  who answered via an RSVP link also carries `rsvpAt` (when — the merge
- *  tiebreaker in applyRsvpResponses) and optionally a `comment` for the host. */
+/** Guests deduped by email, each with a validated response status. */
 function normalizeGuests(input) {
   if (!Array.isArray(input)) return [];
   const out = [];
@@ -634,9 +600,6 @@ export function createStore(backend) {
     const parsedSettings = coerceValue(rawSettings);
     settings = { ...DEFAULT_SETTINGS, ...(parsedSettings || {}) };
     if (!Array.isArray(settings.hiddenColors)) settings.hiddenColors = [];
-    settings.bookingName = sanitizeBookingName(settings.bookingName);
-    settings.mailInvites = sanitizeMailInvites(settings.mailInvites);
-    settings.mailInvitesShowUnknown = sanitizeShowUnknown(settings.mailInvitesShowUnknown);
     // Always a fresh object, so the frozen default's `{}` can never be
     // reached (let alone mutated) through the live settings map.
     settings.categoryNames = sanitizeCategoryNames(settings.categoryNames);
@@ -1380,50 +1343,6 @@ export function createStore(backend) {
     return written;
   }
 
-  /**
-   * Merge guests' answers pulled from the user's RSVP worker (see
-   * rsvp-links.js) into an event. Per guest, a remote answer wins only when
-   * its `respondedAt` is newer than the guest's stored `rsvpAt` — replays and
-   * re-pulls are no-ops, so this can run on every boot/card-open safely.
-   * Returns the saved event, or null when nothing changed.
-   */
-  async function applyRsvpResponses(id, responses) {
-    const existing = events.get(id);
-    if (!existing || !Array.isArray(responses)) return null;
-    const byEmail = new Map();
-    for (const r of responses) {
-      if (r && typeof r.email === 'string') byEmail.set(r.email.trim().toLowerCase(), r);
-    }
-    const mergeGuests = (list) => {
-      let changed = false;
-      const guests = (list || []).map((g) => {
-        const r = byEmail.get(g.email);
-        if (!r || !GUEST_STATUS_SET.has(r.status)) return g;
-        const at = Number.isFinite(r.respondedAt) ? Math.round(r.respondedAt) : 0;
-        if (at <= (g.rsvpAt || 0)) return g;
-        changed = true;
-        const next = { ...g, status: r.status, rsvpAt: at };
-        const comment = typeof r.comment === 'string' ? r.comment.trim().slice(0, 500) : '';
-        if (comment) next.comment = comment;
-        else delete next.comment;
-        return next;
-      });
-      return { changed, guests };
-    };
-    const local = mergeGuests(existing.guests);
-    if (!local.changed) return null;
-    // Newer-respondedAt-wins per guest is idempotent, so re-applying it to the
-    // cloud copy (writeSliced) is safe — and keeps this pull from wiping other
-    // fields, or other guests' answers, recorded by another device.
-    const applySlice = (m) => ({ ...m, guests: mergeGuests(m.guests).guests });
-    const updated = normalizeEvent(applySlice(existing));
-    events.set(updated.id, updated);
-    emit();
-    const written = await writeSliced(id, updated, () => true, applySlice, existing);
-    if (!sameEventContent(written, updated)) emit();
-    return written;
-  }
-
   /* ---- Tasks (independent of events) ---------------------------------- */
 
   function getAllTasks() {
@@ -1546,9 +1465,6 @@ export function createStore(backend) {
             { ...DEFAULT_SETTINGS, ...cloud },
           );
           if (!Array.isArray(merged.hiddenColors)) merged.hiddenColors = [];
-          merged.bookingName = sanitizeBookingName(merged.bookingName);
-          merged.mailInvites = sanitizeMailInvites(merged.mailInvites);
-          merged.mailInvitesShowUnknown = sanitizeShowUnknown(merged.mailInvitesShowUnknown);
           // Last, so the '' tombstones above have already won their merge.
           merged.categoryNames = sanitizeCategoryNames(merged.categoryNames);
           if (JSON.stringify(merged) !== JSON.stringify(settings)) {
@@ -1592,7 +1508,6 @@ export function createStore(backend) {
     applyOutOfOffice,
     setDeclined,
     rsvpEvent,
-    applyRsvpResponses,
     getAllTasks,
     getTask,
     getTasksInRange,

@@ -12,7 +12,6 @@ import { getThemeMode, setThemeMode } from './theme.js';
 import { app, lookup, meId } from '../app.js';
 import { openSearch } from './search.js';
 import { createActions } from '../views/create.js';
-import { switchWorkspace } from '../team.js';
 import { getTimer, onTimerChange, elapsedMs, toggleTimer, updateTimer, resetTimer } from './timer.js';
 import { formatClock } from '../core/duration.js';
 import { matterLabel } from '../core/format.js';
@@ -183,7 +182,7 @@ export function buildShell() {
   function updateBrand() {
     const s = store.state.settings;
     firmName.textContent = s.firm.name || APP_NAME;
-    firmSub.textContent = app.demo ? 'Sample firm' : app.team && app.team.role !== 'owner' ? 'Firm member' : app.me()?.name || app.user?.username || 'Practice management';
+    firmSub.textContent = app.demo ? 'Sample firm' : app.me()?.name || app.user?.username || 'Practice management';
   }
 
   const updateBadges = rafThrottle(() => {
@@ -455,48 +454,12 @@ function openAccountMenu(anchor) {
             onChange: (v) => setThemeMode(v),
           }),
         ),
-        firmSwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
       );
     },
     { align: 'end', label: 'Account and appearance', role: 'dialog', width: 300 },
   );
-}
-
-/** The person's own firm and those they joined, when there is a choice. */
-function firmSwitcher(close) {
-  const ws = app.workspaces;
-  if (app.demo || !ws || !ws.joined?.length) return null;
-  const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
-  const options = [
-    { id: 'own', label: 'My firm', sub: current === 'own' ? app.settings().firm.name || '' : '' },
-    ...ws.joined.map((j) => ({ id: j.url, label: j.business || 'Shared firm', sub: j.role === 'admin' ? 'Admin' : 'Member' })),
-  ];
-  return [
-    h('div.menu-sep'),
-    h('div.menu-label', 'Firm'),
-    h(
-      'div',
-      { role: 'group', 'aria-label': 'Switch firm' },
-      options.map((o) =>
-        h(
-          'button.menu-item',
-          {
-            type: 'button',
-            'aria-current': o.id === current ? 'true' : null,
-            onClick: () => {
-              close();
-              if (o.id !== current) switchWorkspace(o.id);
-            },
-          },
-          icon(o.id === 'own' ? 'home' : 'building', 16),
-          h('span.grow', o.label, o.sub ? h('span.menu-desc', o.sub) : null),
-          o.id === current ? icon('check', 16) : null,
-        ),
-      ),
-    ),
-  ];
 }
 
 function openMoreSheet() {

@@ -8,7 +8,6 @@ import { app, isManager } from '../app.js';
 import { personName, matches, telHref, pluralize } from '../core/format.js';
 import { RELATIONS, sortByName, newPin } from '../core/people.js';
 import { guardianAvatar, childAvatar, rememberSort, saveSort } from './common.js';
-import { inviteGuardian } from './invite.js';
 
 const FILTERS = [
   { id: 'all', label: 'Everyone', match: () => true },
@@ -46,12 +45,6 @@ export function render(ctx) {
           { id: 'phone', label: 'Phone', render: (g) => (g.phone ? h('a', { href: telHref(g.phone) }, g.phone) : h('span.subtle', '-')) },
           { id: 'email', label: 'Email', render: (g) => (g.email ? h('a.truncate', { href: `mailto:${g.email}` }, g.email) : h('span.subtle', '-')), cls: 'truncate-cell' },
           { id: 'roles', label: 'Can', render: (g) => h('span.flags', g.canPickup ? h('span.flag', 'Pick up') : null, g.emergency ? h('span.flag', 'Emergency') : null, g.billing ? h('span.flag', 'Billing') : null) },
-          {
-            id: 'app',
-            label: 'Family app',
-            render: (g) => (isPickupOnly(g) ? h('span.subtle', '-') : g.memberUuid ? pill('Signed up', 'success') : isManager() ? h('button.btn.sm', { type: 'button', onClick: () => inviteGuardian(g) }, icon('send', 14), 'Invite') : pill('Not invited', 'plain')),
-            sort: (g) => (g.memberUuid ? 0 : 1),
-          },
         ],
         rows: list,
         sort,
@@ -134,7 +127,6 @@ export function openGuardianForm({ guardian = null, studentIds = [], relation = 
             'Remove',
           )
         : null,
-      guardian && !guardian.memberUuid && !guardian.pickupOnly && isManager() ? h('button.btn', { type: 'button', onClick: () => inviteGuardian(guardian) }, icon('send', 16), 'Invite to app') : null,
       h('span.spacer'),
       h('button.btn', { type: 'button', onClick: () => close() }, 'Cancel'),
       h(

@@ -9,9 +9,8 @@
 
 import { quoteSheet } from '../core/refs.js';
 import { rangeName } from '../core/cell.js';
-import { parseLiveHash, shareLink } from '../collab/protocol.js';
 
-/** The route a location hash names: { route: 'home' | 'new' | 'sample' | 'template' | 'edit' | 'file' | 'live', path?, id?, range?, server?, room?, token? }. */
+/** The route a location hash names: { route: 'home' | 'new' | 'sample' | 'template' | 'edit' | 'file', path?, id?, range?, server?, room?, token? }. */
 export function parseAppHash(hash) {
   const h = String(hash || '').replace(/^#\/?/, '');
   const q = h.indexOf('?');
@@ -28,12 +27,6 @@ export function parseAppHash(hash) {
     }
     if (base === 'sample') return { route: 'sample' };
     if (base.startsWith('template/')) return { route: 'template', id: decodeURIComponent(base.slice(9)) };
-    // A shared workbook: #/live/<room>?server=…&invite=… (see collab/protocol.js).
-    if (base.startsWith('live/')) {
-      const live = parseLiveHash(h.startsWith('#') ? h : `#/${h}`);
-      // With ?range= it opens at those cells (a comment's link in a mention email).
-      if (live) return { route: 'live', ...live, range: params.get('range') || null };
-    }
     if (base.startsWith('file/')) {
       const id = decodeURIComponent(base.slice(5));
       if (id) return { route: 'file', id, range: params.get('range') || null };
@@ -50,15 +43,6 @@ export function editHash(path, range = null) {
 /** A full address that opens `path` with the range on `sheetName` selected. */
 export function rangeLink({ origin, pathname }, path, sheetName, range) {
   return `${origin}${pathname}${editHash(path, `${quoteSheet(sheetName)}!${rangeName(range)}`)}`;
-}
-
-/**
- * A full address that opens a shared workbook (`client`, see collab/client.js) for the people in it, at `range`
- * ("Sheet1!B4") when given: the owner's file opens alone for whoever it is shared with, outside the shared workbook.
- */
-export function roomLink({ origin, pathname }, client, range = null) {
-  const link = shareLink(`${origin}${pathname}`, { server: client.o.server, room: client.room });
-  return range ? `${link}&range=${encodeURIComponent(range)}` : link;
 }
 
 /**

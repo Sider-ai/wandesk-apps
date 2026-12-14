@@ -38,8 +38,8 @@ export function openOnboarding() {
           html: icon('signature', 30),
           style: { background: 'var(--accent-wash)', color: 'var(--accent-strong)' },
         }),
-        el('h3', { style: { fontSize: '19px' } }, 'Get documents signed'),
-        el('p', {}, 'Upload a PDF, place signature fields, and send private sign links by email. Everything is stored in your own Wandesk account.')
+        el('h3', { style: { fontSize: '19px' } }, 'Sign documents'),
+        el('p', {}, 'Upload a PDF, place signature fields, and sign the document. Everything is stored in your own Wandesk account.')
       ),
       el('button.btn.btn-primary.btn-block', {
         type: 'button', style: { padding: '13px' },
@@ -84,8 +84,8 @@ export function openOnboarding() {
       placeholder: 'e.g. Alex Rivera',
     });
     append(body, [
-      el('h3.onboard-h', {}, 'What name should signers see?'),
-      el('p.onboard-p', {}, 'It appears in email requests and on the signature certificate. You can change it anytime in Settings.'),
+      el('h3.onboard-h', {}, 'What name should appear on your signature?'),
+      el('p.onboard-p', {}, 'It appears on the signature certificate. You can change it anytime in Settings.'),
       el('div.field', {}, el('label', { for: nameId }, 'Your full name'), input),
       el('button.btn.btn-primary.btn-block', {
         type: 'button', style: { padding: '13px' },
@@ -96,7 +96,7 @@ export function openOnboarding() {
           modal.close();
           toast('You are all set. Upload a PDF to get started', { icon: 'check' });
         },
-      }, 'Start sending'),
+      }, 'Start signing'),
       skipBtn(),
     ]);
     setTimeout(() => input.focus(), 50);

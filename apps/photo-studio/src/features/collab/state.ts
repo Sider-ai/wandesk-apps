@@ -1,7 +1,3 @@
-// Small, always-loaded state for comments and shared documents: each open
-// document's comment store, which documents are shared (the collaboration
-// module registers them when it loads), and the comment pins drawn over the
-// canvas. Pins are an overlay, so exports never contain them.
 import type { Editor } from '../../editor';
 import type { DocumentSession } from '../../app/session';
 import { escapeXML } from '../../model/assets';
@@ -9,19 +5,6 @@ import { onSignOut } from '../../persistence/cloud';
 import { projectExtras } from '../../model/serialization';
 import { LocalComments, type CommentStore } from '../../collab/comment-store';
 import { filterThreads, isRegion, validateComments, type CommentAuthor, type CommentFilter, type CommentThread } from '../../collab/comments';
-
-/** What the always-loaded code needs from a shared document's controller. */
-export interface SharedHandle {
-  comments: CommentStore;
-  /** Presence of other people, drawn over the canvas (document markup). */
-  overlay(e: Editor): string;
-  role: string;
-  review: boolean;
-  /** Names of the document's members (for @mentions). */
-  people?(): string[];
-}
-export const shared = new Map<DocumentSession, SharedHandle>();
-export const sharedOf = (s: DocumentSession) => shared.get(s);
 
 const local = new WeakMap<DocumentSession, { docId: string; store: LocalComments }>();
 let wandeskName = '';
@@ -51,8 +34,6 @@ export function localAuthor(): CommentAuthor {
 
 /** The comments of a document (created on first use from the opened file). */
 export function commentsOf(e: Editor, s: DocumentSession = e.session): CommentStore {
-  const sh = shared.get(s);
-  if (sh) return sh.comments;
   const current = local.get(s);
   // Opening into an untouched workspace reuses its session, not its comments.
   let store = current?.docId === s.doc.id ? current.store : undefined;

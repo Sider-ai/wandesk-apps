@@ -1,6 +1,6 @@
 /**
  * Settings: firm details, users, billing rules, practice areas and stages,
- * categories, task lists, lists, team sign-in, appearance, and data.
+ * categories, task lists, lists, appearance, and data.
  * Changes save automatically.
  */
 import '../styles/settings.css';
@@ -17,7 +17,6 @@ import { displayNumber } from '../core/matters.js';
 import { usersSection } from './settings-users.js';
 import { practiceSection, categoriesSection, listsSection } from './settings-practice.js';
 import { taskListsSection } from './settings-tasks.js';
-import { teamSection } from './settings-team.js';
 import { dataSection } from './settings-data.js';
 import { CURRENCIES } from './settings-currencies.js';
 import { customFieldsSection } from './settings-fields.js';
@@ -31,7 +30,6 @@ const SECTIONS = [
   { id: 'tasks', label: 'Task lists', icon: 'list-todo' },
   { id: 'lists', label: 'Documents and contacts', icon: 'list' },
   { id: 'fields', label: 'Custom fields', icon: 'sliders' },
-  { id: 'team', label: 'Team sign-in', icon: 'shield-check' },
   { id: 'appearance', label: 'Appearance', icon: 'sun' },
   { id: 'data', label: 'Data and backup', icon: 'database' },
 ];
@@ -84,8 +82,6 @@ export function render(ctx) {
     case 'fields':
       content = customFieldsSection(ctx);
       break;
-    case 'team':
-      content = teamSection(ctx);
       break;
     case 'appearance':
       content = appearanceSection();

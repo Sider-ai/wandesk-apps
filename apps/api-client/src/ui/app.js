@@ -10,9 +10,8 @@ import { displayUrl } from '../core/url.js';
 import { websocketRequest } from '../core/websocket.js';
 import { createResolver } from '../core/variables.js';
 import { execute, scopesFor, resolveScriptRequest } from '../core/execute.js';
-import { send as sendResolved, wandeskSockets, charsetOf } from '../core/send.js';
+import { send as sendResolved, charsetOf } from '../core/send.js';
 import { decodeText } from '../core/pretty.js';
-import { CookieJar } from '../core/cookies.js';
 import { icon } from './icons.js';
 import { prefs, setTheme } from './prefs.js';
 import { toast } from './toast.js';
@@ -34,7 +33,6 @@ const openImportDialog = (...a) => dialogs().then((m) => m.openImportDialog(...a
 const openSettingsDialog = (...a) => dialogs().then((m) => m.openSettingsDialog(...a));
 const openShortcutsDialog = (...a) => dialogs().then((m) => m.openShortcutsDialog(...a));
 const openSaveDialog = (...a) => dialogs().then((m) => m.openSaveDialog(...a));
-const openCookiesDialog = (...a) => dialogs().then((m) => m.openCookiesDialog(...a));
 const openExportDialog = (...a) => dialogs().then((m) => m.openExportDialog(...a));
 const openPalette = (...a) => import('./palette.js').then((m) => m.openPalette(...a));
 const RunnerView = LazyView(() => import('./runner-view.js').then((m) => m.RunnerView));
@@ -58,8 +56,6 @@ export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps
 const MIN_EDITOR_WIDTH = 480;
 /** The request to send once sign-in reloads the app: { tabId, transport, at }. */
 
-
-
 export class App {
   constructor(root, { ws, sync, shared = null, session }) {
     this.root = root;
@@ -74,7 +70,6 @@ export class App {
     this.environmentId = null;
     this.picture = null;
     this.persistTabs = debounce(() => this.#saveTabs(), 400);
-    this.persistCookies = debounce(() => this.ws.setMeta('cookies', this.cookieJar.toJSON()), 800);
   }
 
   // Startup ---------------------------------------------------------------
@@ -82,7 +77,6 @@ export class App {
   async start() {
     const env = await this.ws.getMeta('activeEnvironment');
     this.environmentId = env && this.ws.getEnvironment(env) ? env : null;
-    this.cookieJar = CookieJar.fromJSON((await this.ws.getMeta('cookies')) || []);
     this.sandbox = lazySandbox({ onSend: (req, options) => this.#scriptSend(req, options) });
     this.console = new ConsolePanel(this);
     this.sidebar = new Sidebar(this);
@@ -137,7 +131,6 @@ export class App {
       v.save?.flush?.();
     }
     this.persistTabs.flush();
-    this.persistCookies.flush();
     this.ws.flushWrites();
   }
 
@@ -264,9 +257,6 @@ export class App {
     this.consoleBtn = btn('Console', 'terminal', () => this.console.toggle(), { 'aria-pressed': 'false', 'aria-controls': 'console', 'aria-keyshortcuts': 'Control+`' });
     this.consoleBadge = h('span.status-badge', { hidden: true });
     this.consoleBtn.append(this.consoleBadge);
-    this.transportBtn = btn('', 'zap', null, { title: 'How requests are sent' });
-    menuButton(this.transportBtn, () => this.#transportItems(), { side: 'top', align: 'end', label: 'Send requests through' });
-    this.#renderTransport();
     this.layoutBtn = h('button.status-btn', { type: 'button', 'aria-label': 'Response layout', title: 'Response layout' }, icon(prefs.get('layout') === 'side' ? 'columns' : 'rows', 14));
     menuButton(this.layoutBtn, () => [
       { heading: 'Response pane' },
@@ -279,12 +269,10 @@ export class App {
         'div.status-left',
         h('button.status-btn.icon-only', { type: 'button', 'aria-label': 'Toggle sidebar', title: `Toggle sidebar (${shortcut('Mod+\\')})`, onclick: () => this.toggleSidebar() }, icon('panelLeft', 14)),
         this.consoleBtn,
-        btn('Cookies', 'cookie', () => openCookiesDialog(this)),
       ),
       h('div.status-msg', { role: 'status', ref: (el) => (this.statusMsg = el) }),
       h(
         'div.status-right',
-        this.transportBtn,
         this.layoutBtn,
         h('button.status-btn.icon-only', { type: 'button', 'aria-label': 'Keyboard shortcuts', title: 'Keyboard shortcuts', onclick: () => openShortcutsDialog() }, icon('keyboard', 14)),
         h('a.status-btn.icon-only.github-link', { href: REPO_URL, target: '_blank', rel: 'noopener', 'aria-label': 'Source code on GitHub', title: 'Source code on GitHub' }, icon('github', 14)),
@@ -404,42 +392,8 @@ export class App {
     if (this.statusMsg) this.statusMsg.textContent = text;
   }
 
-  // Transport -------------------------------------------------------------
-
-  relay() {
-    if (!this.session.wandesk?.net) return null;
-    return { openSocket: wandeskSockets(this.session.wandesk), cookieJar: this.cookieJar };
-  }
-
-  #transportItems() {
-    const t = prefs.get('transport');
-    const relayAvailable = !!this.session.wandesk?.net;
-    return [
-      { heading: 'Send requests through' },
-      { label: 'Automatic', icon: 'zap', checked: t === 'auto', run: () => this.setTransport('auto') },
-      { label: 'Browser only', icon: 'globe', checked: t === 'browser', run: () => this.setTransport('browser') },
-      { label: 'WanDesk relay', icon: 'server', checked: t === 'relay', disabled: !relayAvailable, run: () => this.setTransport('relay') },
-      '-',
-      { label: 'What is the difference?', icon: 'help', run: () => openSettingsDialog(this, 'requests') },
-    ];
-  }
-
-  setTransport(t) {
-    prefs.set('transport', t);
-    this.#renderTransport();
-  }
-
-  #renderTransport() {
-    const t = prefs.get('transport');
-    const label = { auto: 'Auto', browser: 'Browser', relay: 'Relay' }[t];
-    fill(this.transportBtn, icon(t === 'relay' ? 'server' : t === 'browser' ? 'globe' : 'zap', 14), h('span.status-label', label));
-    this.transportBtn.setAttribute('aria-label', `Send requests through: ${label}`);
-  }
-
   sendOptions() {
     return {
-      mode: prefs.get('transport'),
-      relay: this.relay(),
       timeoutMs: prefs.get('timeoutMs'),
       followRedirects: prefs.get('followRedirects'),
     };
@@ -448,7 +402,6 @@ export class App {
   /** A script's send(); `signal` aborts it when the script ends or is stopped. */
   async #scriptSend(req, { signal } = {}) {
     const resolved = resolveScriptRequest(req);
-    // Logged like the requests the app sends, so what a script sends (and the relay cookies it carries) can be seen.
     const log = (entry) => this.console.add({ kind: 'request', method: resolved.method, url: resolved.url, source: 'script', ...entry, at: Date.now() });
     const started = performance.now();
     let res;
@@ -458,7 +411,6 @@ export class App {
       log({ level: 'error', error: err?.message || String(err) });
       throw err;
     }
-    this.afterRelay(res);
     log({
       level: res.status >= 400 ? 'warn' : 'info',
       status: res.status,
@@ -469,10 +421,6 @@ export class App {
       responseHeaders: res.headers,
     });
     return { status: res.status, statusText: res.statusText, headers: res.headers, bodyText: decodeText(res.body, charsetOf(res.headers)), timeMs: res.timings?.total, sizeBytes: res.body.length };
-  }
-
-  afterRelay(res) {
-    if (res?.transport === 'relay') this.persistCookies();
   }
 
   // Variables ---------------------------------------------------------------
@@ -1061,7 +1009,7 @@ export class App {
   // Sending ---------------------------------------------------------------
 
   /** Runs the request in a tab and records the result. */
-  async sendTab(tab, { transport = null } = {}) {
+  async sendTab(tab) {
     if (tab?.kind === 'websocket') {
       this.views.get(tab.id)?.primaryAction?.();
       return;
@@ -1079,10 +1027,9 @@ export class App {
     const loc = tab.refId ? this.ws.locate(tab.refId) : null;
     const parents = loc ? loc.parents : [];
     const options = this.sendOptions();
-    if (transport) options.mode = transport;
     // The request as sent, for history: the draft may be edited while it runs.
     const sent = structuredClone(tab.draft);
-    const draft = transport ? { ...sent, settings: { ...sent.settings, transport } } : sent;
+    const draft = sent;
     let result;
     try {
       result = await execute(draft, parents, {
@@ -1099,7 +1046,6 @@ export class App {
     }
     tab.abort = null;
     tab.result = result;
-    this.afterRelay(result.response);
     // Looked up again: Save As rebuilds the tab's view while the request runs.
     const view = this.views.get(tab.id);
     view?.onSending?.(false);

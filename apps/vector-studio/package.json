@@ -9,9 +9,8 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "npm run build:worker && vite",
-    "build": "npm run build:worker && vite build",
-    "build:worker": "vite build --config vite.worker.config.js",
+    "dev": "vite",
+    "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

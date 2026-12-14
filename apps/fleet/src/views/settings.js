@@ -11,7 +11,6 @@ import { CURRENCIES, STATUS_COLORS, defaultSettings } from '../core/settings.js'
 import { COLLECTIONS } from '../core/schema.js';
 import { newId } from '../core/ids.js';
 import { downloadText } from '../core/csv.js';
-import { teamAccessCard } from './team-access.js';
 import { loadSampleData, removeSampleData, sampleCount } from './sample-data.js';
 import { REPO_URL } from '../ui/shell.js';
 
@@ -19,7 +18,6 @@ const SECTIONS = [
   { id: 'general', label: 'General', icon: 'settings' },
   { id: 'vehicles', label: 'Vehicles', icon: 'truck' },
   { id: 'lists', label: 'Lists', icon: 'list' },
-  { id: 'team', label: 'Team access', icon: 'users' },
   { id: 'appearance', label: 'Appearance', icon: 'sun' },
   { id: 'data', label: 'Data', icon: 'database' },
 ];
@@ -31,9 +29,9 @@ export function render(ctx) {
     { 'aria-label': 'Settings sections' },
     h('ul', SECTIONS.map((s) => h('li', h('a', { href: `#/settings/${s.id}`, 'aria-current': s.id === section ? 'page' : null }, icon(s.icon, 16), s.label)))),
   );
-  const readOnly = !canManageSettings() && section !== 'appearance' && section !== 'team';
+  const readOnly = !canManageSettings() && section !== 'appearance';
   dirtyCheck = null;
-  const body = { general, vehicles, lists, team, appearance, data }[section](readOnly);
+  const body = { general, vehicles, lists, appearance, data }[section](readOnly);
   return {
     node: h('div.page.settings-page', h('header.page-header', h('div.titles', h('h1', 'Settings'))), h('div.settings-layout', nav, h('div.settings-body', readOnly ? h('div.notice.warning', icon('lock'), h('span', 'Only the fleet owner and admins can change these settings.')) : null, body))),
     title: 'Settings',
@@ -208,10 +206,6 @@ function lists(readOnly) {
   );
 }
 
-function team() {
-  return teamAccessCard();
-}
-
 function appearance() {
   return h(
     'section.card.panel',
@@ -285,11 +279,11 @@ function data(readOnly) {
       h('div.card-head', h('h2.grow', 'Where your data lives')),
       h(
         'div.card-body.stack',
-        h('p.muted', app.demo ? 'You are in the demo. Nothing is saved.' : app.team ? 'This fleet is shared through a team server in its owner’s Wandesk account. Records and files are stored there.' : 'Records are stored in your own Wandesk account. Photos and documents are files in this app’s folder in your Wandesk Drive. A copy is kept on this device so the app works offline.'),
+        h('p.muted', app.demo ? 'You are in the demo. Nothing is saved.' : 'Records are stored in your own Wandesk account. Photos and documents are files in this app’s folder in your Wandesk Drive. A copy is kept on this device so the app works offline.'),
         h('p', h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Fleet is open source on GitHub'), '.'),
       ),
     ),
-    readOnly || app.team?.role && app.team.role !== 'owner'
+    readOnly
       ? null
       : h('section.card.panel.danger-zone', h('div.card-head', h('h2.grow', 'Delete all data')), h('div.card-body.stack', h('p.muted', 'Permanently delete every record in this fleet.'), h('div.row', h('button.btn.danger', { type: 'button', onClick: deleteAll }, icon('trash', 15), 'Delete all data')))),
   );

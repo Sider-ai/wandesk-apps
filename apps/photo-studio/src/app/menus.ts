@@ -24,7 +24,7 @@ export const menuSkeleton: { id: string; label: string; items: MenuItem[] }[] = 
       { label: 'Automate', id: 'file.automate', items: ['file.batch', 'file.pdf-presentation', 'file.batch-link', 'file.image-processor', '-', 'file.crop-straighten', '-', 'file.contact-sheet', '-', 'file.conditional-mode', 'file.fit-image', 'file.lens-correction-batch', 'file.merge-hdr', 'file.panorama'] },
       // Installed scripts follow the last separator (commands with menu "file.scripts").
       { label: 'Scripts', id: 'file.scripts', items: ['file.delete-empty-layers', '-', 'file.flatten-all-effects', 'file.flatten-all-masks', '-', 'file.script-events', '-', 'file.load-files-into-stack', 'file.statistics', '-', 'file.scripts-browse', 'file.scripts-browse-cloud', '-'] },
-      '-', 'file.invite-to-edit', 'file.share-for-review', 'file.stop-sharing', '-', 'file.package', '-', 'file.info', 'file.inspect-provenance', 'file.print', 'file.print-one-copy',
+      '-', 'file.package', '-', 'file.info', 'file.inspect-provenance', 'file.print', 'file.print-one-copy',
     ],
   },
   {

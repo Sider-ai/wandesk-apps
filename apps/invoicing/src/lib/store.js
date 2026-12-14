@@ -36,11 +36,10 @@ const KV = {
 };
 
 const DATA_DIR = 'invoicing-data';
-const SHARE_DIR = `${DATA_DIR}/public`;
 const ATTACH_DIR = `${DATA_DIR}/attachments`;
 const yearPath = (y) => `${DATA_DIR}/docs-${y}.json`;
 
-export { DATA_DIR, SHARE_DIR, ATTACH_DIR };
+export { DATA_DIR, ATTACH_DIR };
 
 /**
  * What an invoice may travel with. The caps are the app's, not the cloud's:
@@ -95,7 +94,7 @@ export function ownsAttachmentPath(docId, path) {
 }
 
 export const DEFAULT_SETTINGS = {
-  // `logo` is an image data URI so documents (and share pages) embed it.
+  // `logo` is an image data URI so documents embed it.
   business: { name: '', email: '', phone: '', address: '', taxId: '', logo: '' },
   brandColor: '',       // '' keeps the paper in plain ink
   currency: 'USD',
@@ -139,7 +138,6 @@ export const DEFAULT_SETTINGS = {
   // defaults in lib/message.js.
   templates: {},
   paymentLink: { kind: 'none', value: '' },
-  share: null,          // { subdomain } once a public site exists
   theme: 'system',
   onboarded: false,
   sampleData: false,
@@ -1242,13 +1240,6 @@ class Store extends EventTarget {
     return wandesk.fs.read(entry.path);
   }
 
-  /** Whether attachments ride along on this document's public page. */
-  async setShareAttachments(docId, on) {
-    const doc = this.doc(docId);
-    if (!doc) return;
-    await this.saveDoc({ ...doc, shareAttachments: !!on });
-  }
-
   /** Every attachment file of a document, gone. Only ever from a purge. */
   async #deleteAttachments(doc) {
     for (const entry of doc?.attachments || []) {
@@ -1403,14 +1394,12 @@ class Store extends EventTarget {
     delete copy.quoteId;
     delete copy.invoiceId;
     delete copy.recurringId;
-    delete copy.shareToken;
     // Attachments are not copied: their records point at files under the
     // *source* document's folder, so a duplicate carrying them shares one
     // set of files with it — and removing one from the copy (or purging the
     // copy) would delete the original's file out from under it. A duplicate
     // is a fresh document; anything it needs to travel with is attached to it.
     delete copy.attachments;
-    delete copy.shareAttachments;
     // Nor the history of the invoice it was copied from: a fresh draft that
     // is already written off reads as given up on before it was ever sent
     // (and reports it as money lost), and a deleted payment carried across

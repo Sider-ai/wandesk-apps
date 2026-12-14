@@ -6,35 +6,29 @@
 import { Y, makeDoc, local } from './ydoc.js';
 import { Emitter } from '../lib/emitter.js';
 import { PersonalSpace } from './personal.js';
-import { SharedSpace } from './shared.js';
 import { memoryCache } from './cache.js';
-import { addPage, getPage, allPages, deletePage, descendants, ancestors, isTrashed, displayTitle, trashPage, updatePage, childrenOf } from './tree.js';
+import { addPage, getPage, allPages, deletePage, descendants, ancestors, isTrashed, displayTitle, trashPage, updatePage } from './tree.js';
 import { insertBlocks, pageText } from './page.js';
 import { initDatabase, addView, listProps, addRow, ensureOption, updateView, listViews, listRows, deleteRows } from './database.js';
-import { exportSubtree, importSubtree, treeFromBundle, cloneSubtree, copyAssets, cloneDocContent } from './transfer.js';
+import { exportSubtree, importSubtree, cloneSubtree, cloneDocContent } from './transfer.js';
 import { templateById, welcomeBlocks } from './templates.js';
-import { uid } from '../lib/ids.js';
-import { encodeBase64 } from './ydoc.js';
 import { debounce } from '../lib/dom.js';
 
-const KEYS = { rooms: 'wiki:rooms', favorites: 'wiki:favorites', recents: 'wiki:recents' };
+const KEYS = { favorites: 'wiki:favorites', recents: 'wiki:recents' };
 const MAX_RECENTS = 30;
 
 export class Workspace extends Emitter {
   /**
    * @param backend  storage for private pages (see backend.js)
    * @param kv       small settings store ({ get, set })
-   * @param collab   sharing: { request(server, op, data), deploy(progress), events, permsRequest } or null
    */
-  constructor({ backend, kv, cache = memoryCache(), user = null, collab = null }) {
+  constructor({ backend, kv, cache = memoryCache(), user = null }) {
     super();
     this.user = user;
     this.kv = kv;
     this.cache = cache;
-    this.collab = collab;
     this.personal = new PersonalSpace({ backend, cache, user });
     this.spaces = new Map([['personal', this.personal]]);
-    this.rooms = [];
     this.favorites = [];
     this.recents = [];
     this.index = new Map();
@@ -48,19 +42,15 @@ export class Workspace extends Emitter {
 
   async start() {
     const fresh = await this.personal.open();
-    const [rooms, favorites, recents, index] = await Promise.all([
-      this.kv.get(KEYS.rooms).catch(() => null),
+    const [favorites, recents, index] = await Promise.all([
       this.kv.get(KEYS.favorites).catch(() => null),
       this.kv.get(KEYS.recents).catch(() => null),
       this.cache.get(this.indexKey()).catch(() => null),
     ]);
-    this.rooms = Array.isArray(rooms) ? rooms.filter((r) => r?.room && r?.server) : [];
     this.favorites = Array.isArray(favorites) ? favorites : [];
     this.recents = Array.isArray(recents) ? recents : [];
     if (index && typeof index === 'object') for (const [k, v] of Object.entries(index)) this.index.set(k, v);
     if (fresh && !allPages(this.personal.tree).length) await this.seed();
-    // Shared spaces open in the background so private pages show at once.
-    this.ready = Promise.allSettled(this.rooms.map((r) => this.openRoom(r)));
     return { fresh };
   }
 
@@ -74,7 +64,6 @@ export class Workspace extends Emitter {
     space.on('meta', () => this.emit('spaces'));
     space.on('presence', (roster) => this.emit('presence', space, roster));
     space.on('refused', (err) => this.emit('error', err.message || 'A change could not be saved.'));
-    space.on('lost', (err) => this.roomLost(space, err));
     space.on('reset', (id) => this.emit('reset', space, id));
   }
 
@@ -87,11 +76,6 @@ export class Workspace extends Emitter {
 
   allSpaces() {
     return [...this.spaces.values()];
-  }
-
-  /** Shared spaces that have finished opening (their tree is loaded). */
-  sharedSpaces() {
-    return [...this.spaces.values()].filter((s) => s.kind === 'shared' && s.tree);
   }
 
   space(id) {
@@ -337,156 +321,6 @@ export class Workspace extends Emitter {
     this.kv.set(KEYS.favorites, this.favorites).catch(() => {});
     this.saveRecents();
     this.emit('favorites');
-  }
-
-  /* ---------- shared spaces ---------- */
-
-  get canShare() {
-    return !!this.collab;
-  }
-
-  roomSpace(entry, role = entry.role || 'viewer') {
-    const space = new SharedSpace({
-      server: entry.server,
-      room: entry.room,
-      request: (op, data) => this.collab.request(entry.server, op, data),
-      events: this.collab.events,
-      cache: this.cache,
-      user: this.user,
-      title: entry.title,
-      icon: entry.icon,
-      role,
-    });
-    this.wire(space);
-    return space;
-  }
-
-  async openRoom(entry, token) {
-    if (!this.collab) return null;
-    const existing = this.spaces.get(entry.room);
-    if (existing) return existing;
-    const space = this.roomSpace(entry);
-    this.spaces.set(entry.room, space);
-    try {
-      await space.open({ token });
-      entry.lost = null;
-      // The owner's server picks up this build of the worker in the background.
-      if (space.role === 'owner') Promise.resolve(this.collab.refresh?.(entry.server)).catch(() => {});
-      if (space.title !== entry.title || space.role !== entry.role || space.owner !== entry.owner) {
-        Object.assign(entry, { title: space.title, role: space.role, owner: space.owner });
-        this.saveRooms();
-      }
-      this.emit('spaces');
-      return space;
-    } catch (err) {
-      this.spaces.delete(entry.room);
-      space.close();
-      if (err.status === 403 || err.status === 404) {
-        entry.lost = err.message;
-        this.emit('spaces');
-      }
-      throw err;
-    }
-  }
-
-  saveRooms() {
-    return this.kv.set(KEYS.rooms, this.rooms.map(({ lost, ...r }) => r)).catch(() => {});
-  }
-
-  /** Opens a shared space from a link, joining it if needed. */
-  async joinLink({ server, room, token }) {
-    let entry = this.rooms.find((r) => r.room === room);
-    const isNew = !entry;
-    if (!entry) entry = { server, room, title: '', role: 'viewer', joined: Date.now() };
-    const space = this.spaces.get(room) || (await this.openRoom(entry, token));
-    if (isNew) {
-      this.rooms.push(entry);
-      await this.saveRooms();
-    }
-    this.emit('spaces');
-    return space;
-  }
-
-  roomLost(space, err) {
-    const entry = this.rooms.find((r) => r.room === space.id);
-    if (entry) entry.lost = err.message;
-    this.emit('lost', space, err);
-    this.emit('spaces');
-  }
-
-  /** Removes a shared space from this person's list (and leaves it). */
-  async leaveRoom(roomId) {
-    const space = this.spaces.get(roomId);
-    if (space && space.kind === 'shared') {
-      if (space.role !== 'owner') await space.request('forget').catch(() => {});
-      space.close();
-      this.spaces.delete(roomId);
-    }
-    this.rooms = this.rooms.filter((r) => r.room !== roomId);
-    this.favorites = this.favorites.filter((f) => f.space !== roomId);
-    this.recents = this.recents.filter((r) => r.space !== roomId);
-    await this.saveRooms();
-    this.kv.set(KEYS.favorites, this.favorites).catch(() => {});
-    this.saveRecents();
-    this.emit('favorites');
-    this.emit('spaces');
-  }
-
-  /** Deletes a shared space for everyone (owner only). */
-  async deleteRoom(roomId) {
-    const space = this.spaces.get(roomId);
-    if (!space?.canManage) throw new Error('Only the owner can delete this space.');
-    await space.request('delete');
-    await this.leaveRoom(roomId);
-  }
-
-  /**
-   * Shares a private page: the page and everything under it move to a new
-   * shared space on this person's collaboration server. Returns the space.
-   */
-  async sharePage(pageId, progress = () => {}) {
-    if (!this.collab) throw new Error('Sharing needs a Wandesk account.');
-    const from = this.personal;
-    const root = getPage(from.tree, pageId);
-    if (!root) throw new Error('This page no longer exists.');
-    if (root.row) throw new Error('Share the database this row belongs to instead.');
-    await from.ensureSaved();
-    const server = await this.collab.deploy(progress);
-    progress('Copying pages...');
-    const bundle = await exportSubtree(from, pageId);
-    const tree = treeFromBundle(bundle);
-    const docs = { tree: encodeBase64(Y.encodeStateAsUpdate(tree)) };
-    for (const [id, state] of Object.entries(bundle.docs)) docs[id] = encodeBase64(state);
-    const room = uid(16);
-    await this.collab.request(server, 'create', { room, docs, title: displayTitle(root), icon: root.icon || null });
-    const entry = { server, room, title: displayTitle(root), icon: root.icon || null, role: 'owner', owner: this.user?.username || null, joined: Date.now() };
-    const space = await this.openRoom(entry);
-    this.rooms.push(entry);
-    await this.saveRooms();
-    progress('Copying images...');
-    const failed = await copyAssets(from, space, bundle.assets);
-    if (failed.length) {
-      // Keep the private copy rather than lose images.
-      this.emit('error', `${failed.length} image${failed.length === 1 ? '' : 's'} could not be copied to the shared space, so your private copy was kept too.`);
-    } else await this.removeMoved(from, pageId, space);
-    this.emit('spaces');
-    return space;
-  }
-
-  /** Keeps a shared space's listed title in step with its root page. */
-  syncRoomTitle(space) {
-    if (space.kind !== 'shared' || !space.canEdit) return;
-    const root = childrenOf(space.tree)[0];
-    if (!root) return;
-    const title = displayTitle(root);
-    const entry = this.rooms.find((r) => r.room === space.id);
-    if (entry && (entry.title !== title || JSON.stringify(entry.icon) !== JSON.stringify(root.icon || null))) {
-      entry.title = title;
-      entry.icon = root.icon || null;
-      space.title = title;
-      this.saveRooms();
-      space.request('meta', { title, icon: root.icon || null }).catch(() => {});
-    }
   }
 
   hasUnsaved() {

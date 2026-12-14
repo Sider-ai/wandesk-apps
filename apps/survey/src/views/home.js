@@ -69,29 +69,6 @@ export async function mount(container, route, app) {
   async function load() {
     [index, folders] = await Promise.all([repo.loadIndex(), repo.loadFolders()]);
     render();
-    refreshCounts();
-  }
-
-  /** Response counts come from the collector in one call; only changed
-   *  counts are written back to the index. */
-  async function refreshCounts() {
-    const cfg = await app.client.peek();
-    if (!cfg) return;
-    try {
-      const stats = await app.client.stats();
-      const counts = {};
-      for (const [sid, meta] of Object.entries(index)) {
-        const n = stats.surveys[sid] || 0;
-        if ((meta.responses || 0) !== n) counts[sid] = { responses: n };
-      }
-      if (Object.keys(counts).length) {
-        await repo.patchMany(counts);
-        index = repo.index;
-        render();
-      }
-    } catch {
-      /* counts stay as last known */
-    }
   }
 
   /* ---- Actions ---- */
@@ -165,11 +142,6 @@ export async function mount(container, route, app) {
     let failed = 0;
     for (const sid of list) {
       try {
-        const collectors = await repo.loadCollectors(sid);
-        const cfg = await app.client.peek();
-        if (cfg && (Object.keys(collectors).length || index[sid].publishedAt)) {
-          await app.client.deleteSurvey(sid, Object.keys(collectors));
-        }
         await app.responses.forget(sid);
         await repo.deleteSurvey(sid);
         app.sessions.delete(sid);
@@ -249,7 +221,6 @@ export async function mount(container, route, app) {
       anchor,
       [
         { label: 'Edit', icon: 'edit', run: () => app.go(`/s/${sid}/design`) },
-        { label: 'Share and collect', icon: 'link', run: () => app.go(`/s/${sid}/collect`) },
         { label: 'Analyze results', icon: 'chartBar', run: () => app.go(`/s/${sid}/analyze`) },
         'sep',
         { label: 'Rename', icon: 'edit', run: () => rename(sid) },
@@ -610,4 +581,3 @@ export async function mount(container, route, app) {
     },
   };
 }
-

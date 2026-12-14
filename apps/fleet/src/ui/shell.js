@@ -6,7 +6,6 @@ import { h, isTypingTarget } from './dom.js';
 import { icon } from './icons.js';
 import { openMenu, openPopover } from './menu.js';
 import { openDialog } from './dialog.js';
-import { switchWorkspace } from '../team.js';
 import { navigate, onRoute, currentRoute } from './router.js';
 import { segmented, avatar } from './components.js';
 import { getThemeMode, setThemeMode } from './theme.js';
@@ -489,48 +488,12 @@ function openAccountMenu(anchor) {
             onChange: (v) => setThemeMode(v),
           }),
         ),
-        fleetSwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
       );
     },
     { align: 'end', label: 'Account and appearance', role: 'dialog' },
   );
-}
-
-/** Lists the person's own fleet and those they joined, when there is a choice. */
-function fleetSwitcher(close) {
-  const ws = app.workspaces;
-  if (app.demo || !ws || !ws.joined?.length) return null;
-  const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
-  const options = [
-    { id: 'own', label: 'My fleet', sub: current === 'own' ? app.store.state.settings.company.name || '' : '' },
-    ...ws.joined.map((j) => ({ id: j.url, label: j.business || 'Shared fleet', sub: j.role === 'admin' ? 'Admin' : j.role === 'driver' ? 'Driver' : 'Member' })),
-  ];
-  return [
-    h('div.menu-sep'),
-    h('div.menu-label', 'Fleet'),
-    h(
-      'div',
-      { role: 'group', 'aria-label': 'Switch fleet' },
-      options.map((o) =>
-        h(
-          'button.menu-item',
-          {
-            type: 'button',
-            'aria-current': o.id === current ? 'true' : null,
-            onClick: () => {
-              close();
-              if (o.id !== current) switchWorkspace(o.id);
-            },
-          },
-          icon(o.id === 'own' ? 'truck' : 'building', 16),
-          h('span.grow', o.label, o.sub ? h('span.menu-desc', o.sub) : null),
-          o.id === current ? icon('check', 16) : null,
-        ),
-      ),
-    ),
-  ];
 }
 
 function openMoreSheet() {

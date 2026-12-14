@@ -5,11 +5,9 @@
  * three places: the WanDesk worker an owner deploys, the owner's own browser
  * before any worker exists, and the tests.
  */
-import { deskKeys, idFromKey, PRESENCE_TTL_SECONDS } from '../shared/keys.js';
-import { randomId, secret, isId, sha256 } from '../shared/ids.js';
-import {
-  LIMITS, ValidationError, cleanLine, cleanText, normEmail, normTags, normDomain, ROLES, isEmail, cleanFieldValue,
-} from '../shared/model.js';
+import { deskKeys } from '../shared/keys.js';
+import { randomId, isId } from '../shared/ids.js';
+import { LIMITS, ValidationError, cleanLine, cleanText, normEmail, normTags, normDomain, ROLES, isEmail } from '../shared/model.js';
 import { sanitizeHtml, htmlToText, preview, textToHtml } from '../shared/html.js';
 import { Routes, fail, errorBody } from './http.js';
 import { Store } from './store.js';
@@ -18,13 +16,10 @@ import { validateConfig, validateMeta } from './config.js';
 import {
   createTicket, updateTicket, ticketEvents, createUser, autoClose, eventId, eventKey, findUserByEmail, writeTicket,
 } from './tickets.js';
-import { cleanMessage, ticketNumberFrom, cleanSubject } from './email.js';
 
 const SWEEP_EVERY = 60 * 60 * 1000;
 /** Attachment types served as themselves; every other file is plain bytes. */
 export const SAFE_FILE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain', 'text/csv', 'application/zip']);
-/** Most notification emails one desk may send per day, so the help center cannot be used to spam. */
-const DAILY_EMAIL_CAP = 500;
 const SYNC_WINDOW = 400;
 
 export function createBackend(options) {
@@ -32,7 +27,6 @@ export function createBackend(options) {
   const env = {
     store,
     fs: options.fs || null,
-    email: options.email || null,
     ownerUuid: options.ownerUuid || (async () => null),
     build: options.build || { id: 'dev', at: 0 },
   };
@@ -70,41 +64,6 @@ export function createBackend(options) {
       cfg: { groups: groups || [], fields: fields || [], triggers: triggers || [] },
       actor: { type: 'agent', id: who.uuid, name: me.name || who.username },
     };
-  }
-
-  /** Load a desk for its help center (no sign-in needed). */
-  async function portalContext(req) {
-    const desk = deskId(req.params.desk);
-    const K = deskKeys(desk);
-    const [meta, members, groups, fields, triggers] = await store.getMany([
-      K.meta, K.members, K.cfg('groups'), K.cfg('fields'), K.cfg('triggers'),
-    ]);
-    if (!meta || meta.deleted || !meta.portal?.enabled) fail(404, 'no_portal', 'This help center is not available');
-    return { desk, K, meta, members: members || {}, cfg: { groups: groups || [], fields: fields || [], triggers: triggers || [] } };
-  }
-
-  async function rateLimit(K, scope, who, limit, windowSeconds) {
-    const key = K.rate(scope, (await sha256(who || 'anon')).slice(0, 20));
-    if (!(await store.allow(key, limit, windowSeconds))) {
-      fail(429, 'rate_limited', 'Too many requests. Please wait a few minutes and try again.');
-    }
-  }
-
-  /**
-   * The network a visitor is on, for rate limits: the IPv4 address, or the
-   * first 48 bits of an IPv6 address (one site). IPv4 written as IPv6
-   * (::ffff:1.2.3.4) counts as IPv4, and shortened IPv6 is expanded first.
-   */
-  function ipOf(req) {
-    const raw = String(req.headers?.['x-real-ip'] || req.ip || 'local').trim().toLowerCase();
-    if (!raw.includes(':')) return raw;
-    const v4 = raw.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
-    if (v4) return v4[1];
-    const [head, tail = ''] = raw.split('%')[0].split('::');
-    const left = head ? head.split(':') : [];
-    const right = raw.includes('::') && tail ? tail.split(':') : [];
-    const groups = raw.includes('::') ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;
-    return groups.slice(0, 3).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
   }
 
   function num(value) {
@@ -150,15 +109,9 @@ export function createBackend(options) {
       name,
       owner: who.uuid,
       createdAt: now,
-      appUrl: null,
-      server: null,
       timezone: cleanLine(body.timezone, 60) || null,
       autoCloseDays: 4,
-      portal: { enabled: false, title: name, intro: 'Search for answers or send us a request.', color: null, signInRequired: false },
-      email: { enabled: true, replyTo: null },
-      csat: { enabled: true },
       sweptAt: now,
-      ...validateMeta({ appUrl: body.appUrl, server: body.server }, {}),
     };
     const members = {
       [who.uuid]: {
@@ -174,24 +127,6 @@ export function createBackend(options) {
       ...CONFIG_KINDS.map((kind) => ({ key: K.cfg(kind), value: cfg[kind] })),
     ]);
     return { desk, meta };
-  });
-
-  /**
-   * Copy a desk's records into this server. Used when an owner who started
-   * in the browser turns on team access and the server's store turns out to
-   * be separate from the one the browser used. Owner only, desk keys only.
-   */
-  routes.post('/api/import/:desk', async (req) => {
-    const who = await identity(req);
-    const owner = await env.ownerUuid();
-    if (!owner || owner !== who.uuid) fail(403, 'forbidden', 'Only the owner of this server can import data');
-    const desk = deskId(req.params.desk);
-    const prefix = deskKeys(desk).prefix;
-    const items = (Array.isArray(req.body?.items) ? req.body.items : []).slice(0, 500)
-      .filter((it) => typeof it?.key === 'string' && it.key.startsWith(prefix) && it.key.length < 512 && !it.key.startsWith(`${prefix}ch:`) && !it.key.startsWith(`${prefix}pr:`))
-      .map((it) => ({ key: it.key, value: it.value }));
-    await store.setMany(items);
-    return { written: items.length };
   });
 
   routes.get('/api/d/:desk/bootstrap', async (req) => {
@@ -304,7 +239,7 @@ export function createBackend(options) {
   routes.post('/api/d/:desk/tickets', async (req) => {
     const c = await agentContext(req);
     const res = await createTicket(env, c.desk, c, req.body || {}, c.actor);
-    return { ticket: res.ticket, events: res.events, requester: res.requester, notified: res.notified };
+    return { ticket: res.ticket, events: res.events, requester: res.requester };
   });
 
   routes.get('/api/d/:desk/tickets/:id', async (req) => {
@@ -427,82 +362,6 @@ export function createBackend(options) {
     await store.commit(c.K, [], { k: 't', id, v: ticket, by: c.who.uuid, ev: { byType: 'agent', status: 'closed' } });
     await store.del(c.K.solved(id)).catch(() => {});
     return { ticket, target: into, events: res.events };
-  });
-
-  routes.post('/api/d/:desk/tickets/:id/presence', async (req) => {
-    const c = await agentContext(req);
-    const id = num(req.params.id);
-    const now = store.now();
-    const mine = { uuid: c.who.uuid, name: c.actor.name, typing: !!req.body?.typing, at: now };
-    if (req.body?.leave) await store.del(c.K.presence(id, c.who.uuid)).catch(() => {});
-    else await store.set(c.K.presence(id, c.who.uuid), mine, Math.floor(now / 1000) + PRESENCE_TTL_SECONDS);
-    const page = await store.page(c.K.presencePrefix(id), { limit: 50 });
-    const viewers = page.items
-      .map((i) => i.value)
-      .filter((v) => v && v.uuid !== c.who.uuid && now - v.at < PRESENCE_TTL_SECONDS * 1000);
-    return { viewers };
-  });
-
-  /**
-   * Received email, read from the owner's WanDesk mailbox by their browser.
-   * A message whose subject carries a request number continues that request
-   * when it comes from its requester or a CC; anything else opens a new one.
-   * Each message is imported once.
-   */
-  routes.post('/api/d/:desk/email/import', async (req) => {
-    const c = await agentContext(req, { admin: true });
-    const messages = (Array.isArray(req.body?.messages) ? req.body.messages : []).slice(0, 25);
-    const results = [];
-    for (const raw of messages) {
-      const m = cleanMessage(raw);
-      if (!m) {
-        results.push({ status: 'skipped', reason: 'invalid' });
-        continue;
-      }
-      const seenKey = `${c.K.prefix}mi:${(await sha256(m.id)).slice(0, 32)}`;
-      if (await store.get(seenKey)) {
-        results.push({ id: m.id, status: 'duplicate' });
-        continue;
-      }
-      try {
-        const attachments = m.attachments.filter((a) => a && typeof a.id === 'string');
-        let requester = await findUserByEmail(store, c.K, m.from);
-        const number = ticketNumberFrom(m.subject);
-        const existing = number ? await store.get(c.K.ticket(number)) : null;
-        const sender = requester?.id;
-        const continues = existing && !existing.deleted && existing.status !== 'closed' &&
-          ((sender && existing.requester === sender) || (existing.ccs || []).includes(m.from));
-        if (requester?.suspended && continues) {
-          // A suspended customer's reply must not reopen their ticket.
-          results.push({ id: m.id, status: 'skipped', reason: 'suspended' });
-        } else if (continues) {
-          const actor = { type: 'customer', id: null, userId: sender || null, name: requester?.name || m.name };
-          const res = await updateTicket(env, c.desk, c, number, { comment: { html: textToHtml(m.text), public: true, attachments }, via: 'email' }, actor);
-          results.push({ id: m.id, status: 'appended', ticket: res.ticket });
-        } else {
-          if (!requester) requester = await createUser(store, c.K, { name: m.name, email: m.from }, c.actor);
-          const actor = { type: 'customer', id: null, userId: requester.id, name: requester.name };
-          const res = await createTicket(env, c.desk, c, {
-            subject: cleanSubject(m.subject),
-            requester: requester.id,
-            comment: { html: textToHtml(m.text), public: true, attachments },
-            via: 'email',
-            // CCs from an inbound message are not copied: the sender chooses
-            // them, and every CC would receive the desk's notifications.
-            tags: existing && existing.status === 'closed' ? ['follow_up'] : [],
-            // A suspended customer's new request goes to Suspended tickets.
-            spam: !!requester.suspended,
-          }, actor);
-          results.push(requester.suspended
-            ? { id: m.id, status: 'skipped', reason: 'suspended', ticket: res.ticket }
-            : { id: m.id, status: 'created', ticket: res.ticket, requester });
-        }
-        await store.set(seenKey, 1, Math.floor(store.now() / 1000) + 180 * 86400);
-      } catch (e) {
-        results.push({ id: m.id, status: 'failed', reason: errorBody(e).body.message });
-      }
-    }
-    return { results };
   });
 
   /* ------------------------------------------------------------- files */
@@ -739,7 +598,6 @@ export function createBackend(options) {
     if ('section' in body) out.section = cleanLine(body.section, 40) || null;
     if ('status' in body) out.status = body.status === 'published' ? 'published' : 'draft';
     if ('labels' in body) out.labels = normTags(body.labels);
-    if ('promoted' in body) out.promoted = !!body.promoted;
     return out;
   }
 
@@ -755,7 +613,7 @@ export function createBackend(options) {
     patch.updatedAt = now;
     patch.updatedBy = c.who.uuid;
     const existing = await store.get(c.K.article(id));
-    const article = existing ? await store.update(c.K.article(id), patch) : { id, createdAt: now, author: c.who.uuid, views: 0, up: 0, down: 0, labels: [], status: 'draft', promoted: false, ...patch };
+    const article = existing ? await store.update(c.K.article(id), patch) : { id, createdAt: now, author: c.who.uuid, views: 0, up: 0, down: 0, labels: [], status: 'draft', ...patch };
     if (!existing) records.push({ key: c.K.article(id), value: article });
     await store.commit(c.K, records, { k: 'a', id, v: article, by: c.who.uuid });
     articleCache.delete(c.desk);
@@ -794,65 +652,6 @@ export function createBackend(options) {
     await store.commit(c.K, [], { k: 'a', id, v: null, by: c.who.uuid });
     articleCache.delete(c.desk);
     return { ok: true };
-  });
-
-  /* ------------------------------------------------------------ people */
-
-  routes.post('/api/d/:desk/invites', async (req) => {
-    const c = await agentContext(req, { admin: true });
-    const role = ROLES.includes(req.body?.role) ? req.body.role : 'agent';
-    const code = secret(20);
-    const now = store.now();
-    const expiresAt = now + 7 * 24 * 3600 * 1000;
-    const invite = { code, role, by: c.who.uuid, byName: c.actor.name, at: now, expiresAt, note: cleanLine(req.body?.note, 120) };
-    await store.set(c.K.invite(code), invite, Math.floor(expiresAt / 1000));
-    return { invite };
-  });
-
-  routes.get('/api/d/:desk/invites', async (req) => {
-    const c = await agentContext(req, { admin: true });
-    const page = await store.page(`${c.K.prefix}inv:`, { limit: 200 });
-    return { invites: page.items.map((i) => i.value).filter((v) => v && v.expiresAt > store.now()) };
-  });
-
-  routes.delete('/api/d/:desk/invites/:code', async (req) => {
-    const c = await agentContext(req, { admin: true });
-    if (/^[a-z0-9]{10,40}$/.test(req.params.code)) await store.del(c.K.invite(req.params.code));
-    return { ok: true };
-  });
-
-  /** What an invite link is for, so the join screen can say it. */
-  routes.get('/api/invite/:desk/:code', async (req) => {
-    const desk = deskId(req.params.desk);
-    await identity(req);
-    const K = deskKeys(desk);
-    const code = String(req.params.code || '');
-    if (!/^[a-z0-9]{10,40}$/.test(code)) fail(404, 'bad_invite', 'This invite link is not valid');
-    const [meta, invite] = await store.getMany([K.meta, K.invite(code)]);
-    if (!meta || meta.deleted || !invite || invite.expiresAt < store.now()) fail(404, 'bad_invite', 'This invite link has expired or was already used. Ask an administrator for a new one.');
-    return { name: meta.name, role: invite.role, by: invite.byName || null, expiresAt: invite.expiresAt };
-  });
-
-  routes.post('/api/join/:desk', async (req) => {
-    const desk = deskId(req.params.desk);
-    const who = await identity(req);
-    const K = deskKeys(desk);
-    const code = String(req.body?.code || '');
-    await rateLimit(K, 'join', who.uuid, 10, 600);
-    const [meta, members, invite, groups] = await store.getMany([K.meta, K.members, /^[a-z0-9]{10,40}$/.test(code) ? K.invite(code) : `${K.prefix}inv:none`, K.cfg('groups')]);
-    if (!meta || meta.deleted) fail(404, 'no_desk', 'This help desk does not exist');
-    if (members?.[who.uuid]?.active) return { desk, meta, me: members[who.uuid], already: true };
-    if (!invite || invite.expiresAt < store.now()) fail(403, 'bad_invite', 'This invite link has expired or was already used. Ask an administrator for a new one.');
-    const now = store.now();
-    const me = {
-      uuid: who.uuid, username: who.username || '', name: cleanLine(req.body?.name, 80) || who.username || 'Agent',
-      // New agents join the default group, if the desk still has it.
-      role: invite.role, groups: (groups || []).some((g) => g.id === 'support') ? ['support'] : [], active: true, joinedAt: now, invitedBy: invite.by,
-    };
-    await store.update(K.members, { [who.uuid]: me });
-    await store.del(K.invite(code));
-    await memberChange(K, who.uuid);
-    return { desk, meta, me };
   });
 
   routes.post('/api/d/:desk/members/:uuid', async (req) => {
@@ -898,233 +697,6 @@ export function createBackend(options) {
     const c = await agentContext(req, { admin: true });
     const page = await store.page(`${c.K.prefix}e:`, { limit: 500, cursor: req.query?.cursor || undefined });
     return { items: page.items.map((i) => i.value).filter(Boolean), cursor: page.cursor };
-  });
-
-  /* ------------------------------------------------------- help center */
-
-  function publicTicket(t, meta) {
-    return {
-      id: t.id, subject: t.subject, status: t.status === 'new' ? 'open' : t.status === 'hold' ? 'open' : t.status,
-      // The rating's comment too, so changing a rating starts from it.
-      createdAt: t.createdAt, updatedAt: t.updatedAt, solvedAt: t.solvedAt, csat: t.csat ? { score: t.csat.score, comment: t.csat.comment || '' } : null,
-      csatEnabled: !!meta.csat?.enabled, followUp: t.followUp || null,
-    };
-  }
-
-  /**
-   * A message as the requester sees it. On a request filed by an unverified
-   * sender (anyone can type an existing customer's email), the stored
-   * customer's name is left out so the form cannot be used to look it up.
-   */
-  function publicEvent(e, members, { hideCustomer = false } = {}) {
-    const agent = e.by?.type === 'agent';
-    return {
-      id: e.id, at: e.at, html: e.html, attachments: e.attachments || [],
-      by: agent ? { type: 'agent', name: members[e.by.id]?.name || e.by.name || 'Support' } : { type: e.by?.type || 'customer', name: hideCustomer ? '' : e.by?.name || '' },
-    };
-  }
-
-  /** The requester behind a help center call: a link key or their Wandesk account. */
-  async function requestAccess(req, p, id) {
-    const ticket = await store.get(p.K.ticket(id));
-    if (!ticket || ticket.deleted || ticket.spam) fail(404, 'not_found', 'We could not find that request');
-    const key = String(req.query?.key || req.body?.key || '');
-    if (key && key.length >= 16 && key === ticket.key) return ticket;
-    const who = await req.who?.().catch(() => null);
-    if (who?.uuid && ticket.submitterWandesk && ticket.submitterWandesk === who.uuid) return ticket;
-    fail(403, 'forbidden', 'This link is not valid for that request');
-  }
-
-  async function publishedArticles(p) {
-    const hit = articleCache.get(p.desk);
-    if (hit && hit.until > store.now()) return hit.items;
-    const rows = await store.all(p.K.articlePrefix, { max: 2000 });
-    const items = rows.map((r) => r.value).filter((a) => a && a.status === 'published')
-      .map(({ id, title, section, excerpt, labels, updatedAt, promoted, up, down }) => ({ id, title, section, excerpt, labels, updatedAt, promoted, up, down }));
-    articleCache.set(p.desk, { items, until: store.now() + 60 * 1000 });
-    return items;
-  }
-
-  routes.get('/p/:desk', async (req) => {
-    const p = await portalContext(req);
-    const [kb, fields] = await store.getMany([p.K.cfg('kb'), p.K.cfg('fields')]);
-    return {
-      desk: p.desk,
-      name: p.meta.name,
-      portal: p.meta.portal,
-      csat: !!p.meta.csat?.enabled,
-      kb: kb || { categories: [], sections: [] },
-      fields: (fields || []).filter((f) => f.active && f.portal).map(({ id, title, type, options, required, desc }) => ({ id, title, type, options, required, desc })),
-    };
-  });
-
-  routes.get('/p/:desk/articles', async (req) => {
-    const p = await portalContext(req);
-    return { articles: await publishedArticles(p) };
-  });
-
-  routes.get('/p/:desk/articles/:id', async (req) => {
-    const p = await portalContext(req);
-    const id = num(req.params.id);
-    const [article, body] = await store.getMany([p.K.article(id), p.K.articleBody(id)]);
-    if (!article || article.status !== 'published') fail(404, 'not_found', 'That article is not available');
-    const viewKey = p.K.rate('view', (await sha256(`${ipOf(req)}:${id}`)).slice(0, 20));
-    store.allow(viewKey, 1, 3600).then((first) => (first ? store.incr(p.K.article(id), { views: 1 }) : null)).catch(() => {});
-    const { author, updatedBy, ...rest } = article;
-    return { article: rest, body: body?.html || '' };
-  });
-
-  routes.post('/p/:desk/articles/:id/vote', async (req) => {
-    const p = await portalContext(req);
-    const id = num(req.params.id);
-    await rateLimit(p.K, 'vote', `${ipOf(req)}:${id}`, 3, 3600);
-    const article = await store.get(p.K.article(id));
-    if (!article || article.status !== 'published') fail(404, 'not_found', 'That article is not available');
-    const next = await store.incr(p.K.article(id), { [req.body?.up ? 'up' : 'down']: 1 });
-    return { up: next.up || 0, down: next.down || 0 };
-  });
-
-  routes.post('/p/:desk/requests', async (req) => {
-    const p = await portalContext(req);
-    const body = req.body || {};
-    const who = await req.who?.().catch(() => null);
-    if (p.meta.portal?.signInRequired && !who?.uuid) fail(401, 'unauthorized', 'Sign in to send a request');
-    await rateLimit(p.K, 'req', ipOf(req), 10, 3600);
-    const email = normEmail(body.email);
-    if (!email) throw new ValidationError('Enter a valid email address so we can reply', 'email');
-    const name = cleanLine(body.name, LIMITS.name) || email.split('@')[0];
-    const description = cleanText(body.description, 20000).trim();
-    if (!description) throw new ValidationError('Describe your request', 'description');
-    // Checked before a customer is created for a new address.
-    if (!cleanLine(body.subject, LIMITS.subject)) throw new ValidationError('Add a subject', 'subject');
-    const portalFields = p.cfg.fields.filter((x) => x.active && x.portal);
-    if (body.fields !== undefined && (!body.fields || typeof body.fields !== 'object')) throw new ValidationError('The request fields are not valid', 'fields');
-    const missing = portalFields.find((f) => f.required && cleanFieldValue(f, body.fields?.[f.id]) === undefined);
-    if (missing) throw new ValidationError(`${missing.title} is required`, `field:${missing.id}`);
-    let requester = await findUserByEmail(store, p.K, email);
-    // Anyone can type any address, so a request filed under a customer who
-    // already exists is marked for agents as coming from an unverified sender.
-    const unverified = !!requester;
-    if (!requester) requester = await createUser(store, p.K, { name, email }, { type: 'customer', id: null });
-    const actor = { type: 'customer', id: null, userId: requester.id, name: requester.name };
-    const fields = {};
-    for (const f of portalFields) {
-      if (body.fields && f.id in body.fields) fields[f.id] = body.fields[f.id];
-    }
-    const res = await createTicket(env, p.desk, p, {
-      subject: body.subject,
-      requester: requester.id,
-      comment: { html: textToHtml(description), public: true },
-      via: 'portal',
-      fields,
-      unverified,
-      submitterWandesk: who?.uuid || null,
-      // Accepted as usual so a suspended sender learns nothing, but filed as spam.
-      spam: !!requester.suspended,
-    }, actor);
-    if (requester.suspended) return { id: null, key: null, accepted: true };
-    return { id: res.ticket.id, key: res.ticket.key };
-  });
-
-  routes.get('/p/:desk/requests/:id', async (req) => {
-    const p = await portalContext(req);
-    const id = num(req.params.id);
-    const ticket = await requestAccess(req, p, id);
-    const [events, requester] = await Promise.all([ticketEvents(store, p.K, id), store.get(p.K.user(ticket.requester))]);
-    const hideCustomer = !!ticket.unverified;
-    return {
-      ticket: publicTicket(ticket, p.meta),
-      requester: requester ? { name: hideCustomer ? '' : requester.name, email: requester.email } : null,
-      events: events.filter((e) => e.kind === 'comment' && e.public).map((e) => publicEvent(e, p.members, { hideCustomer })),
-    };
-  });
-
-  routes.post('/p/:desk/requests/:id/comments', async (req) => {
-    const p = await portalContext(req);
-    const id = num(req.params.id);
-    const ticket = await requestAccess(req, p, id);
-    await rateLimit(p.K, 'reply', ipOf(req), 60, 3600);
-    const text = cleanText(req.body?.body, 20000).trim();
-    if (!text) throw new ValidationError('Write a reply first', 'body');
-    const requester = await store.get(p.K.user(ticket.requester));
-    // Like new requests, a suspended customer's reply is accepted quietly and
-    // dropped: it must not reopen the ticket or start a follow-up.
-    if (requester?.suspended) return { ticket: publicTicket(ticket, p.meta) };
-    const actor = { type: 'customer', id: null, userId: ticket.requester, name: requester?.name || 'Customer' };
-    if (ticket.status === 'closed') {
-      // A closed request takes no more replies; the reply opens a follow-up.
-      const res = await createTicket(env, p.desk, p, {
-        subject: ticket.subject.startsWith('Re: ') ? ticket.subject : `Re: ${ticket.subject}`,
-        requester: ticket.requester,
-        comment: { html: textToHtml(`${text}\n\n(Follow-up to request #${ticket.id})`), public: true },
-        via: 'portal',
-        tags: ['follow_up'],
-        submitterWandesk: ticket.submitterWandesk,
-        unverified: ticket.unverified,
-      }, actor);
-      const original = await writeTicket(store, p.K, id, { followUp: res.ticket.id });
-      await store.commit(p.K, [], { k: 't', id, v: original, by: null });
-      return { followUp: { id: res.ticket.id, key: res.ticket.key } };
-    }
-    const res = await updateTicket(env, p.desk, p, id, { comment: { html: textToHtml(text), public: true } }, actor);
-    return { ticket: publicTicket(res.ticket, p.meta) };
-  });
-
-  routes.post('/p/:desk/requests/:id/solve', async (req) => {
-    const p = await portalContext(req);
-    const id = num(req.params.id);
-    const ticket = await requestAccess(req, p, id);
-    if (ticket.status === 'solved' || ticket.status === 'closed') return { ticket: publicTicket(ticket, p.meta) };
-    const requester = await store.get(p.K.user(ticket.requester));
-    const actor = { type: 'customer', id: null, userId: ticket.requester, name: requester?.name || 'Customer' };
-    const res = await updateTicket(env, p.desk, p, id, { system: { status: 'solved' } }, actor);
-    return { ticket: publicTicket(res.ticket, p.meta) };
-  });
-
-  routes.post('/p/:desk/requests/:id/rate', async (req) => {
-    const p = await portalContext(req);
-    if (!p.meta.csat?.enabled) fail(404, 'not_found', 'Ratings are turned off');
-    const id = num(req.params.id);
-    const ticket = await requestAccess(req, p, id);
-    if (!['solved', 'closed'].includes(ticket.status)) fail(409, 'not_solved', 'You can rate a request once it is solved');
-    const score = req.body?.score === 'bad' ? 'bad' : 'good';
-    const comment = cleanText(req.body?.comment, 2000);
-    // The same rating again changes nothing and writes nothing.
-    if (ticket.csat && ticket.csat.score === score && (ticket.csat.comment || '') === comment) return { ticket: publicTicket(ticket, p.meta) };
-    await rateLimit(p.K, 'rate', `${ipOf(req)}:${id}`, 5, 3600);
-    const now = store.now();
-    const csat = { score, comment, at: now };
-    const requester = await store.get(p.K.user(ticket.requester));
-    const actor = { type: 'customer', id: null, userId: ticket.requester, name: requester?.name || 'Customer' };
-    // Through the usual update, so triggers on satisfaction run and notify.
-    const res = await updateTicket(env, p.desk, p, id, { csat }, actor);
-    return { ticket: publicTicket(res.ticket, p.meta) };
-  });
-
-  routes.get('/p/:desk/mine', async (req) => {
-    const p = await portalContext(req);
-    const who = await identity(req);
-    const keys = await store.keysUnder(p.K.submitterPrefix(who.uuid), { max: 500 });
-    const ids = keys.map(idFromKey).filter(Boolean);
-    const tickets = await store.getMany(ids.map((i) => p.K.ticket(i)));
-    return {
-      // The index can outlive a change of requester; the ticket has the final say.
-      requests: tickets.filter((t) => t && !t.deleted && !t.spam && t.submitterWandesk === who.uuid).map((t) => ({ ...publicTicket(t, p.meta), key: t.key })).sort((a, b) => b.updatedAt - a.updatedAt),
-    };
-  });
-
-  routes.get('/p/:desk/files/:fid', async (req) => {
-    const p = await portalContext(req);
-    const id = num(req.query?.ticket);
-    await requestAccess(req, p, id);
-    const fid = req.params.fid;
-    if (!isId(fid, 8, 40) || !env.fs) fail(404, 'not_found', 'That file is not available');
-    const events = await ticketEvents(store, p.K, id);
-    const shared = events.some((e) => e.kind === 'comment' && e.public && (e.attachments || []).some((a) => a.id === fid));
-    if (!shared) fail(404, 'not_found', 'That file is not available');
-    const meta = await store.get(p.K.file(fid));
-    if (!meta) fail(404, 'not_found', 'That file is not available');
-    return fileResponse(meta);
   });
 
   /* ---------------------------------------------------------- dispatch */

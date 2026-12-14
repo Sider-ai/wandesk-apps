@@ -2,8 +2,6 @@ import { CAP_CHOICES } from "./connector-caps.js";
 import { fold, compareNames } from "./libraries.js";
 import { wordContext } from "./search-fold.js";
 import { shortcutLetter } from "./shortcut-keys.js";
-import { createAttentionUI } from "./attention-ui.js";
-import { createLiveUI } from "./live-ui.js";
 import {
   PRECISE_SELECTION_KEY,
   readPreciseSelection,
@@ -27,16 +25,8 @@ import {
 } from "./grid.js";
 import { createTimerUI } from "./timer-ui.js";
 import { createFacilitationUI } from "./facilitation/ui.js";
-import {
-  portableWorkshop,
-  adoptWorkshop,
-  voteFollowingTimer,
-  facilitatorTimer,
-  contributionKey,
-  workshopSettings,
-} from "./facilitation/model.js";
+import { portableWorkshop, voteFollowingTimer } from "./facilitation/model.js";
 import "./facilitation/facilitation.css";
-import { timerRemaining } from "./timer.js";
 import { tagFooter } from "./tags.js";
 import { createTagsUI, taggable } from "./tags-ui.js";
 import { autoLayoutMindMaps, preserveManualMindMoves } from "./mind-map.js";
@@ -113,14 +103,7 @@ import {
   spliceTextBlocks,
 } from "./text-blocks.js";
 import { createTextEditor } from "./text-editor.js";
-import {
-  TEXT_STYLE_KEYS,
-  equalTextRuns,
-  formatTextRuns,
-  replaceTextRuns,
-  textSegments,
-  textDifference,
-} from "./rich-text.js";
+import { TEXT_STYLE_KEYS, equalTextRuns, formatTextRuns, textSegments, textDifference } from "./rich-text.js";
 import { commandEntries, addCommands } from "./commands.js";
 import { createCommandPalette } from "./command-palette.js";
 import { createContextMenu, ALIGN_MENU } from "./context-menu.js";
@@ -450,39 +433,7 @@ import {
   MAX_OBJECTS,
 } from "./model.js";
 import { local, CloudStore } from "./storage.js";
-import { CollaborationSession } from "./collaboration/session.js";
-import { allowLiveUpdates } from "./collaboration/consent.js";
-import { SharedDocument, rebase } from "./collaboration/document.js";
-import {
-  ASSET,
-  canComment,
-  canEditContent,
-  canManage,
-  encode,
-  parseLink,
-  shareLink,
-  workerURL,
-} from "./collaboration/protocol.js";
-import {
-  call as collaborationCall,
-  deploy,
-  refreshDeployment,
-} from "./collaboration/api.js";
-import {
-  createOrganization,
-  readOrganizationLink,
-} from "./organization/client.js";
-import "./organization/admin-strings.js";
-import "./worker-strings.js";
-import { createOrganizationHome } from "./organization/home-ui.js";
-import { createOrganizationLibrary } from "./organization/library-ui.js";
-import {
-  createBoardAccess,
-  assignableRoles,
-  sectionLink,
-  ROLE_LABELS,
-} from "./organization/board-access.js";
-import "./organization/organization.css";
+import { ASSET, canEditContent, canManage } from "./collaboration/protocol.js";
 import { EXTRA_ICONS } from "./extra-icons.js";
 import { createAI } from "./ai/ai-ui.js";
 import { createAccountUI } from "./account-ui.js";
@@ -499,16 +450,10 @@ import {
 import { createPlanning } from "./planning/index.js";
 import "./planning/planning.css";
 import {
-  PresenceLayer,
-  color as participantColor,
-} from "./collaboration/presence.js";
-import { bindText } from "./collaboration/text-binding.js";
-import {
   paint,
   paintPreviews,
   holdPreviews,
   refreshTextLayouts,
-  exportPNG,
   preview,
   frameLabelAt,
   shownFrameLabels,
@@ -616,8 +561,6 @@ let boards = [],
   revisionChain = Promise.resolve(),
   // See keepRefusedEdits.
   refusedVersion = null,
-  // See storeShared.
-  queuedShared = null,
   space = false,
   drag = null,
   lastTap = null,
@@ -625,7 +568,6 @@ let boards = [],
   characterShortcuts = true,
   snapping = true,
   // Whether shared sticky notes show who added them, on this device.
-  showAuthors = false,
   // Whether, once a pen has been used, fingers only move the board, on
   // this device (navigation.js).
   penOnly = true,
@@ -654,7 +596,7 @@ function heldKeyChange(e, kind, change) {
       nudge.ids === ids &&
       nudge.board === current &&
       nudge.items === current.items &&
-      (collaboration || nudge.step === history.past.at(-1));
+      (nudge.step === history.past.at(-1));
   mutate(change, { continues });
   nudge = {
     kind,
@@ -696,25 +638,9 @@ function rememberStyle(type, patch) {
     localStorage.setItem(LAST_STYLE_KEY, JSON.stringify(lastStyle));
   } catch {}
 }
-// Shared boards left with edits not yet sent, by room.
-const unsentBoards = new Map();
 // Where the library was scrolled when a board was opened from it.
 let libraryReturn = null;
-// Invitation links already made in a shared session, by access chosen.
-const boardInvitations = new WeakMap();
-// Where each shared board's session keeps its rows on this device.
-const collaborationScopes = new WeakMap();
-let collaboration = null,
-  // Counts connection attempts, so an earlier one still connecting, as
-  // after reopening the board meanwhile, stops instead of running as well.
-  collaborationAttempt = 0,
-  collaborationBusy = false,
-  collaborationRendered = null,
-  collaborationLastSaved = null,
-  collaborationEdits = Promise.resolve(),
-  presenceLayer = null,
-  // The selection and edited object last sent to the others.
-  presenceSelection = "",
+let
   // Collaborators' live preview of each object, reused between draws.
   previewCopies = new WeakMap(),
   // Counts changes to the board's content, as against its view: what the
@@ -723,116 +649,19 @@ let collaboration = null,
   // Counts formatting choices, undos and redos, so a font family applied
   // once it has loaded gives way to anything chosen or undone meanwhile.
   formatRequests = 0,
-  collaborationPeople = new Map(),
-  collaborationRoster = [],
-  collaborationCursor = null,
-  collaborationPendingEdits = 0,
-  collaborationFrame = null,
-  collaborationHadPreview = false,
-  // Who was on the board when the facilitation panel last heard of it.
-  collaborationRosterSeen = null,
-  collaborationRosterSignature = "";
-const attention = createAttentionUI({
-  session: () => collaboration,
-  canBring: () => !facilitation.boardLocked(),
-  canManage: () => canManage(collaboration?.role || ""),
-  anonymous: () => !!workshopSettings(current).anonymous,
-  lowerHand: (sessions) => lowerHands(sessions),
-  handsChanged: (list) => {
-    liveUI.hands(list);
-    facilitation.handsChanged();
-    renderParticipants();
-  },
-  view: () => view,
-  size: () => {
-    const r = document.querySelector("#canvas")?.getBoundingClientRect();
-    return { width: r?.width || 800, height: r?.height || 600 };
-  },
-  busy: () =>
-    !!(
-      editing ||
-      drag ||
-      imageCrop.id() ||
-      tableEditor.isOpen() ||
-      document.querySelector("dialog[open]") ||
-      document.activeElement?.closest("input,textarea,select,[contenteditable]")
-    ),
-  prepare: () => {
-    canvasNavigation.finish();
-    pointerUp();
-    finishTextEdit();
-  },
-  navigate: (next) => {
-    view = next;
-    draw();
-  },
-  focusCanvas: () => document.querySelector("#canvas")?.focus(),
-  redrawCursors: () => draw(),
-  paintSlide: (canvas, camera, slide) =>
-    features.followSlide(canvas, camera, slide),
-  toast,
-});
-// Live reactions on a shared board: the control in the navigation row, its
-// popover, and the reactions floating up the board.
-const liveUI = createLiveUI({
-  session: () => collaboration,
-  shared: () => !!current?.shared,
-  anonymous: () => !!workshopSettings(current).anonymous,
-  canManage: () => canManage(collaboration?.role || ""),
-  handChanged: () => attention.refresh(),
-  reducedMotion: () =>
-    !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
-  announce,
-  refreshIcons: () => iconsRefresh(),
-});
-// Lowers raised hands, from Participants or the People tab: "all", or the
-// sessions of one person, which may be this person's own. Only owners and
-// facilitators lower others' hands, which the others' clients check too.
-async function lowerHands(sessions) {
-  const session = collaboration;
-  if (!session) return;
-  const targets = sessions === "all" ? ["all"] : sessions.split(" ");
-  const own = targets.includes(session.session);
-  await Promise.all(targets.map((id) => session.lowerHand(id)));
-  if (collaboration !== session) return;
-  if (own) announce(t("Your hand is lowered."));
-  else if (!session.linked())
-    toast("A live connection is needed to lower raised hands.");
-  liveUI.render();
-  attention.refresh();
-}
-// Why this person cannot change the board timer while a facilitator's
-// activity runs on it, or null.
-const timerRefusal = (timer) =>
-  canManage(collaboration?.role || "owner")
-    ? null
-    : facilitatorTimer(
-        current?.workshop,
-        timer,
-        collaboration?.now() ?? Date.now(),
-      );
+  canvasCursor = null;
 const workshopTimer = createTimerUI({
   board: () => current,
-  now: () => collaboration?.now() ?? Date.now(),
-  // Participants of a locked board follow the facilitator's timer, as they
-  // do while it counts a running agenda step or a timed vote.
+  now: () => Date.now(),
   canEdit: () =>
     !!current &&
     !isSharedReadOnly() &&
-    !facilitation.boardLocked() &&
-    !timerRefusal(current.timer),
-  ready: () => !collaborationBusy,
+    !facilitation.boardLocked(),
   save: (timer) => {
     if (!current || isSharedReadOnly()) return;
-    const refused = timerRefusal(current.timer) || timerRefusal(timer);
-    if (refused) throw Error(refused);
     // A vote timed by this timer keeps to it, in the same save.
     const vote = voteFollowingTimer(current.workshop?.vote, timer);
     if (vote) {
-      if (!canManage(collaboration?.role || "owner") || isCommentReadOnly())
-        throw Error(
-          "Only the owner or a facilitator can change the time left to vote.",
-        );
       current.workshop = { ...current.workshop, vote };
     }
     current.timer = timer;
@@ -855,20 +684,11 @@ const workshopTimer = createTimerUI({
 const facilitation = createFacilitationUI({
   board: () => current,
   editing: () => !!editing,
-  identity: () =>
-    collaboration
-      ? {
-          id: collaboration.user.uuid,
-          name: collaboration.user.username || "Member",
-        }
-      : { id: commentIdentity, name: "Local author" },
-  role: () => collaboration?.role || "owner",
-  canParticipate: () => !!current && !isCommentReadOnly(),
-  managesAccess: () => managesBoard(collaboration),
-  // The most a guest may be given on this board.
-  guestRole: () => boardAccess.sharing(collaboration?.sharing).guestRole,
+  identity: () => ({ id: commentIdentity, name: "Local author" }),
+  role: () => "owner",
+  canParticipate: () => !!current && !isSharedReadOnly(),
   canEdit: () => !!current && !isSharedReadOnly(),
-  now: () => collaboration?.now() ?? Date.now(),
+  now: () => Date.now(),
   view: () => view,
   canvas: () => document.querySelector("#canvas"),
   hidden: () => mindView.scene().hidden,
@@ -879,7 +699,7 @@ const facilitation = createFacilitationUI({
     draw();
   },
   commit: (workshop) => {
-    if (!current || isCommentReadOnly()) return toast(sharedReadOnlyReason());
+    if (!current || isSharedReadOnly()) return toast(sharedReadOnlyReason());
     if (workshop) current.workshop = workshop;
     else delete current.workshop;
     save();
@@ -892,12 +712,6 @@ const facilitation = createFacilitationUI({
     draw();
   },
   focusFrame: (frame) => focusRegion(bounds([frame])),
-  bring: () => collaboration && attention.bring("all"),
-  follow: (session) => collaboration && attention.bring(session),
-  hands: () => attention.hands(),
-  lowerHand: (sessions) => lowerHands(sessions),
-  session: () => collaboration,
-  roster: () => collaborationRoster,
   prepare: () => {
     objectLinks.close();
     comments.close(false);
@@ -965,9 +779,6 @@ const features = createFeatures({
   concealedIn: (b) => facilitation.concealedIn(b),
   hiddenFromParticipants: (id) => facilitation.hiddenFromParticipants(id),
   presentTimer: (dialog) => workshopTimer.present(dialog),
-  presentReactions: (dialog) => liveUI.present(dialog),
-  presentAttention: (dialog, rect, slide) =>
-    attention.present(dialog, rect, slide),
   navigation: () => navigationSettings(),
   grid: () => openGridSettings(),
   dimensions: () => openDimensionSettings(),
@@ -990,8 +801,6 @@ const features = createFeatures({
   // Guides are reached from the board too, where people invited by link
   // first arrive.
   helpCenter: () => helpCenter.open(),
-  notificationsAvailable: () => organizationHome.available(),
-  notifications: () => organizationHome.notifications(),
   setTool,
   focusRegion,
   focusClusters: (box) => focusRegion(box, undefined, true),
@@ -1001,35 +810,8 @@ const features = createFeatures({
   canAddFrames: () => !isSharedReadOnly() && !facilitation.boardLocked(),
   waitForSaves: () => Promise.all([saveChain, revisionChain]),
   refresh: iconsRefresh,
-  // Shared boards record exports in the organization's audit log.
   exported: (format, scope) => {
     track("Board exported", { format, scope });
-    collaboration?.request("export", { format, scope }).catch(() => {});
-  },
-  sharedHistory: () => {
-    if (!collaboration) return collaboration;
-    // Where each page of versions ended, so the worker reads the next page
-    // from there rather than from the newest edit (see history.list).
-    const ends = new Map();
-    return {
-      list: async (before) => {
-        const page = await collaboration.request(
-          "history.list",
-          before === undefined
-            ? {}
-            : { before, ...(ends.has(before) && { cursor: ends.get(before) }) },
-        );
-        const last = page?.versions?.at?.(-1)?.at;
-        if (typeof page?.next === "string" && last !== undefined)
-          ends.set(last, page.next);
-        return page;
-      },
-      load: (at) => collaboration.versionBoard(at),
-      // `{ items, tags }` added or there at `after` and removed by `at`.
-      removed: (at, after) => collaboration.removedObjects(at, after),
-      note: (details) =>
-        collaboration.request("history.restored", details).catch(() => {}),
-    };
   },
   replaceItems: (items) =>
     mutate(() => {
@@ -1107,10 +889,6 @@ const contentTools = createContentTools({
     mindView.scene().hidden.has(id) || facilitation.concealedIds().has(id),
   canAdd: () => canEditSelection(new Set()),
   canEdit: canEditSelection,
-  allows: (feature) => organization.allows(feature),
-  // What a shared board's organization allows, for guests too.
-  boardAllows: (feature) =>
-    collaboration?.features?.integrations?.[feature] !== false,
   insert: (...args) => transfer.insert(...args),
   measure: () => document.createElement("canvas").getContext("2d"),
   focus: (frames) => frames.length && focusRegion(bounds(frames)),
@@ -1237,11 +1015,7 @@ const tags = createTagsUI({
   find: (tagId) => boardSearch.open({ tagId }),
   layout: reflowSelectionTools,
 });
-let commentIdentity,
-  boardMembers = [],
-  // On a board shared with the whole organization, its members who have
-  // not opened it yet, whom a comment can mention too.
-  boardColleagues = [];
+let commentIdentity;
 try {
   commentIdentity = localStorage.getItem("whiteboard-comment-author");
 } catch {}
@@ -1259,22 +1033,16 @@ const comments = createCommentsUI({
     // Pins on hidden content would show where it is.
     hidden: hiddenFromView(),
     concealed: facilitation.concealedIds(),
-    readOnly: isCommentReadOnly(),
-    author: collaboration
-      ? {
-          id: collaboration.user.uuid,
-          name: collaboration.user.username || "Member",
-        }
-      : { id: commentIdentity, name: "Local author" },
+    readOnly: isSharedReadOnly(),
+    author: { id: commentIdentity, name: "Local author" },
   }),
   canvas: () => document.querySelector("#canvas"),
   readOnlyReason: sharedReadOnlyReason,
-  now: () => collaboration?.now() ?? Date.now(),
+  now: () => Date.now(),
   icon,
   draw,
   toast,
   prepare: () => {
-    refreshBoardMembers();
     objectLinks.close();
     facilitation.close(false);
     canvasNavigation.finish();
@@ -1288,16 +1056,6 @@ const comments = createCommentsUI({
     planning.close();
   },
   add: () => addComment(),
-  // Board members, people present and, on a board the whole organization
-  // can open, its other members can be mentioned with @name.
-  people: () =>
-    [
-      ...boardMembers
-        .filter((m) => m.role !== "removed" && !m.inactive)
-        .map((m) => ({ id: m.uuid, name: m.username })),
-      ...collaborationRoster.map((p) => ({ id: p.user, name: p.username })),
-      ...boardColleagues.map((p) => ({ id: p.uuid, name: p.username })),
-    ].filter((p) => p.id !== collaboration?.user?.uuid),
   reactions: (thread, message) =>
     facilitation.commentReactions(thread, message),
   refreshIcons: () => iconsRefresh(),
@@ -1306,7 +1064,6 @@ const comments = createCommentsUI({
   focus: (p, panel) => {
     // Opening a discussion moves the view, so it stops following, as other
     // panel navigation does; otherwise the leader's next move undoes it.
-    attention.stop();
     const r = document.querySelector("#canvas").getBoundingClientRect(),
       box = panel.getBoundingClientRect();
     const width =
@@ -1333,18 +1090,12 @@ const comments = createCommentsUI({
     draw();
   },
   save: (value) => {
-    if (isCommentReadOnly()) return toast(sharedReadOnlyReason());
+    if (isSharedReadOnly()) return toast(sharedReadOnlyReason());
     validateComments(value);
     current.comments = value;
     save();
     draw();
   },
-});
-const organization = createOrganization({
-  wandesk: () => window.wandesk,
-  call: collaborationCall,
-  deploy,
-  refreshDeployment,
 });
 // The Miro migration and the administration console load when first opened.
 // A failed load is retried the next time.
@@ -1365,7 +1116,6 @@ const migrationHost = lazily(() =>
 );
 const migration = { open: async () => (await migrationHost()).open() };
 const migrationOptions = {
-  org: organization,
   wandesk: () => window.wandesk,
   modal,
   toast,
@@ -1393,147 +1143,12 @@ const migrationOptions = {
 async function openMigration() {
   try {
     await connect();
-    if (!organization.allows("miro"))
-      return toast("Your organization has turned off Miro imports.");
     await migration.open();
   } catch (error) {
     toast(error.message || "Could not connect to Wandesk.");
   }
 }
-const adminLoader = lazily(() =>
-  import("./organization/admin-ui.js").then(({ createAdminConsole }) =>
-    createAdminConsole({
-      org: organization,
-      migrate: openMigration,
-      modal,
-      toast,
-      icon,
-      download,
-      refresh: iconsRefresh,
-      openBoard: (room) => openShared(organization.server, room),
-      changed: () => organizationHome.forgetLists(),
-    }),
-  ),
-);
-const adminConsole = {
-  open: (tab) =>
-    adminLoader().then(
-      (admin) => admin.open(tab),
-      (error) => toast(error.message),
-    ),
-};
-const organizationLibrary = createOrganizationLibrary({
-  org: organization,
-  modal,
-  toast,
-  icon,
-  refresh: iconsRefresh,
-  // A template from the library becomes a new board on this device.
-  useBoard: async (json, name) => {
-    const b = validateBoard(JSON.parse(json));
-    assertImagePixels(b.items);
-    b.id = uid();
-    for (const key of ["shared", "timer", "deletedAt", "comments"])
-      delete b[key];
-    b.workshop = portableWorkshop(b.workshop);
-    if (!b.workshop) delete b.workshop;
-    b.favorite = false;
-    adoptFrameMembers(b);
-    b.updated = Date.now();
-    b.title = (name || b.title).slice(0, 200);
-    await adoptBoard(b);
-  },
-  canInsert: () => !!current && !isSharedReadOnly(),
-  // A template from the library goes into the open board, like a built-in
-  // one: beside what is there, with its tags.
-  insertBoard: (json) => {
-    const b = validateBoard(JSON.parse(json));
-    assertImagePixels(b.items);
-    return features.insertTemplate(b.items, b.tags, b.planning);
-  },
-  // The open board as this person may see it, without its discussion.
-  shareable: () => {
-    if (!current) return null;
-    const copy = clone(current);
-    facilitation.portableCopy(copy);
-    for (const key of ["shared", "timer", "comments", "favorite", "deletedAt"])
-      delete copy[key];
-    copy.id = uid();
-    return copy;
-  },
-  includeSharedMedia: (copy) => includeSharedMedia(copy),
-});
-addCommands(({ add }) => {
-  if (!organization.isMember) return;
-  add(
-    "org-library",
-    "Organization library",
-    "Board",
-    "organization library templates bibliotheque organisation modeles",
-  );
-  add(
-    "org-library-share",
-    "Share to organization library",
-    "Board",
-    "share template library publish partager modele bibliotheque",
-  );
-});
-// Notifications are asked for only when opened from a board, never on a
-// timer: hundreds of people asking one worker repeatedly would use up its
-// listing quota.
-addCommands(({ add }) => {
-  if (!organizationHome.available()) return;
-  add(
-    "notifications",
-    "Notifications",
-    "Navigate",
-    "mentions replies assignments tasks inbox alerts mentions reponses taches",
-  );
-});
-const organizationHome = createOrganizationHome({
-  org: organization,
-  modal,
-  toast,
-  icon,
-  refresh: iconsRefresh,
-  openShared,
-  // Notifications about shared boards are kept by the servers hosting them.
-  sharedServers: () =>
-    boards
-      .filter((b) => b.shared?.server && !b.deletedAt)
-      .sort((a, b) => (b.updated || 0) - (a.updated || 0))
-      .flatMap((b) => {
-        try {
-          return [workerURL(b.shared.server)];
-        } catch {
-          return [];
-        }
-      }),
-  request: (server, op, data) =>
-    collaborationCall(window.wandesk, server, { op, ...data }),
-  admin: adminConsole,
-  library: () => organizationLibrary.open(),
-  connect: () => connect(),
-  rerender: () => {
-    if (!current) home();
-  },
-});
-const boardAccess = createBoardAccess({
-  org: organization,
-  session: () => collaboration,
-  // Section links list only frames this person may see, and say which
-  // participants do not see yet.
-  board: () => facilitation.masked(current),
-  hidden: (id) => facilitation.hidden(id),
-  modal,
-  toast,
-  icon,
-  refresh: iconsRefresh,
-  home: () => home(),
-});
 const ai = createAI({
-  org: organization,
-  session: () => collaboration,
   board: () => current,
   view: () => facilitation.masked(current),
   concealed: () => facilitation.concealedIds(),
@@ -1599,32 +1214,14 @@ const helpCenter = createHelpCenter({
   refresh: iconsRefresh,
   tour: () => startTour(),
   shortcuts: () => help(),
-  org: organization,
   toast,
 });
-// A tour asked for before a shared board says what this person may do on
-// it starts once it does.
-let tourWaiting = null;
 function startTour() {
   document.querySelector("#tour-offer")?.remove();
-  tourWaiting = null;
   if (!current) return toast("Open a board to take the tour.");
-  // By role, not by whether the board is still connecting: until the
-  // board answers, the role it last gave this person stands.
-  if (collaboration && !collaboration.role) {
-    const role = current.shared?.role;
-    if (!role) {
-      tourWaiting = current;
-      return toast("The tour starts once the board connects.");
-    }
-    return onboarding.start(undefined, {
-      canEdit: canEditContent(role),
-      canComment: canComment(role),
-    });
-  }
   onboarding.start(undefined, {
-    canEdit: !collaboration?.readOnly && !collaboration?.contentReadOnly,
-    canComment: !collaboration?.readOnly,
+    canEdit: !isSharedReadOnly(),
+    canComment: !isSharedReadOnly(),
   });
 }
 const planning = createPlanning({
@@ -1645,9 +1242,7 @@ const planning = createPlanning({
   },
   canvas: () => document.querySelector("#canvas"),
   readOnly: isSharedReadOnly,
-  session: () => collaboration,
-  org: organization,
-  now: () => collaboration?.now() ?? Date.now(),
+  now: () => Date.now(),
   prepare: () => {
     finishTextEdit();
     tags.close();
@@ -1960,18 +1555,8 @@ async function followBoardAddress(value) {
     await saveChain;
     if (current !== origin || location.href !== value) return;
   }
-  // An invitation joins through the dialog, as it does when the page loads,
-  // even for a board already on this device: it may be for another account,
-  // or renew access that lapsed.
-  if (destination.token) return joinDialog(value);
-  let target = destination.localId
-    ? boards.find((b) => b.id === destination.localId)
-    : boards.find(
-        (b) =>
-          b.shared?.server === destination.server &&
-          b.shared?.room === destination.room,
-      );
-  if (destination.localId && !target) {
+  let target = boards.find((b) => b.id === destination.localId);
+  if (!target) {
     // Only that board is read, not every board in the library.
     target = await local.get(destination.localId);
     if (Array.isArray(target?.items)) boards.push(target);
@@ -1979,11 +1564,9 @@ async function followBoardAddress(value) {
   }
   if (location.href !== value) return;
   if (!target || target.deletedAt) {
-    if (destination.localId || target?.deletedAt)
       return toast(
         "This board is unavailable on this device. Check your boards or Trash.",
       );
-    return joinDialog(value);
   }
   if (current !== target) {
     if (!current) closeDialogs();
@@ -1993,7 +1576,6 @@ async function followBoardAddress(value) {
   if (destination.objectId) focusLinkedObject(destination.objectId, false);
   // An empty board opens at 100%, as it does from the board library.
   else if (current.items.length) fit();
-  if (destination.thread) comments.show(destination.thread);
 }
 function addComment() {
   // A frame or mind-map node chosen alone also selects its contents; the
@@ -2015,7 +1597,6 @@ const minimap = createMinimap({
   }),
   canvas: () => document.querySelector("#canvas"),
   prepare: (opening = false) => {
-    attention.stop();
     canvasNavigation.finish();
     minimap.cancel();
     pointerUp();
@@ -2031,7 +1612,6 @@ const minimap = createMinimap({
     }
   },
   navigate: (next) => {
-    attention.stop();
     view = next;
     draw();
   },
@@ -2116,7 +1696,6 @@ const canvasNavigation = createCanvasNavigation({
   // board takes focus, and so ends an open text edit, once the gesture
   // turns out to be a tap or a drag of content (navigation.js).
   prepare: (e) => {
-    attention.stop();
     comments.cancel();
     minimap.cancel();
     pointerUp();
@@ -2167,7 +1746,6 @@ const canvasNavigation = createCanvasNavigation({
   // does a pan, which the wheel only moves along.
   continues: () => !!drag?.pointer || drag?.kind === "pan",
   navigate: (next) => {
-    attention.stop();
     view = next;
     if (drag?.pointer) pointerMove(drag.pointer);
     else if (hoverPointer && !drag) pointerMove(hoverPointer);
@@ -2240,8 +1818,6 @@ const commandPalette = createCommandPalette({
     selection,
     selection.size,
     isSharedReadOnly(),
-    collaboration?.shared.undo.undoStack.length,
-    collaboration?.shared.undo.redoStack.length,
     history.past.length,
     history.future.length,
     language,
@@ -2267,19 +1843,14 @@ function boardCommands(recent = []) {
     focusedGroup,
     selectionOptions: selectionOptions(),
     readOnly: isSharedReadOnly(),
-    commentReadOnly: isCommentReadOnly(),
+    commentReadOnly: isSharedReadOnly(),
     copiedStyle,
     boards,
     recent,
     frames: current ? orderedFrames(visualBoard().items) : [],
-    authorsShown: showAuthors,
     feedback: feedbackAvailable(),
-    undo: collaboration
-      ? !!collaboration.shared.undo.undoStack.length
-      : !!history.past.length,
-    redo: collaboration
-      ? !!collaboration.shared.undo.redoStack.length
-      : !!history.future.length,
+    undo: !!history.past.length,
+    redo: !!history.future.length,
   });
 }
 // A right-click offers the board commands that suit what is under the
@@ -2594,7 +2165,6 @@ function selectItems(ids, { withinGroup = false } = {}) {
   // hid, are not selected when asked for, as from a vote's top results.
   if ([...ids].some((id) => facilitation.absent(id)))
     ids = new Set([...ids].filter((id) => !facilitation.absent(id)));
-  attention.stop();
   pointerUp();
   mindView.invalidate();
   if (ids.size === 1) mindView.reveal([...ids][0]);
@@ -2698,34 +2268,12 @@ function lockedReason(items, ids, options) {
   return "Unlock protected objects before changing this selection.";
 }
 function isSharedReadOnly() {
-  return (
-    collaborationBusy ||
-    !!collaboration?.readOnly ||
-    !!collaboration?.contentReadOnly ||
-    (!!current?.shared && !collaboration)
-  );
+  return !!current?.shared;
 }
 // Why the board takes no content edits right now, and for someone whose
 // role is the reason, what they can do instead.
 function sharedReadOnlyReason() {
-  if (collaborationBusy)
-    return "Still connecting to the shared board. Try again in a moment.";
-  if (reconnecting && reconnecting === current)
-    return "Cannot reach the shared board. It is view only until it reconnects.";
-  if (collaboration?.archived) return "This board is archived and read-only.";
-  return collaboration?.access === "view"
-    ? "This board is read-only for you. Ask the owner or a facilitator for access to edit or comment."
-    : collaboration?.access === "comment"
-      ? "This board's content is read-only for you. Choose Comment (C) to discuss it."
-      : "This board is read-only.";
-}
-// Commenters cannot change content but can still discuss it.
-function isCommentReadOnly() {
-  return (
-    collaborationBusy ||
-    !!collaboration?.readOnly ||
-    (!!current?.shared && !collaboration)
-  );
+  return "This board is read-only.";
 }
 function canEditSelection(ids = selection, options) {
   if (isSharedReadOnly()) {
@@ -2839,7 +2387,6 @@ const lockedAs = (ids, locked) =>
 // finished drawings' points with the board, which never change in place.
 function checkpoint(label = "Board edit", snapshot = undoCopy(current)) {
   if (!snapshot) return;
-  queuedShared = null;
   revisionChain = revisionChain
     .catch(() => {})
     .then(() => local.checkpoint(snapshot, label, { owned: true }))
@@ -2871,7 +2418,6 @@ function keepRefusedEdits(snapshot, error) {
     );
 }
 function focusRegion(a, searchPanel, avoidSelection = false) {
-  attention.stop();
   const r = document.querySelector("#canvas").getBoundingClientRect();
   const availableWidth =
     searchPanel && r.width > 760
@@ -2963,7 +2509,6 @@ function revealObject(box) {
   )
     return;
   if (w > r.width || h > r.height) return focusRegion(box, undefined, true);
-  attention.stop();
   const left = r.width < 760 ? 24 : 90,
     right = r.width - 30,
     top = 140,
@@ -2976,7 +2521,6 @@ try {
   characterShortcuts =
     localStorage.getItem("whiteboard-character-shortcuts") !== "false";
   snapping = localStorage.getItem("whiteboard-snapping") !== "false";
-  showAuthors = localStorage.getItem("whiteboard-show-authors") === "true";
   penOnly = localStorage.getItem("whiteboard-pen-only") !== "false";
   boardGrid = readGrid(localStorage.getItem(GRID_STORAGE_KEY));
   showDimensions = readDimensions(localStorage.getItem(DIMENSIONS_STORAGE_KEY));
@@ -3204,30 +2748,6 @@ function status(text) {
   if (text.endsWith("…")) status.timer = setTimeout(show, 600);
   else show();
 }
-// Others' changes can arrive several times a second, each asking for a copy
-// of the whole board on this device. A copy still waiting to be written
-// stands for the later ones too: it is taken when it is written, so it is
-// the latest. Any other write queued after it ends that.
-function storeShared(target) {
-  if (queuedShared?.target === target) return;
-  const job = (queuedShared = { target });
-  saveChain = saveChain
-    .catch(() => {})
-    .then(() => {
-      if (queuedShared === job) queuedShared = null;
-      // Unfinished gestures are previews; save their rebased originals.
-      return local.save(
-        clone(
-          drag?.original && current === target
-            ? { ...target, items: drag.original }
-            : target,
-        ),
-      );
-    })
-    .catch(() =>
-      toast("Could not save locally. Export your board to keep a copy."),
-    );
-}
 // A held arrow key moves objects on every repeat; the board is written once
 // the key is released or the moves pause, not once per repeat, as a board
 // with pictures is megabytes each time.
@@ -3247,14 +2767,7 @@ function save({ outlined = false } = {}) {
   if (!current) return;
   if (current.comments?.length)
     current.comments = updateCommentAnchors(current.comments, current.items);
-  if (
-    !facilitation.beforeSave(
-      collaboration && !collaborationBusy
-        ? collaborationLastSaved || collaborationRendered
-        : null,
-    )
-  )
-    return;
+  if (!facilitation.beforeSave(null)) return;
   minimap.invalidate();
   boardSearch.refresh();
   current.updated = Date.now();
@@ -3268,25 +2781,7 @@ function save({ outlined = false } = {}) {
   // finished drawings' points with the board as undo steps do: copying them
   // took most of each save on a board of long drawings.
   const snapshot = undoCopy(current);
-  if (collaboration && !collaborationBusy) {
-    // Plain copies, as for undo: structuredClone() takes several times as
-    // long on a large board, for every edit.
-    const session = collaboration,
-      before = sharedCopy(collaborationLastSaved || collaborationRendered);
-    collaborationLastSaved = sharedCopy(snapshot);
-    collaborationPendingEdits++;
-    collaborationEdits = collaborationEdits
-      .then(() => session.commit(snapshot, before))
-      .catch((e) => {
-        session.failure(e);
-        toast(e.message);
-      })
-      .finally(() => {
-        collaborationPendingEdits--;
-      });
-  }
   status("Saving…");
-  queuedShared = null;
   saveChain = saveChain
     .catch(() => {})
     .then(() => local.save(snapshot))
@@ -3447,7 +2942,7 @@ function mutate(
   dropEditToast();
   pointerUp();
   const future = history.future,
-    recorded = !continues && !collaboration;
+    recorded = !continues;
   // The recovery version of the board as it was is written once the change
   // has gone through: a refused change leaves none.
   const before = continues ? null : undoCopy(current);
@@ -3553,7 +3048,6 @@ async function home({
   finishTextEdit();
   boardSearch.close(false);
   framesPanel.close(false);
-  if ((await leaveCollaboration()) === false) return;
   // Going to the library from a board is a step Back can undo.
   if (!keepAddress)
     window.history[push ? "pushState" : "replaceState"](
@@ -3565,12 +3059,7 @@ async function home({
   minimap.detach();
   workshopTimer.detach();
   facilitation.detach();
-  attention.detach();
-  liveUI.detach();
   current = null;
-  // Signing out or leaving the organization takes its boards list away, so
-  // the library goes back to all boards.
-  if (filter === "organization" && !organization.info) filter = "all";
   holdPreviews(!previews);
   document.title = t("Your boards") + " · Whiteboard";
   // Board previews already painted move into the new cards instead of
@@ -3582,7 +3071,7 @@ async function home({
       ),
     ].map((canvas) => [canvas.dataset.preview, canvas]),
   );
-  app.innerHTML = `<div class="workspace"><aside class="sidebar"><a class="brand" href="#" aria-label="Whiteboard home">${logo}</a><div class="workspace-label">Personal workspace</div><nav aria-label="Board library"><button data-filter="all" class="nav-item ${filter === "all" ? "active" : ""}">${icon("layout-dashboard")}All boards<span>${libraryFigure(boards.filter((b) => !b.deletedAt).length + cloudOnly().length)}</span></button><button data-filter="favorites" class="nav-item ${filter === "favorites" ? "active" : ""}">${icon("star")}Favorites<span>${libraryFigure(boards.filter((b) => b.favorite && !b.deletedAt).length)}</span></button><button data-filter="trash" class="nav-item ${filter === "trash" ? "active" : ""}">${icon("trash-2")}Trash</button>${organizationHome.notificationsItem()}</nav>${organizationHome.sidebar()}<div class="sidebar-bottom">${feedbackAvailable() ? `<button class="nav-item feedback-item" data-action="feedback">${icon("message-square-heart")}${t("Send feedback")}</button>` : ""}${themeControl(true)}<a class="powered" href="https://next.wandesk.ai" target="_blank" rel="noopener">Powered by Wandesk ${icon("arrow-up-right")}</a></div></aside><main class="library"><h1 class="sr-only">Whiteboard</h1><header class="library-top"><span class="crumbs"><span class="crumb-parent">Workspace <span class="slash">/</span></span> <strong>${filter === "trash" ? "Trash" : filter === "favorites" ? "Favorites" : "All boards"}</strong></span><div class="top-right">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}${button("users", "Join shared board", "join-shared")}${button("circle-help", "Help and training", "help-center")}${button("keyboard", "Keyboard shortcuts", "help")}${accountCorner()}</div></header><div class="library-body">${
+  app.innerHTML = `<div class="workspace"><aside class="sidebar"><a class="brand" href="#" aria-label="Whiteboard home">${logo}</a><div class="workspace-label">Personal workspace</div><nav aria-label="Board library"><button data-filter="all" class="nav-item ${filter === "all" ? "active" : ""}">${icon("layout-dashboard")}All boards<span>${libraryFigure(boards.filter((b) => !b.deletedAt).length + cloudOnly().length)}</span></button><button data-filter="favorites" class="nav-item ${filter === "favorites" ? "active" : ""}">${icon("star")}Favorites<span>${libraryFigure(boards.filter((b) => b.favorite && !b.deletedAt).length)}</span></button><button data-filter="trash" class="nav-item ${filter === "trash" ? "active" : ""}">${icon("trash-2")}Trash</button></nav><div class="sidebar-bottom">${feedbackAvailable() ? `<button class="nav-item feedback-item" data-action="feedback">${icon("message-square-heart")}${t("Send feedback")}</button>` : ""}${themeControl(true)}<a class="powered" href="https://next.wandesk.ai" target="_blank" rel="noopener">Powered by Wandesk ${icon("arrow-up-right")}</a></div></aside><main class="library"><h1 class="sr-only">Whiteboard</h1><header class="library-top"><span class="crumbs"><span class="crumb-parent">Workspace <span class="slash">/</span></span> <strong>${filter === "trash" ? "Trash" : filter === "favorites" ? "Favorites" : "All boards"}</strong></span><div class="top-right">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}${button("circle-help", "Help and training", "help-center")}${button("keyboard", "Keyboard shortcuts", "help")}${accountCorner()}</div></header><div class="library-body">${
     filter === "trash"
       ? ""
       : `<section aria-labelledby="start-heading"><div class="section-heading"><h2 id="start-heading">Start with a little inspiration</h2><button class="text-btn" data-action="templates">Browse all templates ${icon("arrow-up-right")}</button></div><div class="templates">${featuredTemplates()
@@ -3596,10 +3085,6 @@ async function home({
   bindShared();
   account.bind();
   appsPanel.bind();
-  organizationHome.bind();
-  document
-    .querySelector('[data-filter="organization"]')
-    ?.classList.toggle("active", filter === "organization");
   document
     .querySelectorAll("[data-template]")
     .forEach((el) => (el.onclick = () => newBoard(el.dataset.template)));
@@ -3611,11 +3096,8 @@ async function home({
       filter = el.dataset.filter;
       libraryShown = LIBRARY_PAGE;
       await home();
-      // The library is rebuilt, so keep the keyboard on the chosen list, or
-      // on the organization's space chosen.
       if (!current && document.activeElement === document.body)
         (
-          organizationHome.chosenSpace() ||
           document.querySelector(`[data-filter="${filter}"]`)
         )?.focus();
     };
@@ -3726,7 +3208,7 @@ function refreshLibrary() {
   ).textContent = libraryFigure(live.filter((b) => b.favorite).length);
   document.querySelector("#boards-heading .count").textContent =
     libraryFigure(libraryCount());
-  if (filter !== "organization") renderCards();
+  renderCards();
 }
 // The account's boards in Wandesk that are not on this device yet, which the
 // library lists and counts with the boards here.
@@ -3748,22 +3230,6 @@ function storageBadge(b) {
   return `<span class="card-storage" data-storage="${kind}">${icon(name)}${t(label)}</span>`;
 }
 function renderCards() {
-  if (filter === "organization") {
-    document.querySelector(".board-filters")?.setAttribute("hidden", "");
-    const heading = document.querySelector("#boards-heading");
-    if (heading) {
-      // The organization view counts its own results below the filters.
-      heading.firstChild.textContent = t("Organization boards");
-      heading.querySelector(".count")?.setAttribute("hidden", "");
-    }
-    const crumb = document.querySelector(".library-top strong");
-    if (crumb) crumb.textContent = t("Organization boards");
-    // The organization's cards have their own layout; the personal list
-    // view, whose toggle is hidden here, does not apply to them.
-    const grid = document.querySelector("#board-grid");
-    grid.classList.remove("is-list");
-    return organizationHome.renderBoards(grid);
-  }
   const words = searchWords(),
     matches = libraryMatches(words),
     list = matches.slice(0, libraryShown);
@@ -4028,7 +3494,7 @@ function libraryMore(grid, shown, total) {
 // Shows the pages down to a board's card, for the keyboard to go back to
 // it. Whether the card is now drawn.
 function revealLibraryCard(id) {
-  if (!id || current || filter === "organization") return false;
+  if (!id || current) return false;
   if (document.querySelector(`#board-grid [data-open="${escape(id)}"]`))
     return true;
   const at = libraryMatches().findIndex((b) => b.id === id);
@@ -4095,7 +3561,6 @@ async function openBoard(b, { keepAddress = false } = {}) {
     if (!keepAddress) address();
     return;
   }
-  if ((await leaveCollaboration()) === false) return;
   // An edit of the board being left that still waits for its upload goes
   // now; the next board's saves would otherwise discard the upload timer.
   if (current && pendingCloud.has(current.id)) {
@@ -4125,12 +3590,6 @@ async function openBoard(b, { keepAddress = false } = {}) {
   tool = "select";
   view = { x: 110, y: 85, z: 1 };
   status.board = null;
-  // A board still being shared stays read-only until the shared copy,
-  // made from it as it was, takes over; edits meanwhile would be lost.
-  if (sharing && !sharing.done && sharing.target === b) {
-    collaborationBusy = true;
-    status("Setting up sharing…");
-  }
   editor();
   if (b.items.length) fit();
   if (!b.shared) restoreTextDraft(b);
@@ -4138,37 +3597,6 @@ async function openBoard(b, { keepAddress = false } = {}) {
   // and a screen reader start on it rather than at the top of the page.
   if (!document.activeElement || document.activeElement === document.body)
     document.querySelector("#canvas")?.focus({ preventScroll: true });
-  if (b.shared && !collaboration) await connectShared(b);
-}
-// A shared board that could not connect, as during a short outage or a rush
-// of people joining, tries again by itself, at once when the browser is
-// back online; access that was refused is not tried again.
-let cancelReconnect = () => {},
-  // The shared board waiting to try again, view only meanwhile.
-  reconnecting = null;
-function connectShared(b, attempt = 0) {
-  cancelReconnect();
-  return startCollaboration(b).catch((e) => {
-    if (current !== b) return;
-    collaborationBusy = false;
-    if (!attempt) toast(e.message);
-    if (e.status && e.status < 500 && ![408, 429].includes(e.status)) return;
-    reconnecting = b;
-    status("Cannot reach the shared board · retrying · view only");
-    const retry = () => {
-      cancelReconnect();
-      if (current === b && b.shared && (!collaboration || collaboration.closed))
-        connectShared(b, attempt + 1);
-    };
-    const timer = setTimeout(retry, Math.min(60000, 5000 * 2 ** attempt));
-    window.addEventListener("online", retry);
-    cancelReconnect = () => {
-      clearTimeout(timer);
-      window.removeEventListener("online", retry);
-      reconnecting = null;
-      cancelReconnect = () => {};
-    };
-  });
 }
 const tools = [
   ["select", "mouse-pointer-2", "Select", "V"],
@@ -4246,7 +3674,6 @@ function observeChrome() {
     const room =
       editorEl.clientWidth - heading.offsetWidth - actions.offsetWidth - 32;
     editorEl.classList.toggle("chrome-stacked", needed > room);
-    liveUI.place();
   };
   chromeObserver = new ResizeObserver(measure);
   chromeObserver.observe(editorEl);
@@ -4281,8 +3708,6 @@ function editor() {
   minimap.detach();
   workshopTimer.detach();
   facilitation.detach();
-  attention.detach();
-  liveUI.detach();
   imageCrop.close(false);
   imageReplacement.close();
   commandPalette.close();
@@ -4299,14 +3724,12 @@ function editor() {
   // controls in the order they are laid out: header, top row, rail, then the
   // zoom controls at the bottom. Comment pins and link badges, which can
   // number hundreds, come after all of them.
-  app.innerHTML = `<main class="editor"><h1 id="board-heading" class="sr-only" data-user-content>${escape(current.title)}</h1><p id="board-announcer" class="sr-only" role="status" aria-live="polite"></p><header class="editor-header"><div class="editor-heading">${button("arrow-left", "Back to boards", "home")}<span class="mini-brand">${brandImage}</span><div><input id="board-title" aria-label="Board name" maxlength="200" value="${escape(current.title)}"><span id="save-state" role="status" aria-live="polite" title="${saveState}"${saveTone ? ` data-tone="${saveTone}"` : ""}>${saveState}</span></div></div><div class="editor-actions">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}<details class="preferences"><summary class="icon-btn" aria-label="${t("Preferences")}" title="${t("Preferences")}">${icon("settings-2")}</summary><div class="preferences-menu" role="group" aria-label="${t("Preferences")}">${themeControl(true)}${current.shared ? `<label class="preferences-check"><input type="checkbox" id="show-authors" ${showAuthors ? "checked" : ""}><span>${t("Show sticky note authors")}</span></label>` : ""}${navigator.maxTouchPoints > 0 ? `<label class="preferences-check"><input type="checkbox" id="pen-only" ${penOnly ? "checked" : ""}><span>${t("After a pen, fingers only move the board")}</span></label>` : ""}</div></details>${button(boardStorage(current) === "cloud" ? "cloud-check" : "cloud-upload", cloudSaveLabel(current), "cloud-save", `data-storage="${boardStorage(current)}"`)}${button("history", "Version history (Ctrl/Cmd Alt/Option Shift H)", "history")}${button("download", "Export board", "export")}${button("ellipsis", "More tools", "more-tools")}<button class="primary share-button" data-action="share" aria-label="Share board">${icon("users")}<span>Share</span></button>${accountCorner()}</div></header><div class="canvas-wrap"><canvas id="canvas" role="img" aria-label="Whiteboard canvas. Use Board objects to select and edit objects with the keyboard." tabindex="0"></canvas><div id="hover-outline" class="hover-outline" aria-hidden="true" hidden></div><div id="board-outline" class="sr-only" role="group" aria-label="Canvas objects" aria-describedby="board-outline-hint"></div><p id="board-outline-hint" class="sr-only">Arrow keys, Home and End move between objects. Page Down and Page Up move to the next or previous frame.</p><div class="canvas-top"><span class="board-tag" data-storage="${boardStorage(current)}" title="${escape(storageLabel(current))}">${storageTag(current)}</span><button class="participants" data-action="participants" hidden></button><div class="canvas-navigation"><button type="button" class="icon-btn live-access" data-action="live" aria-label="${t("Live reactions and raise hand")}" title="${t("Live reactions and raise hand")}" aria-haspopup="dialog" aria-controls="live-popover" aria-expanded="false" hidden>${icon("smile-plus")}</button>${button("tags", "Tags", "tags", 'id="tag-access" hidden')}${button("columns-3", "Table cells", "table-cells", 'id="table-cell-access" hidden')}${button("arrow-up-right", "Object link", "object-link", 'id="object-link-access" hidden')}${button("link", "Text links", "text-links", 'id="text-link-access" hidden')}<button type="button" class="icon-btn timer-access" data-action="timer" data-timer-access aria-label="${t("Timer")}" title="${t("Timer")}" aria-controls="workshop-timer" aria-expanded="false">${icon("timer")}<span class="timer-badge" hidden></span></button><button type="button" class="icon-btn facilitation-access" data-action="facilitation" aria-label="${t("Facilitation")}" title="${t("Facilitation")}" aria-controls="facilitation-panel" aria-expanded="false">${icon("vote")}</button>${button("sparkles", "AI assistant", "ai")}${button("message-square", "Comments", "comments", 'aria-expanded="false" aria-controls="comments-panel"')}${button("search", "Find on board (Ctrl/Cmd F)", "board-search", 'aria-expanded="false" aria-controls="board-search"')}${button("map", "Minimap (M)", "minimap", 'aria-controls="minimap" aria-expanded="false" aria-pressed="false"')}${button("scan", "Frames and navigation", "frames", 'aria-expanded="false" aria-controls="frames-panel"')}${button("list", "Board objects", "objects")}${button("presentation", "Presentation", "present")}</div></div><div class="left-rail"><div class="tools panel" role="toolbar" aria-label="Drawing tools">${tools.map(([key, ic, label, shortcut]) => button(ic, `${label} (${shortcut})`, `tool-${key}`, `aria-pressed="${tool === key}"`)).join("")}<span class="tool-divider"></span>${button("layout-template", "Templates", "templates")}${button("shapes", "Shapes (S)", "shapes")}${button("image-plus", "Add image", "image")}${button("circle-plus", "Add content", "add-content", 'aria-haspopup="dialog"')}</div><div class="panel history-tools">${button("undo-2", "Undo (Ctrl/Cmd Z)", "undo")}${button("redo-2", "Redo (Ctrl/Cmd Shift Z)", "redo")}${button("magnet", "Snap to objects", "toggle-snapping", `aria-pressed="${snapping}"`)}</div></div><div class="drop-hint" aria-hidden="true"><strong>Drop content here</strong><span>Images, files, text, and links</span></div><div id="selection-tools" class="selection-tools panel" role="toolbar" aria-label="${t("Selection tools")}" hidden></div><div id="quick-ports" role="group" hidden></div><section id="minimap" class="minimap panel" hidden></section><div class="canvas-bottom"><span id="tool-hint" class="tool-hint">Select and move · Double-click to edit · Space to pan</span><div class="panel zoom-tools">${button("maximize", "Fit board to screen", "fit")}<span class="tool-divider"></span>${button("minus", "Zoom out", "zoom-out")}<button class="zoom-label" data-action="reset-zoom" title="Reset zoom to 100 percent">100%</button>${button("plus", "Zoom in", "zoom-in")}<span class="tool-divider"></span>${button("circle-help", "Help and training", "help-center")}</div></div><div id="object-link-badges" class="object-link-badges" role="group" aria-label="Object links"></div><div id="comment-pins" class="comment-pins" role="group" aria-label="Board comments"></div></div></main>`;
+  app.innerHTML = `<main class="editor"><h1 id="board-heading" class="sr-only" data-user-content>${escape(current.title)}</h1><p id="board-announcer" class="sr-only" role="status" aria-live="polite"></p><header class="editor-header"><div class="editor-heading">${button("arrow-left", "Back to boards", "home")}<span class="mini-brand">${brandImage}</span><div><input id="board-title" aria-label="Board name" maxlength="200" value="${escape(current.title)}"><span id="save-state" role="status" aria-live="polite" title="${saveState}"${saveTone ? ` data-tone="${saveTone}"` : ""}>${saveState}</span></div></div><div class="editor-actions">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}<details class="preferences"><summary class="icon-btn" aria-label="${t("Preferences")}" title="${t("Preferences")}">${icon("settings-2")}</summary><div class="preferences-menu" role="group" aria-label="${t("Preferences")}">${themeControl(true)}${navigator.maxTouchPoints > 0 ? `<label class="preferences-check"><input type="checkbox" id="pen-only" ${penOnly ? "checked" : ""}><span>${t("After a pen, fingers only move the board")}</span></label>` : ""}</div></details>${button(boardStorage(current) === "cloud" ? "cloud-check" : "cloud-upload", cloudSaveLabel(current), "cloud-save", `data-storage="${boardStorage(current)}"`)}${button("history", "Version history (Ctrl/Cmd Alt/Option Shift H)", "history")}${button("download", "Export board", "export")}${button("ellipsis", "More tools", "more-tools")}${accountCorner()}</div></header><div class="canvas-wrap"><canvas id="canvas" role="img" aria-label="Whiteboard canvas. Use Board objects to select and edit objects with the keyboard." tabindex="0"></canvas><div id="hover-outline" class="hover-outline" aria-hidden="true" hidden></div><div id="board-outline" class="sr-only" role="group" aria-label="Canvas objects" aria-describedby="board-outline-hint"></div><p id="board-outline-hint" class="sr-only">Arrow keys, Home and End move between objects. Page Down and Page Up move to the next or previous frame.</p><div class="canvas-top"><span class="board-tag" data-storage="${boardStorage(current)}" title="${escape(storageLabel(current))}">${storageTag(current)}</span><div class="canvas-navigation">${button("tags", "Tags", "tags", 'id="tag-access" hidden')}${button("columns-3", "Table cells", "table-cells", 'id="table-cell-access" hidden')}${button("arrow-up-right", "Object link", "object-link", 'id="object-link-access" hidden')}${button("link", "Text links", "text-links", 'id="text-link-access" hidden')}<button type="button" class="icon-btn timer-access" data-action="timer" data-timer-access aria-label="${t("Timer")}" title="${t("Timer")}" aria-controls="workshop-timer" aria-expanded="false">${icon("timer")}<span class="timer-badge" hidden></span></button><button type="button" class="icon-btn facilitation-access" data-action="facilitation" aria-label="${t("Facilitation")}" title="${t("Facilitation")}" aria-controls="facilitation-panel" aria-expanded="false">${icon("vote")}</button>${button("sparkles", "AI assistant", "ai")}${button("message-square", "Comments", "comments", 'aria-expanded="false" aria-controls="comments-panel"')}${button("search", "Find on board (Ctrl/Cmd F)", "board-search", 'aria-expanded="false" aria-controls="board-search"')}${button("map", "Minimap (M)", "minimap", 'aria-controls="minimap" aria-expanded="false" aria-pressed="false"')}${button("scan", "Frames and navigation", "frames", 'aria-expanded="false" aria-controls="frames-panel"')}${button("list", "Board objects", "objects")}${button("presentation", "Presentation", "present")}</div></div><div class="left-rail"><div class="tools panel" role="toolbar" aria-label="Drawing tools">${tools.map(([key, ic, label, shortcut]) => button(ic, `${label} (${shortcut})`, `tool-${key}`, `aria-pressed="${tool === key}"`)).join("")}<span class="tool-divider"></span>${button("layout-template", "Templates", "templates")}${button("shapes", "Shapes (S)", "shapes")}${button("image-plus", "Add image", "image")}${button("circle-plus", "Add content", "add-content", 'aria-haspopup="dialog"')}</div><div class="panel history-tools">${button("undo-2", "Undo (Ctrl/Cmd Z)", "undo")}${button("redo-2", "Redo (Ctrl/Cmd Shift Z)", "redo")}${button("magnet", "Snap to objects", "toggle-snapping", `aria-pressed="${snapping}"`)}</div></div><div class="drop-hint" aria-hidden="true"><strong>Drop content here</strong><span>Images, files, text, and links</span></div><div id="selection-tools" class="selection-tools panel" role="toolbar" aria-label="${t("Selection tools")}" hidden></div><div id="quick-ports" role="group" hidden></div><section id="minimap" class="minimap panel" hidden></section><div class="canvas-bottom"><span id="tool-hint" class="tool-hint">Select and move · Double-click to edit · Space to pan</span><div class="panel zoom-tools">${button("maximize", "Fit board to screen", "fit")}<span class="tool-divider"></span>${button("minus", "Zoom out", "zoom-out")}<button class="zoom-label" data-action="reset-zoom" title="Reset zoom to 100 percent">100%</button>${button("plus", "Zoom in", "zoom-in")}<span class="tool-divider"></span>${button("circle-help", "Help and training", "help-center")}</div></div><div id="object-link-badges" class="object-link-badges" role="group" aria-label="Object links"></div><div id="comment-pins" class="comment-pins" role="group" aria-label="Board comments"></div></div></main>`;
   bindShared();
   account.bind();
   appsPanel.bind();
   workshopTimer.bind();
   facilitation.bind(document.querySelector(".canvas-wrap"));
-  attention.bind(document.querySelector(".canvas-wrap"));
-  liveUI.bind(document.querySelector(".canvas-wrap"));
   quickPorts.bind(document.querySelector("#quick-ports"));
   const mindPorts = document.createElement("div");
   mindPorts.id = "mind-ports";
@@ -4335,9 +3758,7 @@ function editor() {
   comments.bind(document.querySelector("#comment-pins"));
   objectLinks.bind(document.querySelector("#object-link-badges"));
   minimap.bind(document.querySelector("#minimap"));
-  presenceLayer?.close();
-  presenceLayer = new PresenceLayer(document.querySelector(".canvas-wrap"));
-  renderParticipants();
+  refreshBoardAccess();
   document
     .querySelector("#selection-tools")
     .addEventListener("keydown", (e) => {
@@ -4388,11 +3809,10 @@ function editor() {
     "#canvas-text-editor,#selection-tools,#table-editor,#comment-pins,#object-link-badges,#quick-ports,#mind-ports,#mind-collapse-ports",
   );
   canvas.addEventListener("pointerleave", () => {
-    collaborationCursor = null;
+    canvasCursor = null;
     hoverPointer = null;
     hovered = null;
     renderHover();
-    sendPresence();
   });
   observeChrome();
   // Offer the guided tour once, without interrupting anyone's work.
@@ -4441,76 +3861,6 @@ function keepViewOnBoard() {
     if (Math.abs(middle) > BOARD_LIMIT)
       view[axis] = size / 2 - Math.sign(middle) * BOARD_LIMIT * view.z;
   }
-}
-// A collaborator's live preview shows while they keep sending it, and
-// finished typing until their edit arrives or its hold ends; see the
-// session's receive().
-function showsPreview(person, now) {
-  return person.settling ? now <= person.settleUntil : now - person.at < 2500;
-}
-// What someone is moving or drawing now, while their presence is recent, and
-// what they finished, each until its edit arrives or its hold ends.
-function shownPreviews(person, now) {
-  const live = showsPreview(person, now) ? person.live || person.preview : [];
-  const held = (person.held || []).filter((h) => now <= h.until);
-  return held.length ? [...live, ...held.map((h) => h.item)] : live;
-}
-// Whether what others are moving, drawing or typing shows in this view:
-// the object where it was, where it is going, or a line attached to it.
-// Anywhere else, their cursors are all that needs drawing, so a busy room
-// does not repaint the board for every packet from someone far away.
-function previewsInView(people, now) {
-  const ids = new Set(),
-    previews = new Map();
-  for (const person of people) {
-    for (const preview of shownPreviews(person, now)) {
-      ids.add(preview.id);
-      if (!previews.has(preview.id)) previews.set(preview.id, preview);
-    }
-    if (person.text !== null && showsPreview(person, now) && person.editing)
-      ids.add(person.editing);
-  }
-  if (!ids.size) return false;
-  const r = document.querySelector("#canvas")?.getBoundingClientRect();
-  if (!r?.width || !r?.height) return true;
-  const margin = 240 / view.z,
-    left = -view.x / view.z - margin,
-    top = -view.y / view.z - margin,
-    right = left + r.width / view.z + margin * 2,
-    bottom = top + r.height / view.z + margin * 2;
-  // Half the diagonal around the centre holds the object at any rotation.
-  const meets = (i) => {
-    if (![i?.x, i?.y, i?.w, i?.h].every(Number.isFinite)) return true;
-    const reach = Math.hypot(i.w, i.h) / 2,
-      x = i.x + i.w / 2,
-      y = i.y + i.h / 2;
-    return (
-      x - reach <= right &&
-      x + reach >= left &&
-      y - reach <= bottom &&
-      y + reach >= top
-    );
-  };
-  const onBoard = new Set();
-  for (const i of current.items) {
-    if (ids.has(i.id)) {
-      onBoard.add(i.id);
-      if (
-        meets(i) ||
-        (previews.has(i.id) && meets({ ...i, ...previews.get(i.id) }))
-      )
-        return true;
-    } else if (
-      isConnector(i) &&
-      (ids.has(i.startId) || ids.has(i.endId)) &&
-      meets(i)
-    )
-      return true;
-  }
-  // Something still being drawn is not on the board yet.
-  for (const [id, preview] of previews)
-    if (!onBoard.has(id) && meets(preview)) return true;
-  return false;
 }
 // The canvas is a picture to a screen reader, so what is selected, and
 // what is deleted, is said aloud. A selection is said once it settles, not
@@ -4566,7 +3916,6 @@ function announceSelection() {
 }
 function draw() {
   if (!current) return;
-  attention.redraw();
   announceSelection();
   keepViewOnBoard();
   if (focusedGroup) {
@@ -4651,23 +4000,6 @@ function draw() {
   let textPreview = false;
   let geometryPreview = false;
   const tablePreview = tableEditor.preview();
-  // Others' recent drag previews and typing, looked up once per draw rather
-  // than searched for every object; the first person listed wins.
-  const now = Date.now(),
-    remotePreviews = new Map(),
-    remoteWriters = new Map();
-  for (const person of collaborationPeople.values()) {
-    for (const preview of shownPreviews(person, now))
-      if (!remotePreviews.has(preview.id))
-        remotePreviews.set(preview.id, preview);
-    if (!showsPreview(person, now)) continue;
-    if (
-      person.editing &&
-      person.text !== null &&
-      !remoteWriters.has(person.editing)
-    )
-      remoteWriters.set(person.editing, person);
-  }
   let liveItems = mindScene.items.map((i) => {
     if (tablePreview?.id === i.id) {
       geometryPreview = true;
@@ -4686,51 +4018,8 @@ function draw() {
       setObjectHeight(preview, autoHeightLayout(preview, ctx).height);
       return preview;
     }
-    if (selection.has(i.id) && drag) return i;
-    // No one moves or retypes a locked object, and a preview never turns an
-    // object into a drawing of another kind.
-    if (i.locked) return i;
-    const shown = remotePreviews.get(i.id);
-    const { type, color, points, ...place } = shown || {};
-    const p = shown && type !== undefined && type !== i.type ? place : shown;
-    const writer = remoteWriters.get(i.id);
-    if (!p && !writer) return i;
-    if (p) geometryPreview = true;
-    const preview = reusedPreview(i, {
-      ...i,
-      ...p,
-      ...(writer
-        ? {
-            text: writer.text,
-            textBlocks:
-              writer.text === i.text
-                ? i.textBlocks
-                : replacedBlocks(i, writer.text),
-            textRuns:
-              writer.text === i.text
-                ? i.textRuns
-                : replaceTextRuns(i.text || "", writer.text, i.textRuns),
-          }
-        : {}),
-    });
-    if (growsWithText(preview)) {
-      setObjectHeight(preview, autoHeightLayout(preview, ctx).height);
-      textPreview = true;
-    }
-    return preview;
+    return i;
   });
-  // Drawings and connectors others are still creating.
-  if (collaborationPeople.size) {
-    const shown = new Set(liveItems.map((i) => i.id));
-    for (const person of collaborationPeople.values()) {
-      for (const preview of shownPreviews(person, now))
-        if (preview.type && !shown.has(preview.id)) {
-          shown.add(preview.id);
-          liveItems.push(preview);
-          geometryPreview = true;
-        }
-    }
-  }
   if (textPreview || tablePreview || geometryPreview) {
     // Connector previews must never modify the saved scene or undo snapshots.
     liveItems = liveItems.map((i) => (i.type === "arrow" ? { ...i } : i));
@@ -4790,7 +4079,6 @@ function draw() {
   paint(document.querySelector("#canvas"), liveItems, view, {
     coarse: true,
     frameLabels: true,
-    authors: showAuthors ? noteAuthors() : null,
     grid: boardGrid.mode,
     mindBadges: false,
     tags: current.tags,
@@ -4831,14 +4119,8 @@ function draw() {
   const zoomLabel = document.querySelector(".zoom-label"),
     zoomText = Math.round(view.z * 100) + "%";
   if (zoomLabel.textContent !== zoomText) zoomLabel.textContent = zoomText;
-  document.querySelector('[data-action="undo"]').disabled = collaboration
-    ? !collaboration.shared.undo.undoStack.length ||
-      collaboration.contentReadOnly
-    : !history.past.length;
-  document.querySelector('[data-action="redo"]').disabled = collaboration
-    ? !collaboration.shared.undo.redoStack.length ||
-      collaboration.contentReadOnly
-    : !history.future.length;
+  document.querySelector('[data-action="undo"]').disabled = !history.past.length;
+  document.querySelector('[data-action="redo"]').disabled = !history.future.length;
   const chosenLive = liveItems.filter((i) => selection.has(i.id));
   renderSelectionTools(
     selectionLocked,
@@ -4888,22 +4170,9 @@ function draw() {
   commandPalette.refresh();
   positionTextEditor();
   updateTextFitStatus();
-  presenceLayer?.render(
-    facilitation.people(collaborationPeople),
-    visibleItems(),
-    view,
-    collaboration?.session,
-    attention.showCursors(),
-    collaborationRoster.length,
-  );
-  attention.capture();
   planning.render();
   framesPanel.render();
   iconsRefresh();
-  // Selections changed without the pointer, with the keyboard, the object
-  // list or search, reach the others too, and a cleared one stops showing.
-  if (collaboration && sharedSelectionKey() !== presenceSelection)
-    sendPresence();
 }
 // The screen reader outline lists every object the person may see, by name
 // and relationships.
@@ -4932,7 +4201,6 @@ function renderOutline() {
 const OUTLINE_LATER = 500;
 function buildOutline(outline) {
   const outlined = facilitation.conceal(visibleItems());
-  followEditedByOthers();
   // Panning, zooming and dragging redraw often and change no object's name
   // or relationships, so they are worked out only when the content moved
   // on, a language was chosen, what may be seen changed, or someone else
@@ -4942,7 +4210,6 @@ function buildOutline(outline) {
     outlined.length,
     language,
     contentVersion,
-    editedByOthers.key,
     current.tags,
     current.comments,
   ];
@@ -5245,129 +4512,13 @@ function rovingStop(outline, id) {
 // Someone else typing in an object is said too, as its tag on the canvas
 // is a picture a screen reader does not reach.
 function objectDescription(i, relationship) {
-  const concealed = facilitation.canHide() && facilitation.hidden(i.id),
-    author = noteAuthors()?.get(i.id),
-    editors = editedByOthers.names.get(i.id);
+  const concealed = facilitation.canHide() && facilitation.hidden(i.id);
   return [
     concealed && t("Hidden from participants"),
-    editors && t("Being edited by {names}").replace("{names}", escape(editors)),
-    author && `${t("Added by")} ${escape(author)}`,
     relationship,
   ]
     .filter(Boolean)
     .join(". ");
-}
-// Who added each sticky note on a shared board, by name: the person a
-// workshop recorded, or else the owner of the browser session whose edit
-// first wrote the note, which the worker keeps for good and tells on
-// request (see askCreators). Notes added under anonymous input, notes face
-// down for this person, and, while anonymous input is on, notes no workshop
-// recorded name no one. Worked out again only when the board, its members,
-// or the known owners change, so the outline and each frame read it as a
-// lookup.
-const creators = { room: null, owners: new Map(), asked: new Set() };
-let authorsKept = null;
-function noteAuthors() {
-  const session = collaboration;
-  if (!current?.shared || !session || session.closed || !session.shared)
-    return null;
-  if (creators.room !== current.shared.room) {
-    creators.room = current.shared.room;
-    creators.owners = new Map();
-    creators.asked = new Set();
-    clearTimeout(creators.timer);
-    creators.wanted = null;
-  }
-  const key = [
-    current,
-    contentVersion,
-    current.workshop,
-    boardMembers,
-    collaborationRoster,
-    creators.owners.size,
-  ];
-  if (authorsKept?.key.every((value, n) => value === key[n]))
-    return authorsKept.found;
-  const names = new Map();
-  for (const p of collaborationRoster) names.set(p.user, p.username);
-  for (const m of boardMembers) names.set(m.uuid, m.username);
-  const w = current.workshop || {},
-    anonymous = !!workshopSettings(current).anonymous,
-    concealed = facilitation.concealedIds(),
-    found = new Map(),
-    missing = new Set();
-  for (const i of current.items) {
-    if (i.type !== "note" || concealed.has(i.id)) continue;
-    const record = w[contributionKey(i.id)];
-    if (record) {
-      if (record.name && !record.anonymous) found.set(i.id, record.name);
-      continue;
-    }
-    if (anonymous) continue;
-    const client = session.shared.creator(i.id);
-    if (client === undefined) continue;
-    const owner = creators.owners.get(client);
-    if (owner === undefined) {
-      if (!creators.asked.has(client)) missing.add(client);
-    } else if (names.has(owner)) found.set(i.id, names.get(owner));
-  }
-  if (missing.size) askCreators(session, missing);
-  authorsKept = { key, found };
-  return found;
-}
-// The owners of browser sessions not known yet, asked together once the
-// board settles, never twice for the same one.
-function askCreators(session, clients) {
-  creators.wanted ??= new Set();
-  for (const client of clients) {
-    creators.asked.add(client);
-    creators.wanted.add(client);
-  }
-  clearTimeout(creators.timer);
-  creators.timer = setTimeout(async () => {
-    const wanted = [...(creators.wanted || [])];
-    creators.wanted = null;
-    for (let n = 0; n < wanted.length; n += 500) {
-      let owners;
-      try {
-        ({ owners } = await session.request("creators", {
-          clients: wanted.slice(n, n + 500),
-        }));
-      } catch {
-        // A worker from before this request, or one unreachable for now,
-        // leaves those notes unnamed.
-        return;
-      }
-      if (collaboration !== session || creators.room !== current?.shared?.room)
-        return;
-      for (const [client, owner] of Object.entries(owners || {}))
-        if (typeof owner === "string")
-          creators.owners.set(Number(client), owner);
-    }
-    contentVersion++;
-    renderOutline();
-    draw();
-  }, 400);
-}
-// Who else is typing in which object, named as on the canvas, where an
-// anonymous workshop calls everyone "Participant". Says whether that
-// changed since it was last worked out.
-let editedByOthers = { key: "", names: new Map() };
-function followEditedByOthers() {
-  const names = new Map();
-  if (collaboration)
-    for (const person of facilitation.people(collaborationPeople).values())
-      if (person.editing)
-        names.set(person.editing, [
-          ...new Set([...(names.get(person.editing) || []), person.username]),
-        ]);
-  const key = JSON.stringify([...names]);
-  if (key === editedByOthers.key) return false;
-  editedByOthers = {
-    key,
-    names: new Map([...names].map(([id, list]) => [id, list.join(", ")])),
-  };
-  return true;
 }
 function outlineButton(i, relationship) {
   relationship = objectDescription(i, relationship);
@@ -5405,17 +4556,6 @@ function reusedPreview(item, next) {
   if (!copy) previewCopies.set(item, (copy = {}));
   for (const key of Object.keys(copy)) if (!(key in next)) delete copy[key];
   return Object.assign(copy, next);
-}
-function sharedSelection() {
-  const ids = [];
-  for (const id of selection) {
-    if (ids.length === 100) break;
-    ids.push(id);
-  }
-  return ids;
-}
-function sharedSelectionKey() {
-  return sharedSelection().join(" ") + "|" + (editing?.item.id || "");
 }
 function textRangeValue(i, key) {
   if (editing?.item.id === i.id) return editing.input.rangeStyle(key);
@@ -5647,7 +4787,7 @@ function renderSelectionTools(locked, resizeBox, anchor) {
     !!resizeBox,
     language,
     isSharedReadOnly(),
-    isCommentReadOnly(),
+    isSharedReadOnly(),
     facilitation.canHide(),
     mindView.scene(),
   ];
@@ -5927,9 +5067,6 @@ function renderSelectionTools(locked, resizeBox, anchor) {
     : "";
   const markup = !chosen.length
     ? ""
-    : isSharedReadOnly() && !isCommentReadOnly()
-      ? // Commenters can discuss and copy what they select, not change it.
-        `<div class="selection-row object-tools">${button("message-square", "Add comment", "add-comment")}${button("image", "Copy as image (Ctrl/Cmd Shift C)", "copy-image")}${menu([filterItem])}`
       : locked
         ? `<div class="selection-row object-tools locked-selection"><span class="selection-badge" title="Unlock to move, edit, or delete.">${icon("lock-keyhole")}<span>Protected selection</span></span>${groupButton}${button("unlock", "Unlock selection", "lock", 'id="selection-lock"')}${button("copy", "Duplicate selection", "duplicate")}${button("message-square", "Add comment", "add-comment")}${menu([filterItem, linkItem, hideItem, item("image", "Copy as image (Ctrl/Cmd Shift C)", "copy-image"), ...styleItems])}`
         : `${textRow}${lineRow}<div class="selection-row object-tools">${selection.size > 1 ? `<span class="selection-count">${selection.size} selected</span>` : ""}${groupButton}${
@@ -6996,9 +6133,6 @@ function beginTextEdit(i, { inheritLanguage = true, point } = {}) {
       toast(
         "This text is at its length limit, so the end of what was added was left out.",
       ),
-    history: collaboration
-      ? (redo) => sharedStep(redo ? "redo" : "undo")
-      : undefined,
   });
   input.addEventListener("keydown", (e) => mindMap.keydown(e, true), true);
   input.id = "canvas-text-editor";
@@ -7050,24 +6184,6 @@ function beginTextEdit(i, { inheritLanguage = true, point } = {}) {
       : "Ctrl or Cmd + Enter to finish. Escape to cancel. Enter adds a new line.",
   );
   editing = { item: i, input, hint };
-  if (collaboration) {
-    hint.textContent = t("Changes are shared as you type. Escape to finish.");
-    editing.sharedChange = (text, runs, blocks) => {
-      const row = current.items.find((r) => r.id === i.id);
-      if (row) {
-        row.text = text;
-        if (runs?.length) row.textRuns = runs;
-        else delete row.textRuns;
-        if (blocks?.length) row.textBlocks = blocks;
-        else delete row.textBlocks;
-      }
-      if (row && growsWithText(row)) draw();
-      else positionTextEditor();
-      updateTextFitStatus();
-      sendPresence();
-    };
-    editing.unbind = bindText(collaboration, i.id, input, editing.sharedChange);
-  }
   if (!i.mindMap)
     hint.textContent +=
       " " +
@@ -7138,7 +6254,6 @@ function beginTextEdit(i, { inheritLanguage = true, point } = {}) {
   const caret = point && textCaretAt(i, point);
   if (caret) input.setSelectionRange(caret.start, caret.end);
   else input.select();
-  sendPresence();
 }
 function textCaretAt(i, point) {
   const { offset, onText } = textOffsetAt(
@@ -7204,10 +6319,10 @@ try {
 }
 let textDraftTimer = null;
 function keepTextDraft() {
-  if (collaboration || textDraftTimer) return;
+  if (textDraftTimer) return;
   textDraftTimer = setTimeout(() => {
     textDraftTimer = null;
-    if (!editing || collaboration || !current) return;
+    if (!editing || !current) return;
     const { item: i, input } = editing;
     try {
       localStorage.setItem(
@@ -7293,12 +6408,7 @@ function finishTextEdit(commit = true, focus = false) {
   tableEditor.close(commit);
   if (!editing) return;
   dropTextDraft();
-  const { item: i, input, hint, unbind } = editing;
-  unbind?.();
-  if (collaboration) {
-    commit = true;
-    collaboration.settle();
-  }
+  const { item: i, input, hint } = editing;
   editing = null;
   const text = input.value.slice(0, input.maxLength);
   const runs = input.textRuns,
@@ -7322,7 +6432,6 @@ function finishTextEdit(commit = true, focus = false) {
       current.items = removeItems(current.items, new Set([i.id]));
       selection.delete(i.id);
     });
-    sendPresence();
     if (focus)
       document.querySelector("#canvas")?.focus({ preventScroll: true });
     return;
@@ -7341,7 +6450,6 @@ function finishTextEdit(commit = true, focus = false) {
       else delete i.textBlocks;
     });
   else draw();
-  sendPresence();
   if (focus) document.querySelector("#canvas")?.focus({ preventScroll: true });
 }
 // Commit before another control changes the board; formatting retains the draft.
@@ -7372,7 +6480,6 @@ document.addEventListener("focusin", (e) => {
 // Back in the library after a while away, its notification count is asked
 // again, at most once a minute.
 const refreshNotificationBadge = () => {
-  if (!current && !document.hidden) organizationHome.refreshBadge();
 };
 window.addEventListener("focus", refreshNotificationBadge);
 document.addEventListener("visibilitychange", () => {
@@ -7449,24 +6556,18 @@ function openSpot(type, p, size = {}) {
       : type === "text"
         ? [280, 60]
         : [190, 160];
-  // With others on the board, each person starts looking in their own
-  // direction, by their place among the people present.
-  const sessions = collaborationRoster.map((r) => r.session).sort(),
-    mine = sessions.indexOf(collaboration?.session);
   return freeSpot(
     visibleItems(),
     { x: p.x, y: p.y, w: size.w ?? w, h: size.h ?? h },
     viewBounds(),
-    { turn: mine > 0 ? mine / sessions.length : 0 },
   );
 }
 function setTool(value) {
-  attention.stop();
   if (
     isSharedReadOnly() &&
     !["select", "hand", "region"].includes(value) &&
     // Commenters discuss content they cannot change.
-    !(value === "comment" && !isCommentReadOnly())
+    !(value === "comment" && !isSharedReadOnly())
   )
     return toast(sharedReadOnlyReason());
   canvasNavigation.finish();
@@ -7491,21 +6592,13 @@ function showTool() {
   renderToolColors();
   renderFrameFormats();
 }
-// Someone who may only view or comment is not told to edit by double-click.
-const READ_HINTS = {
-  view: "Select objects to read them · Space to pan",
-  comment:
-    "Select objects to read them · Comment (C) to discuss · Space to pan",
-};
 function showToolHint() {
   const hint = document.querySelector("#tool-hint");
   if (!hint) return;
   const text = t(
     armedShape
       ? "Click to add the shape · Drag to draw it at a size"
-      : (tool === "select" &&
-          current?.shared &&
-          READ_HINTS[collaboration?.access]) ||
+      :
           TOOL_HINTS[tool] ||
           "",
   );
@@ -8110,8 +7203,6 @@ function cancelTransform() {
   }
   current.items = drag.original;
   drag = null;
-  collaboration?.settle(false);
-  sendPresence();
   lastTap = null;
   draw();
 }
@@ -8205,7 +7296,7 @@ function pointerDown(
   )
     return;
   if (tool === "comment") {
-    if (!isCommentReadOnly())
+    if (!isSharedReadOnly())
       comments.compose(
         p,
         current.items.find((i) => i.id === id),
@@ -8677,7 +7768,7 @@ function renderHover() {
 // a redraw under a resting pointer does not take a resize cursor away.
 function idleCursor() {
   if (space) return "grab";
-  const p = collaborationCursor;
+  const p = canvasCursor;
   if (!p) return "";
   if (tableEditor.isOpen()) return tableEditor.cursor(p);
   // The corner that resizes takes precedence, as pressing it does.
@@ -8783,7 +7874,6 @@ function edgePanFrame(now) {
 }
 function edgePanSoon() {
   if (edgePan || !edgePanStep()) return;
-  attention.stop();
   const now = performance.now();
   edgePan = {
     time: now,
@@ -8793,9 +7883,9 @@ function edgePanSoon() {
 }
 function pointerMove(e) {
   if (e.pointerType) lastPointerType = e.pointerType;
-  collaborationCursor = canvasPoint(e);
+  canvasCursor = canvasPoint(e);
   if (drag?.kind === "table-cells") {
-    tableEditor.move(collaborationCursor);
+    tableEditor.move(canvasCursor);
     return;
   }
   if (!drag) {
@@ -8811,7 +7901,7 @@ function pointerMove(e) {
       document.querySelector("#canvas").style.cursor = idleCursor();
     const hit =
       tool === "select" && !space && !editing
-        ? boardHit(collaborationCursor, hitReach(e))
+        ? boardHit(canvasCursor, hitReach(e))
         : null;
     const next = hit?.mindMap && mindView.scene().branches.size ? hit.id : null;
     if (hoveredMind !== next) {
@@ -8822,7 +7912,6 @@ function pointerMove(e) {
       hovered = hit?.id ?? null;
       renderHover();
     }
-    sendPresence();
     return;
   }
   if (
@@ -9132,7 +8221,6 @@ function pointerMove(e) {
       return cancelTransform();
     }
   }
-  sendPresence();
   draw();
 }
 function pointerUp(event) {
@@ -9409,7 +8497,7 @@ function pointerUp(event) {
       ...sharedCopy({ ...current, items: [] }),
       items: undoCopy(drag.original),
     });
-    if (!collaboration) history.push(undoState(drag.original));
+    history.push(undoState(drag.original));
   }
   if (["arrow", "pen"].includes(drag.kind) || drag.changed) {
     if (drag.kind === "pen") {
@@ -9443,7 +8531,6 @@ function pointerUp(event) {
     autoLayoutMindMaps(current.items);
     updateConnectors(current.items);
     save();
-    collaboration?.settle();
   }
   if (drag.kind === "marquee") {
     // Only what the marquee itself took leaves out protected objects: one
@@ -9473,7 +8560,6 @@ function pointerUp(event) {
       groups: unselect.groups,
     });
   }
-  sendPresence();
   if (movedBranch) revealQuickObject(movedBranch, { minimal: true });
   else draw();
   if (clickedTable) tableEditor.open(clickedTable, clickedCell);
@@ -9490,7 +8576,6 @@ function pointerUp(event) {
   }
 }
 function fit() {
-  attention.stop();
   const shown = visibleItems(),
     r = document.querySelector("#canvas").getBoundingClientRect(),
     across = Math.max(80, r.width - (r.width < 760 ? 32 : 160)),
@@ -10390,133 +9475,6 @@ function imageInput() {
   );
 }
 
-async function leaveCollaboration() {
-  collaborationAttempt++;
-  const session = collaboration;
-  if (session) {
-    await collaborationEdits;
-    await session.queue;
-    if (session.recoveryFailed && session.unsaved) {
-      toast("Local recovery failed. Keep this tab open.");
-      return false;
-    }
-    // Edits still waiting for their batch are sent now, briefly, so others
-    // get them without this person opening the board again.
-    if (session.pending.size && session.connected && !session.readOnly)
-      await Promise.race([
-        session.flush().catch(() => {}),
-        new Promise((r) => setTimeout(r, 3000)),
-      ]);
-    // What could not be sent waits on this device for the board to be
-    // opened again; closing the tab meanwhile warns.
-    if (session.unsaved) unsentBoards.set(session.room, session);
-    else unsentBoards.delete(session.room);
-    await session.finishView();
-    attention.reset();
-    liveUI.close(false);
-    collaboration = null;
-    session.close();
-  }
-  collaborationBusy = false;
-  collaborationRendered = collaborationLastSaved = null;
-  collaborationPeople = new Map();
-  collaborationRoster = [];
-  boardMembers = [];
-  boardColleagues = [];
-  if (collaborationFrame) cancelAnimationFrame(collaborationFrame);
-  collaborationFrame = null;
-  collaborationHadPreview = false;
-  presenceLayer?.close();
-  presenceLayer = null;
-}
-// Who else has the object being typed in selected, and when they last did:
-// an object is selected to be deleted, and the deletion arrives after the
-// presence that clears that selection, so it is remembered for a while.
-function noteEditingSelectors(people) {
-  const id = editing.item.id,
-    now = Date.now();
-  editing.selectors ??= new Map();
-  for (const person of people.values())
-    if (person.selection?.includes(id) || person.editing === id)
-      editing.selectors.set(person.user, now);
-}
-// Whoever deleted the object being typed in, when one person alone had it
-// selected just before and the board does not hide who is who; otherwise
-// nobody is named rather than the wrong person.
-function editingDeletedBy(session) {
-  const now = Date.now(),
-    recent = [...(editing.selectors || [])]
-      .filter(([, at]) => now - at < 10000)
-      .map(([user]) => user);
-  if (recent.length !== 1 || recent[0] === session.user?.uuid) return "";
-  const people = collaborationPeople;
-  if (facilitation.people(people) !== people) return "";
-  for (const person of people.values())
-    if (person.user === recent[0]) return person.username;
-  return collaborationRoster.find((p) => p.user === recent[0])?.username || "";
-}
-function sendPresence() {
-  if (!collaboration) return;
-  presenceSelection = sharedSelectionKey();
-  // What a facilitator types or draws where participants cannot see it,
-  // such as in a hidden or staged frame, is not sent to them live either,
-  // nor what anyone types in a note that private mode keeps face down.
-  const secret =
-    editing &&
-    (facilitation.unseen(editing.item) ||
-      facilitation.privateNote(
-        editing.item,
-        (id) => !!collaboration.shared?.items?.has(id),
-      ));
-  collaboration.presence({
-    cursor: collaborationCursor,
-    selection: sharedSelection(),
-    editing: (!secret && editing?.item.id) || null,
-    text: secret ? null : (editing?.input.value.slice(0, 20000) ?? null),
-    preview:
-      drag &&
-      ["move", "resize", "rotate", "pen", "arrow", "endpoint"].includes(
-        drag.kind,
-      )
-        ? current.items
-            .filter(
-              (i) =>
-                (selection.has(i.id) ||
-                  (drag.kind === "pen" && i.id === drag.id)) &&
-                !facilitation.unseen(i),
-            )
-            .slice(0, 100)
-            .map(({ id, type, color, points, x, y, w, h, rotation }) => ({
-              id,
-              x,
-              y,
-              w,
-              h,
-              rotation: rotation || 0,
-              // A move or rotation leaves a drawing's own points as they
-              // were, so only creating or resizing one sends them.
-              ...(["pen", "arrow"].includes(type) &&
-              ["pen", "arrow", "endpoint", "resize"].includes(drag.kind)
-                ? {
-                    type,
-                    color,
-                    points: points?.filter(
-                      (_, index) =>
-                        index % Math.max(1, Math.ceil(points.length / 256)) ===
-                        0,
-                    ),
-                  }
-                : {}),
-            }))
-        : [],
-  });
-}
-// Whether this person may invite and change roles: a role refused since,
-// as after being removed, grants nothing.
-const managesBoard = (session) =>
-  !!session && !session.denied && canManage(session.role);
-const accessKey = () =>
-  collaboration ? `${collaboration.role}:${!!collaboration.denied}` : "";
 // The tag over the canvas names the board's kind. It follows sharing along
 // with the controls, so a board being shared is not called personal once
 // its name can be edited again.
@@ -10548,12 +9506,9 @@ const STORAGE_TAGS = {
 };
 // A shared board this person may not change says so for as long as that
 // lasts, beside where it is kept.
-const ACCESS_TAGS = { view: "View only", comment: "Comment only" };
-const restrictedAccess = (b) =>
-  (b.shared && b === current && ACCESS_TAGS[collaboration?.access]) || "";
 function storageLabel(b) {
   const label = t(STORAGE_TAGS[boardStorage(b)][1]),
-    access = restrictedAccess(b);
+    access = b.shared ? "View only" : "";
   return b.shared
     ? access
       ? `${label} · ${t(access)}`
@@ -10565,7 +9520,7 @@ function storageLabel(b) {
 // never cut, as they are all that says what this person may do: where
 // the row is short, where the board is kept gives way first.
 function storageTag(b) {
-  const access = restrictedAccess(b);
+  const access = b.shared ? "View only" : "";
   return `${icon(STORAGE_TAGS[boardStorage(b)][0])}<span>${
     access
       ? `<span class="board-tag-place">${t(STORAGE_TAGS[boardStorage(b)][1])} · </span><span class="board-tag-access">${t(access)}</span>`
@@ -10591,7 +9546,7 @@ function renderBoardTag() {
   if (!tag || !current) return;
   // This runs for every cursor frame; an unchanged tag is left as it is.
   const kind = boardStorage(current),
-    access = restrictedAccess(current);
+    access = current.shared ? "View only" : "";
   let changed = false;
   if (tag.dataset.storage !== kind || (tag.dataset.access || "") !== access) {
     tag.dataset.storage = kind;
@@ -10612,214 +9567,16 @@ function renderBoardTag() {
   }
   if (changed) iconsRefresh();
 }
-// Up to two letters for a face: the first of two words, or the first two.
-function initials(name = "") {
-  const words = String(name)
-    .split(/[\s._-]+/)
-    .filter(Boolean)
-    .map((word) => Array.from(word));
-  const letters =
-    words.length > 1
-      ? [words[0][0], words[1][0]]
-      : (words[0] || ["?"]).slice(0, 2);
-  return letters.join("").toUpperCase();
-}
-// Joins and departures are said to a screen reader, as the faces on the
-// participants button show them, by the names the button lists. Changes
-// over a few seconds are gathered, so a rush of people reads as one count;
-// in a room larger than thirty, where people come and go all the time,
-// they are not said at all. Those on the board on arriving are not news.
-const ARRIVALS_WAIT = 3000,
-  ARRIVALS_ROOM = 30;
-let arrivals = { session: null, people: null };
-function followArrivals() {
-  const session = collaboration,
-    self = collaborationRoster.find((p) => p.session === session?.session);
-  // A roster without this session, as while access is refused, says
-  // nothing about who came or went; the next one is taken as it is.
-  if (!self) return void (arrivals.people = null);
-  const people = new Map();
-  for (const p of collaborationRoster)
-    if (p.user !== self.user) people.set(p.user, p.username);
-  if (arrivals.session !== session || !arrivals.people) {
-    clearTimeout(arrivals.timer);
-    arrivals = { session, people, joined: new Map(), left: new Map() };
-    return;
-  }
-  const { joined, left } = arrivals;
-  // Someone who leaves and comes back within the wait did neither.
-  for (const [user, name] of people)
-    if (!arrivals.people.has(user))
-      if (left.has(user)) left.delete(user);
-      else joined.set(user, name);
-  for (const [user, name] of arrivals.people)
-    if (!people.has(user))
-      if (joined.has(user)) joined.delete(user);
-      else left.set(user, name);
-  arrivals.people = people;
-  if ((joined.size || left.size) && !arrivals.timer)
-    arrivals.timer = setTimeout(() => {
-      arrivals.timer = null;
-      const said = (names, one, many) =>
-        names.size === 1
-          ? t(one).replace("{name}", [...names.values()][0])
-          : names.size
-            ? t(many).replace("{count}", names.size)
-            : "";
-      const message = [
-        said(joined, "{name} joined", "{count} people joined"),
-        said(left, "{name} left", "{count} people left"),
-      ]
-        .filter(Boolean)
-        .join(". ");
-      arrivals.joined = new Map();
-      arrivals.left = new Map();
-      if (
-        message &&
-        collaboration === session &&
-        arrivals.people.size < ARRIVALS_ROOM
-      )
-        announce(message);
-    }, ARRIVALS_WAIT);
-}
-// A change in what this person may do on the board is told as it happens:
-// tools turn off and an open editor closes, which would otherwise go
-// unexplained. The role known on opening a board is not a change.
-const ACCESS_CHANGES = {
-  manage:
-    "You can now manage this board's participants and run its facilitation.",
-  edit: "You can now edit this board.",
-  comment: "You can now comment on this board, but not change its content.",
-  view: "You can now only view this board.",
-};
-let accessSeen = { board: null, access: "" };
-function followAccess() {
-  const edits = (current?.shared && collaboration?.access) || "";
-  if (!edits) return;
-  // Owners and facilitators also manage the board: becoming or ceasing to
-  // be one changes what they can do as much as edit access does.
-  const access =
-    edits === "edit" && canManage(collaboration.role) ? "manage" : edits;
-  // The library offers what this role may do with the board, such as
-  // renaming it, even before any content arrives with the change.
-  if (collaboration.role) current.shared.role = collaboration.role;
-  if (tourWaiting === current) startTour();
-  const seen = accessSeen.board === current;
-  if (seen && accessSeen.access === access) return;
-  if (seen)
-    toast(
-      accessSeen.access === "manage" && access === "edit"
-        ? "You can still edit this board, but no longer manage its participants or facilitation."
-        : ACCESS_CHANGES[access],
-    );
-  accessSeen = { board: current, access };
-}
-function renderParticipants() {
-  followAccess();
+function refreshBoardAccess() {
   renderBoardTag();
-  liveUI.render();
-  const button = document.querySelector(".participants");
-  if (!button) return;
-  button.hidden = !collaboration;
-  if (collaboration) {
-    // The roster has an entry per open tab; count each person once.
-    const people = new Map(collaborationRoster.map((p) => [p.user, p]));
-    // Without a peer link no one's cursor or changes in progress show,
-    // though saved edits do; a link back within seconds goes unmentioned.
-    const unlinked = collaboration.liveUnavailable(),
-      count = `${people.size || 1} · ${t("Participants")}`,
-      note = unlinked ? ` · ${t("Live cursors off")}` : "",
-      // A big room names a few people, not hundreds.
-      listed = [...people.values()].map((p) => p.username),
-      names =
-        listed.length > 10
-          ? `${listed.slice(0, 10).join(", ")} ${t("and {count} more").replace("{count}", listed.length - 10)}`
-          : listed.join(", "),
-      title = unlinked
-        ? `${names}\n${t("Others’ cursors and changes in progress cannot be shown right now. Their saved edits still appear.")}`
-        : names;
-    // As in Miro, the others on the board show as a stack of faces in
-    // their colours, four at most and then how many more; the count stays
-    // the button's name. Initials come from CSS, so the name reads cleanly.
-    const self = collaborationRoster.find(
-        (p) => p.session === collaboration.session,
-      )?.user,
-      others = [...people.values()].filter((p) => p.user !== self),
-      faces = others
-        .slice(0, others.length > 4 ? 3 : 4)
-        .map((p) => [p.user, initials(p.username)]),
-      more = others.length - faces.length,
-      // Owners and facilitators see how many hands are up, to call on
-      // people; the button's name says it too.
-      hands = canManage(collaboration.role || "")
-        ? attention.hands().length
-        : 0,
-      handsText = hands
-        ? ` · ${plural(hands, "{count} raised hand", "{count} raised hands")}`
-        : "",
-      signature = JSON.stringify([faces, more, count, note, hands, language]);
-    // This runs for every cursor frame; unchanged content is left as it is.
-    if (button.dataset.signature !== signature) {
-      button.dataset.signature = signature;
-      const stack = document.createElement("span");
-      stack.className = "participant-faces";
-      stack.setAttribute("aria-hidden", "true");
-      for (const [user, letters] of faces) {
-        const face = document.createElement("span");
-        face.className = "participant-face";
-        face.dataset.initials = letters;
-        face.style.setProperty("--participant", participantColor(user));
-        stack.append(face);
-      }
-      if (more) {
-        const face = document.createElement("span");
-        face.className = "participant-face more";
-        // How many more, shortened only past a thousand, as "+1.2K".
-        face.dataset.initials = `+${new Intl.NumberFormat(language, {
-          notation: "compact",
-          maximumFractionDigits: 1,
-        }).format(more)}`;
-        stack.append(face);
-      }
-      const label = document.createElement("span");
-      label.className = faces.length ? "sr-only" : "participant-count";
-      label.textContent = count;
-      button.replaceChildren(...(faces.length ? [stack] : []), label);
-      if (hands) {
-        const badge = document.createElement("span");
-        badge.className = "hand-count";
-        badge.innerHTML = `${icon("hand")}<span aria-hidden="true">${hands}</span><span class="sr-only">${handsText}</span>`;
-        button.append(badge);
-        iconsRefresh();
-      }
-      if (note) {
-        const span = document.createElement("span");
-        span.className = "live-note";
-        span.textContent = note;
-        button.append(span);
-      }
-    }
-    if (button.title !== title) button.title = title;
-  }
-  const shareDialog = document
-    .querySelector("dialog[open] #share-link")
-    ?.closest("dialog");
-  if (shareDialog?.showAccess && shareDialog.shareRole !== accessKey())
-    shareDialog.showAccess();
-  const participants = document
-    .querySelector("dialog[open] #participant-list")
-    ?.closest("dialog");
-  if (participants?.refreshAccess && participants.accessRole !== accessKey())
-    participants.refreshAccess();
   const readOnly = isSharedReadOnly(),
-    canComment = !isCommentReadOnly();
+    canComment = !isSharedReadOnly();
   const editor = document.querySelector(".editor");
   // Losing edit access closes the text being typed and any creation tool,
   // which could no longer save anything. Connecting is only briefly
   // read-only and leaves them.
   if (
     readOnly &&
-    !collaborationBusy &&
     editor &&
     !editor.classList.contains("shared-viewer")
   ) {
@@ -10850,991 +9607,6 @@ function renderParticipants() {
     else delete button.dataset.disabledReason;
   }
 }
-// The board's members, offered for @mentions. Fetched on joining and again
-// whenever comments open, so people who joined since can be mentioned; a
-// failed fetch keeps the list from before.
-function refreshBoardMembers() {
-  const session = collaboration;
-  if (!session || session.closed || !session.connected) return;
-  session
-    .request("members")
-    .then(({ members, colleagues = [] }) => {
-      if (collaboration !== session) return;
-      const named = (list) => list.map((m) => `${m.uuid}:${m.username}`).join();
-      const renamed = named(members) !== named(boardMembers);
-      boardMembers = members;
-      boardColleagues = colleagues;
-      // Sticky notes name who added them by these names.
-      if (renamed && creators.owners.size) {
-        contentVersion++;
-        renderOutline();
-        draw();
-      }
-    })
-    .catch(() => {});
-}
-async function startCollaboration(target, token, localTimer) {
-  if (collaboration) {
-    if ((await leaveCollaboration()) === false)
-      throw Error(t("Local recovery failed. Keep this tab open."));
-    // Reconnecting keeps the board open, so the live cursors and follow
-    // controls that leaving removed come back.
-    const wrap = current === target && document.querySelector(".canvas-wrap");
-    if (wrap) {
-      presenceLayer = new PresenceLayer(wrap);
-      attention.bind(wrap);
-    }
-  }
-  const attempt = ++collaborationAttempt;
-  // Opening it again sends what was left.
-  unsentBoards.delete(target.shared.room);
-  collaborationBusy = true;
-  renderParticipants();
-  status("Connecting to shared board…");
-  try {
-    await connect();
-    const user = await window.wandesk.auth.getUser();
-    if (current !== target || attempt !== collaborationAttempt) return;
-    const session = new CollaborationSession({
-      wandesk: window.wandesk,
-      ...target.shared,
-      user,
-      changed: (board) => {
-        if (collaboration !== session || current !== target) return;
-        const before = collaborationRendered;
-        const next = before ? rebase(target, before, board) : board;
-        if (collaborationLastSaved && before)
-          collaborationLastSaved = rebase(
-            collaborationLastSaved,
-            before,
-            board,
-          );
-        else collaborationLastSaved = sharedCopy(next);
-        collaborationRendered = sharedCopy(board);
-        contentVersion++;
-        target.title = next.title;
-        target.tags = next.tags;
-        target.timer = next.timer;
-        target.planning = next.planning;
-        if (next.workshop) target.workshop = next.workshop;
-        else delete target.workshop;
-        if (next.comments) target.comments = next.comments;
-        const existing = new Map(target.items.map((item) => [item.id, item]));
-        target.items = next.items.map((item) => {
-          const previous = existing.get(item.id);
-          if (!previous) return item;
-          if (
-            JSON.stringify(previous.textRuns) ===
-              JSON.stringify(item.textRuns) &&
-            item.textRuns
-          )
-            item.textRuns = previous.textRuns;
-          if (
-            JSON.stringify(previous.textBlocks) ===
-              JSON.stringify(item.textBlocks) &&
-            item.textBlocks
-          )
-            item.textBlocks = previous.textBlocks;
-          for (const key of Object.keys(previous))
-            if (!(key in item)) delete previous[key];
-          return Object.assign(previous, item);
-        });
-        target.updated = Date.now();
-        // Remembered so a copy made from the library, while the board is
-        // closed, keeps what this person may see as a facilitator.
-        if (target.shared) target.shared.role = session.role;
-        if (editing) {
-          const item = target.items.find((i) => i.id === editing.item.id);
-          // Locked meanwhile, by someone or a facilitator's lock: typing
-          // stops, after what was typed until now reaches the others.
-          const locked = item && hasLocked(target.items, new Set([item.id]));
-          if (item && !locked) editing.item = item;
-          else {
-            const focused = editing.input.contains(document.activeElement);
-            // Deleted meanwhile, the object takes what was typed with it;
-            // the person is told, by whom when that is known, and may
-            // copy their text before it is gone.
-            const deleted = !item && {
-              by: editingDeletedBy(session),
-              text: editing.input.value.trim() ? editing.input.value : "",
-            };
-            editing.unbind?.();
-            editing.input.destroy();
-            editing.input.remove();
-            editing.hint.remove();
-            editing = null;
-            sendPresence();
-            if (focused)
-              document.querySelector("#canvas")?.focus({ preventScroll: true });
-            if (locked)
-              toast(
-                facilitation.frozen() ||
-                  "Someone locked this object while you were editing it.",
-              );
-            if (deleted)
-              toast(
-                deleted.by
-                  ? t(
-                      "{name} deleted this object while you were editing it.",
-                    ).replace("{name}", deleted.by)
-                  : "This object was deleted by someone else while you were editing it.",
-                deleted.text && {
-                  label: t("Copy text"),
-                  run: () =>
-                    navigator.clipboard.writeText(deleted.text).then(
-                      () => toast("Text copied."),
-                      () => toast("Could not copy the text."),
-                    ),
-                },
-              );
-          }
-        }
-        if (drag?.original && before) {
-          drag.original = rebase(
-            { ...target, items: drag.original },
-            before,
-            board,
-          ).items;
-          // A replacement source and its crop must not be combined with a
-          // geometry draft made against the previous source.
-          const movingIds =
-            drag.duplicate?.sourceSelection || drag.plan?.ids || selection;
-          const oldImages = new Map(
-            before.items
-              .filter((i) => movingIds.has(i.id) && i.type === "image")
-              .map((i) => [i.id, i.src]),
-          );
-          // An image arriving from the server is the same source.
-          const arrived = (before, after) =>
-            before?.startsWith("asset:") &&
-            session.assetIds.get(after) === before.slice(6);
-          if (
-            board.items.some(
-              (i) =>
-                oldImages.has(i.id) &&
-                oldImages.get(i.id) !== i.src &&
-                !arrived(oldImages.get(i.id), i.src),
-            )
-          )
-            cancelTransform();
-          if (drag?.groupFocus) {
-            const ids =
-              drag.duplicate?.sourceSelection || drag.plan?.ids || selection;
-            const oldMembers = before.items.filter((i) => ids.has(i.id));
-            const nextById = new Map(board.items.map((i) => [i.id, i]));
-            if (
-              isSharedReadOnly() ||
-              hasLocked(target.items, ids) ||
-              oldMembers.some((i) => {
-                const next = nextById.get(i.id);
-                return (
-                  !next ||
-                  ["groupId", "parentId", "x", "y", "w", "h", "rotation"].some(
-                    (key) => i[key] !== next[key],
-                  )
-                );
-              })
-            )
-              cancelTransform();
-          }
-          if (
-            drag?.kind === "rotate" &&
-            (isSharedReadOnly() ||
-              hasLocked(target.items, drag.plan.ids) ||
-              rotationSignature(before.items, drag.plan.ids, {
-                groups: !drag.groupFocus,
-              }) !==
-                rotationSignature(board.items, drag.plan.ids, {
-                  groups: !drag.groupFocus,
-                }))
-          )
-            cancelTransform();
-          // Locked meanwhile, by someone or a facilitator's lock: the move
-          // stops where it started, as rotating and editing do.
-          if (
-            drag &&
-            !drag.duplicate &&
-            !drag.mind &&
-            ["move", "resize", "endpoint"].includes(drag.kind) &&
-            hasLocked(target.items, draggedIds())
-          ) {
-            cancelTransform();
-            toast(
-              facilitation.frozen() ||
-                "Someone locked this object while you were moving it.",
-            );
-          }
-          const hidden = mindView.scene().hidden;
-          if (
-            (drag?.id && hidden.has(drag.id)) ||
-            [...selection].some(
-              (id) => hidden.has(id) && !selection.has(hidden.get(id)),
-            )
-          )
-            cancelTransform();
-          if (
-            drag?.mind &&
-            (!validMindDrag(drag.original, drag.mind, true) ||
-              isSharedReadOnly() ||
-              hasLocked(target.items, selection) ||
-              (drag.mindPreview &&
-                !target.items.some((i) => i.id === drag.mindPreview.id)))
-          )
-            cancelTransform();
-          if (drag?.moving) {
-            const byId = new Map(target.items.map((i) => [i.id, i]));
-            for (const entry of drag.moving)
-              entry.item = byId.get(entry.item.id);
-            // Restore every moved object, not only the removed one.
-            if (drag.moving.some((e) => !e.item)) cancelTransform();
-          }
-          if (drag?.duplicate) {
-            const present = new Set(target.items.map((i) => i.id));
-            if (
-              isSharedReadOnly() ||
-              target.items.length > MAX_OBJECTS ||
-              hasLocked(target.items, drag.duplicate.sourceSelection) ||
-              [...drag.duplicate.sourceSelection].some((id) => !present.has(id))
-            )
-              cancelTransform();
-          }
-          if (drag?.mind) {
-            drag.mindPreview = null;
-            if (drag.pointer)
-              previewMindDrop(drag.pointer, canvasPoint(drag.pointer));
-          }
-          if (drag?.dimensions) {
-            drag.dimensions = createDimensionIndex(
-              visibleItems(),
-              selection,
-              snapViewport(),
-              drag.plan.box,
-            );
-            drag.guides = [];
-          }
-        }
-        const present = new Set(target.items.map((i) => i.id));
-        selection = new Set([...selection].filter((id) => present.has(id)));
-        updateConnectors(target.items);
-        if (drag?.kind === "marquee") {
-          drag.index = null;
-          drag.baseSelection = new Set(
-            [...drag.baseSelection].filter((id) => present.has(id)),
-          );
-          if (drag.marquee)
-            updateMarqueeSelection(drag.marquee, addsToSelection(drag.pointer));
-        }
-        const title = document.querySelector("#board-title");
-        if (title && document.activeElement !== title)
-          title.value = target.title;
-        showBoardTitle(target.title);
-        boardSearch.refresh();
-        storeShared(target);
-        renderParticipants();
-        draw();
-      },
-      viewChanged: (views, roster) => {
-        if (collaboration === session && current === target)
-          attention.update(views, roster);
-      },
-      reaction: (person) => {
-        if (collaboration === session && current === target)
-          liveUI.receive(person);
-      },
-      handLowered: () => {
-        if (collaboration !== session || current !== target) return;
-        liveUI.loweredBy();
-      },
-      attention: (person) => {
-        // A participant of a locked workshop board cannot move the others.
-        if (
-          collaboration === session &&
-          current === target &&
-          !facilitation.lockedFor(person.role)
-        )
-          attention.receive(person);
-      },
-      activity: (people, roster) => {
-        if (collaboration !== session || current !== target) return;
-        collaborationPeople = people;
-        collaborationRoster = roster;
-        if (editing) noteEditingSelectors(people);
-        if (!collaborationFrame)
-          collaborationFrame = requestAnimationFrame(() => {
-            collaborationFrame = null;
-            if (collaboration !== session || current !== target) return;
-            const preview = previewsInView(
-              collaborationPeople.values(),
-              Date.now(),
-            );
-            // Viewers and commenters are both read-only for content, but
-            // only commenters get the comment controls.
-            const classes = document.querySelector(".editor")?.classList;
-            const accessChanged =
-              classes?.contains("shared-viewer") !== isSharedReadOnly() ||
-              classes?.contains("shared-commenter") !==
-                (isSharedReadOnly() && !isCommentReadOnly());
-            renderParticipants();
-            // Joins, departures and role changes reach the facilitator's
-            // People tab and attendance at once, not on the next edit.
-            if (collaborationRoster !== collaborationRosterSeen) {
-              collaborationRosterSeen = collaborationRoster;
-              followArrivals();
-              const signature = collaborationRoster
-                .map((p) => `${p.session}:${p.role}`)
-                .join();
-              if (signature !== collaborationRosterSignature) {
-                collaborationRosterSignature = signature;
-                facilitation.rosterChanged();
-              }
-            }
-            if (preview || collaborationHadPreview || accessChanged) draw();
-            else {
-              if (followEditedByOthers()) renderOutline();
-              presenceLayer?.render(
-                facilitation.people(collaborationPeople),
-                visibleItems(),
-                view,
-                session.session,
-                attention.showCursors(),
-                collaborationRoster.length,
-              );
-            }
-            collaborationHadPreview = preview;
-          });
-      },
-      status: (message) => {
-        if (collaboration === session && current === target) status(message);
-      },
-      // Synchronized, with edits recorded from here on: the board takes
-      // edits now, not after the check-in and upload that follow.
-      ready: () => {
-        if (collaboration !== session || current !== target) return;
-        collaborationBusy = false;
-        renderParticipants();
-        draw();
-      },
-      rejected: ({ remade, reason } = {}) => {
-        if (collaboration !== session || current !== target) return;
-        // Recovery replaced the shared document; bind the open editor to it.
-        if (editing?.unbind) {
-          const stranded = editing.unbind();
-          // The editor shows the shared text again, without the refused
-          // words, rather than saving them once more; what was typed while
-          // the document was replaced is made again on it.
-          editing.unbind = bindText(
-            session,
-            editing.item.id,
-            editing.input,
-            editing.sharedChange,
-            { reload: true, stranded },
-          );
-        }
-        // A change made again without the names anonymous input leaves
-        // out was not lost.
-        if (!remade)
-          toast(
-            reason ||
-              "Some changes could not be saved because they conflicted with the shared board.",
-          );
-      },
-    });
-    collaboration = session;
-    collaborationScopes.set(target, session.scope);
-    // Check the account's own deployment independently of joining: an old or
-    // broken worker must not have to accept a join before it can be updated.
-    refreshDeployment(window.wandesk, session.server).catch(() => {
-      if (collaboration === session && !session.closed)
-        toast("Sharing update could not finish. Reopen this board to retry.");
-    });
-    boardMembers = [];
-    boardColleagues = [];
-    await session.start(token).catch((error) => {
-      // Joined and running, a session whose first upload of edits kept on
-      // this device failed shows that and retries by itself; the board is
-      // open and editable, so the rest of opening it goes on.
-      if (!session.connected || session.closed) throw error;
-      session.failure(error);
-    });
-    if (collaboration !== session) return;
-    refreshBoardMembers();
-    if (localTimer?.state === "running" && target.timer?.id === localTimer.id) {
-      const remaining = Math.round(timerRemaining(localTimer, Date.now()));
-      session.shared.setTimer({
-        ...localTimer,
-        remaining,
-        endsAt: Math.round(session.now() + remaining),
-      });
-      await session.publish();
-      await session.queue;
-      await session.flush().catch((error) => session.failure(error));
-    }
-    if (collaboration !== session || current !== target) return;
-    collaborationBusy = false;
-    // Images the first render could not download may have arrived since;
-    // they reach the board the way any other change does, so the board and
-    // what it was last rendered from agree.
-    await session.publish();
-    if (collaboration !== session || current !== target) return;
-    // The next save is measured from what was saved: a nudge still waiting
-    // is saved now, and a drag still held from where it began, so its
-    // release is saved too rather than taken as no change.
-    flushNudgeSave();
-    collaborationLastSaved = clone(target);
-    if (drag?.original) collaborationLastSaved.items = clone(drag.original);
-    renderParticipants();
-    draw();
-    return session;
-  } catch (error) {
-    if (current === target) {
-      collaborationBusy = false;
-      if (collaboration) {
-        // A session that never got its timers is closed and stays read-only;
-        // one that is running, as after a failed first upload, recovers
-        // through them, so editing goes on and its outbox is sent again.
-        if (collaboration.closed) {
-          collaboration.readOnly = true;
-          collaboration.contentReadOnly = true;
-        }
-        collaboration.failure(error);
-      }
-
-      renderParticipants();
-      status("Could not connect · local copy available");
-    }
-    throw error;
-  }
-}
-// Sharing sets up a server, uploads the board, and connects, which can take
-// several seconds. A dialog says so at once and names each step; closing it
-// lets the work finish in the background.
-let sharing = null;
-function shareProgress(target) {
-  const state = {
-    target,
-    text: t("Setting up sharing…"),
-    dialog: null,
-    dismissed: false,
-    done: false,
-  };
-  state.show = () => {
-    state.dismissed = false;
-    state.dialog = modal(
-      "Share board",
-      `<div class="share-progress"><span class="spinner" aria-hidden="true"></span><p id="share-progress-text" role="status"></p></div><p class="dialog-copy">${t("This can take a few seconds. You can close this and look around; editing resumes once sharing is ready.")}</p>`,
-      (d) => (d.querySelector("#share-progress-text").textContent = state.text),
-    );
-    state.dialog.addEventListener("close", () => {
-      if (!state.done) state.dismissed = true;
-    });
-  };
-  state.step = (text) => {
-    state.text = t(text);
-    const line = state.dialog?.querySelector("#share-progress-text");
-    if (line) line.textContent = state.text;
-  };
-  state.finish = () => {
-    state.done = true;
-    if (state.dialog?.open) state.dialog.close();
-  };
-  return state;
-}
-// What sharing a personal board does, before it does it: the board moves
-// into the person's Wandesk account and stays shared.
-function confirmSharing(target) {
-  return new Promise((resolve) => {
-    let chosen = false;
-    modal(
-      "Share this board?",
-      `<p class="dialog-copy">${t("Sharing moves this board into your Wandesk account, so the people you invite can open it and work on it with you. It stays a shared board from then on; Duplicate still makes a personal copy.")}</p><div class="dialog-footer"><button class="secondary" id="cancel-share">${t("Cancel")}</button><button class="primary" id="confirm-share">${icon("users")}${t("Share board")}</button></div>`,
-      (d) => {
-        d.querySelector("#cancel-share").onclick = () => d.close();
-        d.querySelector("#confirm-share").onclick = () => {
-          chosen = true;
-          d.close();
-        };
-        d.addEventListener(
-          "close",
-          () => resolve(chosen && current === target && !target.shared),
-          { once: true },
-        );
-      },
-    );
-  });
-}
-async function shareBoard() {
-  const target = current;
-  if (!target) return;
-  // Pressing Share again while it is being set up shows the progress again.
-  if (sharing && !sharing.done) {
-    if (sharing.target !== target)
-      return toast(
-        "Another board is still being shared. Try again in a moment.",
-      );
-    if (!sharing.dialog?.open) sharing.show();
-    return;
-  }
-  if (collaborationBusy)
-    return toast(
-      "Still connecting to the shared board. Try again in a moment.",
-    );
-  // Sharing a personal board cannot be taken back, so it is asked first.
-  if (!target.shared && !(await confirmSharing(target))) return;
-  let progress = null;
-  try {
-    pointerUp();
-    finishTextEdit();
-    if (!target.shared) {
-      collaborationBusy = true;
-      renderParticipants();
-      await connect();
-      // After signing in, which may open Wandesk's own window.
-      progress = sharing = shareProgress(target);
-      progress.show();
-      const user = await window.wandesk.auth.getUser();
-      // Members create shared boards on their organization's worker, where
-      // its policies, directory, and audit log apply.
-      let server;
-      if (organization.server && organization.isMember) {
-        server = organization.server;
-        // When this account deployed the organization's worker, it is
-        // brought up to date before the board is created on it, as opening
-        // a shared board does: an outdated worker refuses the new board.
-        progress.step("Preparing collaboration…");
-        await refreshDeployment(window.wandesk, server).catch(() => {});
-      } else
-        server = await deploy(window.wandesk, (message) => {
-          if (current === target) status(message);
-          progress.step(message);
-        });
-      const room = uid();
-      const staging = new CollaborationSession({
-        wandesk: window.wandesk,
-        server,
-        room,
-        user,
-        changed() {},
-        activity() {},
-        status,
-      });
-      const seed = new SharedDocument();
-      progress.step("Uploading the board…");
-      try {
-        const prepared = await staging.prepare(target);
-        for (const thread of prepared.comments || [])
-          for (const message of thread.messages)
-            if (message.authorId === commentIdentity) {
-              message.authorId = user.uuid;
-              message.authorName = user.username || "Member";
-            }
-        if (prepared.workshop)
-          prepared.workshop = adoptWorkshop(
-            prepared.workshop,
-            commentIdentity,
-            user,
-            "Local author",
-          );
-        seed.commit(prepared);
-        await staging.request("create", { update: encode(seed.update()) });
-        try {
-          // A board with more pictures than a person may add in a minute
-          // waits for the rest to go up.
-          await staging.uploadEveryAsset((count) =>
-            progress.step(
-              t(
-                "Uploading images · {count} left, waiting for the board's server…",
-              ).replace("{count}", count),
-            ),
-          );
-        } catch (error) {
-          // Without its files the shared copy cannot be used, and trying
-          // again creates another, so this one goes to the trash.
-          await staging.request("delete").catch(() => {});
-          throw error;
-        }
-        if (prepared.comments) target.comments = prepared.comments;
-        if (prepared.workshop) target.workshop = prepared.workshop;
-        target.tags = prepared.tags;
-      } catch (error) {
-        // The images kept on this device for that copy belong to no board.
-        await local.collaborationClear(staging.scope).catch(() => {});
-        throw error;
-      } finally {
-        seed.destroy();
-        staging.shared.destroy();
-      }
-      target.shared = { server, room };
-      track("Board shared");
-      await local.save(target);
-      clearTimeout(cloudTimer);
-      pendingCloud.delete(target.id);
-      // The shared board exists now. The copy in Wandesk is told about it so
-      // other devices open the shared one; if that write fails, sharing
-      // has still succeeded and only that copy is behind.
-      await cloud
-        .save(target)
-        .catch(() =>
-          toast("Shared, but the copy in Wandesk could not be updated."),
-        );
-      if (current !== target) return;
-      progress.step("Connecting to shared board…");
-      await startCollaboration(
-        target,
-        undefined,
-        target.timer && clone(target.timer),
-      );
-      renderBoardTag();
-    } else if (!collaboration?.connected || collaboration.closed) {
-      await connect();
-      progress = sharing = shareProgress(target);
-      progress.show();
-      progress.step("Connecting to shared board…");
-      await startCollaboration(target);
-    }
-    if (current !== target || !collaboration) return;
-    const linkedId = boardDestination(location.href, location.href)?.objectId;
-    window.history.replaceState(
-      window.history.state,
-      "",
-      objectAddress(target, linkedId, location.href),
-    );
-    draw();
-    const session = collaboration;
-    progress?.finish();
-    // Closed while it was being set up: say it is ready rather than open
-    // a dialog the person did not ask for just now.
-    if (progress?.dismissed)
-      return toast("Sharing is ready. Select Share board to invite people.");
-    modal(
-      "Share board",
-      `<p class="dialog-copy" id="share-intro"></p><label class="field">${t("Link access")}<select id="share-role">${boardAccess.roleOptions(collaboration.role === "facilitator" ? "facilitator" : "owner")}</select></label>${boardAccess.shareControls()}<div class="share-link-row"><label class="field">${t("Board link")}<input id="share-link" readonly aria-label="${t("Board link")}"></label><button class="primary" id="copy-share">${icon("link")}${t("Copy link")}</button></div><p id="share-message" class="dialog-status" role="status"></p><div class="dialog-footer"><button class="secondary" id="board-settings-open">${icon("settings")}${t("Board settings")}</button><button class="text-btn" id="revoke-invites">${icon("refresh-cw")}${t("Reset link")}</button></div>`,
-      (d) => {
-        const field = d.querySelector("#share-link"),
-          message = d.querySelector("#share-message"),
-          role = d.querySelector("#share-role"),
-          members = d.querySelector("#share-members"),
-          scope = d.querySelector("#share-scope"),
-          copy = d.querySelector("#copy-share");
-        let invitation, making, joined;
-        // The link always works: a manager's invitation is created as soon
-        // as the dialog opens, and again when other access is chosen, so
-        // the field never shows a link that will not open. Others see the
-        // board's own link, which opens for people who already have access.
-        const showLink = () => {
-          const manager = managesBoard(session);
-          field.value =
-            invitation || !manager
-              ? sectionLink(
-                  shareLink(session.server, session.room, invitation),
-                  scope?.value,
-                )
-              : "";
-          field.placeholder = field.value ? "" : t("Creating link…");
-        };
-        const invite = async ({ fresh = false } = {}) => {
-          if (!managesBoard(session)) return showLink();
-          // Opening the dialog again shows the same link for the same
-          // access, as in Miro, rather than creating (and auditing) a new
-          // invitation each time; one is reused for six of its seven days.
-          const kept = boardInvitations.get(session) || new Map(),
-            key = `${role.value}|${!!members?.checked}`,
-            reuse = kept.get(key);
-          boardInvitations.set(session, kept);
-          const access = {
-            role: role.value,
-            ...(members?.checked ? { membersOnly: true } : {}),
-          };
-          invitation = undefined;
-          showLink();
-          // A link reset elsewhere, as from another device, is not shown
-          // again; a worker that cannot tell makes a new one. The check and
-          // any new link are one request, which Copy waits for.
-          const pending = (making =
-            !fresh && reuse && Date.now() - reuse.at < 6 * 86400000
-              ? session
-                  .request("invite-status", { token: reuse.token, ...access })
-                  .then(
-                    (result) => result?.valid === true,
-                    () => false,
-                  )
-                  .then((valid) =>
-                    valid
-                      ? { token: reuse.token, at: reuse.at }
-                      : session.request("invite", access),
-                  )
-              : session.request("invite", access));
-          try {
-            const { token, at = Date.now() } = await pending;
-            // Other access chosen meanwhile: that request's link is shown.
-            if (making !== pending) return;
-            invitation = token;
-            kept.set(key, { token, at });
-            showLink();
-            if (message.dataset.kind === "error") notice(message, "");
-          } catch (error) {
-            if (making === pending) notice(message, t(error.message), "error");
-          } finally {
-            if (making === pending) making = null;
-          }
-        };
-        scope?.addEventListener("change", showLink);
-        // An invitation grants the access chosen when it was created, so
-        // choosing other access makes a new link with that access.
-        const accessChanged = () => {
-          notice(
-            message,
-            "The link now gives the chosen access. Links copied earlier keep the access they had.",
-          );
-          invite();
-        };
-        role.addEventListener("change", accessChanged);
-        members?.addEventListener("change", accessChanged);
-        d.querySelector("#board-settings-open").onclick = () => {
-          d.close();
-          boardAccess.settings();
-        };
-        // Everyone can copy the board link; only managers invite. A role
-        // changed by someone else while this is open updates the controls.
-        const showAccess = () => {
-          const manager = managesBoard(session),
-            chosen = role.value,
-            focused = d.contains(document.activeElement)
-              ? document.activeElement
-              : null;
-          d.shareRole = accessKey();
-          role.innerHTML = boardAccess.roleOptions(
-            session.role === "facilitator" ? "facilitator" : "owner",
-          );
-          if ([...role.options].some((o) => o.value === chosen))
-            role.value = chosen;
-          d.querySelector("#board-settings-open").hidden = !manager;
-          // Others are not offered the access a link gives, which only an
-          // invitation sets; they are told what the board's link does.
-          d.querySelector("#share-intro").textContent = t(
-            manager
-              ? "Invite people to edit, comment on, or view this board. Invitation links expire after seven days."
-              : "Copy the board's link to send it to people who already have access to it.",
-          );
-          for (const control of d.querySelectorAll(
-            "#share-role, #share-members",
-          )) {
-            control.disabled = !manager;
-            control.closest("label").hidden = !manager;
-          }
-          d.querySelector("#revoke-invites").hidden = !manager;
-          const refused = t(
-            "Only the owner or a facilitator can invite new participants.",
-          );
-          if (!manager) {
-            invitation = undefined;
-            making = null;
-            showLink();
-            notice(message, refused);
-          } else {
-            if (message.textContent === refused) notice(message, "");
-            if (!invitation && !making) invite();
-            else showLink();
-          }
-          // A control withdrawn while focused hands focus to Copy link.
-          if (
-            focused &&
-            (focused.matches(":disabled") || focused.closest("[hidden]"))
-          )
-            copy.focus();
-        };
-        d.showAccess = showAccess;
-        showAccess();
-        // Copying waits for a link still being created, and tries again
-        // for one that could not be made.
-        copy.onclick = async (e) => {
-          const done = busy(e.currentTarget);
-          try {
-            if (making) await making.catch(() => {});
-            if (!field.value) await invite();
-            if (!field.value) return;
-            // The platform may prompt for a cross-user event grant, so it is
-            // asked when the link is handed out, not as the dialog opens.
-            // The invitation works either way, so a failure is not reported.
-            if (invitation && !joined) {
-              joined = true;
-              session
-                .request("join")
-                .then((result) =>
-                  allowLiveUpdates(session, window.wandesk, result),
-                )
-                .catch(() => {
-                  /* Live updates fall back to periodic synchronization. */
-                });
-            }
-            const sharing = boardAccess.sharing();
-            const reach = !managesBoard(session)
-              ? "It opens for people who already have access."
-              : !sharing.organization
-                ? "Anyone signed in with it can join."
-                : members?.checked || !sharing.guests
-                  ? "Members of the organization signed in with it can join."
-                  : assignableRoles("owner", sharing.guestRole).includes(
-                        role.value,
-                      )
-                    ? "Anyone signed in with it can join. People outside the organization join as guests."
-                    : t(
-                        "Anyone signed in with it can join. People outside the organization join as guests with “{role}” access, the most your organization gives guests.",
-                      ).replace("{role}", () =>
-                        t(ROLE_LABELS[sharing.guestRole]),
-                      );
-            try {
-              await navigator.clipboard.writeText(field.value);
-              notice(message, `${t("Link copied.")} ${t(reach)}`, "success");
-            } catch {
-              field.focus();
-              field.select();
-              notice(message, `${t("Copy the selected link.")} ${t(reach)}`);
-            }
-          } finally {
-            done();
-          }
-        };
-        // Resetting withdraws every invitation link handed out so far and
-        // shows a fresh one, as members already on the board keep access.
-        d.querySelector("#revoke-invites").onclick = async (e) => {
-          const done = busy(e.currentTarget);
-          try {
-            await session.request("revoke-invite");
-            boardInvitations.get(session)?.clear();
-            await invite({ fresh: true });
-            notice(
-              message,
-              "Earlier links no longer work. People already on the board keep access.",
-              "success",
-            );
-          } catch (error) {
-            notice(message, t(error.message), "error");
-          } finally {
-            done();
-          }
-        };
-      },
-    );
-  } catch (error) {
-    progress?.finish();
-    if (current === target && !collaboration)
-      status("Sharing failed · try again");
-    toast(error.message || "Could not connect to Wandesk.");
-  } finally {
-    progress?.finish();
-    if (sharing === progress) sharing = null;
-    if (current === target) {
-      collaborationBusy = false;
-      renderParticipants();
-    }
-  }
-}
-// Open a shared board by its worker and room, creating the local entry the
-// first time. Organization boards, invitations, and notifications use this.
-async function openShared(
-  server,
-  room,
-  { token, objectId, thread, query } = {},
-) {
-  await connect();
-  if ((await leaveCollaboration()) === false)
-    throw Error(t("Local recovery failed. Keep this tab open."));
-  const same = (b) => b.shared?.server === server && b.shared?.room === room;
-  let target = boards.find(same);
-  // Joining is a request to use the board: its entry in Trash is restored
-  // rather than opened as trashed, or doubled by a second entry. The store
-  // keeps a board's library choices through content saves, so the restore
-  // is written as one.
-  if (target?.deletedAt) {
-    delete target.deletedAt;
-    await local.save(target, { library: "deletedAt" }).catch(() => {});
-  }
-  // Another tab may have joined it since this one read the library; its
-  // entry, and what that tab keeps for it on this device, are used as they
-  // are, rather than a second entry being made and cleared on a failure.
-  // Only the boards this tab has not read are read, not the whole library.
-  if (!target) {
-    const known = new Set(boards.map((b) => b.id));
-    for (const id of await local.ids()) {
-      if (known.has(id)) continue;
-      const stored = await local.get(id);
-      if (Array.isArray(stored?.items) && same(stored) && !stored.deletedAt) {
-        target = stored;
-        boards.push(target);
-        break;
-      }
-    }
-  }
-  const created = !target;
-  if (created) {
-    target = board(t("Shared board"));
-    target.shared = { server, room };
-    boards.push(target);
-  }
-  current = target;
-  // Reset per-board state as openBoard does.
-  exportRegion = null;
-  selection.clear();
-  history = new History();
-  tool = "select";
-  view = { x: 110, y: 85, z: 1 };
-  status.board = null;
-  editor();
-  try {
-    await startCollaboration(target, token);
-  } catch (error) {
-    // A board this browser could not join has no local copy to show, so
-    // its empty placeholder leaves the library again.
-    if (
-      created &&
-      current === target &&
-      (!collaboration || collaboration.closed)
-    ) {
-      boards.splice(boards.indexOf(target), 1);
-      forgetJoin(target);
-      await home();
-    }
-    throw error;
-  }
-  if (created) track("Shared board joined");
-  // Left before it connected: there is nothing more to open, and a board
-  // this browser had not joined before leaves the library again.
-  if (current !== target) {
-    if (created && boards.includes(target)) {
-      boards.splice(boards.indexOf(target), 1);
-      refreshLibrary();
-      forgetJoin(target);
-    }
-    return target;
-  }
-  await local.save(target);
-  fit();
-  window.history.replaceState(
-    null,
-    "",
-    objectId
-      ? objectAddress(target, objectId, location.href)
-      : shareLink(server, room),
-  );
-  if (objectId) focusLinkedObject(objectId, false);
-  if (thread && current === target) comments.show(thread);
-  // Found in the organization's boards by what it holds: Find on board
-  // shows the first match.
-  else if (query && current === target) openBoardSearch(query);
-  return target;
-}
-// A board this browser joined for the first time and did not keep: its
-// first synchronization may already have saved it on this device, with its
-// images and files.
-function forgetJoin(target) {
-  const scope = collaborationScopes.get(target);
-  queuedShared = null;
-  saveChain = saveChain
-    .catch(() => {})
-    .then(() => local.remove(target.id))
-    .then(() => scope && local.collaborationClear(scope))
-    .catch(() => {});
-}
 // Images and files of a shared board that have not downloaded yet are
 // references to its server, which no file or other board can use. Before
 // `copy` leaves the board, the open board's session downloads them; for a
@@ -11850,9 +9622,7 @@ function includeSharedMedia(copy, source = current) {
     return fetchSharedMedia(copy, source, missing);
 }
 async function fetchSharedMedia(copy, source, missing) {
-  const open = source === current && collaboration && !collaboration.closed;
-  if (open) await collaboration.hydrate(copy);
-  else {
+  {
     const kept = new Map(
       (await local.collaborationBoardRows(source.shared).catch(() => []))
         .filter((r) => r.kind === "asset")
@@ -11866,375 +9636,8 @@ async function fetchSharedMedia(copy, source, missing) {
   }
   if (missing())
     throw Error(
-      open
-        ? "Some images or files have not downloaded from the shared board yet. Try again in a moment."
-        : "Some images or files of this shared board are not on this device yet. Open the board to download them, then try again.",
+      "Some images or files are unavailable on this device.",
     );
-}
-function joinDialog(link = "") {
-  // A link that opened the app is already filled in, so the dialog says
-  // what it is rather than asking for it.
-  const invited = /[#&]invite=[^&]/.test(link);
-  const guidance = invited
-      ? "You were invited to a shared board. Choose Join board to open it."
-      : link
-        ? "Choose Join board to open this shared board."
-        : "Paste the link you were given to open the board.";
-  modal(
-    "Join shared board",
-    `<form><label class="field">${t("Board link")}<input id="join-link" type="url" required value="${escape(link)}" placeholder="https://…" aria-label="${t("Board link")}"></label><p class="dialog-copy">${t(guidance)}</p><p id="join-error" class="dialog-status" role="status"></p><div class="dialog-footer"><button class="primary" type="submit">${t("Join board")}</button></div></form>`,
-    (d) => {
-      d.querySelector("form").onsubmit = async (event) => {
-        event.preventDefault();
-        const done = busy(d.querySelector('[type="submit"]'));
-        try {
-          const inputURL = new URL(
-            d.querySelector("#join-link").value,
-            location.href,
-          ).href;
-          const { server, room, token } = parseLink(inputURL);
-          const { objectId, thread } =
-            boardDestination(inputURL, inputURL) || {};
-          await openShared(server, room, { token, objectId, thread });
-          d.close();
-        } catch (error) {
-          notice(d.querySelector("#join-error"), error.message, "error");
-        } finally {
-          done();
-        }
-      };
-    },
-  );
-}
-function participantsDialog() {
-  const session = collaboration;
-  if (!session) return;
-  modal(
-    "Participants",
-    '<div id="participant-list" class="participant-list"></div><p id="participant-status" class="dialog-copy" role="status" aria-live="polite"></p><p id="participant-error" class="dialog-copy" role="alert" hidden></p>',
-    async (d) => {
-      attention.mountDialog(d);
-      const list = d.querySelector("#participant-list");
-      const heading = document.createElement("h3");
-      heading.textContent = t("Board access");
-      list.before(heading);
-      try {
-        const { members } = await session.request("members");
-        if (collaboration === session) boardMembers = members;
-        // A change still saving is kept by person, with the role chosen, so
-        // a row shown anew by a search or another page keeps showing it and
-        // cannot be changed again until it is done.
-        const rows = [],
-          pending = new Map();
-        // Choices follow this person's own role, which can change while
-        // the dialog is open. Removing someone is a separate button, not a
-        // role: arrow keys on a closed menu choose an option at once on
-        // some systems, and removal takes a second press.
-        const fill = (select, member) => {
-          const focused = document.activeElement,
-            remove = select.nextElementSibling;
-          select.replaceChildren();
-          const limit = member.guest
-            ? boardAccess.sharing(session.sharing).guestRole
-            : undefined;
-          for (const role of member.role === "owner"
-            ? ["owner"]
-            : [
-                ...new Set([
-                  member.role,
-                  ...assignableRoles(session.role, limit),
-                ]),
-              ]) {
-            const option = document.createElement("option");
-            option.value = role;
-            option.textContent = t(ROLE_LABELS[role]);
-            select.append(option);
-          }
-          const saving = pending.get(member.uuid);
-          select.value = [...select.options].some((o) => o.value === saving)
-            ? saving
-            : member.role;
-          const locked =
-            !managesBoard(session) ||
-            member.role === "owner" ||
-            (session.role !== "owner" && member.role === "facilitator");
-          select.disabled = locked || pending.has(member.uuid);
-          remove.disabled = pending.has(member.uuid);
-          remove.hidden = locked || member.role === "removed";
-          // A guest's access that ends can be renewed by those who manage
-          // their role, while the organization admits guests.
-          const renew = select
-            .closest(".participant-row")
-            ?.querySelector("[data-renew-member]");
-          if (renew) {
-            const hadFocus = document.activeElement === renew;
-            renew.hidden =
-              locked ||
-              !member.guest ||
-              member.role === "removed" ||
-              member.accessEnds === undefined ||
-              !boardAccess.sharing(session.sharing).guests;
-            renew.disabled = pending.has(member.uuid);
-            if (hadFocus && renew.hidden) d.querySelector("button")?.focus();
-          }
-          if (
-            (focused === select && locked) ||
-            (focused === remove && remove.hidden)
-          )
-            d.querySelector("button")?.focus();
-        };
-        d.refreshAccess = () => {
-          d.accessRole = accessKey();
-          for (const [select, member] of rows) fill(select, member);
-        };
-        const said = d.querySelector("#participant-status");
-        // A role saved, or someone removed, is said in the dialog.
-        const change = async (select, member, role) => {
-          const failure = d.querySelector("#participant-error");
-          failure.hidden = true;
-          said.textContent = "";
-          if (pending.has(member.uuid)) return;
-          const done = busy(select);
-          select.nextElementSibling.disabled = true;
-          pending.set(member.uuid, role);
-          try {
-            await session.request("role", { uuid: member.uuid, role });
-            member.role = role;
-            said.textContent = t(
-              role === "removed" ? "Participant removed." : "Role changed.",
-            );
-            await session.heartbeat();
-            return true;
-          } catch (error) {
-            // The reason stays in the dialog rather than a fading toast.
-            failure.textContent = t(error.message);
-            failure.hidden = false;
-          } finally {
-            done();
-            pending.delete(member.uuid);
-            // The row now shown for this person, which a search or another
-            // page may have put in place of the one changed.
-            const live = rows.find(([, m]) => m.uuid === member.uuid);
-            if (live) fill(...live);
-          }
-        };
-        d.accessRole = accessKey();
-        // Under a name: when a guest's access ends, or that the person can
-        // no longer open the board.
-        const accessNote = (member) => {
-          if (member.role === "removed") return "";
-          const ended =
-            member.accessEnds !== undefined && member.accessEnds < Date.now();
-          if (member.inactive)
-            return t(
-              member.guest && ended
-                ? "Guest access ended"
-                : "Can no longer open this board",
-            );
-          return member.guest && member.accessEnds !== undefined
-            ? t("Access until {date}").replace("{date}", () =>
-                cardDate(member.accessEnds),
-              )
-            : "";
-        };
-        const renewAccess = async (button, member, note, name) => {
-          const failure = d.querySelector("#participant-error");
-          failure.hidden = true;
-          said.textContent = "";
-          if (pending.has(member.uuid)) return;
-          const done = busy(button);
-          pending.set(member.uuid, member.role);
-          try {
-            const result = await session.request("renew", {
-              uuid: member.uuid,
-            });
-            member.accessEnds = result.member.accessEnds;
-            delete member.inactive;
-            note.textContent = accessNote(member);
-            said.textContent =
-              member.accessEnds === undefined
-                ? t("Access renewed.")
-                : t("Access renewed until {date}.").replace("{date}", () =>
-                    cardDate(member.accessEnds),
-                  );
-          } catch (error) {
-            failure.textContent = t(error.message);
-            failure.hidden = false;
-          } finally {
-            done();
-            pending.delete(member.uuid);
-            const live = rows.find(([, m]) => m.uuid === member.uuid);
-            if (live) fill(...live);
-          }
-        };
-        const makeRow = (member) => {
-          const row = document.createElement("div");
-          row.className = "participant-row";
-          const who = document.createElement("div");
-          who.className = "participant-who";
-          const name = document.createElement("span");
-          name.className = "participant-name";
-          name.textContent = member.username || member.uuid;
-          name.style.borderColor = participantColor(member.uuid);
-          const note = document.createElement("small");
-          note.className = "participant-note";
-          const status = document.createElement("span");
-          status.textContent = accessNote(member);
-          const renew = document.createElement("button");
-          renew.type = "button";
-          renew.className = "text-btn";
-          renew.dataset.renewMember = member.uuid;
-          renew.textContent = t("Renew access");
-          renew.setAttribute(
-            "aria-label",
-            t("Renew access for {name}").replace(
-              "{name}",
-              () => name.textContent,
-            ),
-          );
-          renew.hidden = true;
-          renew.onclick = () => renewAccess(renew, member, status, name);
-          note.append(status, renew);
-          // The name, with a guest's badge beside it, over the note.
-          const line = document.createElement("span");
-          line.className = "participant-line";
-          line.append(name);
-          who.append(line, note);
-          row.append(who);
-          const select = document.createElement("select");
-          select.setAttribute(
-            "aria-label",
-            t("Access for") + " " + name.textContent,
-          );
-          if (member.guest) {
-            const badge = document.createElement("span");
-            badge.className = "badge";
-            badge.textContent = t("Guest");
-            line.append(badge);
-          }
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "text-btn";
-          remove.dataset.removeMember = member.uuid;
-          const unarm = () => {
-            delete remove.dataset.confirm;
-            remove.classList.remove("danger");
-            remove.textContent = t("Remove");
-            remove.setAttribute(
-              "aria-label",
-              `${t("Remove")} ${name.textContent}`,
-            );
-          };
-          unarm();
-          remove.onblur = unarm;
-          const access = document.createElement("span");
-          access.className = "participant-access";
-          access.append(select, remove);
-          row.append(access);
-          fill(select, member);
-          rows.push([select, member]);
-          select.onchange = () => change(select, member, select.value);
-          remove.onclick = async () => {
-            if (!remove.dataset.confirm) {
-              remove.dataset.confirm = "true";
-              remove.classList.add("danger");
-              remove.textContent = t("Confirm remove");
-              remove.setAttribute(
-                "aria-label",
-                `${t("Confirm remove")} ${name.textContent}`,
-              );
-              return;
-            }
-            const focused = document.activeElement === remove;
-            unarm();
-            const removed = await change(select, member, "removed");
-            if (!removed || !row.isConnected) return;
-            // Removed people leave the list unless it shows them, and the
-            // keyboard moves on to the search field.
-            show();
-            if (focused) d.querySelector("#access-search").focus();
-          };
-          return row;
-        };
-        // A large board has hundreds of members: they are found by name,
-        // role or status and shown fifty at a time, and people who were
-        // removed stay out of the way unless asked for.
-        const controls = document.createElement("div");
-        controls.className = "access-controls";
-        controls.innerHTML = `<label class="field">${t("Find a person")}<input id="access-search" type="search" maxlength="100"></label><label hidden><input type="checkbox" id="access-removed">${t("Show removed people")}</label><p id="access-count" class="dialog-copy" role="status" aria-live="polite" aria-atomic="true"></p>`;
-        list.before(controls);
-        const pages = document.createElement("div");
-        pages.className = "access-pages";
-        pages.innerHTML = `<button class="secondary" id="access-prev">${t("Previous")}</button><button class="secondary" id="access-next">${t("Next")}</button>`;
-        list.after(pages);
-        let page = 0;
-        const fold = (text) =>
-          String(text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-        const show = () => {
-          const needle = fold(d.querySelector("#access-search").value.trim());
-          const toggle = d.querySelector("#access-removed");
-          toggle.parentElement.hidden = !members.some(
-            (m) => m.role === "removed",
-          );
-          const removed = toggle.checked;
-          const matching = members.filter(
-            (m) =>
-              (removed || m.role !== "removed") &&
-              (!needle ||
-                fold(
-                  `${m.username || m.uuid} ${t(ROLE_LABELS[m.role] || "")} ${m.guest ? t("Guest") : ""}`,
-                ).includes(needle)),
-          );
-          page = Math.min(
-            page,
-            Math.max(0, Math.ceil(matching.length / 50) - 1),
-          );
-          rows.length = 0;
-          list.replaceChildren(
-            ...matching.slice(page * 50, page * 50 + 50).map(makeRow),
-          );
-          const count = d.querySelector("#access-count");
-          count.textContent = matching.length
-            ? plural(matching.length, "{count} person", "{count} people")
-            : t("No one matches your search.");
-          pages.hidden = matching.length <= 50;
-          d.querySelector("#access-prev").disabled = page === 0;
-          d.querySelector("#access-next").disabled =
-            (page + 1) * 50 >= matching.length;
-        };
-        d.querySelector("#access-search").oninput = () => {
-          page = 0;
-          show();
-        };
-        d.querySelector("#access-removed").onchange = () => {
-          page = 0;
-          show();
-        };
-        for (const [button, step] of [
-          ["#access-prev", -1],
-          ["#access-next", 1],
-        ])
-          d.querySelector(button).onclick = (e) => {
-            page += step;
-            show();
-            // The keyboard stays on the paging buttons.
-            if (e.currentTarget.disabled)
-              d.querySelector(
-                step < 0 ? "#access-next" : "#access-prev",
-              ).focus();
-          };
-        show();
-      } catch (error) {
-        // The list itself is not announced as it loads, which would read
-        // out every member; only a failure is.
-        const message = document.createElement("p");
-        message.className = "dialog-copy";
-        message.setAttribute("role", "alert");
-        message.textContent = t(error.message);
-        list.replaceChildren(message);
-      }
-    },
-  );
 }
 async function connect() {
   if (!window.wandesk?.fs)
@@ -12242,23 +9645,7 @@ async function connect() {
   cloud ??= new CloudStore(window.wandesk);
   return cloud;
 }
-// Reconnect to a remembered or site-configured organization quietly.
-async function reconnectOrganization() {
-  if (organization.info) return;
-  const found = await organization.discover();
-  if (!found || readOrganizationLink(location.href)) return;
-  if (!window.wandesk?.fs) return;
-  await organization.use(found.server);
-  if (!current) home({ keepAddress: true });
-}
 async function cloudSave() {
-  if (collaboration) {
-    await collaborationEdits;
-    return collaboration.flush().catch((e) => {
-      collaboration.failure(e);
-      toast(e.message);
-    });
-  }
   // The board the save was asked for: signing in can take a while, during
   // which another board may be opened or the library shown.
   const target = current;
@@ -13362,89 +10749,7 @@ function duplicate(direction) {
     toast(error.message);
   }
 }
-// Undo and redo on a shared board change the shared document directly, not
-// through the editor's save, so the facilitator's lock is checked here. A
-// step the lock refuses is put back, keeping the rest of the history.
-function sharedStep(step) {
-  formatRequests++;
-  const session = collaboration;
-  // An edit still on its way into the shared document, as while its images
-  // are stored, is the newest step: undoing before it lands would undo the
-  // one before it. The step waits its turn behind it.
-  if (collaborationPendingEdits) {
-    collaborationEdits = collaborationEdits.then(() => {
-      if (collaboration === session) sharedStep(step);
-    });
-    return;
-  }
-  if (session.readOnly || session.contentReadOnly) return;
-  const { shared } = session,
-    manager = shared.undo;
-  if (!(step === "undo" ? manager.canUndo() : manager.canRedo()))
-    return announce(t(step === "undo" ? "Nothing to undo" : "Nothing to redo"));
-  // Every step changes content, which a frozen board refuses; the shared
-  // document is left untouched so the step waits for the board to open.
-  const frozen = facilitation.frozen();
-  if (frozen) return toast(frozen);
-  const before = facilitation.restricts() ? shared.snapshot() : null;
-  // Tried on a copy first: undoing and redoing a refused step would still
-  // save its writes, which the worker refuses as they could overwrite a
-  // facilitator's concurrent changes.
-  if (before) {
-    const stack = step === "undo" ? "undoStack" : "redoStack",
-      // Keeping deleted content, which the step may bring back.
-      trial = new SharedDocument(shared.update(), { gc: false });
-    let reason;
-    try {
-      trial.undo[stack].push(manager[stack].at(-1));
-      trial.undo[step]();
-      reason = facilitation.refusal(before, trial.snapshot());
-    } finally {
-      trial.destroy();
-    }
-    if (reason) return toast(reason);
-  }
-  manager[step]();
-  const reason = before && facilitation.refusal(before, shared.snapshot());
-  if (reason) {
-    manager[step === "undo" ? "redo" : "undo"]();
-    return toast(reason);
-  }
-  announce(t(step === "undo" ? "Undone" : "Redone"));
-  session.publish().catch((e) => toast(e.message));
-}
-// Buttons over the board that open a panel or a dialog, change a setting
-// or edit content are not navigation: following goes on through them.
-// What moves the view, such as zooming or opening a discussion, stops it
-// where it moves it.
-const FOLLOWED_ACTIONS = new Set([
-  "participants",
-  "commands",
-  "more-tools",
-  "timer",
-  "comments",
-  "add-comment",
-  "toggle-comment-pins",
-  "tags",
-  "toggle-snapping",
-  "toggle-authors",
-  "objects",
-  "templates",
-  "shapes",
-  "undo",
-  "redo",
-  "lock",
-  "delete",
-  "properties",
-  "share",
-  "export",
-  "cloud-save",
-  "help",
-  "ai",
-  "facilitation",
-]);
 async function action(a) {
-  if (!FOLLOWED_ACTIONS.has(a)) attention.stop();
   if (a !== "tags") tags.close();
   if (!planning.actions[a]) planning.close();
   if (!["object-link", "copy-object-link"].includes(a)) objectLinks.close();
@@ -13470,20 +10775,6 @@ async function action(a) {
     return;
   }
   switch (a) {
-    case "toggle-authors":
-      showAuthors = !showAuthors;
-      try {
-        localStorage.setItem("whiteboard-show-authors", String(showAuthors));
-      } catch {}
-      if (document.querySelector("#show-authors"))
-        document.querySelector("#show-authors").checked = showAuthors;
-      toast(
-        showAuthors
-          ? "Sticky notes show who added them."
-          : "Sticky note authors hidden.",
-      );
-      draw();
-      return;
     case "toggle-pen-only":
       penOnly = !penOnly;
       try {
@@ -13529,12 +10820,6 @@ async function action(a) {
       return cloudSave();
     case "migrate-miro":
       return openMigration();
-    case "org-library":
-      return organizationLibrary.open();
-    case "notifications":
-      return organizationHome.notifications();
-    case "org-library-share":
-      return organizationLibrary.share();
     case "ai":
       return ai.open();
     case "hide-objects":
@@ -13681,17 +10966,8 @@ async function action(a) {
       );
       return;
     }
-    case "share":
-      return shareBoard();
-    case "join-shared":
-      return joinDialog();
-    case "participants":
-      return participantsDialog();
-    case "live":
-      return liveUI.toggle();
     case "undo":
       dropEditToast();
-      if (collaboration) return sharedStep("undo");
       // Key repeat must not replace recovery versions with unchanged copies.
       if (isSharedReadOnly()) return toast("This board is read-only.");
       if (!history.past.length) return announce(t("Nothing to undo"));
@@ -13704,7 +10980,6 @@ async function action(a) {
       return;
     case "redo":
       dropEditToast();
-      if (collaboration) return sharedStep("redo");
       if (isSharedReadOnly()) return toast("This board is read-only.");
       if (!history.future.length) return announce(t("Nothing to redo"));
       checkpoint();
@@ -13743,7 +11018,6 @@ function changeView(a) {
 // wheel does, and the drag goes on from the pointer's place on the new view.
 function viewShortcut(a) {
   if (!drag?.pointer) return action(a);
-  attention.stop();
   changeView(a);
   pointerMove(drag.pointer);
   draw();
@@ -13784,8 +11058,6 @@ function bindShared() {
   document
     .querySelectorAll("[data-action]")
     .forEach((b) => (b.onclick = () => action(b.dataset.action)));
-  const authors = document.querySelector("#show-authors");
-  if (authors) authors.onchange = () => action("toggle-authors");
   const penOnlyChoice = document.querySelector("#pen-only");
   if (penOnlyChoice) penOnlyChoice.onchange = () => action("toggle-pen-only");
   document.querySelector("#theme").onchange = (e) => {
@@ -13842,13 +11114,6 @@ document.addEventListener("keydown", (e) => {
     return;
   // Board shortcuts would act on the board hidden behind a followed
   // presenter's slide. Escape stops following, as the banner's button does.
-  if (attention.showingSlide()) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      attention.stop();
-    }
-    return;
-  }
   // Keys on a control of an open text or table editor, as after a click
   // left the focus on a toolbar button, edit nothing there: a letter must
   // not run a tool shortcut and Backspace must not delete the object being
@@ -14378,11 +11643,7 @@ window.addEventListener("beforeunload", (e) => {
   finishTextEdit();
   if (
     pendingCloud.size ||
-    unsavedLocal.size ||
-    collaboration?.unsaved ||
-    collaborationBusy ||
-    collaborationPendingEdits ||
-    unsentBoards.size
+    unsavedLocal.size
   ) {
     e.preventDefault();
     e.returnValue = "";
@@ -14402,23 +11663,8 @@ try {
   await home({ keepAddress: true, previews: !arrival });
   account.refresh().catch(() => {});
   loadCloudIndex();
-  const known =
-    arrival?.room &&
-    !arrival.token &&
-    window.wandesk?.fs &&
-    boards.some(
-      (b) =>
-        !b.deletedAt &&
-        b.shared?.server === arrival.server &&
-        b.shared?.room === arrival.room,
-    );
-  if (new URLSearchParams(location.hash.slice(1)).has("board") && !known)
-    joinDialog(location.href);
-  else if (readOrganizationLink(location.href))
-    organizationHome.joinDialog(location.href);
-  else await followBoardAddress(location.href);
+  await followBoardAddress(location.href);
   holdPreviews(false);
-  reconnectOrganization().catch(() => {});
 
   // 向 Wandesk 云桌面 AI 总线开放原生白板画布控制能力（支持实时渲染、撤销与云端同步）
   const WB_TYPES = new Set(["note", "rect", "ellipse", "text", "arrow"]);
@@ -14688,7 +11934,7 @@ function addressChanged() {
         selectionAnchor = selection.has(saved.anchor) ? saved.anchor : null;
         focusedGroup = saved.focusedGroup || null;
         draw();
-      } else await followBoardAddress(requested);
+      } await followBoardAddress(requested);
     })
     .catch((e) => toast(e.message));
 }
@@ -14699,7 +11945,6 @@ window.addEventListener("resize", () => {
   // A window that changes size mid-gesture, as when a tablet turns or a
   // window snaps, ends the gesture where it is rather than undoing it.
   canvasNavigation.finish();
-  attention.resize();
   onboarding.reposition();
   if (current) draw();
   else paintPreviews();

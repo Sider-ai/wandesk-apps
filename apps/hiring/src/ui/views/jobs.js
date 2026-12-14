@@ -1,15 +1,14 @@
 /** Jobs: the list of postings and each job's page with its own pipeline. */
 import { el } from '../../lib/dom.js';
 import { icon } from '../../lib/icons.js';
-import { avatar, badge, copyText, emptyState, field, segmented, stageBadge, stageDots } from '../components.js';
+import { avatar, badge, copyText, emptyState, segmented, stageBadge, stageDots } from '../components.js';
 import { confirmDialog, openModal } from '../modal.js';
 import { toast } from '../toast.js';
 import { openJobEditor } from '../editors/job.js';
-import { jobPageUrl, previewJobPage, publishJob, syncPublishedJob, unpublishJob } from '../publish.js';
 import { openCandidateEditor } from '../editors/candidate.js';
 import { openBulkArchive } from '../bulk.js';
 import { openCompareDialog } from './compare.js';
-import { activeCandidates, daysInStage, funnelCounts, isActive } from '../../core/pipeline.js';
+import { daysInStage, funnelCounts, isActive } from '../../core/pipeline.js';
 import { formatSalaryRange, plural } from '../../lib/format.js';
 import { formatDate, relativeDays, todayISO } from '../../lib/dates.js';
 
@@ -201,7 +200,7 @@ function renderJobDetail(ctx, jobId) {
     el(
       'div',
       {},
-      el('div', { class: 'title-row' }, el('h1', {}, job.title), jobStatusBadge(job.status), job.published ? badge('Published', 'accent') : null),
+      el('div', { class: 'title-row' }, el('h1', {}, job.title), jobStatusBadge(job.status)),
       el(
         'p',
         { class: 'subtitle' },
@@ -265,7 +264,7 @@ function renderJobDetail(ctx, jobId) {
             'span',
             {},
             closed
-              ? `Applications closed ${formatDate(job.closesOn)}${job.published ? ' — the public page says so and no longer takes any' : ''}`
+              ? `Applications closed ${formatDate(job.closesOn)}`
               : `Applications close ${formatDate(job.closesOn)}`
           )
         )
@@ -325,72 +324,6 @@ function renderJobDetail(ctx, jobId) {
         )
   );
 
-  const publicUrl = jobPageUrl(store.state.settings, job);
-  const publishCard = el(
-    'div',
-    { class: 'card card-pad job-admin' },
-    el('h2', { class: 'card-title' }, 'Public page'),
-    publicUrl
-      ? el(
-          'div',
-          { class: 'publish-state' },
-          el('span', { class: 'publish-live' }, icon('globe', 14), 'Live'),
-          el('a', { class: 'publish-url', href: publicUrl, target: '_blank', rel: 'noreferrer' }, publicUrl)
-        )
-      : el(
-          'p',
-          { class: 'muted small publish-note' },
-          job.status === 'open'
-            ? 'Publish this posting as a public page on your own WanDesk site, with an apply-by-email button.'
-            : 'Only open jobs can be published. Open the job first.'
-        ),
-    el(
-      'div',
-      { class: 'job-admin-actions' },
-      el(
-        'button',
-        {
-          class: 'btn',
-          onClick: () => {
-            if (!previewJobPage(store, job)) {
-              toast('The browser blocked the preview tab. Allow pop-ups for this page, then try again.', 'error');
-            }
-          },
-        },
-        icon('eye', 15),
-        'Preview'
-      ),
-      publicUrl
-        ? [
-            el(
-              'button',
-              { class: 'btn', title: 'Copy the public address anyone can open', onClick: () => copyText(publicUrl, 'Public link copied') },
-              icon('link', 15),
-              'Copy public link'
-            ),
-            el(
-              'button',
-              {
-                class: 'btn',
-                onClick: async () => {
-                  try {
-                    await unpublishJob(ctx, job.id);
-                    toast('Job page taken down');
-                  } catch (err) {
-                    toast(err.message, 'error');
-                  }
-                },
-              },
-              icon('ban', 15),
-              'Unpublish'
-            ),
-          ]
-        : job.status === 'open'
-          ? el('button', { class: 'btn btn-primary', onClick: () => openPublishDialog(ctx, job) }, icon('globe', 15), 'Publish page')
-          : null
-    )
-  );
-
   const statusActions = el(
     'div',
     { class: 'card card-pad job-admin' },
@@ -447,7 +380,6 @@ function renderJobDetail(ctx, jobId) {
               danger: true,
             });
             if (!ok) return;
-            if (job.published) await unpublishJob(ctx, job.id).catch(() => {});
             await store.deleteJob(job.id);
             ctx.navigate('jobs');
             toast('Job deleted');
@@ -459,7 +391,7 @@ function renderJobDetail(ctx, jobId) {
     )
   );
 
-  return [back, header, el('div', { class: 'detail-grid' }, el('div', { class: 'detail-col' }, about, publishCard, statusActions), pipelineCard)];
+  return [back, header, el('div', { class: 'detail-grid' }, el('div', { class: 'detail-col' }, about, statusActions), pipelineCard)];
 }
 
 /**
@@ -471,7 +403,6 @@ async function closeJob(ctx, job) {
   const { store } = ctx;
   const finish = async () => {
     await store.updateJob(job.id, { status: 'closed' });
-    await syncPublishedJob(ctx, job.id);
     toast('Job closed');
   };
   const active = store.state.candidates.filter((c) => c.jobId === job.id && isActive(c) && c.stage !== 'hired');
@@ -508,52 +439,5 @@ async function closeJob(ctx, job) {
       el('button', { class: 'btn', onClick: () => run(false) }, 'Close job only'),
       el('button', { class: 'btn btn-primary', onClick: () => run(true) }, `Close & archive ${active.length}…`),
     ],
-  });
-}
-
-/** Ask where applications should land, then publish. */
-function openPublishDialog(ctx, job) {
-  const { store } = ctx;
-  const email = el('input', {
-    class: 'input',
-    type: 'email',
-    value: store.state.settings.applyEmail ?? '',
-    placeholder: 'applications@yourcompany.com',
-  });
-  email.addEventListener('keydown', (e) => e.key === 'Enter' && publish.click());
-
-  const publish = el('button', { class: 'btn btn-primary' }, icon('globe', 15), 'Publish');
-  publish.addEventListener('click', async () => {
-    publish.disabled = true;
-    try {
-      const url = await publishJob(ctx, job.id, email.value);
-      modal.close();
-      // Going live is the outcome; copying the link is a convenience. A
-      // clipboard the browser refuses (an iframe without permission, a
-      // non-secure context) toasts its own error, and without this the
-      // only word about a page that just went public would be that error.
-      if (!(await copyText(url, 'Job page is live. Link copied.'))) {
-        // Names the button as it now reads. There are two copy buttons on
-        // a published job and the other one, "Copy app link", hands back
-        // the private in-app route instead of the public address.
-        toast('Job page is live. Use “Copy public link” below for the address.');
-      }
-    } catch (err) {
-      publish.disabled = false;
-      toast(err.message, 'error');
-    }
-  });
-
-  const modal = openModal({
-    title: `Publish “${job.title}”`,
-    content: [
-      el(
-        'p',
-        { class: 'confirm-message' },
-        'The posting becomes a public page on your own WanDesk site, with an apply-by-email button. Republishing happens automatically when you edit the job; closing it takes the page down.'
-      ),
-      field('Applications go to', email, 'pub-email'),
-    ],
-    footer: [el('span', { class: 'grow' }), el('button', { class: 'btn', onClick: () => modal.close() }, 'Cancel'), publish],
   });
 }

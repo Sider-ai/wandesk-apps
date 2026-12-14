@@ -181,8 +181,6 @@ export async function mount(container, ctx) {
     if (syncError && all.length) {
       replace(banner, h('div', { class: 'banner banner-warn an-banner' }, icon('alert'), h('span', { class: 'grow' }, `Showing saved results${lastSync ? ` from ${fmtRelative(lastSync)}` : ''}. ${syncError}`),
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => sync({ manual: true }) }, 'Retry')));
-    } else if (session.meta.publishedAt && (session.survey.updatedAt || 0) > (session.meta.publishedVersion || 0)) {
-      replace(banner, h('div', { class: 'banner an-banner' }, icon('info'), h('span', { class: 'grow' }, 'The survey has changed since it was published. Results show the current questions; answers to removed questions or choices are labeled as removed.')));
     } else replace(banner);
   }
 
@@ -206,8 +204,7 @@ export async function mount(container, ctx) {
       replace(
         panel,
         h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('inbox', { size: 22 })), h('h2', null, syncing ? 'Checking for responses…' : 'No responses yet'),
-          syncing ? h('div', { class: 'spinner' }) : h('p', null, 'Share your survey to start collecting answers. Results appear here as people respond.'),
-          syncing ? null : h('a', { class: 'btn btn-primary', href: `#/s/${sid}/collect` }, icon('link', { size: 14 }), 'Share survey')),
+          syncing ? h('div', { class: 'spinner' }) : h('p', null, 'No responses have been recorded.')),
       );
       return;
     }
@@ -273,16 +270,7 @@ export async function mount(container, ctx) {
     if (!all.length) await render();
     const before = all.length;
     try {
-      // The collector's response count, read after catching up, to spot
-      // responses deleted elsewhere (null when it cannot be read).
-      const expected = async () => {
-        try {
-          return (await app.client.stats(sid)).surveys[sid] ?? 0;
-        } catch {
-          return null;
-        }
-      };
-      const synced = await app.responses.sync(sid, { expectedCount: expected });
+      const synced = await app.responses.sync(sid, { full: true });
       if (!alive) return;
       all = synced;
       syncError = null;
@@ -293,7 +281,7 @@ export async function mount(container, ctx) {
     } catch (err) {
       if (!alive) return;
       console.error(err);
-      syncError = 'Could not reach the response collector.';
+      syncError = 'Could not load responses.';
       if (manual) toastError('Could not refresh results. Check your connection and try again.');
     } finally {
       syncing = false;
@@ -328,34 +316,8 @@ export async function mount(container, ctx) {
   /* ---- Start ---- */
 
   drawTabs();
-  const cfg = await app.client.peek().catch(() => null);
-  const published = !!session.meta.publishedAt;
   collectors = await app.repo.loadCollectors(sid).catch(() => ({}));
   all = await app.responses.cached(sid).catch(() => []);
-
-  // Nothing to show yet. With responses saved on this device, show them
-  // even when the collector cannot be reached (peek fails offline).
-  if (!all.length && (!cfg || !published)) {
-    count.textContent = '';
-    filterBtn.disabled = true;
-    exportBtn.disabled = true;
-    refreshBtn.disabled = true;
-    replace(
-      panel,
-      h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('chartBar', { size: 22 })), h('h2', null, 'No results yet'),
-        h('p', null, 'Publish your survey and share its link. Responses and charts show up here as soon as people answer.'),
-        h('a', { class: 'btn btn-primary', href: `#/s/${sid}/collect` }, icon('link', { size: 14 }), 'Share survey')),
-    );
-    return {
-      update(r) {
-        tab = r.sub === 'responses' ? 'responses' : 'summary';
-        drawTabs();
-      },
-      unmount() {
-        detachTips();
-      },
-    };
-  }
 
   await render();
   sync();

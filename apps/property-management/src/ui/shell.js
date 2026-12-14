@@ -342,7 +342,7 @@ export function buildShell() {
   function updateBrand() {
     const s = store.state.settings;
     companyName.textContent = s.company.name || 'Property Management';
-    companySub.textContent = app.demo ? 'Sample portfolio' : app.team && app.team.role !== 'owner' ? `Team member${app.user ? ' · ' + app.user.username : ''}` : app.user?.username || '';
+    companySub.textContent = app.demo ? 'Sample portfolio' : app.user?.username || '';
     const mb = topbar.querySelector('.mobile-company');
     if (mb) mb.textContent = s.company.name || 'Property Management';
   }
@@ -476,45 +476,12 @@ function openAccountMenu(anchor) {
             onChange: (v) => setThemeMode(v),
           }),
         ),
-        companySwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
       );
     },
     { align: 'end', label: 'Account and appearance', role: 'dialog' },
   );
-}
-
-/** Lists the person's own company and those they joined, when there is a choice. */
-function companySwitcher(close) {
-  const ws = app.workspaces;
-  if (app.demo || !ws || !ws.joined?.length) return null;
-  const current = app.team && app.team.role !== 'owner' ? app.team.url : 'own';
-  const options = [{ id: 'own', label: 'My company', sub: app.team?.role === 'owner' || current === 'own' ? app.store.state.settings.company.name || '' : '' }, ...ws.joined.map((j) => ({ id: j.url, label: j.business || 'Team company', sub: j.role === 'admin' ? 'Admin' : 'Team member' }))];
-  return [
-    h('div.menu-sep'),
-    h('div.menu-label', 'Company'),
-    h(
-      'div',
-      { role: 'group', 'aria-label': 'Switch company' },
-      options.map((o) =>
-        h(
-          'button.menu-item',
-          {
-            type: 'button',
-            'aria-current': o.id === current ? 'true' : null,
-            onClick: () => {
-              close();
-              if (o.id !== current) import('../team.js').then((m) => m.switchWorkspace(o.id));
-            },
-          },
-          icon(o.id === 'own' ? 'home' : 'building', 16),
-          h('span.grow', o.label, o.sub ? h('span.menu-desc', o.sub) : null),
-          o.id === current ? icon('check', 16) : null,
-        ),
-      ),
-    ),
-  ];
 }
 
 function openMoreSheet() {

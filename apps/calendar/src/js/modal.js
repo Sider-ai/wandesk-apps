@@ -14,14 +14,7 @@ import { el, clear, linkify } from './dom.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
 import { EVENT_COLORS, DEFAULT_COLOR, categoryLabel } from './colors.js';
-import {
-  buildPresets,
-  matchPreset,
-  describeRecurrence,
-  normalizeRecurrence,
-  isScheduledOccurrence,
-  materializeOccurrence,
-} from './recurrence.js';
+import { buildPresets, matchPreset, describeRecurrence, normalizeRecurrence, materializeOccurrence } from './recurrence.js';
 import {
   REMINDER_PRESETS,
   describeReminder,
@@ -29,10 +22,7 @@ import {
   notificationPermission,
   notificationsSupported,
 } from './reminders.js';
-import { openCustomRecurrence, openScopeDialog, mountDialog } from './recurrence-dialog.js';
-import { offerCancellation } from './cancellation-dialog.js';
-import { offerInvitations } from './invitation-dialog.js';
-import { describeResult } from './invites.js';
+import { openCustomRecurrence, openScopeDialog } from './recurrence-dialog.js';
 import { describeShift } from './dst.js';
 import { requestUserEmail } from './auth.js';
 import { isBlocked, isOfflineError } from './offline.js';
@@ -69,18 +59,10 @@ export function createEventModal({
   onChange,
   user,
   requestEmail = requestUserEmail,
-  rsvp = null,
-  // Emails those RSVP links to the guests (see invites.js). Null — or a WanDesk
-  // build without the worker bridge — leaves the card with its copy buttons,
-  // which is how the links got out before there was anything to send them.
-  invites = null,
   // The user's address book, borrowed from the Contacts app (see contacts.js).
   // Null — or simply unavailable — means the guest field takes typed addresses
   // only, exactly as it did before.
   contacts = null,
-  // Booking links (see booking.js). Powers the details card's "Cancel booking"
-  // action on events a guest booked through one; null hides that action.
-  booking = null,
   // Meeting links for the WanDesk Meetings app, minted locally from its
   // published stateless recipe (see meetings.js). Null — or simply
   // unavailable — hides the editor's "Add WanDesk Meetings link" button; a
@@ -91,10 +73,6 @@ export function createEventModal({
   onHolidaySettings = null,
   // Likewise for the clock-changes toggle, from a clock change's card.
   onClockChangeSettings = null,
-  // Offers to email an RSVP reply for a mail-detected invitation (see
-  // mail-reply.js). Null — or an event with no organizer — simply skips the
-  // offer; the store write it follows already stands on its own.
-  mail = null,
 }) {
   let scrim = null;
   let current = null; // the event/task being edited, or null for new
@@ -742,8 +720,6 @@ export function createEventModal({
    *  already-saved event I host also get their RSVP-link copy button here. */
   function renderGuests() {
     const host = selfIsHost();
-    const linkMap =
-      (current && canOfferLinks(current) && rsvp.linksFor(rsvpEventId(current))) || {};
     clear(fields.guestList);
     guests.forEach((g, i) => {
       const remove = el('button', {
@@ -768,7 +744,6 @@ export function createEventModal({
             class: 'guests__status',
             text: isSelfHost ? 'Organizer' : GUEST_STATUS_LABEL[g.status] || 'Awaiting',
           }),
-          !isSelfHost && linkMap[g.email] ? copyLinkButton(linkMap[g.email], g.email) : null,
           remove,
         ]),
       );
@@ -1541,12 +1516,11 @@ export function createEventModal({
         ? current.booking.name || current.booking.email || 'the guest'
         : '';
 
-    const before = current && store.getEvent(current.id);
     Promise.resolve(store.saveEvent(payload))
       .then((saved) => {
         onChange && onChange();
         if (saved && saved.ooo) {
-          return Promise.all([offerSavedInvitations(before, saved), applyOooDecline(saved, editing)]);
+          return applyOooDecline(saved, editing);
         }
         toast(
           editing
@@ -1558,9 +1532,6 @@ export function createEventModal({
         );
         if (!editing) track('Event Created');
         if (armedReminder) track('Reminder Set');
-        // Guests only learn about an event if someone tells them. Ask now,
-        // while this save is still the thing the host has in mind.
-        return offerSavedInvitations(before, saved);
       })
       .catch((err) => {
         if (isOfflineError(err)) return; // the offline notice already showed
@@ -1634,7 +1605,6 @@ export function createEventModal({
   }
 
   function applySeriesSave(occ, payload, rule, scope) {
-    const before = store.getEvent(occ.seriesId);
     let op;
     if (scope === 'one') {
       op = store.updateOccurrence(occ.seriesId, occ.recurrenceId, payload);
@@ -1648,17 +1618,13 @@ export function createEventModal({
         onChange && onChange();
         const isOoo = Boolean(res && res.event && res.event.ooo);
         toast(isOoo ? 'Out of office updated' : 'Event updated', { variant: 'success', action: undoAction(res) });
-        // A series' guests live on its master, whichever scope was saved.
-        const invitations = offerSavedInvitations(before, res && res.event, {
-          recurrenceId: scope === 'future' ? occ.recurrenceId : null,
-        });
-        if (!isOoo) return invitations;
+        if (!isOoo) return;
         // A repeating out-of-office block declines what it now overlaps, like
         // a one-off one does on save. The store hands back the master for
         // every scope; for "This event" only the edited occurrence moved, so
         // sweep just its (override-applied) window, not the whole series.
         const swept = scope === 'one' ? materializeOccurrence(res.event, occ.recurrenceId) : res.event;
-        return Promise.all([invitations, swept ? applyOooDecline(swept, true, { quiet: true }) : null]);
+        return swept ? applyOooDecline(swept, true, { quiet: true }) : null;
       })
       .catch((err) => {
         if (isOfflineError(err)) return; // the offline notice already showed
@@ -1716,7 +1682,6 @@ export function createEventModal({
     // Guests who were emailed an invitation deserve to hear it's off — and by
     // the time anyone can ask, the event (and their links) will be gone, so
     // what the mail needs is snapshotted while it still exists.
-    const cancel = invites ? invites.cancellationFor(removed) : null;
     Promise.resolve(store.deleteEvent(removed.id))
       .then(() => {
         onChange && onChange();
@@ -1731,7 +1696,6 @@ export function createEventModal({
             },
           },
         });
-        if (cancel) offerCancellation({ invites, store, cancel, toast });
       })
       .catch((err) => {
         if (isOfflineError(err)) return; // the offline notice already showed
@@ -1769,9 +1733,6 @@ export function createEventModal({
   function applySeriesDelete(occ, scope) {
     // The selected occurrence keeps its original slot and current details;
     // whole-series cancellations use the master that owns the guest list.
-    const cancel = !invites ? null : scope === 'future'
-      ? invites.cancellationFor(occ, { future: true })
-      : invites.cancellationFor(scope === 'one' ? occ : { id: occ.seriesId });
     let op;
     let fallbackUndo;
     if (scope === 'one') {
@@ -1790,7 +1751,6 @@ export function createEventModal({
         onChange && onChange();
         const action = res && res.undo ? undoAction(res) : undoAction({ undo: fallbackUndo });
         toast('Event deleted', { variant: 'default', action });
-        if (cancel && (scope === 'all' || res)) offerCancellation({ invites, store, cancel, toast });
       })
       .catch((err) => {
         if (isOfflineError(err)) return; // the offline notice already showed
@@ -2135,22 +2095,6 @@ export function createEventModal({
   };
   const MAX_GUEST_ROWS = 8;
 
-  /* ---- RSVP links (host side) ------------------------------------------ */
-
-  /** The id the guest list lives under (a series' guests live on its master). */
-  function rsvpEventId(item) {
-    return item.seriesId || item.id;
-  }
-
-  /** Am I the host of this saved item, so RSVP links apply? */
-  function canOfferLinks(item) {
-    if (!rsvp || item.isTask || item.ooo) return false;
-    // A mail-detected invitation with no ORGANIZER must never read as ours —
-    // see rsvp-links.js's isHosted for the same guard.
-    if (item.invite) return false;
-    return !item.organizer || Boolean(selfEmail && item.organizer.email === selfEmail);
-  }
-
   function copyText(text, what) {
     const write =
       navigator.clipboard && navigator.clipboard.writeText
@@ -2161,176 +2105,6 @@ export function createEventModal({
       .catch(() => toast('Could not copy — clipboard access was blocked.', { variant: 'danger' }));
   }
 
-  /** A guest's link set, ready to paste: the self-contained one-click answers
-   *  (see the worker's /rsvp/:token/:action; each lands on the RSVP page). */
-  function rsvpLinkBlock(url) {
-    return `Yes: ${url}/accept\nNo: ${url}/decline\nMaybe: ${url}/maybe`;
-  }
-
-  function copyLinkButton(url, email) {
-    return el('button', {
-      class: 'icon-btn guests__copy',
-      type: 'button',
-      title: 'Copy one-click RSVP links (Yes/No/Maybe)',
-      'aria-label': `Copy RSVP links for ${email}`,
-      html: icon('copy', { size: 'sm' }),
-      on: { click: () => copyText(rsvpLinkBlock(url), 'RSVP links copied') },
-    });
-  }
-
-  /* ---- Emailed invitations (host side) --------------------------------- */
-
-  let sending = false; // one send at a time — a double press must not double-mail
-
-  /** A press always gets an answer, including "nothing to do" — unlike the
-   *  after-save send, which stays quiet in that case (see describeResult). */
-  function toastSendResult(out) {
-    const { message, variant } = describeResult(out);
-    toast(message, { variant });
-  }
-
-  async function offerSavedInvitations(before, saved, { recurrenceId = null } = {}) {
-    if (!saved) return;
-    const cancel = invites && invites.removedGuestsFor
-      ? await invites.removedGuestsFor(before, saved, { recurrenceId }) : null;
-    // A save may remove some guests and add/update others. Ask separately,
-    // without stacking dialogs or losing either choice on dismissal.
-    const split = before && before.id !== saved.id && recurrenceId != null;
-    const canSend = () => Boolean(store.getEvent(saved.id)) && (!split ||
-      Boolean(store.getEvent(before.id)) && !isScheduledOccurrence(store.getEvent(before.id), recurrenceId));
-    const next = () => offerInvitations({
-      eventId: saved.id, previousEventId: split ? before.id : null, invites, store, canSend,
-    });
-    if (cancel) offerCancellation({ invites, store, cancel, onClose: next });
-    else next();
-  }
-
-  /**
-   * The card's send action, or null when there is nothing to send: not the
-   * host, no links minted yet, offline, or no worker bridge to send through.
-   * Its label says exactly what pressing it will do — who gets mail, and
-   * whether it is a first invitation or an update — because the press is not
-   * undoable.
-   */
-  function sendInvitesButton(item, plan) {
-    if (!plan || !plan.ready.length || isBlocked()) return null;
-    const fresh = plan.pending.filter((r) => !r.sentAt);
-    const stale = plan.pending.filter((r) => r.sentAt);
-    const resend = plan.pending.length === 0;
-    let label;
-    if (resend) label = 'Resend invitations';
-    else if (!stale.length && plan.lastSentAt) {
-      label = `Email ${fresh.length} new guest${fresh.length === 1 ? '' : 's'}`;
-    } else if (!fresh.length) label = 'Send updated invitations';
-    else if (!plan.lastSentAt) label = `Email invitation${plan.ready.length === 1 ? '' : 's'}`;
-    else label = `Send ${plan.pending.length} invitations`;
-
-    return el('button', {
-      class: `btn ${resend ? '' : 'btn--primary '}view__send-invites`,
-      type: 'button',
-      html: icon('mail', { size: 'sm' }) + `<span>${label}</span>`,
-      on: {
-        click: (e) => {
-          if (sending) return;
-          sending = true;
-          e.currentTarget.disabled = true;
-          // Resending is the deliberate "send it again" case: it covers every
-          // guest and overrides the worker's already-sent guard.
-          const opts = resend ? { emails: plan.ready.map((r) => r.email), force: true } : {};
-          Promise.resolve(invites.send(item, opts))
-            .then(toastSendResult)
-            .catch((err) =>
-              toast(err.message || 'Could not send the invitations.', { variant: 'danger' }),
-            )
-            .then(() => {
-              sending = false;
-              // Labels and per-guest state both move on a send — but never
-              // rebuild the card underneath a nested dialog (the delete or
-              // edit scope chooser opened while the send was in flight): its
-              // focus trap would be left holding detached nodes, and closing
-              // it would drop focus to <body>. Same rule as settleSuggestion
-              // and the rsvp.onUpdate rebuild; the fresh labels show on the
-              // next open.
-              if (document.querySelector('.dialog-scrim')) return;
-              if (viewing && current) refreshView(store.getEvent(current.id) || current);
-            });
-        },
-      },
-    });
-  }
-
-  /** One pending guest suggestion (a guest proposed adding someone from their
-   *  RSVP page): who, proposed by whom, and the host's two ways to settle it.
-   *  Approving just adds the guest — the normal invite flow (link mint +
-   *  email) takes over, and the worker retires the suggestion when the next
-   *  sync shows it the new member. */
-  function suggestionRow(item, s) {
-    const canMail = invites && invites.available() && !isBlocked();
-    return el('div', { class: 'view__guest view__suggestion' }, [
-      el('div', { class: 'view__guest-main' }, [
-        el('span', { class: 'view__guest-who', text: s.name ? `${s.name} — ${s.email}` : s.email }),
-        el('span', { class: 'view__muted view__guest-note', text: `Suggested by ${s.by || 'a guest'}` }),
-      ]),
-      el('button', {
-        class: 'btn btn--primary view__suggest-approve',
-        type: 'button',
-        text: canMail ? 'Add & invite' : 'Add guest',
-        on: { click: (e) => settleSuggestion(e, item, s, true) },
-      }),
-      el('button', {
-        class: 'btn view__suggest-dismiss',
-        type: 'button',
-        text: 'Dismiss',
-        on: { click: (e) => settleSuggestion(e, item, s, false) },
-      }),
-    ]);
-  }
-
-  function settleSuggestion(e, item, s, approved) {
-    if (isBlocked()) return void toast("You're offline — reconnect to make changes");
-    // Both buttons freeze while the settle is in flight — a second press (or
-    // pressing the other button) would race the first to the same suggestion.
-    const row = e.currentTarget.closest('.view__suggestion');
-    const buttons = row ? [...row.querySelectorAll('button')] : [];
-    for (const b of buttons) b.disabled = true;
-    Promise.resolve(
-      approved ? approveSuggestion(item, s) : rsvp.dismissSuggestion(rsvpEventId(item), s.email),
-    )
-      .then(() => {
-        // Same rule as the rsvp.onUpdate rebuild: never underneath a nested
-        // dialog (delete/edit scope chooser) — it would break its focus trap.
-        // The settled row simply won't be there on the next open.
-        if (document.querySelector('.dialog-scrim')) return;
-        if (viewing && current) refreshView(store.getEvent(current.id) || current);
-      })
-      .catch((err) => {
-        for (const b of buttons) b.disabled = false;
-        toast(err.message || 'Could not update the suggestion.', { variant: 'danger' });
-      });
-  }
-
-  /** Put the suggested person on the guest list, then hand off to the same
-   *  send-when-links-exist path a saved edit uses. The button said "Add &
-   *  invite", so no extra "email them?" dialog — the click is the yes. */
-  async function approveSuggestion(item, s) {
-    const owner = store.getEvent(rsvpEventId(item));
-    if (!owner) throw new Error('This event no longer exists.');
-    const entry = s.name
-      ? { email: s.email, name: s.name, status: 'needs-action' }
-      : { email: s.email, status: 'needs-action' };
-    const saved = await store.saveEvent({ ...owner, guests: [...(owner.guests || []), entry] });
-    // saveEvent silently caps the guest list (MAX_GUESTS) — verify the add took.
-    if (!saved.guests.some((g) => g.email === s.email)) {
-      throw new Error('Could not add them — the guest list is full.');
-    }
-    if (invites && invites.available()) invites.sendWhenReady({ id: saved.id });
-  }
-
-  /** The card's guests block: a count, a response summary, and the list itself
-   *  (organizer tagged; long lists truncated with a "+N more" line). For the
-   *  host, each guest row also carries a copy button for their personal RSVP
-   *  link (see rsvp-links.js) and whether they have been emailed it, plus
-   *  "Copy all" and send actions — and any guest suggestions awaiting review. */
   function viewGuests(item) {
     const guests = item.guests;
     const orgEmail = item.organizer ? item.organizer.email : '';
@@ -2353,26 +2127,6 @@ export function createEventModal({
     if (counts.tentative) bits.push(`${counts.tentative} maybe`);
     if (counts['needs-action']) bits.push(`${counts['needs-action']} awaiting`);
 
-    const hosting = canOfferLinks(item);
-    const linkMap = (hosting && rsvp.linksFor(rsvpEventId(item))) || {};
-    // One plan for the whole block: it is what the rows mark themselves from
-    // and what the send button labels itself from.
-    const plan = hosting && invites && invites.available() ? invites.planFor(item) : null;
-    const invited = new Map((plan ? plan.ready : []).map((r) => [r.email, r]));
-
-    /** Has this guest been emailed the invitation they hold right now? */
-    const inviteMark = (email) => {
-      const entry = invited.get(email);
-      if (!entry || !entry.sentAt) return null;
-      return el('span', {
-        class: 'view__muted view__guest-sent',
-        text: entry.current ? 'Invited' : 'Update pending',
-        title: entry.current
-          ? `Invitation emailed ${formatFullDate(new Date(entry.sentAt))}`
-          : 'This event changed after they were emailed',
-      });
-    };
-
     const guestRow = (g, isOrganizer) =>
       el('div', { class: 'view__guest' }, [
         el('span', {
@@ -2389,8 +2143,6 @@ export function createEventModal({
             : null,
         ]),
         isOrganizer ? el('span', { class: 'view__muted', text: 'Organizer' }) : null,
-        !isOrganizer ? inviteMark(g.email) : null,
-        !isOrganizer && linkMap[g.email] ? copyLinkButton(linkMap[g.email], g.email) : null,
       ]);
 
     // The organizer leads the list when they aren't already in it (see above).
@@ -2400,64 +2152,10 @@ export function createEventModal({
       list.push(el('div', { class: 'view__muted', text: `+ ${attendees.length - listed.length} more` }));
     }
 
-    const extras = [];
-    if (hosting) {
-      const linkable = guests.filter((g) => g.email !== orgEmail && g.email !== selfEmail);
-      const ready = linkable.filter((g) => linkMap[g.email]);
-      // Emailing the links is the primary action; copying them stays for the
-      // host who would rather write the message themselves. One row, so the
-      // pair reads as the block's actions rather than a stack of links.
-      const actions = [];
-      const send = plan ? sendInvitesButton(item, plan) : null;
-      if (send) actions.push(send);
-      if (ready.length) {
-        const block = (g) =>
-          `${g.email}\n${rsvpLinkBlock(linkMap[g.email]).replace(/^/gm, '  ')}`;
-        actions.push(
-          el('button', {
-            class: 'btn view__copy-links',
-            type: 'button',
-            html: icon('copy', { size: 'sm' }) + '<span>Copy RSVP links</span>',
-            on: {
-              click: () =>
-                copyText(
-                  ready.map(block).join('\n\n'),
-                  ready.length === 1 ? 'RSVP links copied' : `RSVP links for ${ready.length} guests copied`,
-                ),
-            },
-          }),
-        );
-      }
-      if (actions.length) extras.push(el('div', { class: 'view__guest-actions' }, actions));
-      if (linkable.length > ready.length && !isBlocked()) {
-        // Links are minted by the user's RSVP worker moments after save; the
-        // onUpdate hook below rebuilds this card when they land.
-        extras.push(
-          el('div', { class: 'view__muted', text: 'Preparing RSVP links…' }),
-        );
-      }
-    }
-
-    // Guests' suggestions, for the host to settle. suggestionsFor re-filters
-    // against the live guest list, so an approved row is gone on the very
-    // next rebuild. (Older rsvp fakes/stubs may not carry the method.)
-    const suggestions =
-      hosting && typeof rsvp.suggestionsFor === 'function'
-        ? rsvp.suggestionsFor(rsvpEventId(item))
-        : [];
-    const suggestionBlock = suggestions.length
-      ? el('div', { class: 'view__suggestions' }, [
-          el('div', { class: 'view__muted', text: 'Guests suggested adding' }),
-          ...suggestions.map((s) => suggestionRow(item, s)),
-        ])
-      : null;
-
     return [
       el('div', { text: `${attendees.length} guest${attendees.length === 1 ? '' : 's'}` }),
       bits.length ? el('div', { class: 'view__muted', text: bits.join(', ') }) : null,
       el('div', { class: 'view__guests' }, list),
-      suggestionBlock,
-      ...extras,
     ];
   }
 
@@ -2479,9 +2177,6 @@ export function createEventModal({
   function respondToInvite(status) {
     if (isBlocked()) return void toast("You're offline — reconnect to make changes");
     const targetId = current.seriesId || current.id;
-    // Snapshot before the write resolves and refreshView reassigns `current` —
-    // the offer needs the invite/organizer this response was actually about.
-    const before = current;
     // Answer as whichever address is on the guest list — store.rsvpEvent only
     // updates a guest it can find.
     const asEmail = (findSelfGuest(current) || {}).email || selfEmail;
@@ -2489,13 +2184,6 @@ export function createEventModal({
       .then((saved) => {
         if (!saved) return;
         refreshView({ ...current, guests: saved.guests, declined: saved.declined });
-        // Offered only for a mail-detected invitation with an organizer to
-        // reply to — never for the app's own invites, which have their own
-        // RSVP-link flow (see rsvp-links.js).
-        const organizer = (saved && saved.organizer) || before.organizer;
-        if (mail && mail.reply && before.invite && organizer) {
-          mail.reply.offerReply(saved || before, status);
-        }
       })
       .catch((err) => {
         if (isOfflineError(err)) return;
@@ -2526,71 +2214,6 @@ export function createEventModal({
         console.error(err);
         toast('Could not restore event.', { variant: 'danger' });
       });
-  }
-
-  /* ---- Bookings (events created through a booking link) ------------------ */
-
-  /**
-   * "Cancel booking?" — cancelling is not deleting: the worker frees the slot
-   * and EMAILS the guest, which can't be undone, so it takes an explicit
-   * confirm naming exactly that. (Plain deletion still works and is caught by
-   * booking.js's safety net after a grace period; this is the honest path.)
-   */
-  function confirmCancelBooking(item) {
-    if (isBlocked()) return void toast("You're offline — reconnect to make changes");
-    const who = item.booking.name || item.booking.email || 'The guest';
-    const dialog = el('form', {
-      class: 'modal rr-modal',
-      role: 'dialog',
-      'aria-modal': 'true',
-      'aria-labelledby': 'cancel-booking-title',
-    }, [
-      el('div', { class: 'modal__head' }, [
-        el('h2', { class: 'modal__title', id: 'cancel-booking-title', text: 'Cancel this booking?' }),
-      ]),
-      el('div', { class: 'modal__body' }, [
-        el('p', { text: `${who} will get an email letting them know, and the time opens up again.` }),
-      ]),
-      el('div', { class: 'modal__foot' }, [
-        el('div', { class: 'spacer' }),
-        el('button', { class: 'btn', type: 'button', text: 'Keep it', on: { click: () => closeConfirm() } }),
-        el('button', { class: 'btn btn--danger', type: 'submit', text: 'Cancel booking' }),
-      ]),
-    ]);
-    dialog.addEventListener('submit', (e) => {
-      e.preventDefault();
-      closeConfirm();
-      // The card stays up while the worker is asked, so mark the request on
-      // the button that started it: a second "Cancel booking…" during a slow
-      // round-trip issued a second cancellation, whose 404 then added a
-      // contradictory "no email was sent" toast after the first success.
-      const trigger = scrim && scrim.querySelector('.view__cancel-booking');
-      const busy = (on) => {
-        if (!trigger) return;
-        trigger.disabled = on;
-        trigger.setAttribute('aria-busy', String(on));
-      };
-      busy(true);
-      Promise.resolve(booking.cancelBooking(item.booking.id))
-        .then((res) => {
-          close();
-          const notified = res && res.notified === true;
-          toast(
-            notified
-              ? `Booking cancelled — cancellation email sent to ${who}.`
-              : 'Booking cancelled, but no cancellation email was sent.',
-            { variant: notified ? 'success' : 'default' },
-          );
-        })
-        .catch((err) => {
-          busy(false);
-          if (isOfflineError(err)) return;
-          console.error(err);
-          toast(err.message || 'Could not cancel the booking. Please try again.', { variant: 'danger' });
-        });
-    });
-    const closeConfirm = mountDialog(dialog);
-    requestAnimationFrame(() => dialog.querySelector('.btn--danger').focus());
   }
 
   /**
@@ -2888,14 +2511,6 @@ export function createEventModal({
     // it also frees the slot on the booking page and notifies the guest.
     // Gated on the END so a meeting already underway (or an event dragged
     // slightly earlier than the recorded booking) can still be cancelled.
-    if (!isTask && item.booking && booking && !item.seriesId && item.end > Date.now()) {
-      footActions.push(el('button', {
-        class: 'btn btn--ghost view__cancel-booking',
-        type: 'button',
-        html: icon('close', { size: 'sm' }) + '<span>Cancel booking…</span>',
-        on: { click: () => confirmCancelBooking(item) },
-      }));
-    }
 
     return el('div', {
       class: 'modal modal--view',
@@ -3001,26 +2616,6 @@ export function createEventModal({
       });
     }
 
-    // Host side: ask the RSVP worker for this event's latest guest answers
-    // (and any links still being minted). The onUpdate subscription below
-    // rebuilds the open card when the round-trip lands.
-    if (rsvp && canOfferLinks(item) && Array.isArray(item.guests) && item.guests.length) {
-      rsvp.refreshEvent(rsvpEventId(item));
-    }
-  }
-
-  // Rebuild the open details card when this event's RSVP links or guest
-  // answers change (links minted after save, a guest responding while the
-  // card is up, statuses merged on open). Never while a nested dialog (the
-  // delete/edit scope chooser) is up — rebuilding underneath it would break
-  // its focus trap; the fresh data simply shows on the next open.
-  if (rsvp) {
-    rsvp.onUpdate((eventId) => {
-      if (!viewing || !current || current.isTask) return;
-      if (rsvpEventId(current) !== eventId) return;
-      if (document.querySelector('.dialog-scrim')) return;
-      refreshView(store.getEvent(current.id) || current);
-    });
   }
 
   function openNew(defaults) {

@@ -15,7 +15,6 @@ import { templateById } from './lib/templates.js';
 import { importFiles, nothingImportable } from './lib/importfiles.js';
 import { imageFilesFrom } from './lib/images.js';
 import { customTemplatePath } from './lib/customtemplates.js';
-import { parseLink } from './collab/protocol.js';
 import { DOCUMENT_EXIT, asksToSave, createCloseWindow, documentName, saveChangesDialog } from './views/window-close.js';
 
 const appRoot = document.getElementById('app');
@@ -60,7 +59,7 @@ function go(hash, { newDocument = false } = {}) {
 const openFailureMessage = (e) => (P.isNotFound(e) ? 'That file no longer exists' : e?.name === 'HwpError' || e?.tooLarge ? e.message : 'Could not open the file');
 
 /** The URL that shows a document: its file, the invitation to the shared document it is, or the template it is being written from. */
-const docHash = (doc) => (doc.path ? `#/edit/${encodeURIComponent(doc.path)}` : doc.collab?.hash ? doc.collab.hash : doc.template ? `#/new/${encodeURIComponent(doc.template)}` : '#/new');
+const docHash = (doc) => (doc.path ? `#/edit/${encodeURIComponent(doc.path)}` : doc.template ? `#/new/${encodeURIComponent(doc.template)}` : '#/new');
 
 async function unmount(stillWanted = () => true) {
   const leaving = current;
@@ -87,7 +86,7 @@ async function unmount(stillWanted = () => true) {
       if (saved) break;
       // The URL shows the document while the user decides.
       history.replaceState(null, '', ownHash());
-      const choice = await leaveDialog(doc, { unsaveable: !!leaving.view.unsaveable, undelivered: !!leaving.view.undelivered });
+      const choice = await leaveDialog(doc, { unsaveable: !!leaving.view.unsaveable });
       if (!stillWanted() || current !== leaving) return false;
       // A place chosen while the dialog was open (a link, the back button) is where to go; staying shows the document again.
       const moved = location.hash !== ownHash();
@@ -110,16 +109,7 @@ const leaveQuestionOpen = () => !!document.querySelector(`.modal-root:not(.closi
  * What to do with edits that could not be written: 'stay', 'leave' (and lose
  * them), or, without a session, 'sign-in' so they can be saved after all.
  */
-function leaveDialog(doc, { unsaveable = false, undelivered = false } = {}) {
-  // Changes to a shared document someone else saves: the room has not received them (offline, say).
-  if (undelivered) {
-    return confirmDialog({
-      title: 'Leave without saving?',
-      purpose: DOCUMENT_EXIT,
-      message: 'Your changes have not synced yet. This browser will keep them and sync them the next time you open this document here.',
-      confirmLabel: 'Leave', cancelLabel: 'Keep editing',
-    }).then((leave) => (leave ? 'leave' : 'stay'));
-  }
+function leaveDialog(doc, { unsaveable = false } = {}) {
   // A preview, or a file that could not be opened, has no save to try again: say what staying is for.
   if (unsaveable) {
     return confirmDialog({
@@ -156,7 +146,6 @@ function mount(kind, view) {
     if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
   }
 }
-
 
 /**
  * The screen while something opens. `cancel`: what leaving does, offered once the wait is noticeable (a large file
@@ -303,16 +292,6 @@ async function route({ newDocument = false } = {}) {
   // An open abandoned when the address moved away: wherever it is now (back here too) is routed afresh.
   let abandoned = false;
   try {
-    // An invitation to a shared document (#collab-…): join its room, then open what it holds.
-    let invitation = null;
-    try { invitation = parseLink(location.href); } catch (e) { toast(e.message, { icon: 'alert' }); }
-    if (invitation) {
-      if (current?.kind === 'editor' && current.view.doc.collab?.link?.room === invitation.room) return;
-      if (!await unmount()) return;
-      if (location.hash !== requestedHash) return;
-      abandoned = await openInvitation(invitation, requestedHash) === LEFT;
-      return;
-    }
     const { route: r, path, template } = parseHash(requestedHash);
     if (current?.kind === 'editor' && r === 'edit' && current.view.doc.path === path) return;
     // Going home from a failed open changes the hash and re-routes when it settles: the list is mounted once.
@@ -366,39 +345,6 @@ async function route({ newDocument = false } = {}) {
     routing = false;
     // Hash changes during an awaited save/read must be processed after it settles.
     if (abandoned || location.hash !== requestedHash) route();
-  }
-}
-
-/** Join a shared document from its link and open the editor on the room's state. */
-async function openInvitation(link, requestedHash) {
-  showLoading('Joining the shared document', { cancel: () => go(HOME) });
-  try {
-    // The owner's own invitation (from their mail, say) opens the file the room belongs to: that is the document they
-    // own, saved as they edit. Joined from the link, it would be a copy of the room that nothing saves.
-    if (!link.local) {
-      const { fileOfRoom } = await import('./collab/room-memory.js');
-      const path = await unlessLeft(requestedHash, fileOfRoom(link));
-      if (path === LEFT) return LEFT;
-      if (location.hash !== requestedHash) return;
-      if (path) { history.replaceState(null, '', `#/edit/${encodeURIComponent(path)}`); return; }
-    }
-    const { joinRoom } = await import('./collab/live.js');
-    const user = { id: session.user?.uuid || session.username, name: session.username };
-    const joining = joinRoom(link, user);
-    const joined = await unlessLeft(requestedHash, joining);
-    // Left while joining: the room is left too, whenever the join comes to an end.
-    if (joined === LEFT || location.hash !== requestedHash) { joining.then((j) => j.client.close().catch(() => {}), () => {}); return joined === LEFT ? LEFT : undefined; }
-    // The room holds the document; this tab never writes a file of its own unless sharing ends.
-    const doc = new Doc({ name: joined.name, blob: new Blob([joined.base], { type: P.DOCX_MIME }) });
-    doc.setSaving(false);
-    doc.collab = { client: joined.client, link, hash: requestedHash };
-    openEditor(doc);
-    document.title = `${doc.name} — Documents`;
-  } catch (e) {
-    if (location.hash !== requestedHash) return;
-    console.error(e);
-    toast(e?.status === 403 ? e.message : `Could not open the shared document: ${e?.message || e}`, { icon: 'alert', duration: 8000 });
-    go(HOME);
   }
 }
 
@@ -497,8 +443,7 @@ function setupFileDrop() {
 function setupUnloadGuard() {
   const doc = () => (current?.kind === 'editor' ? current.view.doc : null);
   window.addEventListener('beforeunload', (e) => {
-    // A shared document's changes that have not reached the others yet are at stake as much as unsaved ones.
-    if (!needsUnloadWarning(doc()) && !(current?.kind === 'editor' && current.view.undelivered)) return;
+    if (!needsUnloadWarning(doc())) return;
     e.preventDefault();
     e.returnValue = '';
   });

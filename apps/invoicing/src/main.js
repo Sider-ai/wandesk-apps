@@ -161,7 +161,6 @@ async function boot() {
     addPayment: (docId, input) => store.addPayment(docId, input),
   });
   keepSnapshot();
-  registerServiceWorker();
   if (shouldOnboard(store)) openOnboarding();
 
   // Generate any recurring invoices that came due since the last visit.
@@ -172,26 +171,6 @@ async function boot() {
       }
     })
     .catch(() => {});
-}
-
-/**
- * The service worker is written by the build (see vite.config.js), so it
- * exists only in a real build — the dev server and the mock page have none.
- *
- * Registered once the page has finished loading, so it never competes with
- * the first paint for bandwidth — but boot() gets here only after the SDK
- * and the store have answered over the network, and by then `load` has
- * almost always already fired. A listener added after the event never runs,
- * which left every signed-in visit without a worker: nothing was precached,
- * and the offline launch this exists for opened to "Could not reach WanDesk".
- */
-function registerServiceWorker() {
-  if (!import.meta.env?.PROD || !('serviceWorker' in navigator)) return;
-  const register = () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Offline support unavailable', err));
-  };
-  if (document.readyState === 'complete') register();
-  else window.addEventListener('load', register, { once: true });
 }
 
 // Dev-only handle for console debugging.

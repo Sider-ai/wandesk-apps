@@ -20,7 +20,6 @@ import { money } from './common.js';
 import { tagInput } from './client-form.js';
 import { downloadText } from '../core/csv.js';
 import { newId } from '../core/ids.js';
-import { teamAccessCard } from './team-access.js';
 import { deleteAttachments } from '../files.js';
 
 const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/field-service';
@@ -270,8 +269,7 @@ function teamSection() {
           : emptyState({ compact: true, icon: 'users', title: 'Add your crew', text: 'Assign visits to people, color-code the schedule, and track their hours.', headingLevel: 3 }),
       ),
     ),
-    h('p.subtle', { style: { fontSize: '13px' } }, 'Team members are the people you schedule and track time for. To let them sign in and use the app themselves, turn on team sign-in below.'),
-    teamAccessCard(),
+    h('p.subtle', { style: { fontSize: '13px' } }, 'Team members are the people you schedule and track time for.'),
   );
 }
 

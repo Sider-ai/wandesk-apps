@@ -3,7 +3,7 @@ import { icon } from '../ui/icons.js';
 import { store, annualByCurrency, TRASH_DAYS } from '../lib/store.js';
 import { openTrash } from '../ui/trash.js';
 import { openCsvImport, openRestore } from '../ui/import.js';
-import { calendarFeedSection, downloadBookCalendar } from '../ui/calendar-settings.js';
+import { downloadBookCalendar } from '../ui/calendar-settings.js';
 import { applyTheme, currentTheme } from '../ui/theme.js';
 import { confirmDialog } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
@@ -262,9 +262,6 @@ export function settingsView() {
     el('button.btn.btn-primary', { style: { marginTop: '14px' }, onclick: saveRates }, 'Save conversion')
   ));
 
-  /* --- Calendar ---
-     The one channel that reaches the user when the app is closed. */
-  const feedSection = calendarFeedSection();
   root.append(group('Calendar',
     el('p.about-text', { style: { marginBottom: '12px' } },
       'Renewal deadlines, notice dates and dated obligations, as calendar events with reminders 7 days and 1 day before.'),
@@ -272,7 +269,6 @@ export function settingsView() {
       html: icon('calendar', 15, 2),
       onclick: downloadBookCalendar,
     }, ' Download .ics'),
-    el('div', { style: { marginTop: '16px' } }, feedSection)
   ));
 
   /* --- Data --- */
@@ -345,7 +341,6 @@ export function settingsView() {
   store.addEventListener('change', onStoreChange);
   root.destroy = () => {
     store.removeEventListener('change', onStoreChange);
-    feedSection.destroy?.();
   };
 
   /* --- About --- */

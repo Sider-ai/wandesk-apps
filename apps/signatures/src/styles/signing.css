@@ -1,4 +1,4 @@
-/* The signing experience: sign.html and in-app self-signing */
+/* The signing experience: self-signing */
 
 .sign-app { min-height: 100dvh; display: flex; flex-direction: column; }
 
@@ -140,7 +140,7 @@
 /* In-app self-signing renders the footer inside the shell, which keeps its
    own chrome: the mobile tab bar (fixed, z-index above the footer) and the
    desktop sidebar. Clear both, or Finish lands under the tab bar and a tap
-   on it hits the tab bar's links instead. sign.html has no shell. */
+   on it hits the tab bar's links instead. */
 .shell .sign-footer {
   bottom: calc(var(--tabbar-h) + var(--safe-b));
   padding-bottom: 12px;

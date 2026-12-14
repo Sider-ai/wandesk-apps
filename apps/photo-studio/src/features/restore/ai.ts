@@ -4,7 +4,6 @@
 import { SCENE_PRESETS, type RestoreEntry } from '../../imaging/restore/defs';
 import { toAIError, transformImage } from '../../imaging/ai/desktop-ai';
 import type { RGBA8 } from '../../imaging/types';
-import { ensureSignedIn } from '../retouch/ai';
 
 const KEEP = 'Keep the composition, framing, perspective, people and every object exactly where they are, and return the full image with the same aspect ratio.';
 
@@ -40,7 +39,6 @@ export type AIRunOptions = { reference?: RGBA8; signal?: AbortSignal; onStatus?:
 export async function runAI(image: RGBA8, instruction: string, o: AIRunOptions = {}): Promise<RGBA8> {
   try {
     o.onStatus?.('Connecting to Wandesk…');
-    await ensureSignedIn();
     o.onStatus?.('Generating… this can take a little while.');
     return await transformImage(image, instruction, { reference: o.reference, signal: o.signal });
   } catch (error) {

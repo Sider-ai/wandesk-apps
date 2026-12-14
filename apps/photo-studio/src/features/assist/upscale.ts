@@ -16,7 +16,6 @@ import type { IRect, Mask8, RGBA8 } from '../../imaging/types';
 import { openShell } from '../adjust/dialog';
 import { checkbox, h, slider } from '../adjust/ui';
 import { commitResampled, maskRegion, scaleRect } from '../transform/image-size';
-import { ensureSignedIn } from '../retouch/ai';
 import { mergedImage } from '../retouch/source';
 import { drawImage } from '../retouch/workspace';
 import { withProgress } from '../retouch/client';
@@ -172,16 +171,7 @@ export async function upscaleDialog(e: Editor, arg?: unknown) {
   if (!confirmed) return;
   Object.assign(remembered, s);
   recordStep(e, 'image.upscale', { params: { percent: s.percent, detail: s.detail } });
-  // Sign in now, while the click still counts as a user gesture.
-  let aiReady = false;
-  if (s.ai)
-    try {
-      await ensureSignedIn();
-      aiReady = true;
-    } catch (error) {
-      e.message(toAIError(error).message);
-    }
-  await runUpscale(e, s, aiReady ? await composite : undefined);
+  await runUpscale(e, s, s.ai ? await composite : undefined);
 }
 
 /** Enlarge every grid of the document in the worker, then commit once. */

@@ -114,7 +114,6 @@ function deleteAll() {
 export function dataSection() {
   const empty = isFirmEmpty((c) => store().all(c));
   // In a shared firm, only the owner and admins may wipe or restore data.
-  const canManage = !app.team || app.team.role !== 'member';
   return h(
     'div.stack',
     card({
@@ -125,11 +124,11 @@ export function dataSection() {
         h(
           'div.row',
           h('button.btn', { type: 'button', onClick: exportBackup }, icon('download', 16), 'Download backup'),
-          canManage ? h('button.btn', { type: 'button', onClick: restoreBackup }, icon('upload', 16), 'Restore from backup') : null,
+          h('button.btn', { type: 'button', onClick: restoreBackup }, icon('upload', 16), 'Restore from backup'),
         ),
       ),
     }),
-    app.demo || !canManage
+    app.demo
       ? null
       : card({
           title: 'Sample data',
@@ -139,9 +138,7 @@ export function dataSection() {
             h('div', h('button.btn', { type: 'button', disabled: !empty || null, onClick: loadSample }, icon('database', 16), 'Load sample firm')),
           ),
         }),
-    !canManage
-      ? null
-      : card({
+    card({
           title: 'Danger zone',
           cls: 'danger-card',
           body: h(

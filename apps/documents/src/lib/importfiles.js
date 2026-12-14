@@ -11,7 +11,6 @@ import { openModal } from '../ui/modal.js';
 import * as P from './cloud.js';
 import { HANWORD_IMPORTABLE, importHanword } from './importers.js';
 import { importKind } from './importers.js';
-import { forgetRoom } from '../collab/room-memory.js';
 import { clearStaleVersions } from './versions.js';
 
 /** The formats the app takes from the device, named the way the user sees them. */
@@ -69,7 +68,6 @@ export async function importFiles(fileList, {
       const path = await P.createFile(`${P.FOLDER}/${name}`, converted?.blob || f);
       saved += 1;
       // A new file under the name of one that was shared and deleted is not that document: it must not rejoin its room.
-      await forgetRoom(path);
       // Nor the history of a document that had its name.
       await clearStaleVersions(path);
     } catch (e) {

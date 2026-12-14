@@ -13,51 +13,6 @@ import { sharedView } from './views/shared.js';
 const appRoot = document.getElementById('app');
 
 /**
- * Offline app shell (production only): sw.js is emitted by the build with
- * a precache manifest, so a previously visited app launches with no
- * network. A waiting update surfaces as a toast; reloading swaps it in.
- */
-function registerServiceWorker() {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  window.addEventListener('load', async () => {
-    let reg;
-    try {
-      reg = await navigator.serviceWorker.register('./sw.js');
-    } catch {
-      return; // no worker, app works exactly as before
-    }
-    if (!reg) return;
-    const hadController = !!navigator.serviceWorker.controller;
-    // hadController is false for the whole first-visit session, so it
-    // alone can't authorize the reload — a deploy landing during that
-    // session would leave the toast's Reload button doing nothing.
-    let userAsked = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      // Only reload for updates the user asked for — never on the claim
-      // that follows the very first install.
-      if (userAsked || hadController) location.reload();
-    });
-    const promptUpdate = (worker) => {
-      toast('A new version is ready', {
-        icon: 'sparkle',
-        duration: 10000,
-        action: { label: 'Reload', onClick: () => { userAsked = true; worker.postMessage('skip-waiting'); } },
-      });
-    };
-    // An update that finished installing during an earlier visit sits in
-    // reg.waiting and fires no 'updatefound' — prompt for it too, or the
-    // "reload for the latest" promise silently skips those loads.
-    if (reg.waiting && hadController) promptUpdate(reg.waiting);
-    reg.addEventListener('updatefound', () => {
-      const next = reg.installing;
-      next?.addEventListener('statechange', () => {
-        if (next.state === 'installed' && navigator.serviceWorker.controller) promptUpdate(next);
-      });
-    });
-  });
-}
-
-/**
  * The SDK failed to load (offline launch, CDN outage) but this device has
  * a mirror: boot read-write against it. Every cloud call rejects, which
  * the store already treats as "queue and retry" — reconnecting just needs
@@ -163,10 +118,6 @@ async function boot() {
     try { scheduleTaskReminders(store); } catch {}
     store.archiveOldCompleted().catch(() => {});
     store.syncShares().catch(() => {});
-    store.syncCollab().catch(() => {});
-    // Lists shared by username: live updates, new-share notifications, and
-    // a listShared() pass that finds shares the notification missed.
-    store.startCollabWatch().catch(() => {});
   }, 800);
 
   // Keep per-task reminder timers current: every data change can move a
@@ -186,24 +137,12 @@ async function boot() {
   const refresh = () => {
     if (document.visibilityState !== 'visible') return;
     store.refreshFromCloud().catch(() => {});
-    store.syncCollab().catch(() => {});
-    store.discoverShares().catch(() => {});
     // Writes can fail without the device ever going offline, so no 'online'
     // event would retry them; coming back to the tab is the other chance.
     if (store.pendingWrites()) store.flushPending().catch(() => {});
   };
   window.addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', refresh);
-  // The store flushes its own KV queue on 'online'; collab replicas need
-  // the same nudge, or a reconnected tab holds its edits until next focus.
-  window.addEventListener('online', () => { store.syncCollab().catch(() => {}); });
-  // Polling fallback for shared lists without a live subscription (events
-  // unavailable, or links), while the tab is in view.
-  setInterval(() => {
-    if (document.visibilityState !== 'visible') return;
-    store.syncCollab({ poll: true }).catch(() => {});
-    store.discoverShares().catch(() => {});
-  }, 60000);
 }
 
 /**
@@ -240,5 +179,4 @@ function setupOfflineBanner() {
 // Dev-only handle for the mock harness and console debugging.
 if (import.meta.env?.DEV) window.__tasks = { store };
 
-registerServiceWorker();
 start();

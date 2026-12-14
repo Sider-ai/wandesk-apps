@@ -1,6 +1,5 @@
 /**
- * The fill-and-sign experience, shared by the external signing page
- * (sign.html) and in-app self-signing. Renders the document's pages, shows
+ * In-app signing. Renders the document's pages, shows
  * co-signers' completed fields, and makes the current signer's fields
  * interactive.
  *
@@ -15,9 +14,7 @@
 
 import { el, clear } from './dom.js';
 import { icon, FIELD_ICONS } from './icons.js';
-import {
-  fieldLabel, isFieldComplete, isValidInput, inputTypeHint, needsSigner, displayValue, FIELD_LIMITS,
-} from '../lib/model.js';
+import { fieldLabel, isFieldComplete, isValidInput, needsSigner, displayValue, FIELD_LIMITS } from '../lib/model.js';
 import { mountPages, positionBox } from './pages.js';
 import { openSignaturePad } from './sigpad.js';
 import { formatDate } from '../lib/util.js';

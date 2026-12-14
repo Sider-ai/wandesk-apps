@@ -206,7 +206,6 @@ export function inView(view, t, ctx) {
 /** Apply field actions (from a macro or trigger) to a ticket copy. */
 export function applyActions(ticket, actions, ctx = {}) {
   const t = { ...ticket, tags: [...(ticket.tags || [])], followers: [...(ticket.followers || [])], fields: { ...(ticket.fields || {}) } };
-  const notifications = [];
   for (const a of actions || []) {
     switch (a.field) {
       case 'status':
@@ -240,10 +239,6 @@ export function applyActions(ticket, actions, ctx = {}) {
         if (who && !t.followers.includes(who)) t.followers.push(who);
         break;
       }
-      case 'notify_requester':
-      case 'notify_email':
-        notifications.push({ kind: a.field, to: a.to || null, subject: a.subject || '', body: a.body || '' });
-        break;
       default:
         if (a.field && a.field.startsWith('field:')) {
           const id = a.field.slice(6);
@@ -252,7 +247,7 @@ export function applyActions(ticket, actions, ctx = {}) {
         }
     }
   }
-  return { ticket: t, notifications };
+  return { ticket: t };
 }
 
 /**

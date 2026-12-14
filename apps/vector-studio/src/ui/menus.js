@@ -33,8 +33,6 @@ export const MENUS = [
       '-',
       'file.place',
       '-',
-      'file.invite',
-      'file.shareReview',
       { label: 'Export', submenu: ['file.exportScreens', 'file.exportAs', 'file.saveForWeb'] },
       'file.exportSelection',
       '-',

@@ -117,7 +117,7 @@ export function cardEl(card, mode = 'simple') {
 
 // Inline SVGs, not a Material Symbols web font: the font's stylesheet is
 // fetched cross-origin from fonts.googleapis.com, which the service worker
-// deliberately never caches (see public/sw.js) -- so offline more than a day
+// deliberately never caches -- so offline more than a day
 // or so after the last online visit, that stylesheet 404s and every
 // ligature span used to render as its own literal source text ("star",
 // "refresh"...). currentColor makes each icon inherit .slot's own colour,

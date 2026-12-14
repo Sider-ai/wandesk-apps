@@ -1,7 +1,7 @@
 // One exception: when another WanDesk app launches us as its contacts API (see
 // src/api/), there is no UI to mount — see bootService() at the bottom.
 import './styles.css'
-import { hasWandesk, isWandeskApp } from './env.js'
+import { hasWandesk } from './env.js'
 import { store } from './store.js'
 import { mountApp } from './ui/app.js'
 import { readLaunchContext } from './api/protocol.js'
@@ -212,17 +212,6 @@ function init() {
     return
   }
   boot()
-}
-
-// Register the offline app-shell service worker on the open web. It only caches
-// same-origin static assets (never WanDesk API/SDK traffic), so it cannot affect
-// cloud data or auth. Skipped in dev, inside the Wandesk desktop shell, and where
-// service workers are unavailable; failures are non-fatal (progressive
-// enhancement only).
-if (import.meta.env.PROD && 'serviceWorker' in navigator && !isWandeskApp()) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
-  })
 }
 
 init()

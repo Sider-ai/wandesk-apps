@@ -1,18 +1,16 @@
 /**
  * In-app signing: the owner filling their own fields on a sent document.
- * Reuses the same fill-and-sign UI external signers get on sign.html.
  */
 
 import { el, clear } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { store } from '../lib/store.js';
-import { signlinks } from '../lib/services.js';
 import { openPdf } from '../lib/pdfdoc.js';
 import { mountSigning } from '../ui/signing.js';
 import { consentGate } from '../ui/consent.js';
 import { localClock } from '../lib/consent.js';
 import { pagesError } from '../ui/pages.js';
-import { handleCompleted, advanceTurn } from '../ui/actions.js';
+import { handleCompleted } from '../ui/actions.js';
 import { isSignerTurn, displayValue, isExpired } from '../lib/model.js';
 import { toast } from '../ui/toast.js';
 
@@ -169,32 +167,13 @@ export function selfSignView({ navigate, docId }) {
     finishBtn.textContent = 'Saving…';
     try {
       const values = signing.getValues();
-      // External signers see the owner's signature through the worker, and
-      // with sign-in-order the same snapshot is what opens the next signer's
-      // link. So it goes out BEFORE the record says this is signed: a push
-      // that failed used to be swallowed, leaving the app announcing the next
-      // signer's turn - and emailing them - over a link still answering
-      // "not yet", with nothing that would ever push it again.
-      //
-      // The filled-in values are written first either way, so a failure costs
-      // no work: the form comes back exactly as it was left, ready to finish.
       if (Object.keys(values).length) await store.mergeSigData(doc.id, values);
-      const fresh = store.getDoc(doc.id);
-      if (fresh && Object.keys(fresh.links || {}).length && !fresh.sample) {
-        await signlinks.syncDoc({
-          ...fresh,
-          signers: fresh.signers.map((s) => (s.id === me.id ? { ...s, status: 'signed' } : s)),
-        });
-      }
       const result = await store.markSignerSigned(doc.id, me.id, values);
       if (result.completedNow) {
         toast('Everything is signed. The completed copy is ready', { icon: 'circleCheckBig' });
         await handleCompleted(store.getDoc(doc.id));
       } else {
         toast('Your signature is in', { icon: 'circleCheck' });
-        // Signing in order: the snapshot above opened the next signer's
-        // link, so their request goes out now.
-        await advanceTurn(store.getDoc(doc.id));
       }
       navigate(`#/doc/${doc.id}`);
     } catch (err) {

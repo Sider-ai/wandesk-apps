@@ -9,7 +9,7 @@ import { CURRENCIES } from '../lib/money.js';
 import { MAX_TERM_DAYS, settingsTaxes, termDays } from '../lib/doc.js';
 import { LOGO_ACCEPT, isLogoDataUri, logoOf, normalizeHexColor, processLogoFile } from '../lib/brand.js';
 import {
-  parseBackup, restoreSummary, retireSharePages, missingAttachments,
+  parseBackup, restoreSummary, missingAttachments,
 } from '../lib/backup.js';
 import { openImportWizard } from '../ui/import-wizard.js';
 import {
@@ -180,7 +180,7 @@ export function settingsView({ navigate }) {
     // label forwards its clicks to the control it points at.
     field('Logo', el('div.logo-row', {}, logoBox, logoBtn, logoRemove, logoFile),
       { hint: '(optional)', group: true }),
-    el('p.card-sub.brand-hint', {}, 'PNG, JPEG, WebP, or SVG. Large images are resized automatically and embedded in your documents, so shared pages need nothing from the internet.'),
+    el('p.card-sub.brand-hint', {}, 'PNG, JPEG, WebP, or SVG. Large images are resized automatically and embedded in your documents.'),
     field('Brand color', el('div.color-row', {}, colorInput, tintSample, tintNote, tintClear),
       { hint: '(optional)' }),
   ], () => ({
@@ -597,7 +597,7 @@ export function settingsView({ navigate }) {
 
   const paylinkCard = saveCard('Payment links', [
     el('p.card-sub', {},
-      'Adds a "pay online" link to invoices and shared pages, pre-filled with the amount due. Placeholders for custom templates: {amount}, {currency}, {number}.'),
+      'Adds a "pay online" link to invoices, pre-filled with the amount due. Placeholders for custom templates: {amount}, {currency}, {number}.'),
     el('div.field-grid', {},
       field('Provider', selectWrap(linkKind))),
     linkField,
@@ -870,34 +870,18 @@ export function settingsView({ navigate }) {
         toast(result.error, { icon: 'alert' });
         return;
       }
-      const { counts, data, tokens } = result;
+      const { counts, data } = result;
       const ok = await confirmDialog({
         title: 'Restore this backup?',
         message: `It holds ${restoreSummary(counts)}. Everything in this account is replaced by it, `
-          + 'including your business profile and numbering. Documents come back unshared, so any '
-          + 'published page is taken offline and can be shared again afterwards.',
+          + 'including your business profile and numbering.',
         confirmLabel: 'Replace my data',
       });
       if (!ok) return;
 
-      // Replace the data before touching any share page: retiring pages
-      // first meant a failed import had already killed every published
-      // link while the toast below still claimed nothing was changed.
-      // The current tokens are captured now — restored documents come
-      // back unshared, so they are gone from the store afterwards.
-      const current = store.docs().map((d) => d.shareToken).filter(Boolean);
-      // Hosting belongs to the account, not the backup: keeping this
-      // account's own subdomain means restored documents publish to a site
-      // that actually exists (and a fresh account simply gets one on its
-      // first share).
-      await store.importAll({
-        ...data,
-        settings: { ...data.settings, share: store.settings.share || null },
-      });
-      const failed = await retireSharePages(store, [...tokens, ...current]);
+      await store.importAll(data);
       applyTheme(store.settings.theme || 'system');
       toast(`Restored ${restoreSummary(counts)}`, { icon: 'circleCheck' });
-      if (failed) toast(`${failed} old share page${failed === 1 ? '' : 's'} could not be taken offline`, { icon: 'alert' });
       // A backup carries what each document says it has; the files themselves
       // live in the filesystem and may simply not be there any more. Report
       // that rather than letting a download fail later with no explanation.

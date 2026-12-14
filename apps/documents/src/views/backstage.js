@@ -6,7 +6,7 @@ import { documentStatistics } from './editor-commands.js';
 
 /**
  * The File view ("backstage"): a full-window page over the editor with the file's commands in a column
- * on the left — New, Open, Info, Save, Print, Share, Export, Close — and the chosen one's page on the
+ * on the left — New, Open, Info, Save, Print, Export, Close — and the chosen one's page on the
  * right. Escape or Back returns to the document.
  *
  * The api object comes from the editor view; every entry is optional and its page is left out when the
@@ -20,7 +20,6 @@ export function createBackstage(api) {
     ['info', 'Info', 'info'],
     ['save', local ? 'Download' : 'Save', local ? 'download' : 'save'],
     ['print', 'Print', 'print'],
-    ...(api.shareAvailable?.() ? [['share', 'Share', 'share']] : []),
     ['export', 'Export', 'pdf'],
   ];
   const panel = el('div.bs-panel', { role: 'tabpanel', tabindex: -1 });
@@ -282,30 +281,6 @@ export function createBackstage(api) {
     return [...heading('Print'), el('div.bs-print', {}, form, previews)];
   }
 
-  /* ---- Share ---- */
-  function sharePage(request) {
-    const status = el('div.bs-share-status', {}, el('p.bs-muted', {}, 'Checking…'));
-    const render = site => {
-      if (!stillShowing(request)) return;
-      const url = site?.url;
-      status.replaceChildren(
-        url ? el('p', {}, 'Published at ', el('a', { href: url, target: '_blank', rel: 'noopener' }, url)) : el('p.bs-muted', {}, 'Publish a read-only web page of this document. Anyone with the link can read it.'),
-        el('div.bs-actions', {},
-          el('button.btn.btn-primary', { type: 'button', onclick: async e => { e.target.disabled = true; status.querySelector('.bs-share-note')?.remove(); try { render(await api.publish()); } catch (err) { status.append(el('p.field-error.bs-share-note', {}, err?.message || String(err))); e.target.disabled = false; } } }, url ? 'Update Page' : 'Publish to the Web'),
-          url ? el('button.btn.btn-outline', { type: 'button', onclick: () => { navigator.clipboard?.writeText(url); status.querySelector('.bs-share-note')?.remove(); status.append(el('p.bs-muted.bs-share-note', { role: 'status' }, 'Link copied.')); } }, 'Copy Link') : null,
-          url ? el('button.btn.btn-ghost', { type: 'button', onclick: async () => { try { await api.unpublish(site); render(null); } catch (err) { status.append(el('p.field-error', {}, err?.message || String(err))); } } }, 'Stop Publishing') : null));
-    };
-    if (api.findSite) api.findSite().then(render).catch(() => render(null)); else render(null);
-    return [...heading('Share'),
-      api.shareWithPeople ? el('section.bs-section.bs-card', {}, el('h2', {}, 'Share with people'),
-        el('p.bs-muted', {}, 'Invite people to edit, comment on or view this document with you, at the same time.'),
-        el('div.bs-actions', {}, el('button.btn.btn-primary', { type: 'button', onclick: act(() => api.shareWithPeople()) }, 'Share with People…'))) : null,
-      api.publish ? el('section.bs-section.bs-card', {}, el('h2', {}, 'Publish to the web'), status) : null,
-      el('section.bs-section', {}, el('h2', {}, 'Send a copy'), el('div.bs-tiles', {},
-        tile('Word document', 'download', act(() => api.download()), { hint: '.docx' }),
-        api.savePdf ? tile('PDF', 'pdf', act(() => api.savePdf()), { hint: '.pdf' }) : null))];
-  }
-
   /* ---- Export ---- */
   function exportPage() {
     return [...heading('Export', 'Download a copy of this document in another format to this device.'),
@@ -318,7 +293,7 @@ export function createBackstage(api) {
       el('p.bs-muted', {}, 'Web page, Markdown and plain text keep the words and their structure; page layout, pictures, headers and footers stay in the .docx and PDF.')];
   }
 
-  const builders = { new: newPage, open: openPage, info: infoPage, save: savePage, print: printPage, share: sharePage, export: exportPage };
+  const builders = { new: newPage, open: openPage, info: infoPage, save: savePage, print: printPage, export: exportPage };
 
   function open(id = 'info', { scrollTo } = {}) {
     if (root.hidden) { opener = document.activeElement; window.addEventListener('keydown', onEscape, true); across?.addEventListener?.('change', orient); orient(); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); }

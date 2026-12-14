@@ -1,10 +1,6 @@
 import { escape } from "../model.js";
 import { fold, searchTerms } from "../search-fold.js";
 import { addTranslations, plural, t, language } from "../i18n.js";
-import {
-  createAuthoredField,
-  trimmedFieldContent,
-} from "../facilitation/authored-field.js";
 
 // Role-based guides available offline in English and French. Each entry is
 // [English, French]; the interface language chooses which one is shown.
@@ -36,39 +32,6 @@ export const GUIDES = [
   {
     role: "participant",
     title: [
-      "Join a board and collaborate live",
-      "Se joindre à un tableau et collaborer en direct",
-    ],
-    body: [
-      "Open the invitation link and sign in with Wandesk. You see other people's cursors, selections, and edits as they happen. Your role decides what you can do: editors change content, commenters add comments, reactions, and votes, and viewers follow along, send live reactions, and raise their hand.",
-      "Ouvrez le lien d’invitation et connectez-vous avec WanDesk. Vous voyez les curseurs, les sélections et les modifications des autres en direct. Votre rôle détermine ce que vous pouvez faire : les éditeurs modifient le contenu, les commentateurs ajoutent des commentaires, des réactions et des votes, et les lecteurs suivent, envoient des réactions en direct et lèvent la main.",
-    ],
-  },
-  {
-    role: "participant",
-    title: [
-      "Comment, mention, and get notified",
-      "Commenter, mentionner et être avisé",
-    ],
-    body: [
-      "Choose Comment (C) and click an object or empty space. Reply in the thread, resolve it when done, and type @ followed by a name to mention someone. Mentions and replies appear under Notifications in the library and, if you verified your email, by email.",
-      "Choisissez Commentaire (C) et cliquez sur un objet ou un espace vide. Répondez dans le fil, résolvez-le une fois terminé et tapez @ suivi d’un nom pour mentionner quelqu’un. Les mentions et les réponses apparaissent sous Notifications dans la bibliothèque et, si vous avez vérifié votre courriel, par courriel.",
-    ],
-  },
-  {
-    role: "participant",
-    title: [
-      "Vote, react, and raise your hand",
-      "Voter, réagir et lever la main",
-    ],
-    body: [
-      "During a dot vote, a banner shows how many votes you have left. Click an object in the vote, or its Vote button, to vote, and the ✓ button under it to take a vote back; with the keyboard, choose the banner or open Facilitation, then Voting, and use the list. Answer polls in Facilitation, then Poll. To react to an object, select it and choose Add a reaction under it; choosing the same reaction again removes it. On a shared board, Live reactions and raise hand, in the row above the board, sends a reaction that floats up for everyone, and Raise hand puts your hand up for the facilitator until you choose it again. Commenters and editors vote, answer polls, and react to objects; viewers can send live reactions and raise their hand.",
-      "Pendant un vote par points, une bannière indique combien de votes il vous reste. Cliquez sur un objet soumis au vote, ou sur son bouton Voter, pour voter, et sur le bouton ✓ sous celui-ci pour retirer un vote; au clavier, choisissez la bannière ou ouvrez Animation, puis Votes, et utilisez la liste. Répondez aux sondages dans Animation, puis Sondage. Pour réagir à un objet, sélectionnez-le et choisissez Ajouter une réaction sous celui-ci; choisir la même réaction de nouveau la retire. Sur un tableau partagé, Réactions en direct et main levée, dans la rangée au-dessus du tableau, envoie une réaction qui s’élève à l’écran de tous, et Lever la main signale votre main levée à l’animateur jusqu’à ce que vous le choisissiez de nouveau. Les commentateurs et les éditeurs votent, répondent aux sondages et réagissent aux objets; les lecteurs peuvent envoyer des réactions en direct et lever la main.",
-    ],
-  },
-  {
-    role: "participant",
-    title: [
       "Work offline or on a weak connection",
       "Travailler hors ligne ou avec une connexion faible",
     ],
@@ -95,25 +58,6 @@ export const GUIDES = [
   },
   {
     role: "facilitator",
-    title: [
-      "Guide attention during a session",
-      "Diriger l’attention pendant une séance",
-    ],
-    body: [
-      "From Participants, bring one person or everyone to your view, or follow someone. Presentation mode shows selected frames without exposing the rest of the board. The shared timer keeps everyone on time.",
-      "À partir de Participants, amenez une personne ou tout le monde à votre vue, ou suivez quelqu’un. Le mode présentation montre les cadres choisis sans révéler le reste du tableau. Le minuteur partagé garde tout le monde dans les temps.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: ["Invite people with the right role", "Inviter avec le bon rôle"],
-    body: [
-      "Share board creates invitations as facilitator, editor, commenter, or viewer. Guests from outside your organization are marked in the participant list, and their access can expire. Link opens can point to one section. Board settings let you open the board to your organization or to anyone with the link, when your organization allows it.",
-      "Partager le tableau crée des invitations comme animateur, éditeur, commentateur ou lecteur. Les invités de l’extérieur de l’organisation sont signalés dans la liste des participants et leur accès peut expirer. Le lien peut pointer vers une seule section. Les paramètres du tableau permettent de l’ouvrir à l’organisation ou à toute personne ayant le lien, lorsque votre organisation l’autorise.",
-    ],
-  },
-  {
-    role: "facilitator",
     title: ["Capture and share results", "Consigner et partager les résultats"],
     body: [
       "Group sticky notes by color, tag, or AI themes. Export frames as PDF, PowerPoint slides, images, SVG, or spreadsheets. PDF exports of large boards split across pages with an overview of the page grid.",
@@ -134,28 +78,6 @@ export const GUIDES = [
   {
     role: "facilitator",
     title: [
-      "Collect ideas privately or anonymously",
-      "Recueillir des idées en privé ou de façon anonyme",
-    ],
-    body: [
-      "In Facilitation, Session, turn on Private mode so each person sees only their own new sticky notes until you choose Reveal all contributions. Turn on Anonymous input so new sticky notes, reactions, and editing indicators do not show who made them. Names are hidden in the app, not encrypted: board owners and organization audit logs still record who made each change.",
-      "Dans Animation, Séance, activez le mode privé pour que chaque personne ne voie que ses propres nouvelles notes adhésives jusqu’à ce que vous choisissiez Dévoiler toutes les contributions. Activez la saisie anonyme pour que les nouvelles notes adhésives, les réactions et les indicateurs de modification n’indiquent pas qui les a faits. Les noms sont masqués dans l’application, pas chiffrés : les propriétaires du tableau et les journaux d’audit de l’organisation enregistrent toujours l’auteur de chaque modification.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: [
-      "Control what participants change and see",
-      "Contrôler ce que les participants modifient et voient",
-    ],
-    body: [
-      "In Facilitation, Session, Participant access keeps the board Open, Locked (participants add sticky notes, vote, and react, but do not change others' work), or Frozen (no content changes; voting, reactions, and comments continue). Stage frames hides chosen frames and reveals them one at a time. Lock objects, or hide them from participants, from the selection toolbar.",
-      "Dans Animation, Séance, Accès des participants garde le tableau Ouvert, Verrouillé (les participants ajoutent des notes adhésives, votent et réagissent, mais ne modifient pas le travail des autres) ou Figé (aucune modification du contenu; les votes, réactions et commentaires continuent). Dévoiler les cadres par étapes masque les cadres choisis et les dévoile un à la fois. Verrouillez des objets, ou masquez-les aux participants, à partir de la barre d’outils de la sélection.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: [
       "Follow an agenda and review the workshop",
       "Suivre l’ordre du jour et faire le bilan de l’atelier",
     ],
@@ -165,56 +87,7 @@ export const GUIDES = [
     ],
   },
   {
-    role: "admin",
-    title: ["Set up your organization", "Configurer votre organisation"],
-    body: [
-      "Choose Set up an organization in the library. Your Wandesk account becomes the account owner. In Organization settings, add your email domains and turn on domain capture so colleagues who verify a work email join automatically, or send invitation links.",
-      "Choisissez Créer une organisation dans la bibliothèque. Votre compte WanDesk devient le compte titulaire. Dans les paramètres de l’organisation, ajoutez vos domaines de courriel et activez la capture de domaine pour que les collègues qui vérifient un courriel professionnel se joignent automatiquement, ou envoyez des liens d’invitation.",
-    ],
-  },
-  {
-    role: "admin",
-    title: [
-      "Provision people from Google Workspace",
-      "Provisionner des personnes depuis Google Workspace",
-    ],
-    body: [
-      "Create an API key with the scim scope on the Security tab and give the SCIM base URL to your identity provider or automation. Provisioned people appear as pending until they sign in and verify that email; deactivating them ends their sessions everywhere. The REST API reference lists every endpoint.",
-      "Créez une clé d’API avec la portée scim dans l’onglet Sécurité et fournissez l’URL de base SCIM à votre fournisseur d’identité ou à votre automatisation. Les personnes provisionnées sont en attente jusqu’à leur connexion et à la vérification de ce courriel; leur désactivation met fin à leurs séances partout. La référence de l’API REST énumère chaque point de terminaison.",
-    ],
-  },
-  {
-    role: "admin",
-    title: [
-      "Send audit logs to Microsoft Sentinel",
-      "Envoyer les journaux d’audit à Microsoft Sentinel",
-    ],
-    body: [
-      "Create a data collection endpoint and rule with a custom table in Azure Monitor, register an application with the Monitoring Metrics Publisher role on the rule, then enter the tenant, application, secret, endpoint, rule ID, and stream on the Security tab. Send a test event to confirm delivery. Alerts for public sharing, guest access, and permission changes can go to email and Slack.",
-      "Créez un point de terminaison et une règle de collecte de données avec une table personnalisée dans Azure Monitor, inscrivez une application ayant le rôle Monitoring Metrics Publisher sur la règle, puis entrez le locataire, l’application, le secret, le point de terminaison, l’ID de la règle et le flux dans l’onglet Sécurité. Envoyez un événement d’essai pour confirmer la livraison. Les alertes de partage public, d’accès des invités et de changement d’autorisations peuvent être envoyées par courriel et dans Slack.",
-    ],
-  },
-  {
-    role: "admin",
-    title: [
-      "Govern sharing, AI, and retention",
-      "Encadrer le partage, l’IA et la conservation",
-    ],
-    body: [
-      "Policies control sharing outside the organization, guest access and expiry, public links, which AI features are available, how long audit logs and deleted boards are kept, and an organization-wide legal hold. The worker enforces every policy, not only the interface.",
-      "Les politiques contrôlent le partage à l’extérieur de l’organisation, l’accès des invités et son expiration, les liens publics, les fonctions d’IA offertes, la durée de conservation des journaux d’audit et des tableaux supprimés, ainsi qu’une conservation légale pour toute l’organisation. Le serveur applique chaque politique, pas seulement l’interface.",
-    ],
-  },
-  {
-    role: "admin",
-    title: ["Monitor adoption", "Suivre l’adoption"],
-    body: [
-      "The Overview tab reports active and inactive people, daily use, boards created, stale and duplicate boards, external sharing, and the largest sessions. Export reports as CSV or JSON, or schedule them by email.",
-      "L’onglet Vue d’ensemble présente les personnes actives et inactives, l’utilisation quotidienne, les tableaux créés, les tableaux inactifs et en double, le partage externe et les plus grandes séances. Exportez les rapports en CSV ou en JSON, ou programmez leur envoi par courriel.",
-    ],
-  },
-  {
-    role: "admin",
+    role: "start",
     title: ["Migrate from Miro", "Migrer depuis Miro"],
     body: [
       "On the Boards tab, choose Migrate from Miro. Load your Miro boards with an access token, review a dry run, and migrate in phases. Owners and member roles carry over by email, a report lists every board's result, and a phase can be rolled back.",
@@ -235,7 +108,6 @@ const ROLES = [
   ["start", "Getting started"],
   ["participant", "Participants"],
   ["facilitator", "Facilitators"],
-  ["admin", "Administrators"],
 ];
 // Guides are found by the language they are shown in, so every guide found
 // shows what was typed: "table" does not bring up guides that only say
@@ -257,7 +129,6 @@ export function createHelpCenter({
   tour,
   shortcuts,
   refresh = () => {},
-  org = null,
   toast = () => {},
   feedback = null,
 }) {
@@ -265,23 +136,9 @@ export function createHelpCenter({
     open(role = "all") {
       modal(
         "Help and training",
-        `<div class="help-top"><label class="search">${icon("search")}<input id="help-search" type="search" aria-label="${t("Search help")}" placeholder="${t("Search help")}"></label><label class="field">${t("Guides for")}<select id="help-role">${ROLES.map(([v, l]) => `<option value="${v}" ${v === role ? "selected" : ""}>${t(l)}</option>`).join("")}</select></label></div><div class="dialog-footer help-actions"><button class="secondary" id="help-tour">${icon("map")}${t("Take the tour")}</button><button class="secondary" id="help-keys">${icon("keyboard")}${t("Keyboard shortcuts")}</button>${feedback?.available() ? `<button class="secondary" id="help-app-feedback" title="${t("Tell the people who make Whiteboard what to improve")}">${icon("message-square-heart")}${t("Send feedback")}</button>` : ""}</div><p id="help-count" class="sr-only" role="status"></p><div id="help-results" class="help-results"></div>${org?.info?.role ? `<form id="help-feedback" class="policy-form"><fieldset><legend>${t("Rate your experience")}</legend><div class="rating" role="radiogroup" aria-label="${t("How easy is Whiteboard to use?")}">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="help-ease" value="${n}" required> ${n}</label>`).join("")}</div><small>${t("1 is very hard, 5 is very easy. Ratings are anonymous.")}</small><div class="field"><span id="help-comment-label">${t("What would make it better? (optional)")}</span><div id="help-comment"></div></div><div class="dialog-footer"><button class="primary">${t("Send rating")}</button></div></fieldset></form>` : ""}`,
+        `<div class="help-top"><label class="search">${icon("search")}<input id="help-search" type="search" aria-label="${t("Search help")}" placeholder="${t("Search help")}"></label><label class="field">${t("Guides for")}<select id="help-role">${ROLES.map(([v, l]) => `<option value="${v}" ${v === role ? "selected" : ""}>${t(l)}</option>`).join("")}</select></label></div><div class="dialog-footer help-actions"><button class="secondary" id="help-tour">${icon("map")}${t("Take the tour")}</button><button class="secondary" id="help-keys">${icon("keyboard")}${t("Keyboard shortcuts")}</button>${feedback?.available() ? `<button class="secondary" id="help-app-feedback" title="${t("Tell the people who make Whiteboard what to improve")}">${icon("message-square-heart")}${t("Send feedback")}</button>` : ""}</div><p id="help-count" class="sr-only" role="status"></p><div id="help-results" class="help-results"></div>`,
         (d) => {
           d.classList.add("help-dialog");
-          const placeholder = d.querySelector("#help-comment");
-          const comment =
-            placeholder &&
-            createAuthoredField(
-              placeholder,
-              { text: "", lang: language },
-              { maxLength: 1000 },
-            );
-          if (comment) {
-            comment.style.minHeight = "3em";
-            d.addEventListener("close", () => comment.destroy(), {
-              once: true,
-            });
-          }
           const render = () => {
             const results = searchGuides(
               d.querySelector("#help-search").value,
@@ -316,44 +173,6 @@ export function createHelpCenter({
             () => {
               d.close();
               feedback.send();
-            },
-          );
-          d.querySelector("#help-feedback")?.addEventListener(
-            "submit",
-            async (e) => {
-              e.preventDefault();
-              // A second press while sending would store the rating twice.
-              if (e.target.dataset.busy) return;
-              e.target.dataset.busy = "true";
-              try {
-                const content = trimmedFieldContent(comment);
-                await org.request("feedback.submit", {
-                  ease: Number(
-                    d.querySelector('[name="help-ease"]:checked')?.value,
-                  ),
-                  comment: content.text,
-                  ...(content.text && content.lang
-                    ? { lang: content.lang }
-                    : {}),
-                  ...(content.textRuns?.length
-                    ? { textRuns: content.textRuns }
-                    : {}),
-                  context: "help",
-                });
-                // The form gives way to a thank-you that keeps focus.
-                const thanks = document.createElement("p");
-                thanks.className = "dialog-copy";
-                thanks.tabIndex = -1;
-                thanks.textContent = t("Thank you for your feedback.");
-                comment.destroy();
-                e.target.replaceWith(thanks);
-                thanks.focus();
-                toast("Thank you for your feedback.");
-              } catch (error) {
-                toast(error.message);
-              } finally {
-                delete e.target.dataset.busy;
-              }
             },
           );
           render();

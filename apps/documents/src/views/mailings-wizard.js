@@ -64,10 +64,10 @@ export function createWizard(mm) {
           action('Edit Recipient List…', () => mm.editRecipients(), { disabled: !state.list }))];
       }
       default: return [section('Complete the merge',
-        para('Merge to a new document to review or edit each copy, print them, or send them by email.'),
+        para('Merge to a new document to review or edit each copy, print them, or download email drafts.'),
         action('Edit Individual Documents…', () => mm.finish('document'), { disabled: !records.length }),
         action('Print…', () => mm.finish('print'), { disabled: !records.length }),
-        type === 'email' ? action('Send Email Messages…', () => mm.finish('email'), { disabled: !records.length }) : null,
+        type === 'email' ? action('Download Email Drafts…', () => mm.finish('email'), { disabled: !records.length }) : null,
         action('Check for Errors…', () => mm.checkErrors()))];
     }
   }

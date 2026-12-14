@@ -60,13 +60,6 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     action: { commands: ['comments.new'], needs: 'document' },
   },
   {
-    id: 'shared-documents',
-    title: 'Invite to Edit and Share for Review',
-    text: 'Edit one document live with other people, each with their own undo, or send a review link that opens the image for viewing and comments. Everyone signs in with Wandesk.',
-    release: 'October 2026',
-    action: { commands: ['file.invite-to-edit'], needs: 'document' },
-  },
-  {
     id: 'generation-history',
     title: 'Generation History',
     text: 'AI results from Generate Image, Edit with Prompt, AI Fill, AI Expand and Portrait & Restore are kept in this browser to search, place again or reuse.',

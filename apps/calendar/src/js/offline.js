@@ -52,7 +52,6 @@ const DATA_MUTATORS = new Set([
   'applyOutOfOffice',
   'setDeclined',
   'rsvpEvent',
-  'applyRsvpResponses',
   'saveTask',
   'toggleTask',
   'deleteTask',

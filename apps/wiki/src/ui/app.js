@@ -3,7 +3,7 @@
  * share, favorite, page menu) and the open page. Routes live in the URL
  * hash: #/<space>/<page>, or #/home.
  */
-import { h, modKey, modLabel, announce, isMac, fill } from '../lib/dom.js';
+import { h, modKey, modLabel, announce, isMac } from '../lib/dom.js';
 import { icon, pageIcon } from '../lib/icons.js';
 import { getPage, ancestors, displayTitle, updatePage, restorePage, isTrashed, childrenOf, allPages } from '../data/tree.js';
 import { listBlocks } from '../data/page.js';
@@ -16,15 +16,13 @@ import { openMenu } from './menu.js';
 import { toast } from './toast.js';
 import { confirmDialog } from './dialog.js';
 import { prefs, setPref, getTheme, setTheme } from './prefs.js';
-import { avatar, personAvatar, setPictureSource } from './avatar.js';
+import { avatar, setPictureSource } from './avatar.js';
 import { openSearch } from './search.js';
-import { openShare } from './share.js';
 import { openTrash, openSettings, openTemplates, openMoveTo, openShortcuts } from './dialogs.js';
 import { HomeView } from './home.js';
 import { openHistory } from './history.js';
 import { closeAllPopovers, hasOpenPopover } from './popover.js';
 import { installTooltips } from './tooltip.js';
-import { shareLink } from '../collab/protocol.js';
 import { CommentsPanel } from './comments.js';
 import { openCount } from '../data/comments.js';
 
@@ -61,9 +59,6 @@ export class App {
       this.updateTopbar();
     });
     this.ws.on('status', (s) => this.showStatus(s));
-    this.ws.on('presence', (space) => {
-      if (space.id === this.route?.space) this.renderPresence();
-    });
     this.ws.on('error', (msg) => this.toast(msg, { kind: 'error' }));
     this.ws.on('reset', (space, id) => {
       // A document went back to the server's copy: reopen what shows it.
@@ -72,10 +67,6 @@ export class App {
       if (!(view instanceof PageView) || view.space !== space) return;
       const page = getPage(space.tree, view.pageId);
       if (id === 'tree' || id === view.pageId || id === `${view.pageId}.c` || id === page?.parent) this.showPage(space, view.pageId, { force: true });
-    });
-    this.ws.on('lost', (space, err) => {
-      this.toast(err.message || 'You no longer have access to a shared space.', { kind: 'error' });
-      if (this.route?.space === space.id) this.go('home');
     });
     window.addEventListener('hashchange', () => this.fromHash());
     window.addEventListener('keydown', (e) => this.onKey(e));
@@ -118,13 +109,11 @@ export class App {
     this.scrim = h('div.scrim', { onclick: () => this.toggleSidebar(false) });
     this.openBtn = h('button.icon-btn.sidebar-open', { type: 'button', 'aria-label': 'Open sidebar', 'data-tip': 'Open sidebar', 'data-shortcut': `${modLabel}\\`, onclick: () => this.toggleSidebar(true) }, icon('menu', 18));
     this.crumbs = h('nav.crumbs', { 'aria-label': 'Breadcrumb' });
-    this.presence = h('div.presence', { 'aria-label': 'People here', role: 'group' });
     this.status = h('div.save-status', { role: 'status', 'aria-live': 'polite' });
-    this.shareBtn = h('button.btn.small.share-btn', { type: 'button', onclick: (e) => this.share(e.currentTarget) }, icon('share', 15), h('span', 'Share'));
     this.starBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Add to favorites', 'aria-pressed': 'false', 'data-tip': 'Favorite', onclick: () => this.toggleFavorite() }, icon('star', 17));
     this.commentsBtn = h('button.icon-btn.comments-btn', { type: 'button', 'aria-label': 'Comments', 'aria-pressed': 'false', 'data-tip': 'Comments', onclick: () => this.comments.toggle() }, icon('messageSquare', 17), h('span.comments-count'));
     this.moreBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Page options', 'aria-haspopup': 'menu', 'data-tip': 'Page options', onclick: (e) => this.openPageMenu(e.currentTarget, this.space(), this.route?.page) }, icon('more', 18));
-    this.topbar = h('header.topbar', this.openBtn, this.crumbs, h('div.topbar-right', this.presence, this.status, this.shareBtn, this.commentsBtn, this.starBtn, this.moreBtn));
+    this.topbar = h('header.topbar', this.openBtn, this.crumbs, h('div.topbar-right', this.status, this.commentsBtn, this.starBtn, this.moreBtn));
     this.scroll = h('div.page-scroll', { id: 'main-scroll' });
     this.comments = new CommentsPanel(this);
     this.main = h('main.main', { id: 'main', tabindex: '-1' }, this.topbar, h('div.main-body', this.scroll, this.comments.el));
@@ -242,12 +231,6 @@ export class App {
     const [spaceId, pageId, block] = parts;
     const space = this.ws.space(spaceId);
     if (!space?.tree || !getPage(space.tree, pageId)) {
-      // A shared space may still be connecting.
-      if (!space && this.ws.rooms.some((r) => r.room === spaceId && !r.lost)) {
-        this.route = { space: spaceId, page: pageId, missing: true };
-        this.showMessage('Opening shared page...', 'Connecting to the shared space.', 'cloud');
-        return;
-      }
       this.route = { space: spaceId, page: pageId, missing: true };
       this.showMessage('Page not found', 'It may have been deleted, moved, or you no longer have access.', 'fileText');
       return;
@@ -299,8 +282,6 @@ export class App {
     this.sidebar.render();
     setPref('lastPage', { space: space.id, page: pageId });
     this.ws.visited(space, pageId);
-    if (space.kind === 'shared') space.setPage(pageId);
-    for (const s of this.ws.sharedSpaces()) if (s !== space) s.setPage(null);
     await view.mount();
     if (this.view === view) {
       this.comments.bind(space, pageId, view.commentsDoc);
@@ -316,7 +297,6 @@ export class App {
 
   pageGone(space, pageId) {
     if (this.route?.space !== space.id || this.route?.page !== pageId) return;
-    // Moved to another space (shared, or back to private): follow it there.
     const moved = this.ws.locate(pageId);
     if (moved && moved !== space) return this.open(moved, pageId);
     this.toast('This page was deleted or moved.');
@@ -336,16 +316,14 @@ export class App {
     this.crumbs.replaceChildren();
     if (!page) {
       if (this.route?.view === 'home') this.crumbs.append(h('span.crumb.current', icon('home', 15), h('span', 'Home')));
-      for (const el of [this.shareBtn, this.starBtn, this.moreBtn, this.commentsBtn]) el.hidden = true;
-      this.presence.replaceChildren();
+      for (const el of [this.starBtn, this.moreBtn, this.commentsBtn]) el.hidden = true;
       if (this.comments?.isOpen) this.comments.close();
       return;
     }
-    for (const el of [this.shareBtn, this.starBtn, this.moreBtn]) el.hidden = false;
+    for (const el of [this.starBtn, this.moreBtn]) el.hidden = false;
     this.updateCommentButton();
     const chain = ancestors(space.tree, page.id);
     const list = h('ol.crumb-list');
-    if (space.kind === 'shared') list.append(h('li.crumb-space', { title: space.role === 'owner' ? 'Shared by you' : `Shared by ${space.owner || 'someone'}` }, icon('users', 14)));
     // Long paths collapse their middle into an ellipsis.
     const show = chain.length > 3 ? [chain[0], null, ...chain.slice(-2)] : chain;
     show.forEach((p, i) => {
@@ -366,9 +344,6 @@ export class App {
     this.starBtn.setAttribute('aria-pressed', String(fav));
     this.starBtn.setAttribute('aria-label', fav ? 'Remove from favorites' : 'Add to favorites');
     this.starBtn.classList.toggle('on', fav);
-    this.shareBtn.classList.toggle('shared', space.kind === 'shared');
-    this.shareBtn.querySelector('span').textContent = space.kind === 'shared' ? 'Shared' : 'Share';
-    this.renderPresence();
   }
 
   updateCommentButton() {
@@ -387,31 +362,6 @@ export class App {
       this.topbarQueued = false;
       this.updateTopbar();
     });
-  }
-
-  renderPresence() {
-    const space = this.space();
-    if (!space || space.kind !== 'shared') return this.presence.replaceChildren();
-    const seen = new Map();
-    for (const p of space.roster || []) {
-      if (p.uuid === this.user?.uuid || seen.has(p.uuid)) continue;
-      seen.set(p.uuid, p);
-    }
-    const people = [...seen.values()].sort((a, b) => (b.page === this.route.page) - (a.page === this.route.page));
-    const max = this.mobile.matches ? 2 : 4;
-    fill(
-      this.presence,
-      ...people.slice(0, max).map((p) => {
-        const here = p.page === this.route.page;
-        const where = here ? 'on this page' : p.page && getPage(space.tree, p.page) ? `on ${displayTitle(getPage(space.tree, p.page))}` : 'in this space';
-        const el = personAvatar(p.username, { size: 26, label: `${p.username}, ${where}` });
-        el.classList.toggle('away', !here);
-        el.dataset.tip = `${p.username} is ${where}`;
-        el.tabIndex = 0;
-        return el;
-      }),
-      people.length > max ? h('span.avatar.more', { style: { '--size': '26px' }, 'aria-label': `${people.length - max} more people` }, `+${people.length - max}`) : null,
-    );
   }
 
   showStatus(status) {
@@ -439,8 +389,6 @@ export class App {
 
   async newPage(space = this.ws.personal, parent = null, opts = {}) {
     if (!space.canEdit) return this.toast('You can view this space but not add pages to it.');
-    // A shared space has one page at its top; everything else goes inside it.
-    if (space.kind === 'shared' && !parent) parent = childrenOf(space.tree)[0]?.id || null;
     const id = await this.ws.createPage(space, { parent, ...opts });
     if (parent) this.sidebar.setExpanded(space.id, parent, true);
     this.open(space, id, { focusTitle: true });
@@ -451,11 +399,6 @@ export class App {
     if (!space?.canEdit) return;
     const page = getPage(space.tree, pageId);
     if (!page) return;
-    // The page that holds a shared space cannot go to the trash on its own.
-    if (space.kind === 'shared' && !page.parent && childrenOf(space.tree).length <= 1) {
-      if (space.canManage) return this.deleteSharedSpace(space);
-      return this.toast('Only the owner can delete this shared space.');
-    }
     this.ws.trash(space, pageId);
     if (!quiet) {
       this.toast(`Moved ${displayTitle(page)} to the trash`, { action: { label: 'Undo', run: () => restorePage(space.tree, pageId) } });
@@ -481,18 +424,6 @@ export class App {
     if (this.route?.page === pageId) this.go('home');
   }
 
-  async deleteSharedSpace(space) {
-    const ok = await confirmDialog({ title: `Delete ${space.title || 'this shared space'}?`, message: 'Everyone loses access and every page in it is deleted. This cannot be undone.', confirm: 'Delete for everyone', danger: true });
-    if (!ok) return;
-    try {
-      await this.ws.deleteRoom(space.id);
-      this.toast('Shared space deleted');
-      this.go('home');
-    } catch (err) {
-      this.toast(err.message, { kind: 'error' });
-    }
-  }
-
   async toggleFavorite(space = this.space(), pageId = this.route?.page) {
     if (!space || !pageId) return;
     const was = this.ws.isFavorite(space, pageId);
@@ -506,7 +437,6 @@ export class App {
   }
 
   linkFor(space, pageId, block = null) {
-    if (space.kind === 'shared') return shareLink(space.server, space.room, null, pageId);
     const url = new URL(location.href);
     url.hash = `#/${space.id}/${pageId}${block ? `/${block}` : ''}`;
     return url.href;
@@ -516,7 +446,7 @@ export class App {
     const link = this.linkFor(space, pageId, block);
     try {
       await navigator.clipboard.writeText(link);
-      this.toast(space.kind === 'shared' ? 'Link copied. It opens for people who have access.' : 'Link copied. Private pages open only for you.');
+      this.toast('Link copied. Private pages open only for you.');
     } catch {
       this.toast(link);
     }
@@ -528,16 +458,9 @@ export class App {
     this.open(space, id);
   }
 
-  share(anchor) {
-    const space = this.space();
-    if (!space || !this.route?.page) return;
-    openShare(this, anchor, space, this.route.page);
-  }
-
   async fetchTitle(url) {
-    if (!this.wandesk?.net?.fetch) return null;
     try {
-      const res = await Promise.race([this.wandesk.net.fetch(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
+      const res = await Promise.race([fetch(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
       const html = (await res.text()).slice(0, 200000);
       const doc = new DOMParser().parseFromString(html, 'text/html');
       return (doc.querySelector('meta[property="og:title"]')?.content || doc.title || '').trim() || null;
@@ -596,20 +519,12 @@ export class App {
       if (page.kind !== 'database') items.push({ label: 'Page history', icon: 'history', run: () => openHistory(this, space, pageId) });
       if (edit && page.kind !== 'database') items.push({ label: 'Import Markdown here', icon: 'fileUp', run: () => this.importMarkdown(space, pageId) });
     }
-    if (edit) items.push({ type: 'sep' }, { label: space.kind === 'shared' && !page.parent && childrenOf(space.tree).length <= 1 ? 'Delete shared space' : 'Move to trash', icon: 'trash', danger: true, hint: fromSidebar ? 'Del' : null, run: () => this.trashPage(space, pageId) });
-    if (space.kind === 'shared' && !page.parent && !space.canManage) items.push({ type: 'sep' }, { label: 'Leave shared space', icon: 'logOut', danger: true, run: () => this.leaveSpace(space) });
+    if (edit) items.push({ type: 'sep' }, { label: 'Move to trash', icon: 'trash', danger: true, hint: fromSidebar ? 'Del' : null, run: () => this.trashPage(space, pageId) });
     if (!fromSidebar) {
       const editedBy = page.updatedBy ? ` by ${page.updatedBy}` : '';
       items.push({ type: 'sep' }, { type: 'header', label: `Edited ${new Date(page.updated || page.created || Date.now()).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}${editedBy}` });
     }
     openMenu(anchor, items, { label: `${displayTitle(page)} options` });
-  }
-
-  async leaveSpace(space) {
-    const ok = await confirmDialog({ title: `Leave ${space.title || 'this shared space'}?`, message: 'It disappears from your sidebar. You need a new invitation to come back.', confirm: 'Leave', danger: true });
-    if (!ok) return;
-    await this.ws.leaveRoom(space.id);
-    this.go('home');
   }
 
   async exportPage(space, pageId, format) {
@@ -715,24 +630,6 @@ export class App {
     openMenu(anchor, items, { label: 'Account' });
   }
 
-
-  /** Opens a shared space from an invitation or a link. */
-  async join(link) {
-    const progress = this.toast('Opening shared space...', { duration: 20000 });
-    try {
-      const space = await this.ws.joinLink(link);
-      progress();
-      this.sidebar.render();
-      const root = link.page && getPage(space.tree, link.page) ? link.page : childrenOf(space.tree)[0]?.id;
-      if (root) this.open(space, root);
-      this.toast(link.token ? `You joined ${space.title || 'a shared space'}` : `Opened ${space.title || 'shared space'}`, { kind: 'success' });
-    } catch (err) {
-      progress();
-      this.toast(err.message || 'This link could not be opened.', { kind: 'error', duration: 8000 });
-      this.go('home');
-    }
-  }
-
   /* ---------- keyboard ---------- */
 
   onKey(e) {
@@ -745,9 +642,7 @@ export class App {
     } else if (mod && e.altKey && (e.code === 'KeyN')) {
       e.preventDefault();
       const space = this.space();
-      // In a shared space a new page goes inside the current one; elsewhere it is private.
-      if (space?.kind === 'shared' && space.canEdit && this.route?.page) this.newPage(space, this.route.page);
-      else this.newPage(this.ws.personal, null);
+      this.newPage(this.ws.personal, null);
     } else if (mod && e.key === '\\') {
       e.preventDefault();
       this.toggleSidebar();

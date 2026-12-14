@@ -12,9 +12,6 @@ import { Workspace } from './data/workspace.js';
 import { wandeskBackend, wandeskKv, indexedDbBackend, localKv } from './data/backend.js';
 import { indexedDbCache, memoryCache } from './data/cache.js';
 import { App } from './ui/app.js';
-import { call, deploy, refreshDeployment } from './collab/api.js';
-import { parseLink } from './collab/protocol.js';
-import { grantEvents } from './collab/consent.js';
 
 const root = document.getElementById('app');
 applyTheme();
@@ -43,9 +40,9 @@ async function profilePicture() {
   }
 }
 
-async function start({ backend, kv, cache, user, env, collab, picture, link }) {
+async function start({ backend, kv, cache, user, env, picture }) {
   loading();
-  const ws = new Workspace({ backend, kv, cache, user, collab });
+  const ws = new Workspace({ backend, kv, cache, user });
   try {
     await ws.start();
   } catch (err) {
@@ -64,33 +61,16 @@ async function start({ backend, kv, cache, user, env, collab, picture, link }) {
     openPage: (space, pageId) => (typeof app.openPage === 'function' ? app.openPage(space || ws.personal || ws.spaces?.[0], pageId) : null),
   });
   Promise.resolve(picture).then((p) => p && app.setPicture(p));
-  if (link) {
-    history.replaceState(null, '', location.pathname + location.search);
-    app.join(link);
-  }
-}
-
-function inviteFromHash() {
-  if (!/(^|[#&])space=/.test(location.hash)) return null;
-  try {
-    return parseLink(location.href);
-  } catch {
-    return null;
-  }
 }
 
 async function boot() {
-  const link = inviteFromHash();
   const params = new URLSearchParams(location.search);
   if (import.meta.env.DEV && params.has('local')) {
     // Development sandbox: everything stays in this browser, no Wandesk account.
-    // Sharing runs on a local copy of the collaboration service; add &as=<name>
-    // in another tab to be someone else.
-    const { localCollab, devUser } = await import('./dev/local-collab.js');
-    const user = { ...devUser(params.get('as')), sandbox: true };
+    const user = { username: params.get('as') || 'you', uuid: 'local', sandbox: true };
     const ns = user.username === 'you' ? '' : `-${user.username}`;
     const backend = await indexedDbBackend(`wiki-local${ns}`);
-    start({ backend, kv: localKv(`wiki-local${ns}:`), cache: memoryCache(), user, env: 'web', collab: localCollab(user), picture: null, link });
+    start({ backend, kv: localKv(`wiki-local${ns}:`), cache: memoryCache(), user, env: 'web', picture: null });
     return;
   }
   if (typeof wandesk === 'undefined') {
@@ -105,22 +85,13 @@ async function boot() {
   } catch {
     /* pages still load; the avatar falls back to initials */
   }
-  const collab = {
-    request: (server, op, data) => call(wandesk, server, { op, ...data }),
-    deploy: (progress) => deploy(wandesk, progress),
-    refresh: (server) => refreshDeployment(wandesk, server),
-    events: wandesk.events || null,
-    grantEvents: (space) => grantEvents(wandesk, space),
-  };
   start({
     backend: wandeskBackend(wandesk),
     kv: wandeskKv(wandesk),
     cache: await indexedDbCache(),
     user,
     env,
-    collab,
     picture: profilePicture(),
-    link,
   });
 }
 

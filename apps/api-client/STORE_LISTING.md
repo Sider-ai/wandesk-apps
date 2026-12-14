@@ -18,7 +18,7 @@ Write tests and pre-request scripts in JavaScript, then run a whole collection, 
 
 Import collection v2 files, OpenAPI, HAR, Insomnia exports and cURL commands, and copy any request as code in 17 languages.
 
-Requests go straight from your browser, or through the WanDesk relay when a server does not allow requests from web pages. Signed in, your workspace syncs across devices and you can share collections with other WanDesk users.
+Requests use the browser’s network connection and follow its cross-origin rules. Signed in, your workspace syncs across devices and you can share collections with other WanDesk users.
 
 API Client works on a laptop, tablet or phone, follows your light or dark setting and is built to be usable with a keyboard and a screen reader.
 

@@ -6,30 +6,12 @@ export function sdk() {
   return typeof window !== 'undefined' ? window.wandesk : undefined;
 }
 
-export function wandeskEnv() {
-  return sdk()?.env || 'web';
-}
-
-export function isSignedIn() {
-  try {
-    return !!sdk()?.auth?.isSignedIn();
-  } catch {
-    return false;
-  }
-}
-
 let userPromise = null;
 export function currentUser({ refresh = false } = {}) {
   if (refresh) userPromise = null;
   userPromise ||= sdk().auth.getUser().then((u) => u && ({ uuid: String(u.uuid), username: String(u.username || ''), email: u.email || null }));
   userPromise.catch(() => { userPromise = null; });
   return userPromise;
-}
-
-export async function signIn() {
-  await sdk().auth.signIn();
-  userPromise = null;
-  return currentUser();
 }
 
 const pictureCache = new Map();

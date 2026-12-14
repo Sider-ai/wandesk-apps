@@ -5,10 +5,7 @@
  * that match what the server accepts. No DOM and no app state, so they are
  * easy to test.
  */
-import {
-  STATUSES, STATUS_LABEL, SUBMIT_STATUSES, PRIORITIES, PRIORITY_LABEL, TYPES, TYPE_LABEL, CHANNELS, CHANNEL_LABEL,
-  normTag, normTags, isEmail,
-} from '../shared/model.js';
+import { STATUSES, STATUS_LABEL, SUBMIT_STATUSES, PRIORITIES, PRIORITY_LABEL, TYPES, TYPE_LABEL, CHANNELS, CHANNEL_LABEL, normTag, normTags } from '../shared/model.js';
 import { CONDITION_FIELDS, OP_LABEL } from '../shared/rules.js';
 import { randomId } from '../shared/ids.js';
 
@@ -146,15 +143,10 @@ export function actionFields(kind, customFields = []) {
     { value: 'add_follower', label: 'Add follower' },
   ];
   for (const f of customFields) out.push({ value: `field:${f.id}`, label: `Set ${f.title}`, custom: true });
-  if (kind === 'trigger') {
-    out.push({ value: 'notify_requester', label: 'Email the requester' });
-    out.push({ value: 'notify_email', label: 'Email an address' });
-  }
   return out;
 }
 
 export function actionValueKind(field, customFields = []) {
-  if (field === 'notify_requester' || field === 'notify_email') return 'email';
   if (field.startsWith('field:')) return valueKind(field, 'is', customFields);
   switch (field) {
     case 'status': return 'status';
@@ -184,8 +176,6 @@ export function defaultAction(field, customFields = []) {
     case 'assignee': return { field, value: 'me' };
     case 'add_follower': return { field, value: 'me' };
     case 'group': return { field, value: '' };
-    case 'notify_requester': return { field, subject: 'Re: {{ticket.subject}}', body: 'Hi {{requester.first_name}},\n\n{{comment.text}}' };
-    case 'notify_email': return { field, to: '', subject: '[{{desk.name}}] {{ticket.subject}}', body: 'Request #{{ticket.id}} from {{requester.name}} needs attention.\n\n{{comment.text}}' };
     default:
       if (field.startsWith('field:')) return { field, value: defaultValue(field, 'is', customFields) };
       return { field, value: '' };
@@ -279,8 +269,6 @@ export function describeAction(a, names = {}, customFields = []) {
     case 'remove_tags': return `Remove tags ${valueText('tags', a.value)}`;
     case 'set_tags': return `Replace tags with ${valueText('tags', a.value)}`;
     case 'add_follower': return `Add ${valueText('agent', a.value, names)} as a follower`;
-    case 'notify_requester': return 'Email the requester';
-    case 'notify_email': return `Email ${a.to || 'an address'}`;
     default:
       if (a.field.startsWith('field:')) return `Set ${fieldLabel(a.field, names)} to ${valueText(kind, a.value, names, a.field)}`;
       return a.field;
@@ -308,10 +296,7 @@ function lowerFirst(s) {
 
 function checkActions(actions, kind) {
   for (const a of actions || []) {
-    if (a.field === 'notify_email' && !isEmail(String(a.to || '').trim().toLowerCase())) return 'Enter a valid email address for each "Email an address" action';
-    if ((a.field === 'notify_requester' || a.field === 'notify_email') && !String(a.body || '').trim()) return 'Write the email body for each email action';
     if (['add_tags', 'remove_tags'].includes(a.field) && !normTags(a.value).length) return 'Enter at least one tag for each tag action';
-    if (kind === 'macro' && (a.field === 'notify_requester' || a.field === 'notify_email')) return 'Macros cannot send emails';
   }
   return null;
 }

@@ -94,9 +94,8 @@ import { recentFiles } from '../lib/recent.js';
 import { importableFiles, nothingImportable } from '../lib/importfiles.js';
 import { madeFiles, withMade } from '../lib/made.js';
 import { listVersions } from '../lib/versions.js';
-import { publishPage, findSite, unpublishPage } from '../lib/publish.js';
 import { listCustomTemplates } from '../lib/customtemplates.js';
-import { Doc, versioning, publishing } from '../lib/doc.js';
+import { Doc, versioning } from '../lib/doc.js';
 import { currentTheme, isDark, darkPage, setDarkPage, onThemeChange } from '../ui/theme.js';
 import { UNITS, recallUnit, rememberUnit } from '../lib/units.js';
 import { setAutocorrectEnabled, setCapitalizeSentencesEnabled } from '../lib/autocorrect.js';
@@ -109,7 +108,6 @@ import { createLayoutTab } from './layout-tab.js';
 import { createLineNumbers } from './line-numbers.js';
 import { createHyphenation } from './hyphenation.js';
 import { defaultPageSettings } from '../lib/page-defaults.js';
-import { createCollaboration, localGuest } from './collab.js';
 import { createVersionHistory } from './version-history.js';
 import { openCompareDialog } from './compare-dialog.js';
 import { parseDiagramDescription } from '../engine/diagram-builder.js';
@@ -401,7 +399,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   const undo = tool('Undo', 'undo', () => engine?.undo(), { disabled: true, shortcut: `${MOD_KEY}+Z` });
   // With nothing to redo, Redo becomes Repeat: it runs the last command again, as F4 does. A design change undone
   // (a theme, a watermark) is something to redo (onHistoryEnd).
-  const redoable = () => !!engine && (engine.session.future.length > 0 || !collab.live && designVersions.redo.length > 0);
+  const redoable = () => !!engine && (engine.session.future.length > 0 || designVersions.redo.length > 0);
   const redo = tool('Redo', 'redo', () => { if (!engine) return; if (redoable() || !editCommands.canRepeat()) engine.redo(); else editCommands.repeat(); }, { disabled: true, shortcut: `${MOD_KEY}+Shift+Z` });
   // Format area: Font/Paragraph/Tabs/Borders/Bullets/Style dialogs, Styles pane, paste options, Dictate.
   const formatArea = createFormatArea({ editor: () => engine, pkg: () => pkg, error, refresh: () => chrome?.refresh(), host: () => host, unit: () => rulers?.unit ?? 'in',
@@ -904,7 +902,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   const protectionHooks = {};
   const protectedDocument = () => !!protectionHooks.protectedDocument?.();
   const references = createReferences({ editor: () => engine, pkg: () => pkg, error, onChange: () => update(),
-    base: { protectedDocument, trackingLocked: () => !!protectionHooks.trackingLocked?.(), shared: () => !!collab?.live, canEditHeader: editorCommands.canEditHeader, editHeader: editorCommands.editHeader, canUpdateFields: editorCommands.canUpdateFields, updateFields: editorCommands.updateFields,
+    base: { protectedDocument, trackingLocked: () => !!protectionHooks.trackingLocked?.(), canEditHeader: editorCommands.canEditHeader, editHeader: editorCommands.editHeader, canUpdateFields: editorCommands.canUpdateFields, updateFields: editorCommands.updateFields,
       openBookmarks: () => bookmarks.click(), showFieldCodes: () => { if (engine && !editorCommands.marksVisible?.()) editorCommands.toggleMarks?.(); } } });
   const baseExtendMenu = editorCommands.extendMenu, baseContextMenuItems = editorCommands.contextMenuItems;
   Object.assign(editorCommands, references.commands);
@@ -1026,7 +1024,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     return fn();
   };
   const cloud = !local;
-  const canPublish = () => cloud && publishing.enabled && P.canHost() && !!doc.path;
   let statusBar = null, backstage = null, keymap = null;
   const STATUS_HIDDEN = 'documents:statusbar-hidden';
   Object.assign(editorCommands, {
@@ -1059,39 +1056,32 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     // Undo history.
     undoLabel: () => {
       const top = engine?.session.history.at(-1);
-      return top ? labelOf(top) : !collab.live && designVersions.undo.at(-1)?.label || null;
+      return top ? labelOf(top) : designVersions.undo.at(-1)?.label || null;
     },
     // What Redo puts back, named as when it was made (a shared document's steps are not told apart).
     redoLabel: () => {
-      if (!engine || collab.live) return null;
+      if (!engine) return null;
       const next = engine.session.future.at(-1);
       return next ? next.label || null : designVersions.redo.at(-1)?.label || null;
     },
     // What Undo steps back through, latest first: the editor's own steps, then the design changes before them (onHistoryEnd).
     undoHistory: () => engine ? [...[...engine.session.history].reverse().map(entry => labelOf(entry) || 'Edit'),
-      ...(collab.live ? [] : [...designVersions.undo].reverse().map(entry => entry.label || 'Design Change'))] : [],
+      ...([...designVersions.undo].reverse().map(entry => entry.label || 'Design Change'))] : [],
     async undoSteps(count) {
       let left = count;
       for (; left > 0 && engine?.session.history.length; left--) engine.undo();
       // Each design change reopens the package: one after the other.
       // A step not taken (typing while it opened) ends the run.
-      for (; left > 0 && designVersions.undo.length && !collab.live && !reopening && !destroyed; left--) if (!await stepDesignVersion('undo')) break;
+      for (; left > 0 && designVersions.undo.length && !reopening && !destroyed; left--) if (!await stepDesignVersion('undo')) break;
       engine?.focus();
     },
     // File.
     openBackstage: (section, options) => backstage?.open(section, options),
     saveAs: cloud ? () => backstage.open('save') : null,
     saveCopy: download,
-    sendCopy: download,
     savePdf: () => savePdf(),
     renameDocument: cloud ? () => { title.focus(); title.select(); } : null,
     versionHistory: cloud && versioning.enabled ? () => backstage.open('info', { scrollTo: 'bs-versions' }) : null,
-    publishWeb: cloud && publishing.enabled && P.canHost() ? () => backstage.open('share') : null,
-    shareItems: cloud ? () => [
-      ...(publishing.enabled && P.canHost() ? [{ label: 'Publish to the Web…', icon: 'share', disabled: !engine || failed, onSelect: () => backstage.open('share') }] : []),
-      { label: 'Send a Copy (.docx)', icon: 'download', disabled: !engine || failed, onSelect: download },
-      { label: 'Send as PDF', icon: 'pdf', disabled: !engine || failed, onSelect: () => savePdf() },
-    ] : null,
     exportAs(kind) {
       const exporter = exporters[kind]; if (!exporter || !engine || failed) return;
       try { engine.finishComposition(); const [ext, type, make] = exporter; P.downloadBlob(new Blob([exportBody(make)], { type: `${type};charset=utf-8` }), fileName(ext)); }
@@ -1217,9 +1207,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   const picturesExtendMenu = editorCommands.extendMenu, picturesContextMenuItems = editorCommands.contextMenuItems;
   editorCommands.extendMenu = (id, kit) => [...(picturesExtendMenu?.(id, kit) || []), ...pictures.extendMenu(id, kit)];
   editorCommands.contextMenuItems = (context, kit) => [...(picturesContextMenuItems?.(context, kit) || []), ...pictures.contextMenuItems(context, kit)];
-  // Live co-editing and version history (collab.js, version-history.js).
   let versionZoom = null;
-  const collabUser = () => (local ? localGuest() : { id: session.user?.uuid || session.username, name: session.username });
   const exportDocxBlob = async (andDownload = false) => {
     await ready; if (!engine || failed) throw new Error('The document is not open.');
     engine.finishComposition();
@@ -1235,34 +1223,15 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     if (andDownload) P.downloadBlob(blob, P.ensureDocx(title.value || 'Untitled document').replace(/\.docx$/i, '.pdf'));
     return blob;
   };
-  // Edits made while the document is shared are undone through the room, not the editor's history: an earlier
-  // Design change undone afterwards would reopen the package as it was then, without them.
-  // The pictures each package had when it was opened: its parts hold their bytes, which pictures added later lack.
-  const openedAssets = new WeakMap();
-  const collab = createCollaboration({ editor: () => (failed ? null : engine), pkg: () => pkg, baseAssets: () => openedAssets.get(pkg) || Object.keys(pkg?.assets || {}), doc, local, error, onChange: () => { if (collab?.live) { designVersions.undo = []; designVersions.redo = []; } update(); updateStatus(); }, documentName: () => title.value, user: collabUser,
-    saveFirst: () => save(), exportDocx: exportDocxBlob, exportPdf: exportPdfBlob, readOnly: () => !!pkg?.readOnly });
-  const versionHistory = createVersionHistory({ editor: () => (failed ? null : engine), pkg: () => pkg, doc, error, author: () => session.username, live: () => collab.live,
+  const versionHistory = createVersionHistory({ editor: () => (failed ? null : engine), pkg: () => pkg, doc, error, author: () => session.username,
     restoreFile: version => restoreVersionFile(version, { confirm: false }), onChange: () => fitWidth(),
     // Side by side, both documents fit their width; the zoom comes back when the version closes.
     onPreview: open => { if (open) { versionZoom ??= zoom.value === 'custom' ? customZoom.value : zoom.value; zoomControl.set('fit'); } else if (versionZoom !== null) { zoomControl.set(versionZoom); versionZoom = null; } },
     compare: original => openCompareDialog({ mode: 'compare', editor: () => engine, pkg: () => pkg, documentName: () => title.value, author: () => session.username, openDocument: file => importFile?.(file),
       currentBytes: async () => new Uint8Array(await exportDocxBlob().then(b => b.arrayBuffer())), error, original }) });
   if (!local) doc.versionMeta = () => ({ author: session.username });
-  // Someone who can only comment on a shared document is under comments-only protection for the Review tab too:
-  // Track Changes, Accept and Reject are refused up front, rather than tried, refused by the room and taken back.
-  const documentProtection = reviewHooks.protection;
-  reviewHooks.protection = () => {
-    const own = documentProtection?.();
-    return collab.live?.role === 'commenter' && !['readOnly', 'forms'].includes(own?.edit) ? { edit: 'comments', enforcement: true } : own;
-  };
-  Object.assign(editorCommands, collab.commands, { autoSave: ({ enabled } = {}) => editorCommands.setAutosave?.(!!enabled) });
+  Object.assign(editorCommands, { autoSave: ({ enabled } = {}) => editorCommands.setAutosave?.(!!enabled) });
   if (cloud && versioning.enabled) editorCommands.versionHistory = () => versionHistory.open();
-  const collabShareItems = editorCommands.shareItems;
-  editorCommands.shareItems = () => [...collab.shareItems(), ...(collabShareItems?.() || [{ label: 'Download a Copy (.docx)', icon: 'download', disabled: !engine || failed, onSelect: download }])];
-  const collabExtendTab = editorCommands.extendTab;
-  editorCommands.extendTab = (id, kit) => [...(collabExtendTab?.(id, kit) || []), ...collab.extendTab(id, kit)];
-  const collabExtendMenu = editorCommands.extendMenu;
-  editorCommands.extendMenu = (id, kit) => [...(collabExtendMenu?.(id, kit) || []), ...collab.extendMenu(id, kit)];
   const chrome = createCanvasChrome({ title, status, account: account?.nodes, local, focusEditor: () => engine?.focus(), commands: editorCommands,
     controls: { undo, redo, find, paragraphStyle, editStyle, newStyle, clearParagraphFormatting, outline, outlineLevel,
       characterStyle, editCharacterStyle, newCharacterStyle, clearTextFormatting, fontFamily, fontSize, fontSizeMenu, bold, italic, underline,
@@ -1298,8 +1267,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     versionsAvailable: () => !!doc.path,
     // A version that could not be written says so, as the Version History pane does.
     saveVersionNow: () => doc.saveVersionNow().then(v => { if (!v) throw new Error('The version could not be saved.'); toast('Version saved'); }).catch(e => { if (!destroyed) error(e); }),
-    // Replacing the file of a shared document would be undone by the room when it reopens; the room restores it instead.
-    restoreVersion: async version => { if (!collab.live) return restoreVersionFile(version); if (await versionHistory.restore(version)) backstage.close({ focus: true }); },
+    restoreVersion: restoreVersionFile,
     exportAs: kind => editorCommands.exportAs(kind),
     save: () => save(), download, saveTemplate: cloud ? saveTemplate : null, savePdf: () => savePdf(), rename: cloud ? () => { title.focus(); title.select(); } : null,
     saveStatus: () => status.getAttribute('aria-label'),
@@ -1336,20 +1304,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
         return el('figure.bs-page', {}, thumb, el('figcaption', {}, `Page ${i + 1}`));
       }), ...(sheets.length > max ? [el('p.bs-muted', {}, `and ${sheets.length - max} more`)] : []));
     },
-    shareAvailable: () => true,
-    shareWithPeople: () => collab.share(),
     openVersionHistory: cloud && versioning.enabled ? () => versionHistory.open() : null,
-    publish: canPublish() || (cloud && publishing.enabled && P.canHost()) ? async () => {
-      await ready; if (!engine || failed) throw new Error('The document is not open.');
-      // A template or other file whose edits go to a new .docx (inside the Wandesk desktop, where Save puts it) is
-      // published as that .docx, as a new document is: the page then follows the file the edits are saved in.
-      if (!doc.path || doc.waitsForPlace) { await save(); if (!doc.path || doc.waitsForPlace) throw new Error('Save the document first.'); }
-      engine.finishComposition();
-      const html = exportBody(() => documentHtml(engine.model, { title: title.value || 'Document' }));
-      return publishPage(doc.path, title.value || 'Document', html, { existing: await findSite(doc.path) });
-    } : null,
-    findSite: cloud ? () => (doc.path && P.canHost() ? findSite(doc.path) : Promise.resolve(null)) : null,
-    unpublish: site => unpublishPage(site),
     setEditingMode: mode => editorCommands.setEditingMode(mode), preferences: section => openPreferencesDialog(section),
     // The File button says whether the File view it opens is showing.
     onOpen: () => { engine?.finishComposition(); root?.querySelector('.ribbon-file')?.setAttribute('aria-expanded', 'true'); },
@@ -1391,13 +1346,12 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   const paneObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (kept && kept === document.activeElement) keepInView(kept); });
   for (const node of content.children) paneObserver?.observe(node);
   root = el('section.canvas-workspace.ed-workspace', {}, chrome.header, chrome.toolbar,
-    message, collab.banner, el('div.canvas-editor-body', {}, chrome.navigation, content),
+    message, el('div.canvas-editor-body', {}, chrome.navigation, content),
     statusBar.el, backstage.el,
     openInput, imageInput, ...pictures.inputs, ...insert.inputs);
   chrome.attach(root);
   // Who is here, beside Share in the title bar.
   const titleActions = chrome.header.querySelector('.canvas-title-actions');
-  titleActions?.insertBefore(collab.avatars, titleActions.querySelector('.ed-share'));
   // The chrome's own shortcuts and the user's bindings from Customize Keyboard; they run before the
   // document's built-in chords, so a binding of your own takes precedence.
   const builtInChords = {
@@ -1601,7 +1555,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       find.disabled = false; finder.refresh();
       stats.textContent = pageStatus();
       if (pkg.readOnly) words.textContent = 'Read only'; else updateWordCount();
-      chrome.refresh(); review.refresh(); statusBar?.refresh(); collab.refresh(); tables.refresh();
+      chrome.refresh(); review.refresh(); statusBar?.refresh(); tables.refresh();
       return;
     }
     for (const control of viewingControls()) if (control.dataset.viewingOff !== undefined) { control.disabled = false; delete control.dataset.viewingOff; }
@@ -1719,7 +1673,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     lineSpacing.value = format.lineRule === 'auto' && [1, 1.15, 1.5, 2, 2.5, 3].includes(format.lineSpacing) ? String(format.lineSpacing) : '';
     if (document.activeElement !== spaceBefore) spaceBefore.value = format.spaceBefore ?? '';
     if (document.activeElement !== spaceAfter) spaceAfter.value = format.spaceAfter ?? '';
-    chrome.refresh(); review.refresh(); reviewTools.refresh(); formatArea.refresh(); versionHistory.refresh(); collab.refresh(); tables.refresh();
+    chrome.refresh(); review.refresh(); reviewTools.refresh(); formatArea.refresh(); versionHistory.refresh(); tables.refresh();
     stats.textContent = pageStatus();
     updateWordCount();
     statusBar?.refresh();
@@ -1798,15 +1752,9 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   function updateStatus() {
     if (destroyed || failed) return;
     if (pkg?.readOnly) { renderStatus('Read only', 'monitor'); status.disabled = true; saveButton.disabled = true; return; }
-    // A tab that leaves saving to the owner's has its edits safe only once the room has them.
-    const waiting = doc.writes === false && collab?.live?.status === 'offline' ? collab.live.pending : -1;
     const [label, name, state] = doc.status === 'saving' ? ['Saving…', 'spinner', 'saving']
       : doc.status === 'error' ? ['Not saved', 'alert', 'error']
       : doc.status === 'offline' ? ['Offline', 'wifiOff', 'offline']
-      : waiting >= 0 ? ['Offline', 'wifiOff', 'offline']
-      // The owner joined their own room from a link, and its file is not known here: nothing saves it until the file is opened.
-      : doc.writes === false && !local && !doc.path && collab?.live?.role === 'owner' ? ['Shared · open its file to save', 'cloudOff', 'unsaved']
-      // A shared document's other tabs leave saving to the owner's (see collab/live.js).
       : doc.writes === false ? (local ? ['Shared in this browser', 'monitor', 'local'] : ['Shared · saved by the owner', 'cloud', 'saved'])
       // Inside the Wandesk desktop a new document's edits wait for a first Save to ask where they go: AutoSave cannot write them yet.
       : doc.waitsForPlace ? ['Not saved yet', 'cloudOff', 'unsaved']
@@ -1814,8 +1762,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       : local ? ['On this device', 'monitor', 'local']
       : doc.path ? ['Saved to Wandesk', 'cloud', 'saved'] : ['Not saved yet', 'cloud', 'unsaved'];
     renderStatus(label, name, state);
-    if (label === 'Shared · open its file to save') status.title = 'You own this shared document. Changes made here are kept with it, and saved to its file when you open it from your documents';
-    if (waiting >= 0) status.title = waiting ? `Offline: ${waiting === 1 ? 'a change is' : `${waiting} changes are`} waiting to reach the others` : 'Offline: the shared document cannot be reached';
     if (label === 'Not saved yet' && doc.waitsForPlace) status.title = 'Not saved yet. Save to choose where it goes; AutoSave starts then';
     status.disabled = (!doc.exporter || doc.status === 'saving');
     if (doc.exporter) saveButton.disabled = false;
@@ -1916,7 +1862,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     // Undo past the editor's own history steps back through design-wide changes.
     created.onHistoryEnd = direction => {
       const list = direction === 'undo' ? designVersions.undo : designVersions.redo;
-      if (!list.length || reopening || collab.live) return false;
+      if (!list.length || reopening) return false;
       stepDesignVersion(direction);
       return true;
     };
@@ -1951,7 +1897,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     }
     const previous = engine, range = [...previous.model.range], scrollTop = host.scrollTop, scrollLeft = host.scrollLeft, scale = previous.zoom;
     previous.destroy(); releasePictures();
-    pkg = opened.pkg; decodedPictures = opened.images; openedAssets.set(pkg, Object.keys(pkg.assets || {}));
+    pkg = opened.pkg; decodedPictures = opened.images;
     engine = createEngine(CanvasEditor, opened.images, opened.measure);
     engine.setZoom(scale);
     const length = engine.model.text.length;
@@ -2008,7 +1954,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     if (designProtected()) return false;
     // The editor reopens on the changed package, which the room does not hold: the others would not get it, and
     // the editor would stop sharing with them.
-    if (collab.live) { error(new Error('Themes, style sets, watermarks and page backgrounds cannot be changed while the document is shared. Stop sharing to change them.')); return false; }
     reopening = true;
     try {
       // Text typed while the change is made is in neither package: the change is made again from the document
@@ -2042,7 +1987,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   }
   async function stepDesignVersion(direction) {
     const from = direction === 'undo' ? designVersions.undo : designVersions.redo, to = direction === 'undo' ? designVersions.redo : designVersions.undo;
-    if (collab.live || engine?.viewOnly) return false;
+    if (engine?.viewOnly) return false;
     if (from.length && designProtected()) return false;
     const entry = from.pop(); if (!entry) return false;
     reopening = true;
@@ -2054,7 +1999,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   }
   editorCommands.changePackage = changePackage;
   // The context menu's Undo and Redo also step through package-level (Design) changes.
-  editorCommands.packageHistory = () => ({ undo: !collab.live && !reviewTools.protectionEnforced && designVersions.undo.length > 0, redo: !collab.live && !reviewTools.protectionEnforced && designVersions.redo.length > 0 });
+  editorCommands.packageHistory = () => ({ undo: !reviewTools.protectionEnforced && designVersions.undo.length > 0, redo: !reviewTools.protectionEnforced && designVersions.redo.length > 0 });
   editorCommands.exportPackage = () => engine && !pkg?.readOnly ? engine.export(pkg) : null;
 
   const ready = (async () => {
@@ -2078,7 +2023,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     // that saves into it, as a word processor opens one. It failed as an unreadable archive.
     const bytes = doc.blob?.size === 0 ? null : doc.blob;
     const opened = handed || (bytes ? await openCanvasDocument(bytes, { beforeLayout: pkg => registerRevisionAuthors(pkg.paragraphs) }) : await editorCommands.newDocumentDefaults?.(blank(), openCanvasDocument) || { pkg: blank(), images: new Map() });
-    pkg = opened.pkg; openedAssets.set(pkg, Object.keys(pkg.assets || {}));
+    pkg = opened.pkg;
     // Save As copies a read-only document's own bytes, under the extension they go by.
     if (pkg.readOnly) doc.originalExtension = pkg.fileExtension;
     const images = opened.images; decodedPictures = images;
@@ -2157,7 +2102,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     const active = document.activeElement;
     const typing = active && !root.contains(active) && (active.isContentEditable || /^(TEXTAREA|SELECT)$/.test(active.tagName) || active.tagName === 'INPUT' && !/^(button|checkbox|radio|file|submit|reset|image|color|range)$/.test(active.type));
     if (!typing) engine.focus();
-    collab.attach();
     showDocumentTitle();
   })().catch(e => {
     releasePictures();
@@ -2189,8 +2133,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     get engine() { return engine; },
     /** Whether the document opened as a read-only preview or not at all, so that nothing here can save it. */
     get unsaveable() { return settled && !doc.exporter; },
-    /** Whether changes to a shared document have not reached the others yet, and are kept nowhere else (collab.js). */
-    get undelivered() { return collab.undelivered; },
     get commands() { return editorCommands; },
     async flush() {
       if (destroyed) return true;
@@ -2205,7 +2147,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       // A save that never answers (a stalled connection) must not keep the user in the editor: after a while
       // leaving asks, as it does after a failed save, and the save itself goes on.
       // In a shared document this tab does not save, the edits are only safe once the room has them.
-      const flushing = doc.flush().then(saved => saved && collab.deliver());
+      const flushing = doc.flush();
       flushing.catch(() => {});
       let timer;
       // Time spent in Wandesk's Save dialog is the user's, not a stalled connection: the wait starts over while it is open.
@@ -2225,7 +2167,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       printAbort.abort();
       destroyed = true; linkCard.destroy(); tables.destroy(); paragraphBorderModal?.close(); paragraphShadingModal?.close(); bookmarkModal?.close(); hyperlinkModal?.close(); pageSetupModal?.close(); paragraphModal?.close(); styleModal?.close(); tableModal?.close(); imageModal?.close(); fontPopover?.close(); colorPalette?.close(); highlightPalette?.close(); baselineModal?.close(); characterSpacingModal?.close(); textWidthModal?.close(); kerningModal?.close(); underlineModal?.close();
       backstage?.close({ focus: false });
-      fitObserver?.disconnect(); paneObserver?.disconnect(); rulers?.destroy(); views.destroy(); chrome.destroy(); formatArea.destroy(); review.destroy(); reviewTools.destroy(); collab.destroy(); versionHistory.destroy(); references.destroy(); insert.destroy(); draw.destroy(); pictures.destroy(); editingCommands.destroy(); proofing.destroy(); for (const module of pageModules) module.destroy();
+      fitObserver?.disconnect(); paneObserver?.disconnect(); rulers?.destroy(); views.destroy(); chrome.destroy(); formatArea.destroy(); review.destroy(); reviewTools.destroy(); versionHistory.destroy(); references.destroy(); insert.destroy(); draw.destroy(); pictures.destroy(); editingCommands.destroy(); proofing.destroy(); for (const module of pageModules) module.destroy();
       releasePictures();
       doc.removeEventListener('status', updateStatus);
       doc.removeEventListener('conflict', onConflict);

@@ -63,7 +63,6 @@ export type AIImageOptions = {
 // Model id for mask inpainting. WanDesk lists "Stable Diffusion 1.5 Inpainting"
 // among its Cloudflare models without printing the id; this is Cloudflare's id
 // for that model. Override with `model` if Wandesk's catalog differs
-// (wandesk.drivers.call('wandesk-image-generation', 'models', {}) lists it).
 export const INPAINT_MODEL = '@cf/runwayml/stable-diffusion-v1-5-inpainting';
 const MAX_SIDE = 1024;
 

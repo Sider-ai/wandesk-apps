@@ -12,7 +12,6 @@ import { applySelection, canvasRect, selectionBounds, selectionGrid } from '../.
 import { anyVisible, emptyGrid, gridDocBounds, gridFromImage, readMask, readRGBA, writeRect } from '../../model/tiles';
 import { EDIT_MAX_SIDE, editImage, generateImages, requestSize, toAIError } from '../../imaging/ai/desktop-ai';
 import type { IRect, Mask8, RGBA8 } from '../../imaging/types';
-import { ensureSignedIn } from '../retouch/ai';
 import { mergedImage } from '../retouch/source';
 import { drawImage, field, openWorkspace, options } from '../retouch/workspace';
 import { runJob } from './client';
@@ -187,7 +186,6 @@ async function studio(s: Session) {
     busy(true);
     say('Connecting to Wandesk…', 'busy');
     try {
-      await ensureSignedIn();
       if (ac.signal.aborted) return;
       const n = remembered.count;
       say(`Generating ${n === 1 ? 'one variation' : `${n} variations`}… this can take a little while.`, 'busy');

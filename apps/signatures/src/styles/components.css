@@ -341,8 +341,7 @@ body.modal-open { overflow: hidden; }
 }
 /* Signing screens keep a fixed footer (progress + Finish); toasts land on
    top of it otherwise, covering the very controls the toast talks about.
-   sign.html mounts the footer at the bottom edge; in-shell self-signing
-   stacks it above the mobile tab bar (see .shell .sign-footer). The offset
+   The footer sits above the mobile tab bar (see .shell .sign-footer). The offset
    clears the footer at its tallest, which is when the progress row wraps
    above the buttons on a narrow screen. */
 body:has(.sign-footer) .toast-root { bottom: calc(118px + var(--safe-b)); }

@@ -11,7 +11,6 @@ import { gridDocBounds, readMask, readRGBA } from '../../model/tiles';
 import { toAIError, type AIError } from '../../imaging/ai/desktop-ai';
 import { CancelledError, type IRect, type Mask8, type RGBA8 } from '../../imaging/types';
 import { compositeRGBA } from '../pixels';
-import { ensureSignedIn } from '../retouch/ai';
 import { buffersOf, channel } from '../retouch/client';
 import { mergedImage } from '../retouch/source';
 import { drawImage } from '../retouch/workspace';
@@ -92,7 +91,6 @@ export class Generator {
     this.busy(true);
     this.say('Connecting to Wandesk…', 'busy');
     try {
-      await ensureSignedIn();
       if (ac.signal.aborted) return;
       const r = await work(ac.signal, (t) => this.say(t, 'busy'));
       if (ac.signal.aborted) return;

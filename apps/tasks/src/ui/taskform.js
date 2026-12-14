@@ -459,10 +459,6 @@ export function openTaskForm({ task = null, listId = null, due = null, prefill =
       el('div.select-wrap', {},
         el('select.select', {
           id: 'tf-list',
-          // Moving a task out of a collaborative list would leave the other
-          // members' copies behind; the task stays where everyone shares it.
-          disabled: editing && !!store.listById(task.listId)?.collab,
-          title: editing && store.listById(task.listId)?.collab ? 'Tasks in a shared list stay there' : null,
           onchange: (e) => { draft.listId = e.target.value; },
         },
           store.lists.length

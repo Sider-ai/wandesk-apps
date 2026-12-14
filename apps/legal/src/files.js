@@ -10,10 +10,8 @@
  */
 import { app } from './app.js';
 import { newId } from './core/ids.js';
-import { call } from './team.js';
 
 export const MAX_BYTES = 50 * 1024 * 1024;
-export const TEAM_MAX_BYTES = 8 * 1024 * 1024; // what the team server accepts per file
 const memory = new Map(); // demo: path -> Blob
 const urlCache = new Map(); // path -> object URL
 
@@ -31,13 +29,10 @@ function safeName(name) {
 export async function saveFile(file, { folder = 'firm', name } = {}) {
   const fileName = name || file.name || 'document';
   if (file.size > MAX_BYTES) throw new Error(`${fileName} is larger than 50 MB.`);
-  if (app.team?.url && file.size > TEAM_MAX_BYTES) throw new Error(`${fileName} is larger than 8 MB, the limit for files in a shared firm.`);
   const path = `docs/${safeName(folder)}/${newId()}-${safeName(fileName)}`;
   const type = file.type || guessType(fileName);
   if (app.demo || typeof wandesk === 'undefined') {
     memory.set(path, file);
-  } else if (app.team?.url) {
-    await call(app.team.url, 'fileWrite', { path, data: await toBase64(file), type }, { timeoutMs: 120000 });
   } else {
     await wandesk.fs.write(path, file, { createMissingParents: true, overwrite: true });
   }
@@ -49,10 +44,7 @@ export async function readFile(ref) {
   if (!blob && typeof ref.demoText === 'string') blob = new Blob([ref.demoText], { type: 'text/plain' });
   if (!blob) {
     if (app.demo || typeof wandesk === 'undefined') throw new Error('This file is not available in the demo.');
-    if (app.team?.url) {
-      const out = await call(app.team.url, 'fileRead', { path: ref.path }, { timeoutMs: 120000 });
-      blob = new Blob([fromBase64(out.data)], { type: ref.type || out.type || '' });
-    } else blob = await wandesk.fs.read(ref.path);
+    blob = await wandesk.fs.read(ref.path);
   }
   if (ref.type && blob.type !== ref.type) blob = new Blob([blob], { type: ref.type });
   return blob;
@@ -84,10 +76,7 @@ export async function deleteFile(ref) {
   urlCache.delete(ref.path);
   // Sample documents carry their text and have no stored file.
   if (app.demo || typeof wandesk === 'undefined' || typeof ref.demoText === 'string') return;
-  if (app.team?.url) {
-    await call(app.team.url, 'fileDelete', { path: ref.path });
-    return;
-  }
+
   try {
     await wandesk.fs.delete(ref.path);
   } catch (err) {
@@ -137,11 +126,4 @@ async function toBase64(blob) {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
-}
-
-function fromBase64(b64) {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
 }

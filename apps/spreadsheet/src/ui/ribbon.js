@@ -453,7 +453,7 @@ const groupsFor = name => ({
     ['Notes', large(c('ribbon.note', 'note', 'note')), c('ribbon.deleteNote', 'deleteNote', 'deleteNote'), a('ribbon.notesOnThisSheet', 'notes', 'selectSpecial', 'notes', { ariaLabel: 'ribbon.notesOnThisSheetName' })],
     ['Changes', large(direct('ribbon.showChanges', 'showChanges', 'showChanges', null, { isChecked: ctx => !!ctx.flags?.()?.changesPane }))],
     ['Protection', large(c('ribbon.protectSheet', 'protectSheet', 'protectSheet')), direct('ribbon.protectWorkbook', 'protectBook', 'protectWorkbook', null, { isChecked: ctx => !!ctx.wb.structureProtected }), c('ribbon.protectedRanges', 'protectRanges', 'protectRanges')],
-    ['Collaboration', c('ribbon.share', 'share', 'share'), c('ribbon.sendCopy', 'sendCopy', 'sendCopy'), c('ribbon.versionHistory', 'versions', 'versions')],
+    ['Collaboration', c('ribbon.share', 'share', 'share'), c('ribbon.versionHistory', 'versions', 'versions')],
   ],
   View: [
     ['Workbook Views', large(direct('ribbon.normalView', 'normalView', 'viewMode', 'normal', { ariaLabel: 'ribbon.normalViewName', isChecked: ctx => (ctx.viewMode?.() || 'normal') === 'normal' })),

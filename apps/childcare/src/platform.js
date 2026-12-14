@@ -76,26 +76,6 @@ export async function fetchProfilePicture(username) {
   return null;
 }
 
-const wsKey = (uuid) => `childcare.workspaces:${uuid}`;
-
-/**
- * The person's last known school list (worker URLs, roles, school names, no
- * children's data), so a failed read does not open their own empty school.
- */
-export function rememberWorkspaces(uuid, ws) {
-  try {
-    localStorage.setItem(wsKey(uuid), JSON.stringify(ws));
-  } catch {}
-}
-
-export function cachedWorkspaces(uuid) {
-  try {
-    return JSON.parse(localStorage.getItem(wsKey(uuid)) || 'null');
-  } catch {
-    return null;
-  }
-}
-
 export function clearProfilePicture() {
   try {
     localStorage.removeItem(PIC_KEY);

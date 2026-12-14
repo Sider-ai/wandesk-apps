@@ -11,15 +11,6 @@ import { mountShell } from './ui/shell.js';
 
 const appRoot = document.getElementById('app');
 
-// The shell must open with no network: a service worker keeps the built app
-// and a copy of the WanDesk SDK on disk. Registered after load so it never
-// competes with first paint; in dev, Vite's module server stays untouched.
-if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.error(err));
-  });
-}
-
 function showError(title, message, onRetry) {
   appRoot.replaceChildren(el('div.auth-view', {},
     el('div.empty-icon', { html: icon('wifiOff', 30) }),

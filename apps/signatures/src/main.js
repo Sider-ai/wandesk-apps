@@ -2,11 +2,9 @@ import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { store } from './lib/store.js';
-import { signlinks } from './lib/services.js';
 import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
-import { afterPull, runTimers } from './ui/actions.js';
 
 const appRoot = document.getElementById('app');
 
@@ -69,15 +67,9 @@ async function boot() {
   });
   if (shouldOnboard(store)) openOnboarding();
 
-  // Catch up on what happened while the app was closed: signer activity, and
-  // anything the clock did (expiry, reminders that came due).
-  if (store.listDocs().some((d) => (d.status === 'sent' || d.status === 'expired') && !d.sample)) {
-    signlinks.pull({ force: true }).then(afterPull).catch(() => {});
-    runTimers().catch(() => {});
-  }
 }
 
 // Dev-only handle for console debugging.
-if (import.meta.env?.DEV) window.__sig = { store, signlinks };
+if (import.meta.env?.DEV) window.__sig = { store };
 
 start();

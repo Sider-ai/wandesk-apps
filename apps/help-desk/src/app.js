@@ -104,11 +104,10 @@ class App extends EventTarget {
   }
 
   async createDesk({ name, agentName }) {
-    const res = await serverApi.createDesk(LOCAL, {
+    const res = await serverApi.createDesk({
       name,
       agentName,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      appUrl: appBaseUrl(),
     });
     await rememberDesk({ server: LOCAL, desk: res.desk, name, role: 'owner' });
     this.doc.desks[deskRef(LOCAL, res.desk)] = { server: LOCAL, desk: res.desk, name, role: 'owner', at: Date.now() };
@@ -211,11 +210,6 @@ class App extends EventTarget {
     return this.replica?.users.get(id)?.name || 'Unknown customer';
   }
 
-  helpCenterUrl() {
-    const meta = this.replica?.meta;
-    if (!meta?.portal?.enabled || this.server === LOCAL) return null;
-    return `${appBaseUrl()}#/help/${this.server}/${this.api.desk}`;
-  }
 }
 
 export const app = new App();

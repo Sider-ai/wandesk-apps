@@ -16,7 +16,7 @@ import { singleKeysOn } from '../shortcuts.js';
 
 const PANEL_KEY = 'sv:builder-panel';
 
-export async function mount(container, { app, session, sid, frame }) {
+export async function mount(container, { app, session, frame }) {
   const state = { editingId: null, dragging: null };
   const narrow = () => window.matchMedia('(max-width: 900px)').matches;
   let panelKind = (() => {
@@ -412,7 +412,6 @@ export async function mount(container, { app, session, sid, frame }) {
   frame.setActions([
     h('button', { type: 'button', class: 'btn hide-narrow', title: `Preview (${modKey()}+Shift+P)`, onclick: preview }, icon('eye'), 'Preview'),
     h('button', { type: 'button', class: 'btn btn-ghost btn-icon show-narrow', 'aria-label': 'Preview', onclick: preview }, icon('eye')),
-    h('a', { class: 'btn btn-primary hide-narrow', href: `#/s/${sid}/collect` }, 'Collect responses', icon('chevRight', { size: 14 })),
   ]);
 
   /* ---- Session ---- */

@@ -539,7 +539,6 @@ export function createMiroMigration(deps) {
         <div class="dialog-footer"><button type="button" class="secondary" id="miro-select-all">${t("Select shown")}</button><button type="button" class="secondary" id="miro-select-none">${t("Clear selection")}</button></div>
         <p class="dialog-copy" id="miro-selection" role="status" aria-live="polite"></p>
         <div id="miro-board-list" class="slide-choices" role="group" aria-label="${escape(t("Miro boards"))}"></div>
-        ${deps.canTemplate?.() === false ? "" : `<label class="check-field"><input type="checkbox" id="miro-template">${t("Import as template")}</label>`}
         <label class="check-field"><input type="checkbox" id="miro-force">${t("Migrate again even if already migrated")}</label>
         <div class="dialog-footer">
           <button type="button" class="secondary" id="miro-dry-run">${t("Dry run")}</button>

@@ -14,7 +14,6 @@ const DEFAULTS = {
   consoleHeight: 220,
   rightPanel: null,
   rightWidth: 360,
-  transport: 'auto',
   timeoutMs: 0,
   followRedirects: true,
   wrapResponse: true,

@@ -21,8 +21,6 @@ import {
 
 /** The lists the folding headings own. One of each per page — the sidebar is
  *  rendered once. */
-const BOOKING_LIST_ID = 'side-booking';
-const MAIL_LIST_ID = 'side-mail';
 const FILTER_LIST_ID = 'side-categories';
 
 export function renderSidebar(ctx) {
@@ -41,11 +39,6 @@ export function renderSidebar(ctx) {
   );
 
   root.append(buildMini(ctx));
-  root.append(buildBookingLinks(ctx));
-  root.append(buildMailInvites(ctx));
-  // Categories last, at the foot of the sidebar: the filter is set up once and
-  // then mostly left alone, so it no longer stands between the month picker
-  // and the booking links, which are what the sidebar is used for day to day.
   root.append(buildFilters(ctx));
 
   return root;
@@ -91,191 +84,6 @@ function buildFoldingSection({ title, noun, listId, collapsed, note, focusKey, o
     ]),
   );
   return section;
-}
-
-/**
- * The user's booking links. Each row opens the editor; the copy button copies
- * the shareable URL (disabled with an explanation while the per-user worker is
- * still being deployed, which the first link creation kicks off). Rendered only
- * when the booking module exists — a service-mode or degraded boot shows the
- * sidebar exactly as before.
- */
-function buildBookingLinks(ctx) {
-  const { booking, settings, actions } = ctx;
-  if (!booking) return el('div', { hidden: true });
-  const pages = booking.getPages();
-
-  const collapsed = !!settings.bookingLinksCollapsed;
-  // A paused link is a page guests are being turned away from, so it is the
-  // one thing here worth saying with the section shut. (The rows themselves
-  // carry the same word on an "Off" pill.)
-  const off = pages.filter((p) => !p.enabled).length;
-  const section = buildFoldingSection({
-    title: 'Booking links',
-    noun: 'booking links',
-    listId: BOOKING_LIST_ID,
-    collapsed,
-    note: off ? `${off} off` : null,
-    focusKey: 'book-collapse',
-    onToggle: () => actions.toggleBookingLinks(),
-  });
-  const list = el('div', { class: 'book-list', id: BOOKING_LIST_ID, hidden: collapsed });
-
-  pages.forEach((page) => {
-    const url = booking.linkFor(page.id);
-    list.append(
-      el('div', { class: 'book-item' }, [
-        el('button', {
-          class: 'book-item__open',
-          type: 'button',
-          title: 'Edit booking link',
-          dataset: { focusKey: `book-${page.id}` },
-          on: { click: () => actions.editBookingPage(page) },
-        }, [
-          el('span', { class: 'book-item__title', text: page.title }),
-          // A paused link is the one thing about a row worth noticing without
-          // opening it, and "· off" tacked onto the 11px meta line was easy to
-          // scan straight past. Same state pill the details card uses.
-          el('span', { class: 'book-item__meta' }, [
-            `${page.durationMin} min`,
-            page.enabled ? null : el('span', { class: 'book-item__off', text: 'Off' }),
-          ]),
-        ]),
-        el('button', {
-          class: 'icon-btn book-item__copy',
-          type: 'button',
-          'aria-label': url ? `Copy link for ${page.title}` : 'Preparing your link…',
-          title: url ? 'Copy booking link' : 'Preparing your link…',
-          disabled: !url,
-          dataset: { focusKey: `book-copy-${page.id}` },
-          // The copy icon, like every other copy-to-clipboard button in the app
-          // (the meeting link, the RSVP links, the booking editor's own Copy) —
-          // a chain link here read as "open the page", which is the one thing
-          // this button does not do.
-          html: icon('copy', { size: 'sm' }),
-          on: { click: () => actions.copyBookingLink(page) },
-        }),
-      ]),
-    );
-  });
-
-  list.append(
-    el('button', {
-      class: 'btn btn--ghost book-new',
-      type: 'button',
-      dataset: { focusKey: 'book-new' },
-      html: icon('plus', { size: 'sm' }) + '<span>New booking link</span>',
-      title: 'Share a link that lets others book time with you',
-      on: { click: () => actions.newBookingPage() },
-    }),
-  );
-
-  section.append(list);
-  return section;
-}
-
-/**
- * Mail-detected invitations waiting for a decision (see mail-intake.js). Every
- * row is a pre-parsed view model — plain strings only, so nothing here ever
- * touches `record.ical` or calls into ics.js. Rendered only when there is
- * something pending, same as buildBookingLinks with no booking module.
- */
-function buildMailInvites(ctx) {
-  const { mail, settings, actions } = ctx;
-  if (!mail) return el('div', { hidden: true });
-  const pending = mail.intake.getPending();
-  if (!pending.length) return el('div', { hidden: true });
-
-  const collapsed = !!settings.mailInvitesCollapsed;
-  const section = buildFoldingSection({
-    title: 'Invitations',
-    noun: 'invitations',
-    listId: MAIL_LIST_ID,
-    collapsed,
-    note: `${pending.length} waiting`,
-    focusKey: 'mail-collapse',
-    onToggle: () => actions.toggleMailInvites(),
-  });
-  const list = el('div', { class: 'mail-list', id: MAIL_LIST_ID, hidden: collapsed });
-
-  pending.forEach((row) => list.append(buildMailRow(row, actions)));
-
-  section.append(list);
-  return section;
-}
-
-/** One pending row: title + hint pill, when, sender, and the primary action
- *  (Add / Add as new / Remove event) with Ignore and Block. A row with nothing
- *  safe for a press to mean — a cancellation from someone who is not the
- *  event's organizer — offers no primary action at all, and says why.
- *  Block asks for a second press instead of opening a dialog — the row itself
- *  says so once pressed, and reverts if nothing follows. */
-function buildMailRow(row, actions) {
-  const sender = row.fromName ? `${row.fromName} · ${row.fromEmail}` : row.fromEmail;
-  return el('div', { class: 'mail-item' }, [
-    el('div', { class: 'mail-item__title' }, [
-      el('span', { text: row.title || '(No title)' }),
-      row.hint ? el('span', { class: 'mail-item__pill', text: row.hint }) : null,
-    ]),
-    row.whenText ? el('div', { class: 'mail-item__meta', text: row.whenText }) : null,
-    sender ? el('div', { class: 'mail-item__meta', text: sender }) : null,
-    row.blockedReason
-      ? el('div', {
-          class: `mail-item__meta${row.canApply === false ? ' mail-item__warn' : ''}`,
-          text: row.blockedReason,
-        })
-      : null,
-    el('div', { class: 'mail-item__actions' }, [
-      row.canApply === false
-        ? null
-        : el('button', {
-            class: 'btn btn--primary',
-            type: 'button',
-            text: row.action || 'Add',
-            dataset: { focusKey: `mail-add-${row.id}` },
-            on: { click: () => actions.addMailInvite(row.id) },
-          }),
-      el('button', {
-        class: 'btn',
-        type: 'button',
-        text: 'Ignore',
-        dataset: { focusKey: `mail-ignore-${row.id}` },
-        on: { click: () => actions.ignoreMailInvite(row.id) },
-      }),
-      buildBlockButton(row, actions),
-    ]),
-  ]);
-}
-
-function buildBlockButton(row, actions) {
-  const btn = el('button', {
-    class: 'icon-btn',
-    type: 'button',
-    'aria-label': `Block ${row.fromEmail}`,
-    title: 'Block sender',
-    dataset: { focusKey: `mail-block-${row.id}` },
-    html: icon('close', { size: 'sm' }),
-  });
-  let timer = null;
-  btn.addEventListener('click', () => {
-    if (btn.dataset.confirm === '1') {
-      actions.blockMailSender(row.id);
-      return;
-    }
-    btn.dataset.confirm = '1';
-    btn.classList.add('is-confirm');
-    btn.title = `Click again to block ${row.fromEmail}`;
-    btn.setAttribute('aria-label', `Click again to block ${row.fromEmail}`);
-    clearTimeout(timer);
-    // Revert after a few seconds so a stray later click can't land as a block.
-    timer = setTimeout(() => {
-      delete btn.dataset.confirm;
-      btn.classList.remove('is-confirm');
-      btn.title = 'Block sender';
-      btn.setAttribute('aria-label', `Block ${row.fromEmail}`);
-    }, 4000);
-  });
-  return btn;
 }
 
 function defaultTime(day) {
@@ -371,7 +179,6 @@ function daysWithEvents(store, days) {
   }
   return set;
 }
-
 
 function buildFilters(ctx) {
   const { store, settings, actions } = ctx;

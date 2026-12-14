@@ -14,7 +14,6 @@ import { ensureFont, fontFamilies, localFontAccessSupported, type FontFamilyInfo
 import { analyzeText, rankFonts, rerank, variantsOf, type FontCandidate, type FontMatch, type FontRenderer, type TextSample } from '../../imaging/text/match-font';
 import { matchFontWithAI, toAIError } from '../../imaging/ai/desktop-ai';
 import { compositeRGBA } from '../pixels';
-import { ensureSignedIn } from '../retouch/ai';
 import { DocView, drawImage, openWorkspace } from '../retouch/workspace';
 import { commit, editLayers, selectedTextLayers, session } from './session';
 import './match-font.css';
@@ -291,7 +290,6 @@ export async function matchFontDialog(e: Editor) {
     askAI.disabled = true;
     say('Asking Wandesk AI…');
     try {
-      await ensureSignedIn();
       const order = await matchFontWithAI(sampleCrop, names);
       if (!ws.dialog.isConnected) return;
       if (!order.length) {

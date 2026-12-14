@@ -53,8 +53,6 @@ export function paletteCommands(flags = {}) {
     c('palette.cmd.saveACopy', 'File', 'duplicate', 'saveAs'),
     c('palette.cmd.renameSpreadsheet', 'File', 'pencil', 'rename'),
     flags.share && c('palette.cmd.share', 'File', 'share', 'share', null, { keywords: 'invite collaborate people access permission send email username' }),
-    flags.mail && c('palette.cmd.sendACopy', 'File', 'sendCopy', 'sendCopy', null, { keywords: 'email mail attachment attach send xlsx pdf csv' }),
-    flags.mail && flags.share && c('palette.cmd.sendALink', 'File', 'sendLink', 'sendLink', null, { keywords: 'email mail link invite share view edit' }),
     c('palette.cmd.documentDetails', 'File', 'info', 'docInfo', null, { keywords: 'info size path statistics' }),
     c('palette.cmd.versionHistory', 'File', 'clock', 'versions', null, { keywords: 'snapshots restore backup earlier revert undo save version' }),
     c(flags.changesPane ? 'palette.cmd.hideChanges' : 'palette.cmd.showChanges', 'File', 'showChanges', 'showChanges', null, { keywords: 'track changes edits history who changed audit log recent review' }),

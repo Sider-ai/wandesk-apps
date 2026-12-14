@@ -84,8 +84,6 @@ export function createTopbar(ctx) {
     cmd('scriptToVideo', { icon: 'script', label: 'Script to video...' }),
     cmd('findHighlights', { icon: 'highlights', label: 'Find highlights...' }),
     cmd('export', { icon: 'export', label: 'Export...' }),
-    cmd('shareReview', { icon: 'shareReview', label: 'Share for review...' }),
-    cmd('reviewComments', { icon: 'comment', label: 'Review comments' }),
     cmd('save', { icon: 'cloudCheck' }),
     'separator',
     cmd('undo', { icon: 'undo' }),
@@ -113,8 +111,6 @@ export function createTopbar(ctx) {
       { label: 'Timelines', icon: 'timelines', submenu: () => ctx.timelines?.menuItems() || [] },
       'separator',
       cmd('export', { icon: 'export', label: 'Export...' }),
-      cmd('shareReview', { icon: 'shareReview', label: 'Share for review...' }),
-      cmd('reviewComments', { icon: 'comment', label: 'Review comments', checked: Boolean(ctx.review?.open) }),
       ctx.exportStill ? { label: 'Export frame as image', icon: 'image', onSelect: () => ctx.exportStill() } : null,
       cmd('save', { icon: 'cloudCheck' }),
       'separator',
@@ -229,8 +225,6 @@ export function createTopbar(ctx) {
 
   const exportBtn = h('button.btn.primary.export-btn', { type: 'button', 'data-tip': 'Export', 'data-tip-cmd': 'export' }, icon('export', 16), h('span', 'Export'));
   exportBtn.addEventListener('click', () => ctx.openExport());
-  const shareBtn = h('button.btn.share-btn', { type: 'button', 'data-tip': 'Share for review' }, icon('shareReview', 16), h('span', 'Share'));
-  shareBtn.addEventListener('click', () => commands.run('shareReview'));
   const shortcutsBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Keyboard shortcuts', 'data-tip': 'Keyboard shortcuts' }, icon('keyboard', 18));
   shortcutsBtn.addEventListener('click', () => ctx.openShortcuts());
 
@@ -241,7 +235,7 @@ export function createTopbar(ctx) {
   const el = h('header.topbar', { role: 'banner' },
     h('div.topbar-left', menuBtn, menubar, status),
     h('div.topbar-center', nameBtn),
-    h('div.topbar-right', layoutBtn, shortcutsBtn, account, shareBtn, exportBtn, sdkMenu),
+    h('div.topbar-right', layoutBtn, shortcutsBtn, account, exportBtn, sdkMenu),
   );
 
   const fmt = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });

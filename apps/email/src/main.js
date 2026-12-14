@@ -110,10 +110,6 @@ async function start() {
   const resumable = () => drafts.list()
     .find((entry) => !isDraftSending({ username, mailPath, id: entry.id })) ?? null;
 
-  // New-mail pushes need both: notifications to receive them, and a
-  // persistent subscription to run the handler that sends them.
-  const canPush = Boolean(wandesk.notifications?.enable && wandesk.notifications?.status && wandesk.events?.onPersistent);
-
   const app = renderApp(root, {
     fs: wandesk.fs,
     mailPath,
@@ -125,13 +121,11 @@ async function start() {
     flagStore: accountStore(),
     kv: wandesk.kv ?? null,
     notifications: wandesk.notifications ?? null,
-    perms: wandesk.perms ?? null,
     // The Events API, where this WanDesk has it: the shell watches `.mail` over
     // it instead of polling, so mail shows up as it lands and a change made
     // on another device shows up here. Without it the shell falls back to a
     // timed check.
     events: window.wandesk?.events ?? null,
-    canPush,
     // `hooks` lets the shell hear about the sent copy it has to list, and
     // carries the signature, read fresh on every open.
     onCompose: (prefill, hooks) => openCompose({
@@ -176,7 +170,7 @@ async function start() {
   if (shouldOnboard()) {
     openOnboarding({
       notificationsOn: await app.notificationsOn(),
-      onNotify: canPush ? () => app.enableNotifications() : null,
+      onNotify: window.Notification ? () => app.enableNotifications() : null,
     });
   }
 }

@@ -15,7 +15,7 @@ let index = null;
 const JUMPS = () => [
   ...ALL_NAV.map((n) => ({ label: n.label, href: n.href, icon: n.icon })),
   { label: 'Settings', href: '#/settings', icon: 'settings' },
-  { label: 'Team access', href: '#/settings/team', icon: 'users' },
+  { label: 'Team members', href: '#/settings/team', icon: 'users' },
   { label: 'Late fee policy', href: '#/settings/late-fees', icon: 'percent' },
 ];
 

@@ -118,8 +118,6 @@ export function welcomeBlocks() {
     bullet('New page: Ctrl/Cmd + Alt + N', 1),
     bullet('Move a block: Ctrl/Cmd + Shift + Up or Down', 1),
     bullet('Indent and outdent: Tab and Shift + Tab', 1),
-    h(2, 'Share'),
-    t('Use Share at the top right to invite people to a page and everything under it. They can view, comment or edit, and you see who is looking at the same page.'),
     { type: 'quote', text: 'Tip: pages can be databases too. Open Tasks in the sidebar to see a board.' },
   ];
 }

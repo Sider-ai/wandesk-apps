@@ -72,16 +72,6 @@ async function boot() {
   });
 }
 
-
-/* The built app works with no connection at all: the service worker
-   keeps the shell, the data layer keeps a local mirror. Dev servers
-   transform modules on the fly, so only production registers it. */
-if (import.meta.env?.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.error('Service worker failed', err));
-  });
-}
-
 /* Dev-only handle for the mock harness and console debugging. */
 if (import.meta.env?.DEV) window.__inv = { store };
 

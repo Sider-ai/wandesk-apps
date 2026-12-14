@@ -1,16 +1,13 @@
 /**
  * Ticket operations shared by the agent API, the help center and email
  * import: creating tickets, applying updates with their event trail and
- * triggers, finding or creating customers, and sending notifications.
+ * triggers, finding or creating customers, managing tickets.
  */
 import { deskKeys } from '../shared/keys.js';
 import { randomId, secret } from '../shared/ids.js';
-import {
-  STATUSES, PRIORITIES, TYPES, CHANNELS, LIMITS, cleanLine, normEmail, normTags, oneOf, emailDomain,
-  cleanFieldValue, isUnsolved, ValidationError, cleanText,
-} from '../shared/model.js';
-import { sanitizeHtml, htmlToText, preview, escapeHtml, textToHtml } from '../shared/html.js';
-import { matches, applyActions, renderPlaceholders } from '../shared/rules.js';
+import { STATUSES, PRIORITIES, TYPES, CHANNELS, LIMITS, cleanLine, normEmail, normTags, oneOf, emailDomain, cleanFieldValue, ValidationError, cleanText } from '../shared/model.js';
+import { sanitizeHtml, htmlToText, preview, textToHtml } from '../shared/html.js';
+import { matches, applyActions } from '../shared/rules.js';
 import { fail } from './http.js';
 
 /** Fields recorded in the event trail when they change. */
@@ -196,7 +193,6 @@ function cleanAttachment(a) {
 export function runTriggers(triggers, { before, after, event, actor, comment, me }) {
   let t = after;
   const fired = [];
-  const notifications = [];
   for (const trig of triggers || []) {
     if (!trig.active) continue;
     if (trig.event === 'created' && event !== 'created') continue;
@@ -205,56 +201,13 @@ export function runTriggers(triggers, { before, after, event, actor, comment, me
     const res = applyActions(t, trig.actions, { me });
     t = res.ticket;
     fired.push({ id: trig.id, title: trig.title });
-    for (const n of res.notifications) notifications.push({ ...n, trigger: trig.title });
   }
-  return { ticket: t, fired, notifications };
-}
-
-export function portalLink(meta, desk, ticket) {
-  if (!meta?.appUrl || !meta?.server) return '';
-  return `${meta.appUrl.replace(/#.*$/, '')}#/help/${meta.server}/${desk}/requests/${ticket.id}?key=${ticket.key}`;
-}
-
-/** Send trigger notifications by email. Failures are reported, not thrown. */
-export async function sendNotifications(env, { meta, desk, ticket, requester, agentName, comment, notifications }) {
-  const results = [];
-  if (!notifications.length) return results;
-  if (!env.email || !meta.email?.enabled) {
-    return notifications.map((n) => ({ to: null, ok: false, skipped: env.email ? 'disabled' : 'offline', trigger: n.trigger }));
-  }
-  const link = portalLink(meta, desk, ticket);
-  const data = { ticket, requester, agent: { name: agentName }, desk: meta, link, commentText: comment?.text || '' };
-  for (const n of notifications) {
-    const to = n.kind === 'notify_requester' ? requester?.email : normEmail(n.to);
-    if (!to || requester?.suspended) {
-      results.push({ to: null, ok: false, skipped: 'no_email', trigger: n.trigger });
-      continue;
-    }
-    const recipients = [to, ...(n.kind === 'notify_requester' ? ticket.ccs || [] : [])].slice(0, 10);
-    // The daily cap counts emails delivered, one per recipient.
-    if (env.store && !(await env.store.allow(deskKeys(desk).rate('mail', 'day'), env.emailCap ?? 500, 86400, recipients.length))) {
-      results.push({ to: null, ok: false, skipped: 'daily_limit', trigger: n.trigger });
-      continue;
-    }
-    const subject = cleanLine(renderPlaceholders(n.subject || '[{{desk.name}}] {{ticket.subject}}', data), 300);
-    const bodyText = renderPlaceholders(n.body || '{{comment.text}}', data);
-    const text = `${bodyText}\n\n${link ? `View your request: ${link}\n\n` : ''}Request #${ticket.id}`;
-    const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;line-height:1.5;color:#1d2125">${textToHtml(bodyText)}${
-      link ? `<p><a href="${escapeHtml(link)}">View your request</a></p>` : ''
-    }<p style="color:#6b7280;font-size:12px">Request #${ticket.id} &middot; ${escapeHtml(meta.name || 'Help desk')}</p></div>`;
-    try {
-      const res = await env.email({ to: recipients, subject: `${subject} [#${ticket.id}]`, text, html, replyTo: meta.email.replyTo || (meta.email.inbox && meta.email.address) || undefined });
-      results.push({ to: recipients, ok: !(res?.failed?.length), failed: res?.failed || [], trigger: n.trigger });
-    } catch (e) {
-      results.push({ to: recipients, ok: false, error: e?.code || e?.message || 'send_failed', trigger: n.trigger });
-    }
-  }
-  return results;
+  return { ticket: t, fired };
 }
 
 /**
  * Create a ticket. `actor` is { type: 'agent'|'customer'|'system', id, name }.
- * Returns { ticket, events, notifications }.
+ * Returns { ticket, events }.
  */
 export async function createTicket(env, desk, ctx, input, actor) {
   const { store } = env;
@@ -323,7 +276,7 @@ export async function createTicket(env, desk, ctx, input, actor) {
   const spam = actor.type === 'customer' && input.spam === true;
   if (spam) ticket.spam = true;
   const trig = spam
-    ? { ticket, fired: [], notifications: [] }
+    ? { ticket, fired: [] }
     : runTriggers(cfg.triggers, { before: null, after: ticket, event: 'created', actor: actor.type, comment, me: actor.id });
   ticket = trig.ticket;
   if (ticket.status === 'solved') ticket.solvedAt = now;
@@ -347,10 +300,7 @@ export async function createTicket(env, desk, ctx, input, actor) {
   if (ticket.submitterWandesk) records.push({ key: K.submitterTicket(ticket.submitterWandesk, id), value: 1 });
   if (ticket.status === 'solved') records.push({ key: K.solved(id), value: now });
   await store.commit(K, records, { k: 't', id, v: ticket, by: actor.id || null, ev: summarizeEvents(events, actor) });
-  const notified = await sendNotifications(env, {
-    meta, desk, ticket, requester, agentName: actor.name, comment, notifications: trig.notifications,
-  });
-  return { ticket, events, requester, notified };
+  return { ticket, events, requester };
 }
 
 /** The @handles in a note, lowercased ("Thanks @al." mentions al). */
@@ -424,7 +374,7 @@ export async function updateTicket(env, desk, ctx, id, input, actor) {
   // A closed ticket keeps its fields; triggers on its rating can still notify.
   if (before.status === 'closed') after = { ...before, csat: after.csat };
   const changes = diffTickets(before, after);
-  if (!changes.length && !comment && !input.csat && !input.force) return { ticket: before, events: [], notified: [] };
+  if (!changes.length && !comment && !input.csat && !input.force) return { ticket: before, events: [] };
   // Timestamps that drive reporting and service level targets.
   const stamps = { updatedAt: now, updatedBy: actor.id || null };
   if (comment) {
@@ -484,12 +434,7 @@ export async function updateTicket(env, desk, ctx, id, input, actor) {
     if (before.submitterWandesk) await store.del(K.submitterTicket(before.submitterWandesk, id)).catch(() => {});
   }
   if (before.status === 'solved' && ticket.status !== 'solved') await store.del(K.solved(id)).catch(() => {});
-  let notified = [];
-  if (trig.notifications.length) {
-    const requester = await store.get(K.user(ticket.requester));
-    notified = await sendNotifications(env, { meta, desk, ticket, requester, agentName: actor.name, comment, notifications: trig.notifications });
-  }
-  return { ticket, events, notified };
+  return { ticket, events };
 }
 
 /**

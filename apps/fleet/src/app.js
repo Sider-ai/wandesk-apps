@@ -11,8 +11,6 @@ export const app = {
   demo: false,
   env: 'web',
   avatarUrl: null,
-  team: null, // { url, role, business } when working in a shared fleet
-  workspaces: null,
   reloading: false, // the app is reloading itself (see reloadApp)
   today: () => todayISO(),
   settings: () => app.store.state.settings,
@@ -22,7 +20,7 @@ export const app = {
 export const DRIVER_COLLECTIONS = new Set(['inspections', 'fuel', 'issues', 'meters', 'comments']);
 
 export function role() {
-  return app.team ? app.team.role : 'owner';
+  return 'owner';
 }
 
 /** Whether the current person may change records in a collection. */

@@ -33,7 +33,7 @@ export const assigneeFromName = (name) => {
 // Task details for the selected objects, in a side panel like Tags. Every
 // change is one undoable edit applied to each selected task.
 export function createTaskPanel(api) {
-  let panel, board, ids, signature, people, opener, stale, jiraMarkup;
+  let panel, board, ids, signature, opener, stale, jiraMarkup;
   // The value each text or date field last showed. A field being typed in
   // keeps its text; a value that changed meanwhile shows once focus leaves.
   const shown = new WeakMap();
@@ -163,7 +163,6 @@ export function createTaskPanel(api) {
     const key = JSON.stringify([
       items.map((i) => [i.id, i.task, i.text]),
       canWrite,
-      people,
     ]);
     if (key === signature) return;
     signature = key;
@@ -210,47 +209,6 @@ export function createTaskPanel(api) {
         .filter((i) => i.task.assignee)
         .map((i) => [i.task.assignee.id, i.task.assignee.name]),
     );
-    // A member list arriving does not interrupt an assignee being typed.
-    // Once focus leaves, the existing focusout refresh shows the picker.
-    const typingAssignee = q("#task-assignee-text") === document.activeElement;
-    if (people && typingAssignee) stale = true;
-    if (people && !typingAssignee) {
-      q("#task-assignee-field").hidden = false;
-      q("#task-assignee-text-field").hidden = true;
-      const list = new Map(people.map((p) => [p.id, p]));
-      for (const [id, name] of names)
-        if (!list.has(id)) list.set(id, { id, name, member: false });
-      const entries = (member) =>
-        [...list.values()]
-          .filter((p) => !!p.member === member)
-          .map((p) => [p.id, p.name, true]);
-      const select = q("#task-assignee");
-      // Everyone is on the board unless an administrator can also choose
-      // from the organization; then the two kinds of people are grouped.
-      if (entries(false).length) {
-        const group = (label, list) =>
-          list.length
-            ? `<optgroup label="${escape(t(label))}">${listOptions(list, assignee, assignee === MIXED)}</optgroup>`
-            : "";
-        select.innerHTML =
-          (assignee === MIXED
-            ? `<option value="${MIXED}" disabled selected>${t("Mixed")}</option>`
-            : "") +
-          listOptions([["", t("Unassigned")]], assignee, assignee === MIXED) +
-          group("On this board", entries(true)) +
-          group("Not on this board", entries(false));
-      } else
-        options(
-          select,
-          [["", t("Unassigned")], ...entries(true)],
-          assignee,
-          assignee === MIXED,
-        );
-      q("#task-assignee-note").hidden =
-        assignee === MIXED || !assignee || !!list.get(assignee)?.member;
-    } else {
-      q("#task-assignee-field").hidden = true;
-      q("#task-assignee-text-field").hidden = false;
       const input = q("#task-assignee-text");
       fill(input, assignee === MIXED ? "" : names.get(assignee) || "");
       input.placeholder = assignee === MIXED ? t("Mixed") : t("Unassigned");
@@ -267,7 +225,6 @@ export function createTaskPanel(api) {
         .sort()
         .map((n) => `<option value="${escape(n)}"></option>`)
         .join("");
-    }
     for (const field of ["start", "due"]) {
       const v = value((i) => i.task[field] || ""),
         input = q(`#task-${field}`);
@@ -298,28 +255,10 @@ export function createTaskPanel(api) {
           ) || q("#task-close")
         ).focus({ preventScroll: true });
     }
-    q("#task-jira-send").hidden = !api.jira.available();
-    q("#task-jira-send").disabled = !canWrite;
     panel
       .querySelectorAll("#task-fields select, #task-fields input")
       .forEach((el) => (el.disabled = !canWrite));
     keepFocus(focused);
-  }
-  async function loadPeople() {
-    const current = board;
-    // The list from last time shows at once, then the one fetched now, so
-    // people who joined or left the board since are offered correctly.
-    const requests = new Set([api.people(), api.people(true)]);
-    for (const request of requests)
-      try {
-        const list = await request;
-        if (panel && board === current) {
-          people = list;
-          render();
-        }
-      } catch {
-        /* Free text remains available when member lists cannot load. */
-      }
   }
   function open() {
     const origin = document.activeElement;
@@ -331,14 +270,13 @@ export function createTaskPanel(api) {
     ids = new Set(targets().map((i) => i.id));
     if (!ids.size)
       return api.toast("Select sticky notes, shapes, or text to plan tasks.");
-    people = null;
     stale = false;
     panel = document.createElement("section");
     jiraMarkup = undefined;
     panel.id = "task-panel";
     panel.className = "task-panel panel";
     panel.setAttribute("aria-label", t("Task details"));
-    panel.innerHTML = `<div class="search-heading"><strong>${t("Task details")}</strong><button type="button" class="text-btn" id="task-close">${t("Close")}</button></div><p id="task-summary" role="status"></p><p id="task-readonly" class="task-help" hidden>${t("You can view these task details but not change them.")}</p><div class="task-actions"><button type="button" class="primary" id="task-make">${t("Make task")}</button><button type="button" class="text-btn" id="task-remove">${t("Remove task details")}</button></div><div id="task-fields"><label class="field">${t("Status")}<select id="task-status"></select></label><label class="field" id="task-assignee-field">${t("Assignee")}<select id="task-assignee" aria-describedby="task-assignee-note"></select><small id="task-assignee-note" hidden>${t("Not on this board, so they are not notified and cannot open it. Share the board with them first.")}</small></label><label class="field" id="task-assignee-text-field" hidden>${t("Assignee")}<input id="task-assignee-text" maxlength="120" list="task-assignee-names" autocomplete="off"><datalist id="task-assignee-names"></datalist></label><div class="field-row"><label class="field">${t("Start date")}<input id="task-start" type="date" min="0100-01-01" max="9999-12-31"><small id="task-start-mixed" hidden>${t("Mixed")}</small></label><label class="field">${t("Due date")}<input id="task-due" type="date" min="0100-01-01" max="9999-12-31"><small id="task-due-mixed" hidden>${t("Mixed")}</small></label></div><label class="field">${t("Priority")}<select id="task-priority"></select></label><p id="task-jira" class="task-help"></p><button type="button" class="secondary" id="task-jira-send" hidden>${t("Send to Jira")}</button></div><p id="task-error" role="alert" hidden></p><p class="task-help">${t("Task details apply to every selected sticky note, shape, or text. Each change can be undone.")}</p>`;
+    panel.innerHTML = `<div class="search-heading"><strong>${t("Task details")}</strong><button type="button" class="text-btn" id="task-close">${t("Close")}</button></div><p id="task-summary" role="status"></p><p id="task-readonly" class="task-help" hidden>${t("You can view these task details but not change them.")}</p><div class="task-actions"><button type="button" class="primary" id="task-make">${t("Make task")}</button><button type="button" class="text-btn" id="task-remove">${t("Remove task details")}</button></div><div id="task-fields"><label class="field">${t("Status")}<select id="task-status"></select></label><label class="field" id="task-assignee-text-field">${t("Assignee")}<input id="task-assignee-text" maxlength="120" list="task-assignee-names" autocomplete="off"><datalist id="task-assignee-names"></datalist></label><div class="field-row"><label class="field">${t("Start date")}<input id="task-start" type="date" min="0100-01-01" max="9999-12-31"><small id="task-start-mixed" hidden>${t("Mixed")}</small></label><label class="field">${t("Due date")}<input id="task-due" type="date" min="0100-01-01" max="9999-12-31"><small id="task-due-mixed" hidden>${t("Mixed")}</small></label></div><label class="field">${t("Priority")}<select id="task-priority"></select></label><p id="task-jira" class="task-help"></p></div><p id="task-error" role="alert" hidden></p><p class="task-help">${t("Task details apply to every selected sticky note, shape, or text. Each change can be undone.")}</p>`;
     api.canvas().parentElement.append(panel);
     api.layout?.();
     const q = (s) => panel.querySelector(s);
@@ -350,25 +288,12 @@ export function createTaskPanel(api) {
     q("#task-status").onchange = (e) => setField("status", e.target.value);
     q("#task-priority").onchange = (e) =>
       setField("priority", e.target.value || null);
-    q("#task-assignee").onchange = (e) =>
-      setField(
-        "assignee",
-        e.target.value
-          ? {
-              id: e.target.value,
-              name:
-                e.target.selectedOptions[0]?.textContent.trim() ||
-                e.target.value,
-            }
-          : null,
-      );
     q("#task-assignee-text").onchange = (e) =>
       setField("assignee", assigneeFromName(e.target.value));
     for (const field of ["start", "due"])
       q(`#task-${field}`).onchange = (e) =>
         setField(field, e.target.value || null);
     // Sends already run one at a time; the button keeps keyboard focus.
-    q("#task-jira-send").onclick = () => api.jira.send(selected());
     for (const event of ["copy", "cut", "paste"])
       panel.addEventListener(event, (e) => e.stopPropagation());
     // Once focus has moved on, the field it left shows the board's value,
@@ -387,7 +312,6 @@ export function createTaskPanel(api) {
       }
     });
     render();
-    loadPeople();
     // A control turned off, as for a viewer, cannot take the keyboard.
     const first = q("#task-make").hidden ? q("#task-status") : q("#task-make");
     (first.disabled ? q("#task-close") : first).focus();

@@ -342,11 +342,6 @@ export function openTasksDialog(api, { tab = "list" } = {}) {
         );
     }
   }
-  function jiraMarkup(all) {
-    const linked = all.filter((r) => r.jira).length;
-    const status = api.jira.status();
-    return `<div class="task-jira"><p class="task-help">${escape(t(status.message))}</p>${status.available ? `<button type="button" class="secondary" id="tasks-jira-send" ${api.selectedTasks().length && api.canAdd() ? "" : "disabled"}>${t("Send selected tasks to Jira")}</button><button type="button" class="secondary" id="tasks-jira-refresh" ${linked ? "" : "disabled"}>${t("Refresh Jira status")}</button>` : ""}</div>`;
-  }
   function render(focusSelector, all = collect()) {
     drawn = all;
     try {
@@ -425,7 +420,6 @@ export function openTasksDialog(api, { tab = "list" } = {}) {
       ".task-table-wrap[data-task-table]",
     ))
       table.scrollLeft = tableScroll.get(table.dataset.taskTable) || 0;
-    dialog.querySelector("#tasks-jira").innerHTML = jiraMarkup(all);
     dialog.querySelector("#tasks-sync").checked = statusSyncEnabled(
       api.board(),
     );
@@ -534,17 +528,7 @@ export function openTasksDialog(api, { tab = "list" } = {}) {
         api.download(exportTasksCSV(shown()), "csv");
       else if (el.id === "tasks-xlsx")
         api.download(exportTasksXLSX(shown(), api.board().title), "xlsx");
-      else if (el.id === "tasks-jira-send" || el.id === "tasks-jira-refresh") {
-        el.disabled = true;
-        report("");
-        if (el.id === "tasks-jira-send")
-          await api.jira.send(api.selectedTasks(), report);
-        else await api.jira.refresh(report);
-        // Turned off while it worked, the button lost focus; it gets it back
-        // unless the person moved elsewhere meanwhile.
-        const lost = [el, document.body, null].includes(document.activeElement);
-        render(lost ? `#${el.id}` : undefined);
-      } else if (el.matches("[role=tab]")) {
+      else if (el.matches("[role=tab]")) {
         state.tab = el.id === "tasks-tab-timeline" ? "timeline" : "list";
         render(
           el.matches(".task-frame-choice")
@@ -612,7 +596,7 @@ export function openTasksDialog(api, { tab = "list" } = {}) {
   }
   dialog = api.modal(
     t("Tasks"),
-    `<div class="tasks-dialog"><span class="sr-only" id="tasks-show-action">${escape(t("Show on board"))}:</span><section id="tasks-summary" class="task-summary" aria-label="${escape(t("Summary", "planning"))}"></section><div role="tablist" class="task-tabs" aria-label="${escape(t("Planning views"))}"><button type="button" role="tab" id="tasks-tab-list" aria-controls="tasks-list-panel">${t("List")}</button><button type="button" role="tab" id="tasks-tab-timeline" aria-controls="tasks-timeline">${t("Timeline")}</button></div><div id="tasks-list-panel" role="tabpanel" aria-labelledby="tasks-tab-list"><div id="tasks-controls"></div><p id="tasks-count" class="task-help" role="status"></p><div id="tasks-list"></div></div><div id="tasks-timeline" role="tabpanel" aria-labelledby="tasks-tab-timeline" hidden></div><div class="task-footer"><label class="check-field"><input type="checkbox" id="tasks-sync"><span>${t("Update task status when a task moves into a frame named after a status (Kanban)")}</span></label><div id="tasks-jira"></div><p id="tasks-feedback" class="task-help" role="status"></p><div class="dialog-footer"><button type="button" class="secondary" id="tasks-csv">${t("Export CSV")}</button><button type="button" class="primary" id="tasks-xlsx">${t("Export Excel")}</button></div></div></div>`,
+    `<div class="tasks-dialog"><span class="sr-only" id="tasks-show-action">${escape(t("Show on board"))}:</span><section id="tasks-summary" class="task-summary" aria-label="${escape(t("Summary", "planning"))}"></section><div role="tablist" class="task-tabs" aria-label="${escape(t("Planning views"))}"><button type="button" role="tab" id="tasks-tab-list" aria-controls="tasks-list-panel">${t("List")}</button><button type="button" role="tab" id="tasks-tab-timeline" aria-controls="tasks-timeline">${t("Timeline")}</button></div><div id="tasks-list-panel" role="tabpanel" aria-labelledby="tasks-tab-list"><div id="tasks-controls"></div><p id="tasks-count" class="task-help" role="status"></p><div id="tasks-list"></div></div><div id="tasks-timeline" role="tabpanel" aria-labelledby="tasks-tab-timeline" hidden></div><div class="task-footer"><label class="check-field"><input type="checkbox" id="tasks-sync"><span>${t("Update task status when a task moves into a frame named after a status (Kanban)")}</span></label><p id="tasks-feedback" class="task-help" role="status"></p><div class="dialog-footer"><button type="button" class="secondary" id="tasks-csv">${t("Export CSV")}</button><button type="button" class="primary" id="tasks-xlsx">${t("Export Excel")}</button></div></div></div>`,
     (d) => {
       dialog = d;
       d.classList.add("tasks-modal");
@@ -629,7 +613,6 @@ export function openTasksDialog(api, { tab = "list" } = {}) {
       // tasks, which change no row.
       dependencyEdges(view().items),
       statusSyncEnabled(api.board()),
-      api.jira.status(),
       api.selectedTasks().map((i) => i.id),
       api.canAdd(),
       (api.canPlan ?? api.canAdd)(),

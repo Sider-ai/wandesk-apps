@@ -12,7 +12,6 @@ import { countsText, SNAPSHOT_DIR, SNAPSHOT_REASONS } from '../core/snapshots.js
 import { validateBackup } from '../core/transfer.js';
 import { formatBytes, plural } from '../lib/format.js';
 import { formatDateTime, relativeDays } from '../lib/dates.js';
-import { reconcilePublishedPages } from './publish.js';
 
 export function openSnapshots(ctx) {
   const { store } = ctx;
@@ -121,14 +120,6 @@ export function openSnapshots(ctx) {
         }
         modal.close();
         toast('Snapshot restored');
-        // The hosted pages must match the restored data, exactly as after
-        // restoring a downloaded backup.
-        try {
-          await reconcilePublishedPages(ctx);
-        } catch (err) {
-          console.error(err);
-          toast('Couldn’t sync the published job pages. Review them from the Jobs view.', 'error');
-        }
       };
 
       return el(

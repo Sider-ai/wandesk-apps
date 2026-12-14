@@ -761,30 +761,8 @@ export function openExportDialog(app, { collectionId = null, environmentId = nul
 
 // Settings -----------------------------------------------------------------------
 
-const TRANSPORTS = [
-  {
-    value: 'auto',
-    label: 'Automatic',
-    icon: 'zap',
-    text: 'When you are signed in, requests go through the WanDesk relay, so CORS does not apply. Local servers (localhost and your network), which the relay cannot reach, are sent from the browser. When you are signed out, requests are sent from the browser. Recommended.',
-  },
-  {
-    value: 'browser',
-    label: 'Browser only',
-    icon: 'globe',
-    text: 'Fastest and private: requests go straight from this page to the server. The server must allow cross-origin requests (CORS), the browser will not let you set some headers such as Cookie, and some response headers stay hidden.',
-  },
-  {
-    value: 'relay',
-    label: 'WanDesk relay',
-    icon: 'server',
-    text: 'Works with any server. Every header is sent exactly as written and every response header is shown. Traffic passes through the WanDesk relay, while TLS (HTTPS encryption) is done in your browser. Requires signing in.',
-  },
-];
-
 export function openSettingsDialog(app, section = 'general') {
   let dlg;
-  const relayAvailable = !!app.session?.wandesk?.net;
 
   const general = () => {
     const themeLabel = domId('lbl');
@@ -823,38 +801,6 @@ export function openSettingsDialog(app, section = 'general') {
   };
 
   const requests = () => {
-    const name = domId('transport');
-    const legendId = domId('lbl');
-    const current = prefs.get('transport');
-    const cards = TRANSPORTS.map((t) => {
-      const id = domId('tr');
-      const descId = domId('tr-desc');
-      const disabled = t.value === 'relay' && !relayAvailable;
-      const radio = h('input', {
-        type: 'radio',
-        name,
-        id,
-        value: t.value,
-        checked: current === t.value,
-        disabled,
-        'aria-describedby': descId,
-        onchange: () => {
-          app.setTransport(t.value);
-          announce(`Requests are sent through: ${t.label}`);
-        },
-      });
-      return h(
-        `label.st-card${disabled ? '.disabled' : ''}`,
-        { for: id },
-        radio,
-        h(
-          'span.st-card-body',
-          h('span.st-card-title', icon(t.icon, 15), t.label, t.value === 'auto' ? h('span.badge', 'Default') : null),
-          h('span.st-card-text', { id: descId }, t.text),
-        ),
-      );
-    });
-
     const timeoutId = domId('timeout');
     const timeoutErr = h('p.field-error', { role: 'alert' });
     const timeout = h('input.input.st-num', { id: timeoutId, type: 'number', min: 0, step: 1000, inputmode: 'numeric', value: String(prefs.get('timeoutMs') || 0), 'aria-describedby': `${timeoutId}-hint` });
@@ -873,7 +819,6 @@ export function openSettingsDialog(app, section = 'general') {
     return h(
       'div.st-section',
       h('h3.st-title', 'Requests'),
-      h('fieldset.st-cards', { 'aria-labelledby': legendId }, h('legend.st-row-label', { id: legendId }, 'Send requests through'), cards),
       h(
         'div.st-row',
         h('div.st-row-text', h('label.st-row-label', { for: timeoutId }, 'Default timeout'), h('p.field-hint', { id: `${timeoutId}-hint` }, 'In milliseconds. 0 means no limit. A request can override this in its settings.'), timeoutErr),
@@ -890,15 +835,13 @@ export function openSettingsDialog(app, section = 'general') {
 
   const data = () => {
     const historyCount = h('span');
-    const cookieCount = h('span');
     const counts = () => {
       historyCount.textContent = plural(app.ws.history?.length || 0, 'entry', 'entries');
-      cookieCount.textContent = plural(app.cookieJar?.size || 0, 'cookie');
     };
     counts();
     const user = app.session?.user?.username;
     const storage = app.sync
-      ? h('div.callout', { dataset: { kind: 'info' } }, icon('cloud', 16), h('div', h('strong', 'Synced to your Wandesk account'), h('div', `Collections, environments and history are saved on this device and synced to ${user ? `${user}'s` : 'your'} Wandesk account. Cookies and saved responses stay on this device.`)))
+      ? h('div.callout', { dataset: { kind: 'info' } }, icon('cloud', 16), h('div', h('strong', 'Synced to your Wandesk account'), h('div', `Collections, environments and history are saved on this device and synced to ${user ? `${user}'s` : 'your'} Wandesk account. Saved responses stay on this device.`)))
       : h(
           'div.callout',
           icon('database', 16),
@@ -932,26 +875,6 @@ export function openSettingsDialog(app, section = 'general') {
           },
           icon('trash', 15),
           h('span', 'Clear history'),
-        ),
-      ),
-      action(
-        'Cookies',
-        h('span', 'Stored for relay requests: ', cookieCount, '. ', h('button.link-btn', { type: 'button', onclick: () => openCookiesDialog(app) }, 'Manage cookies')),
-        h(
-          'button.btn',
-          {
-            type: 'button',
-            onclick: async () => {
-              const ok = await confirmDialog({ title: 'Clear cookies?', message: 'All cookies stored by this app will be deleted.', confirmLabel: 'Clear cookies', danger: true });
-              if (!ok) return;
-              app.cookieJar?.clear();
-              app.persistCookies?.();
-              counts();
-              toast({ kind: 'success', title: 'Cookies cleared' });
-            },
-          },
-          icon('cookie', 15),
-          h('span', 'Clear cookies'),
         ),
       ),
     );
@@ -1346,349 +1269,4 @@ export function openSaveDialog(app, { name = '', collectionId = null, folderId =
   });
   if (!moving) nameInput.select();
   return dlg.result.then((v) => (v && typeof v === 'object' ? v : null));
-}
-
-// Cookies ------------------------------------------------------------------------
-
-function formatExpires(ms) {
-  if (ms == null) return 'Session';
-  const d = new Date(ms);
-  return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
-
-function toLocalInput(ms) {
-  if (ms == null) return '';
-  const d = new Date(ms);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-export function openCookiesDialog(app) {
-  const jar = app.cookieJar;
-  let dlg;
-  let selected = jar?.domains()[0] || null;
-  let editing = null; // key of the cookie whose value is being edited
-  let adding = false;
-
-  const changed = (message) => {
-    app.persistCookies?.();
-    if (message) announce(message);
-  };
-
-  const domainNav = h('div.ck-domains');
-  const domainSelectId = domId('ck-domain');
-  const domainSelect = h('select.select.ck-domain-select', { id: domainSelectId, 'aria-label': 'Domain' });
-  domainSelect.addEventListener('change', () => {
-    selected = domainSelect.value;
-    editing = null;
-    render();
-  });
-  const main = h('div.ck-main');
-  const addBtn = h('button.btn.sm', { type: 'button', onclick: () => { adding = !adding; render(); if (adding) main.querySelector('.ck-add input')?.focus(); } }, icon('plus', 14), h('span', 'Add cookie'));
-
-  function render() {
-    const domains = jar ? jar.domains() : [];
-    if (selected && !domains.includes(selected)) selected = domains[0] || null;
-    // Domain list (desktop) and select (phones).
-    const counts = new Map();
-    for (const c of jar ? jar.list() : []) counts.set(c.domain, (counts.get(c.domain) || 0) + 1);
-    fill(
-      domainNav,
-      h('div.ck-domains-head', h('span.field-label', 'Domains'), h('span.badge', String(domains.length))),
-      domains.length
-        ? h(
-            'ul.ck-domain-list',
-            { 'aria-label': 'Domains' },
-            domains.map((d) =>
-              h(
-                'li',
-                h(
-                  'button.ck-domain',
-                  { type: 'button', 'aria-current': d === selected ? 'true' : null, onclick: () => { selected = d; editing = null; render(); main.querySelector('h3')?.focus(); } },
-                  h('span.ck-domain-name', d),
-                  h('span.ck-domain-count', String(counts.get(d) || 0)),
-                ),
-              ),
-            ),
-          )
-        : h('p.field-hint.ck-none', 'No domains yet.'),
-    );
-    fill(domainSelect, domains.map((d) => h('option', { value: d, selected: d === selected }, `${d} (${counts.get(d) || 0})`)));
-    domainSelect.hidden = !domains.length;
-
-    const parts = [];
-    if (adding) parts.push(addForm());
-    if (!domains.length) {
-      if (!adding) {
-        parts.push(
-          h(
-            'div.empty',
-            icon('cookie', 28, 1.5),
-            h('p.empty-title', 'No cookies yet'),
-            h('p', 'Cookies set by servers on requests sent through the WanDesk relay appear here. You can also add one yourself.'),
-          ),
-        );
-      }
-    } else if (selected) {
-      const cookies = jar.list().filter((c) => c.domain === selected).sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
-      parts.push(
-        h(
-          'div.ck-domain-head',
-          h('h3.ck-domain-title', { tabindex: '-1' }, selected),
-          h(
-            'button.btn.sm',
-            {
-              type: 'button',
-              onclick: async () => {
-                const ok = await confirmDialog({ title: 'Clear domain?', message: `All ${plural(cookies.length, 'cookie')} for ${selected} will be deleted.`, confirmLabel: 'Clear', danger: true });
-                if (!ok) return;
-                const d = selected;
-                const at = jar.domains().indexOf(d);
-                jar.clearDomain(d);
-                changed(`Cookies for ${d} cleared`);
-                domainGone(at);
-              },
-            },
-            icon('trash', 14),
-            h('span', 'Clear domain'),
-          ),
-        ),
-        cookieTable(cookies),
-      );
-    }
-    fill(main, parts);
-  }
-
-  /** After the domain at index lost its last cookie: shows the next one and focuses it, or Add cookie when none are left. */
-  function domainGone(index) {
-    const domains = jar.domains();
-    selected = domains[Math.min(index, domains.length - 1)] || null;
-    editing = null;
-    render();
-    const btn = domainNav.querySelector('.ck-domain[aria-current="true"]');
-    // Phones show the select instead of the list.
-    (!selected ? addBtn : btn?.checkVisibility?.() !== false ? btn : domainSelect).focus();
-  }
-
-  const keyOf = (c) => `${c.domain}\n${c.path}\n${c.name}`;
-
-  function cookieTable(cookies) {
-    const rows = cookies.map((c) => {
-      const key = keyOf(c);
-      const flags = [c.secure ? 'Secure' : null, c.httpOnly ? 'HttpOnly' : null, c.sameSite ? `SameSite=${c.sameSite}` : null, c.hostOnly ? 'Host only' : null].filter(Boolean);
-      let valueCell;
-      let actions;
-      if (editing === key) {
-        const input = h('input.input.sm.mono', { type: 'text', value: c.value, 'aria-label': `Value of ${c.name || 'cookie'}`, spellcheck: false, autocomplete: 'off' });
-        const save = () => {
-          jar.set({ ...c, value: input.value });
-          editing = null;
-          changed(`Cookie ${c.name} updated`);
-          render();
-          main.querySelector(`[data-key="${CSS.escape(key)}"] .ck-edit`)?.focus();
-        };
-        const cancel = () => {
-          editing = null;
-          render();
-          main.querySelector(`[data-key="${CSS.escape(key)}"] .ck-edit`)?.focus();
-        };
-        input.addEventListener('keydown', (e) => {
-          if (isComposing(e)) return;
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            save();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            cancel();
-          }
-        });
-        valueCell = input;
-        actions = [
-          h('button.icon-btn.sm', { type: 'button', 'aria-label': 'Save value', title: 'Save', onclick: save }, icon('check', 14)),
-          h('button.icon-btn.sm', { type: 'button', 'aria-label': 'Cancel editing', title: 'Cancel', onclick: cancel }, icon('x', 14)),
-        ];
-        setTimeout(() => {
-          input.focus();
-          input.select();
-        }, 0);
-      } else {
-        valueCell = h('span.ck-value.mono', { title: c.value }, c.value || h('span.ck-muted', '(empty)'));
-        actions = [
-          h('button.icon-btn.sm.ck-edit', { type: 'button', 'aria-label': `Edit value of ${c.name || 'cookie'}`, title: 'Edit value', onclick: () => { editing = key; render(); } }, icon('pencil', 14)),
-          h(
-            'button.icon-btn.sm',
-            {
-              type: 'button',
-              'aria-label': `Delete cookie ${c.name || ''}`.trim(),
-              title: 'Delete',
-              onclick: () => {
-                const at = jar.domains().indexOf(c.domain);
-                jar.remove(c.domain, c.path, c.name);
-                changed(`Cookie ${c.name} deleted`);
-                if (!jar.domains().includes(c.domain)) return domainGone(at);
-                render();
-                (main.querySelector('.ck-edit') || main.querySelector('h3'))?.focus();
-              },
-            },
-            icon('trash', 14),
-          ),
-        ];
-      }
-      return h(
-        'tr',
-        { dataset: { key } },
-        h('th.mono', { scope: 'row' }, c.name || h('span.ck-muted', '(no name)')),
-        h('td.ck-value-cell', valueCell),
-        h('td.mono', c.path),
-        h('td', { title: c.expires == null ? 'Deleted when the app session ends' : new Date(c.expires).toISOString() }, formatExpires(c.expires)),
-        h('td', flags.length ? h('span.ck-flags', flags.map((f) => h('span.badge', f))) : h('span.ck-muted', 'None')),
-        h('td.ck-actions', actions),
-      );
-    });
-    return h(
-      'div.ck-table-wrap',
-      h(
-        'table.ck-table',
-        h('caption.sr-only', `Cookies for ${selected}`),
-        h('thead', h('tr', h('th', { scope: 'col' }, 'Name'), h('th', { scope: 'col' }, 'Value'), h('th', { scope: 'col' }, 'Path'), h('th', { scope: 'col' }, 'Expires'), h('th', { scope: 'col' }, 'Flags'), h('th', { scope: 'col' }, h('span.sr-only', 'Actions')))),
-        h('tbody', rows),
-      ),
-    );
-  }
-
-  function addForm() {
-    const field = (label, input, hint) => {
-      input.id = input.id || domId('ck-f');
-      return h('div.field', h('label', { for: input.id }, label), input, hint ? h('p.field-hint', hint) : null);
-    };
-    const domain = h('input.input', { type: 'text', value: selected || '', placeholder: 'api.example.com', autocomplete: 'off', spellcheck: false, required: true });
-    const name = h('input.input', { type: 'text', placeholder: 'session', autocomplete: 'off', spellcheck: false });
-    const value = h('input.input.mono', { type: 'text', autocomplete: 'off', spellcheck: false });
-    const path = h('input.input', { type: 'text', value: '/', autocomplete: 'off', spellcheck: false });
-    const expires = h('input.input', { type: 'datetime-local', value: toLocalInput(null) });
-    const check = (label) => {
-      const id = domId('ck-c');
-      const box = h('input', { type: 'checkbox', id });
-      return { box, el: h('label.check', { for: id }, box, h('span', label)) };
-    };
-    const secure = check('Secure');
-    const httpOnly = check('HttpOnly');
-    const subdomains = check('Include subdomains');
-    const error = h('p.field-error', { role: 'alert' });
-    const form = h(
-      'form.ck-add',
-      {
-        'aria-label': 'Add cookie',
-        onsubmit: (e) => {
-          e.preventDefault();
-          const d = domain.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-          if (!d) {
-            error.textContent = 'Enter a domain, such as api.example.com.';
-            domain.focus();
-            return;
-          }
-          if (!name.value.trim() && !value.value) {
-            error.textContent = 'Enter a name or a value.';
-            name.focus();
-            return;
-          }
-          let exp = null;
-          if (expires.value) {
-            exp = new Date(expires.value).getTime();
-            if (!Number.isFinite(exp)) {
-              error.textContent = 'The expiry date is not valid.';
-              expires.focus();
-              return;
-            }
-            if (exp <= Date.now()) {
-              error.textContent = 'The expiry date is in the past, so the cookie would be deleted right away.';
-              expires.focus();
-              return;
-            }
-          }
-          let stored;
-          try {
-            stored = jar.set({
-              name: name.value.trim(),
-              value: value.value,
-              domain: d,
-              path: path.value.trim().startsWith('/') ? path.value.trim() : '/',
-              expires: exp,
-              secure: secure.box.checked,
-              httpOnly: httpOnly.box.checked,
-              hostOnly: !subdomains.box.checked,
-            });
-          } catch (err) {
-            error.textContent = err.message || 'The cookie could not be added.';
-            return;
-          }
-          adding = false;
-          selected = stored.domain;
-          changed(`Cookie ${stored.name} added to ${stored.domain}`);
-          render();
-          addBtn.focus();
-        },
-      },
-      h('h3.ck-add-title', 'Add cookie'),
-      h(
-        'div.ck-add-grid',
-        field('Domain', domain),
-        field('Path', path),
-        field('Name', name),
-        field('Value', value),
-        field('Expires', expires, 'Leave empty for a session cookie.'),
-      ),
-      h('div.ck-add-checks', secure.el, httpOnly.el, subdomains.el),
-      error,
-      h(
-        'div.ck-add-actions',
-        h('button.btn.sm', { type: 'button', onclick: () => { adding = false; render(); addBtn.focus(); } }, 'Cancel'),
-        h('button.btn.sm.primary', { type: 'submit' }, 'Add cookie'),
-      ),
-    );
-    form.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        adding = false;
-        render();
-        addBtn.focus();
-      }
-    });
-    return form;
-  }
-
-  render();
-  const body = h(
-    'div.ck',
-    h('div.callout', { dataset: { kind: 'info' } }, icon('info', 16), h('div', "Cookies are stored on this device and sent with requests that go through the WanDesk relay. Browser requests use the browser's own cookie rules and cannot read or send these.")),
-    h('div.ck-toolbar', h('label.sr-only', { for: domainSelectId }, 'Domain'), domainSelect, h('span.spacer'), addBtn),
-    h('div.ck-layout', domainNav, main),
-  );
-  const clearAll = h(
-    'button.btn',
-    {
-      type: 'button',
-      onclick: async () => {
-        if (!jar?.size) return;
-        const ok = await confirmDialog({ title: 'Clear all cookies?', message: `All ${plural(jar.size, 'cookie')} across every domain will be deleted.`, confirmLabel: 'Clear all', danger: true });
-        if (!ok) return;
-        jar.clear();
-        changed('All cookies cleared');
-        render();
-      },
-    },
-    icon('trash', 15),
-    h('span', 'Clear all'),
-  );
-  dlg = openDialog({
-    title: 'Cookies',
-    wide: true,
-    className: 'ck-dialog',
-    body,
-    footer: [clearAll, h('span.spacer'), h('button.btn.primary', { type: 'button', onclick: () => dlg.close() }, 'Done')],
-    initialFocus: addBtn,
-  });
-  return dlg;
 }

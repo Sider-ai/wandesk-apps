@@ -71,12 +71,11 @@ export function mount(main, { id }) {
   /* ------------------------------------------------------------ frame */
   const props = h('aside.t-props', { 'aria-label': 'Ticket properties' });
   const head = h('header.t-head');
-  const presenceEl = h('div.t-presence', { role: 'status', 'aria-live': 'polite' });
   const banner = h('div.t-banner', { hidden: true, role: 'status' });
   const summaryEl = h('div.t-summary', { hidden: true });
   const eventsEl = h('div.t-events', { role: 'log', 'aria-label': 'Conversation', tabindex: '0' });
   const composer = h('div.t-composer');
-  const convo = h('section.t-convo', { 'aria-label': 'Conversation' }, head, presenceEl, banner, summaryEl, eventsEl, composer);
+  const convo = h('section.t-convo', { 'aria-label': 'Conversation' }, head, banner, summaryEl, eventsEl, composer);
   const context = h('aside.t-context', { 'aria-label': 'Customer and knowledge' });
   const foot = h('footer.t-foot');
   const panes = h('div.t-panes', { role: 'tablist', 'aria-label': 'Ticket sections' });
@@ -301,8 +300,7 @@ export function mount(main, { id }) {
       const res = await app.updateTicket(ticketId, body);
       ticket = res.ticket || ticket;
       clearSubmitted(sent);
-      const notified = (res.notified || []).filter((n) => n.ok);
-      toast(`Ticket #${ticketId} updated${finalStatus !== prevStatus ? ` to ${STATUS_LABEL[finalStatus]}` : ''}.${notified.length ? ' The requester was notified.' : ''}`, { kind: 'success' });
+      toast(`Ticket #${ticketId} updated${finalStatus !== prevStatus ? ` to ${STATUS_LABEL[finalStatus]}` : ''}.`, { kind: 'success' });
       // The agent may have moved on while this was saving; leave them there.
       if (destroyed) return;
       await loadEvents();
@@ -781,8 +779,6 @@ export function mount(main, { id }) {
       { label: 'Copy link', icon: 'copy', run: () => { navigator.clipboard?.writeText(`${appBaseUrl()}#/tickets/${ticketId}`); toast('Link copied.'); } },
       { label: 'Print', icon: 'printer', run: () => window.print() },
     ];
-    const portal = app.helpCenterUrl();
-    if (portal) items.push({ label: 'View as the requester', icon: 'external-link', run: () => window.open(`${portal}/requests/${ticketId}?key=${ticket.key}`, '_blank', 'noopener') });
     items.push({ separator: true });
     if (ticket.deleted) items.push({ label: 'Restore ticket', icon: 'archive-restore', run: () => flag('restore') });
     else {
@@ -1121,7 +1117,6 @@ export function mount(main, { id }) {
     const qId = uid('kbq');
     const input = h(`input#${qId}.input`, { type: 'search', placeholder: 'Search articles', value: ticket?.subject || newSubject || '' });
     const results = h('ul.ctx-articles');
-    const portal = app.helpCenterUrl();
     const run = () => {
       clear(results);
       const words = input.value.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
@@ -1142,11 +1137,9 @@ export function mount(main, { id }) {
           h('button.btn.btn-sm', {
             type: 'button',
             onclick: () => {
-              const href = portal ? `${portal}/articles/${a.id}` : null;
-              editor.insertHtml(href ? `<a href="${escapeHtml(href)}">${escapeHtml(a.title)}</a>&nbsp;` : `${escapeHtml(a.title)} `);
-              if (!href) toast('Turn on the help center to share article links with customers.');
+              editor.insertHtml(`${escapeHtml(a.title)} `);
             },
-          }, icon('link', { size: 13 }), 'Insert link')));
+          }, icon('link', { size: 13 }), 'Insert title')));
       }
     };
     input.addEventListener('input', debounce(run, 150));
@@ -1175,35 +1168,6 @@ export function mount(main, { id }) {
     ].filter(Boolean);
     body.append(h('div.ctx-section', h('h3', 'Ticket details'), h('dl.ctx-dl', rows.map(([k, v]) => [h('dt', k), h('dd', v)]))));
   }
-
-  /* ------------------------------------------------------- presence */
-  let presenceTimer = null;
-  let typingUntil = 0;
-  async function heartbeat(leave = false) {
-    if (isNew || app.api.isLocal || Object.keys(app.replica.members).length < 2) return;
-    try {
-      const res = await app.api.post(`/tickets/${ticketId}/presence`, { typing: Date.now() < typingUntil, leave });
-      if (destroyed || leave) return;
-      const viewers = res.viewers || [];
-      // The line is a live region: only touch it when it changes, or the
-      // same "is also viewing" is announced again every heartbeat.
-      const said = JSON.stringify(viewers.map((v) => [v.name, !!v.typing]));
-      if (said === presenceEl.dataset.said) return;
-      presenceEl.dataset.said = said;
-      clear(presenceEl);
-      if (viewers.length) {
-        presenceEl.append(h('span.presence', viewers.map((v) => avatar(v.name, { size: 'sm', agent: true, title: v.name })),
-          h('span', viewers.map((v) => `${v.name}${v.typing ? ' is typing' : ''}`).join(', '), viewers.some((v) => v.typing) ? '' : viewers.length === 1 ? ' is also viewing' : ' are also viewing')));
-      }
-    } catch {
-      /* best effort */
-    }
-  }
-  editor.content.addEventListener('input', () => {
-    const was = Date.now() < typingUntil;
-    typingUntil = Date.now() + 8000;
-    if (!was) heartbeat();
-  });
 
   /* ----------------------------------------------------------- panes */
   // On phones one section shows at a time, chosen with these tabs.
@@ -1342,8 +1306,6 @@ export function mount(main, { id }) {
         document.title = `#${ticketId} ${ticket.subject} - Help Desk`;
       }
     });
-    heartbeat();
-    presenceTimer = setInterval(() => heartbeat(), 15000);
   }
   requestAnimationFrame(() => {
     if (isNew) (newRequester ? subjectInput : requesterBtn)?.focus();
@@ -1355,8 +1317,6 @@ export function mount(main, { id }) {
     // closing, deleting or merging it, has already let it go.
     if (app.tabs.some((t) => t.id === draftKey)) saveDraft();
     unbind();
-    clearInterval(presenceTimer);
-    heartbeat(true);
     app.replica.removeEventListener('change', onChange);
     document.title = 'Help Desk';
   };

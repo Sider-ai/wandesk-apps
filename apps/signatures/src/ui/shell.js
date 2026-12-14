@@ -1,19 +1,15 @@
 import { el, clear } from './dom.js';
 import { icon, appIcon } from './icons.js';
 import { store } from '../lib/store.js';
-import { signlinks } from '../lib/services.js';
 import { toast } from './toast.js';
 import { confirmDialog } from './modal.js';
 import { openOnboarding } from './onboarding.js';
 import { openNewDocModal } from './newdoc.js';
-import { afterPull, runTimers } from './actions.js';
 import { documentsView } from '../views/documents.js';
 import { detailView } from '../views/detail.js';
 import { editorView } from '../views/editor.js';
 import { selfSignView } from '../views/selfsign.js';
 import { settingsView } from '../views/settings.js';
-
-const PULL_INTERVAL_MS = 60_000;
 
 function parseRoute(hash) {
   const clean = (hash || '#/').split('?')[0];
@@ -151,13 +147,4 @@ export function mountShell(appRoot) {
   window.addEventListener('hashchange', renderRoute);
   renderRoute();
 
-  /* Background pull: signer activity lands without a manual refresh, and the
-     clock-driven work (expiry, due reminders) rides along with it. */
-  const pullTimer = setInterval(() => {
-    const hasSent = store.listDocs().some((d) => (d.status === 'sent' || d.status === 'expired') && !d.sample);
-    if (!hasSent || !navigator.onLine) return;
-    signlinks.pull().then(afterPull).catch(() => {});
-    runTimers().catch(() => {});
-  }, PULL_INTERVAL_MS);
-  window.addEventListener('beforeunload', () => clearInterval(pullTimer));
 }

@@ -10,11 +10,9 @@
  */
 import { app } from './app.js';
 import { newId } from './core/ids.js';
-import { call } from './team.js';
 
 const MAX_EDGE = 2000;
 const MAX_BYTES = 25 * 1024 * 1024;
-export const TEAM_MAX_BYTES = 8 * 1024 * 1024; // what the team server accepts per file
 const memory = new Map(); // demo: path -> Blob
 const urlCache = new Map(); // path -> object URL
 // Viewed files stay ready for the session, within limits: the least
@@ -61,15 +59,11 @@ function safeName(name) {
 export async function saveFile(file, folder = 'files') {
   if (file.size > MAX_BYTES) throw new Error(`${file.name} is larger than 25 MB.`);
   const blob = await shrinkImage(file);
-  if (app.team?.url && blob.size > TEAM_MAX_BYTES) throw new Error(`${file.name} is larger than 8 MB, the limit for files in a shared business.`);
   const id = newId();
   const name = safeName(file.name);
   const path = `${folder}/${id}-${name}`;
   if (app.demo || typeof wandesk === 'undefined') {
     memory.set(path, blob);
-  } else if (app.team?.url) {
-    // Team businesses keep files in the owner's drive, through the worker.
-    await call(app.team.url, 'fileWrite', { path, data: await toBase64(blob), type: blob.type || file.type || '' }, { timeoutMs: 120000 });
   } else {
     await wandesk.fs.write(path, blob, { createMissingParents: true, overwrite: true });
   }
@@ -88,10 +82,7 @@ export async function fileUrl(att) {
   let blob = memory.get(att.path);
   if (!blob) {
     if (app.demo || typeof wandesk === 'undefined') throw new Error('File not available');
-    if (app.team?.url) {
-      const out = await call(app.team.url, 'fileRead', { path: att.path }, { timeoutMs: 120000 });
-      blob = new Blob([fromBase64(out.data)], { type: att.type || out.type || '' });
-    } else blob = await wandesk.fs.read(att.path);
+    blob = await wandesk.fs.read(att.path);
   }
   if (att.type && blob.type !== att.type) blob = new Blob([blob], { type: att.type });
   const url = URL.createObjectURL(blob);
@@ -118,9 +109,7 @@ export async function deleteFile(att) {
   if (url) URL.revokeObjectURL(url);
   urlCache.delete(att.path);
   urlSizes.delete(att.path);
-  if (!app.demo && app.team?.url) {
-    await call(app.team.url, 'fileDelete', { path: att.path });
-  } else if (!app.demo && typeof wandesk !== 'undefined') {
+  if (!app.demo && typeof wandesk !== 'undefined') {
     try {
       await wandesk.fs.delete(att.path);
     } catch (err) {
@@ -135,18 +124,4 @@ export function formatBytes(n) {
   const u = ['B', 'KB', 'MB', 'GB'];
   const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
   return `${(n / 1024 ** i).toFixed(i ? 1 : 0)} ${u[i]}`;
-}
-
-async function toBase64(blob) {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-
-function fromBase64(b64) {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
 }

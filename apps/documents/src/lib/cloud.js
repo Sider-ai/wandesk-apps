@@ -425,23 +425,6 @@ export async function speak(text, options = {}) {
 
 /* ---------- Hosting ---------- */
 
-/** Whether WanDesk hosting (wandesk.ai subdomains) is reachable. */
-export function canHost() {
-  return typeof sdk()?.hosting?.create === 'function';
-}
-
-export function hostingCreate(subdomain, dirPath) {
-  return sdk().hosting.create(subdomain, dirPath);
-}
-
-export function hostingUpdate(subdomain, dirPath) {
-  return sdk().hosting.update(subdomain, dirPath);
-}
-
-export function hostingDelete(subdomain) {
-  return sdk().hosting.delete(subdomain);
-}
-
 /* ---------- Desktop integration ---------- */
 
 export function setWindowTitle(title) {

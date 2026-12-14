@@ -754,7 +754,6 @@ export class RunnerView {
         announce(`Running ${e.done + 1} of ${this.progress.total}`);
       }
     } else if (e.type === 'request') {
-      this.app.afterRelay?.(e.raw?.response);
       let it = live.iterations[e.iteration];
       if (!it) {
         it = live.iterations[e.iteration] = { index: e.iteration, results: [], warnings: [] };

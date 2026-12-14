@@ -32,7 +32,6 @@ function jumps() {
     ...(isManager() ? [{ label: 'Billing', href: '#/billing', icon: 'wallet' }] : []),
     { label: 'Reports', href: '#/reports', icon: 'chart' },
     { label: 'Settings', href: '#/settings', icon: 'settings' },
-    { label: 'Staff and family access', href: '#/settings/access', icon: 'key' },
   ];
 }
 

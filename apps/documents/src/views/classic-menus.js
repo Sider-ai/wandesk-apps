@@ -56,12 +56,6 @@ export function classicMenus(ctx) {
     !local && opt(w.renameDocument, 'Rename…', { icon: 'rename' }),
     sep,
     opt(w.versionHistory, 'Browse Version History', { icon: 'history' }),
-    sub('Share', [
-      opt(w.share, 'Invite People…', { icon: 'invitePeople', disabled: !ready() }),
-      opt(w.publishWeb, 'Publish to the Web…', { icon: 'share', disabled: !ready() }),
-      opt(w.sendCopy, 'Send a Copy (.docx)', { disabled: !ready() }),
-      opt(w.savePdf, 'Send as PDF', { icon: 'pdf', disabled: !ready() }),
-    ]),
     sub('Export', [
       { label: 'Word Document (.docx)', icon: 'download', disabled: c.exportButton.disabled, onSelect: () => c.exportButton.click() },
       opt(w.savePdf, 'PDF (.pdf)', { icon: 'pdf', disabled: !ready() }),

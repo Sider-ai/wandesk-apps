@@ -11,8 +11,6 @@ export const app = {
   demo: false,
   env: 'web',
   avatarUrl: null,
-  team: null, // { url, role, business } when working in a shared firm
-  workspaces: null,
   today: () => todayISO(),
   settings: () => app.store.state.settings,
   /** The firm user record for the person using the app (see meId). */

@@ -1,11 +1,10 @@
 /**
- * App context and shell: wires storage, the collector client and the
+ * App context and shell: wires storage and the
  * response store together, routes between screens, and draws the app bar.
  *
  * Routes (hash based, so the app works from any static host):
  *   #/                      surveys home (#/?folder=<id> for a folder)
  *   #/s/<id>/design         build the survey
- *   #/s/<id>/collect        share links and collector settings
  *   #/s/<id>/analyze        results (…/analyze/responses for one by one)
  */
 import { h, replace, clear } from './lib/dom.js';
@@ -13,10 +12,8 @@ import { icon, brandMark, githubMark, REPO_URL } from './lib/icons.js';
 import { showMenu, toast, toastError, openDialog, installRadioGroups, confirmDialog } from './lib/ui.js';
 import { applyTheme, currentTheme } from './lib/theme.js';
 import { createRepo } from './data/repo.js';
-import { createCollectorClient, coerce } from './data/collector-client.js';
 import { createResponseStore } from './data/responses.js';
 import { createSession } from './data/session.js';
-import { collectorsStatus } from './data/publish.js';
 import { shortcutsDialog, setSingleKeys, singleKeysOn } from './views/shortcuts.js';
 
 export function parseRoute(hash) {
@@ -25,7 +22,7 @@ export function parseRoute(hash) {
   const parts = path.split('/').filter(Boolean);
   const q = new URLSearchParams(query);
   if (parts[0] === 's' && /^[a-z0-9]{6,32}$/i.test(parts[1] || '')) {
-    const step = ['design', 'collect', 'analyze'].includes(parts[2]) ? parts[2] : 'design';
+    const step = ['design', 'analyze'].includes(parts[2]) ? parts[2] : 'design';
     return { name: 'survey', sid: parts[1], step, sub: parts[3] || '', query: q };
   }
   return { name: 'home', folder: q.get('folder') || '', query: q };
@@ -36,26 +33,9 @@ export function go(path) {
   if (location.hash !== target) location.hash = target;
 }
 
-/** The public link respondents open for a collector. */
-export function shareUrl(label, cid, { embed = false } = {}) {
-  const base = new URL('./r/', location.href);
-  base.hash = '';
-  base.search = embed ? '?embed=1' : '';
-  return `${base.href}#${label}/${cid}`;
-}
-
 export function createApp({ backend, root }) {
   const repo = createRepo(backend);
-  const workerStatus = new Set();
-  const client = createCollectorClient({
-    kv: backend.kv,
-    fs: backend.fs,
-    workers: backend.workers,
-    getUser: () => backend.auth.getUser(),
-    fetchFn: backend.fetchWorker,
-    onStatus: (s) => workerStatus.forEach((fn) => fn(s)),
-  });
-  const responses = createResponseStore({ client });
+  const responses = createResponseStore({ kv: backend.kv });
   const loading = new Map();
 
   // The app's other tabs hear of each save (one with the survey open and
@@ -109,17 +89,11 @@ export function createApp({ backend, root }) {
   const app = {
     backend,
     repo,
-    client,
     responses,
     user: null,
     settings: {},
     sessions: new Map(),
-    onWorkerStatus(fn) {
-      workerStatus.add(fn);
-      return () => workerStatus.delete(fn);
-    },
     go,
-    shareUrl,
     /**
      * The open session for a survey, loading it on first use. With
      * `refresh`, a session with nothing left to save is checked against
@@ -175,9 +149,6 @@ export function createApp({ backend, root }) {
       }
     },
     /** Survey status for lists: draft until shared, then open or closed. */
-    statusFromCollectors(collectors) {
-      return collectorsStatus(collectors).status;
-    },
   };
 
   /* ---- Layout ---- */
@@ -471,4 +442,4 @@ export function showAlphaNotice(app) {
 
 /* ---- Sign-in screen (website mode, signed out) ---- */
 
-export { coerce, toast, toastError };
+export { toast, toastError };

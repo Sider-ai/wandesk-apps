@@ -15,7 +15,6 @@ import {
   screeningQuestionsForJob,
 } from '../../core/screening.js';
 import { CURRENCIES, errorRegion, optionSelect, parsedValue, runSave } from './form.js';
-import { syncPublishedJob } from '../publish.js';
 
 /** A labelled checkbox, sized for an editor's inline control row. */
 function checkboxRow(id, labelText, checked, onChange) {
@@ -26,7 +25,7 @@ function checkboxRow(id, labelText, checked, onChange) {
 
 const STATUS_OPTIONS = [
   { value: 'open', label: 'Open · accepting candidates' },
-  { value: 'draft', label: 'Draft · not yet published' },
+  { value: 'draft', label: 'Draft' },
   { value: 'closed', label: 'Closed · no longer hiring' },
 ];
 
@@ -292,18 +291,6 @@ export function openJobEditor(ctx, job = null) {
     if (ok) {
       modal.close();
       toast(isNew ? 'Job created' : 'Job updated');
-      // The public page syncs after the save is reported: a network
-      // failure here is a publish problem, not a rejected edit — the
-      // record is already persisted, and re-clicking Save (which the
-      // error region invites) would only repeat the same write.
-      if (!isNew) {
-        try {
-          await syncPublishedJob(ctx, job.id);
-        } catch (err) {
-          console.error(err);
-          toast('Saved, but the public job page couldn’t be updated. Republish it from the job page.', 'error');
-        }
-      }
     }
   });
 
@@ -348,7 +335,7 @@ export function openJobEditor(ctx, job = null) {
         el(
           'p',
           { class: 'muted small' },
-          'Asked on the published job page, below name and email, and captured onto the candidate. Mark a yes/no question “Must be yes” to flag applications that answer otherwise — nothing is rejected automatically.'
+          'Mark a yes/no question “Must be yes” to flag applications that answer otherwise — nothing is rejected automatically.'
         )
       ),
       field('Status', status, 'job-status'),

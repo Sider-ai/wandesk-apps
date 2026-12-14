@@ -87,7 +87,7 @@ function idbCache(idb) {
   };
 }
 
-export function createResponseStore({ client, idb = globalThis.indexedDB, pageSize = 500 }) {
+export function createResponseStore({ kv, idb = globalThis.indexedDB, pageSize = 500 }) {
   let cache = idb ? idbCache(idb) : memoryCache();
   const fullSynced = new Set();
   const inflight = new Map();
@@ -129,8 +129,9 @@ export function createResponseStore({ client, idb = globalThis.indexedDB, pageSi
       // first page keeps a poll from reading (and paying for) a full page
       // of responses already cached. The cursor does not depend on it.
       const limit = stopBefore != null && guard === 0 ? Math.min(25, pageSize) : pageSize;
-      const page = await client.responsesPage(sid, { limit, cursor });
-      const items = page.items || [];
+      const prefix = `svw:r:${sid}:`;
+      const page = await kv.list({ pattern: prefix + '*', returnValues: true, reverse: true, limit, cursor });
+      const items = page.items.map(({ key, value }) => ({ key: key.slice(prefix.length), value }));
       let reachedKnown = false;
       for (const it of items) {
         if (stopBefore != null && keyTime(it.key) < stopBefore) {
@@ -203,7 +204,7 @@ export function createResponseStore({ client, idb = globalThis.indexedDB, pageSi
       return p;
     },
     async remove(sid, keys) {
-      await client.deleteResponses(sid, keys);
+      await Promise.all(keys.map((key) => kv.del(`svw:r:${sid}:${key}`)));
       if (!deleted.has(sid)) deleted.set(sid, new Set());
       for (const k of keys) deleted.get(sid).add(k);
       const cached = await readCache(sid);

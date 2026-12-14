@@ -15,10 +15,6 @@
           return true;
         }
 
-        // ?noemail simulates production-before-grant: getUser() has NO `email`
-        // until wandesk.perms.request() is granted via a confirm() dialog.
-        // NOTE: don't open the ?noemail variant under browser automation — the
-        // confirm() blocks the CDP session.
         let emailGranted = !new URLSearchParams(location.search).has('noemail');
 
         window.wandesk = {
@@ -28,15 +24,6 @@
               emailGranted
                 ? { uuid: 'demo-uuid', username: 'nj', email: 'nj@wandesk.ai' }
                 : { uuid: 'demo-uuid', username: 'nj' },
-          },
-          perms: {
-            request: async (perm) => {
-              if (emailGranted) return true;
-              emailGranted = window.confirm(
-                `[mock WanDesk permission prompt]\n\nCalendar wants: ${perm}\n(read your email address). Allow?`,
-              );
-              return emailGranted;
-            },
           },
           kv: {
             // Real wandesk.kv.set also accepts an array of {key, value} pairs.

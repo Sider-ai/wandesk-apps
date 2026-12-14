@@ -1,7 +1,7 @@
 /**
  * Knowledge base for agents: browse articles by status and section, read
  * them, write and publish them, and (administrators) organize categories
- * and sections. Published articles appear in the public help center.
+ * and sections.
  *
  *   #/kb                       all articles (?status=, ?section=, ?q=)
  *   #/kb/new                   new article (?section= preselects one)
@@ -60,11 +60,6 @@ export function filterArticles(list, { status = null, section = null, q = '' } =
 
 function statusBadge(a) {
   return a.status === 'published' ? h('span.badge.kb-published', 'Published') : h('span.badge.kb-draft', 'Draft');
-}
-
-function articleUrl(id) {
-  const base = app.helpCenterUrl();
-  return base ? `${base}/articles/${id}` : null;
 }
 
 function draftKey(id) {
@@ -153,7 +148,6 @@ function mountList(main, query) {
   };
   const titleEl = h('h1#kb-title');
   const newBtn = h('button.btn.btn-primary', { type: 'button', onclick: () => go(`/kb/new${state.section && state.section !== 'none' ? `?section=${state.section}` : ''}`) }, icon('plus', { size: 15 }), 'New article');
-  const hc = app.helpCenterUrl();
   // Phones hide the side navigation, so the same choices live in a select.
   const filterId = uid('kb-filter');
   const filter = h(`select#${filterId}.input.kb-mobile-filter`, {
@@ -168,7 +162,6 @@ function mountList(main, query) {
   filter.value = state.section ? `section:${state.section}` : state.status || '';
   content.append(h('div.page-inner',
     h('header.page-head', h('div.grow', titleEl, countEl),
-      hc ? h('a.btn', { href: hc, target: '_blank', rel: 'noopener' }, icon('external-link', { size: 14 }), 'Help center') : null,
       newBtn),
     h('div.toolbar.kb-toolbar', h('div.search-input', icon('search', { size: 14 }), search), filter),
     body));
@@ -183,7 +176,7 @@ function mountList(main, query) {
       body.append(emptyState({
         glyph: 'book-open',
         title: 'Write your first article',
-        text: 'Articles answer common questions so customers can help themselves in your help center, and agents can link them in replies.',
+        text: 'Keep answers to common questions in your knowledge base.',
         action: h('button.btn.btn-primary', { type: 'button', onclick: () => go('/kb/new') }, icon('plus', { size: 14 }), 'New article'),
       }));
       return;
@@ -199,7 +192,7 @@ function mountList(main, query) {
       const open = () => go(`/kb/articles/${a.id}`);
       return h('tr', { tabindex: '0', onclick: open, onkeydown: (e) => { if (e.key === 'Enter') open(); } },
         h('td.kb-col-title', h('div.kb-title-cell',
-          h('a.kb-title-link', { href: `#/kb/articles/${a.id}`, onclick: (e) => e.stopPropagation() }, a.promoted ? icon('star', { size: 13, label: 'Promoted' }) : null, a.title),
+          h('a.kb-title-link', { href: `#/kb/articles/${a.id}`, onclick: (e) => e.stopPropagation() }, a.title),
           a.excerpt ? h('span.ellipsis.kb-excerpt', a.excerpt) : null)),
         h('td.kb-col-section', section ? h('span.ellipsis', { title: `${category?.name || ''} / ${section.name}` }, section.name) : h('span.subtle', '-')),
         h('td.kb-col-status', statusBadge(a)),
@@ -258,22 +251,18 @@ function mountArticle(main, id) {
     sideNav(side, { section: a.section });
     const { section, category } = sectionPath(app.replica.cfg.kb, a.section);
     const help = helpfulness(a);
-    const url = articleUrl(a.id);
     const moreBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'More article actions', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
       onclick: () => openMenu(moreBtn, [
-        url ? { label: 'Copy help center link', icon: 'link', disabled: a.status !== 'published', run: () => copyLink(url) } : null,
-        url ? { label: 'View in help center', icon: 'external-link', disabled: a.status !== 'published', run: () => window.open(url, '_blank', 'noopener') } : null,
-        { label: a.promoted ? 'Stop promoting' : 'Promote on the help center home', icon: 'star', run: () => save({ promoted: !a.promoted }, a.promoted ? 'No longer promoted.' : 'Promoted.') },
         { separator: true },
         { label: 'Delete article', icon: 'trash', danger: true, run: () => remove(a) },
       ].filter(Boolean), { align: 'end', label: 'Article actions' }) }, icon('ellipsis', { size: 18 }));
     const publishBtn = a.status === 'published'
-      ? h('button.btn', { type: 'button', onclick: () => save({ status: 'draft' }, 'Unpublished. It is no longer visible in the help center.') }, 'Unpublish')
+      ? h('button.btn', { type: 'button', onclick: () => save({ status: 'draft' }, 'Article moved to drafts.') }, 'Unpublish')
       : h('button.btn', {
         type: 'button',
         // Wait for the body, and never publish an empty page (as in the editor).
         disabled: body === null,
-        onclick: () => (body ? save({ status: 'published' }, 'Published to the help center.') : toastError({ message: 'Write the article before publishing it.' })),
+        onclick: () => (body ? save({ status: 'published' }, 'Article published.') : toastError({ message: 'Write the article before publishing it.' })),
       }, icon('globe', { size: 14 }), 'Publish');
     const bodyEl = h('div.prose.kb-body');
     if (body === null) bodyEl.append(h('div.kb-loading', spinner('Loading article')));
@@ -287,7 +276,6 @@ function mountArticle(main, id) {
         h('div.grow', h('h1', a.title),
           h('div.kb-meta',
             statusBadge(a),
-            a.promoted ? h('span.kb-meta-item', icon('star', { size: 13 }), 'Promoted') : null,
             h('span.kb-meta-item', avatar(app.memberName(a.author) || 'Agent', { size: 'sm', agent: true }), app.memberName(a.updatedBy || a.author) || 'An agent'),
             h('span.kb-meta-item', { title: fullDate(a.updatedAt) }, `Updated ${relTime(a.updatedAt)}`),
             a.words ? h('span.kb-meta-item', `${Math.max(1, Math.round(a.words / 220))} min read`) : null)),
@@ -299,7 +287,7 @@ function mountArticle(main, id) {
           h('div.kb-stat', h('span.kb-stat-value', help === null ? '-' : `${help}%`), h('span.kb-stat-label', 'Found it helpful')),
           h('div.kb-stat', h('span.kb-stat-value', `${a.up || 0} / ${a.down || 0}`), h('span.kb-stat-label', 'Helpful / not helpful')),
           a.labels?.length ? h('div.kb-labels', h('span.kb-stat-label', 'Labels'), h('div.chips', a.labels.map((l) => h('span.chip.static', l)))) : null,
-          !url ? h('p.kb-note', icon('info', { size: 13 }), 'Turn on the help center in Admin to share published articles with customers.') : null))));
+          ))));
   }
 
   async function load() {
@@ -331,7 +319,7 @@ function mountArticle(main, id) {
   }
 
   async function remove(a) {
-    const ok = await confirmDialog({ title: 'Delete this article?', message: `"${a.title}" will be removed from the knowledge base${a.status === 'published' ? ' and the help center' : ''}. This cannot be undone.`, confirmLabel: 'Delete', danger: true });
+    const ok = await confirmDialog({ title: 'Delete this article?', message: `"${a.title}" will be removed from the knowledge base. This cannot be undone.`, confirmLabel: 'Delete', danger: true });
     if (!ok) return;
     try {
       await app.api.del(`/articles/${a.id}`);
@@ -360,15 +348,6 @@ function mountArticle(main, id) {
   };
 }
 
-async function copyLink(url) {
-  try {
-    await navigator.clipboard.writeText(url);
-    toast('Link copied.');
-  } catch {
-    toast(url, { title: 'Copy this link', timeout: 10000 });
-  }
-}
-
 /* ------------------------------------------------------------- editor */
 
 function sectionOptions() {
@@ -386,7 +365,6 @@ function mountEditor(main, id, query) {
     title: existing?.title || '',
     section: existing?.section ?? (query.section || null),
     labels: existing?.labels || [],
-    promoted: !!existing?.promoted,
     body: isNew ? '' : null,
   };
   let current = { ...saved };
@@ -402,8 +380,6 @@ function mountEditor(main, id, query) {
   const labelsId = uid('kb-labels');
   const labels = tagsInput({ id: labelsId, value: saved.labels, label: 'Labels', placeholder: 'Add labels', onChange: (v) => { current.labels = v; changed(); },
     suggestions: () => [...new Set([...app.replica.articles.values()].flatMap((a) => a.labels || []))].sort() });
-  const promotedId = uid('kb-prom');
-  const promoted = h(`input#${promotedId}.switch`, { type: 'checkbox', role: 'switch', checked: saved.promoted, onchange: () => { current.promoted = promoted.checked; changed(); } });
   const statusEl = h('span.kb-save-state', { role: 'status', 'aria-live': 'polite' });
   const draftBtn = h('button.btn', { type: 'button', onclick: () => save('draft') });
   const publishBtn = h('button.btn.btn-primary', { type: 'button', onclick: () => save('published') });
@@ -426,7 +402,6 @@ function mountEditor(main, id, query) {
         h('div.field', h('label.field-label', { for: sectionId }, 'Section'), sectionBtn,
           app.isAdmin ? h('button.link-btn.kb-manage', { type: 'button', onclick: () => manageCategories(() => sectionBtn.repaint()) }, 'Manage categories and sections') : null),
         h('div.field', h('label.field-label', { for: labelsId }, 'Labels'), labels, h('p.field-hint', 'Labels help agents and customers find the article in search.')),
-        h('div.field.kb-switch-row', h('label.field-label', { for: promotedId }, 'Promote'), promoted, h('p.field-hint', 'Promoted articles are featured on the help center home page.')),
         h('div.kb-tips', h('h3', 'Writing tips'), h('ul',
           h('li', 'Start with the answer, then the details.'),
           h('li', 'Use numbered lists for steps.'),
@@ -441,7 +416,6 @@ function mountEditor(main, id, query) {
       title: titleIn.value.trim(),
       section: current.section,
       labels: current.labels,
-      promoted: current.promoted,
       body: editor.isEmpty() ? '' : editor.getHtml(),
     };
   }
@@ -449,7 +423,7 @@ function mountEditor(main, id, query) {
   function isDirty() {
     if (!loaded) return false;
     const s = snapshot();
-    return s.title !== saved.title || s.section !== saved.section || JSON.stringify(s.labels) !== JSON.stringify(saved.labels) || s.promoted !== saved.promoted || s.body !== (saved.body || '');
+    return s.title !== saved.title || s.section !== saved.section || JSON.stringify(s.labels) !== JSON.stringify(saved.labels) || s.body !== (saved.body || '');
   }
 
   function paintButtons() {
@@ -494,7 +468,7 @@ function mountEditor(main, id, query) {
     }
     saving = true;
     paintButtons();
-    const payload = { title: s.title, section: s.section, labels: s.labels, promoted: s.promoted, body: s.body, status: target };
+    const payload = { title: s.title, section: s.section, labels: s.labels, body: s.body, status: target };
     // Read before the save: afterwards the local copy already has the new status.
     const wasLive = !isNew && statusNow() === 'published';
     try {
@@ -503,7 +477,7 @@ function mountEditor(main, id, query) {
       saved = { ...s };
       writeDraft(id, null);
       announce('Article saved');
-      toast(target === 'published' ? (wasLive ? 'Article updated in the help center.' : 'Article published.') : 'Draft saved.', { kind: 'success' });
+      toast(target === 'published' ? (wasLive ? 'Article updated.' : 'Article published.') : 'Draft saved.', { kind: 'success' });
       if (isNew) {
         destroyed = true;
         go(`/kb/articles/${res.article.id}`, { replace: true });
@@ -521,7 +495,7 @@ function mountEditor(main, id, query) {
   function offerRestore() {
     const d = readDraft(id);
     if (!d) return;
-    const differs = d.title !== saved.title || (d.body || '') !== (saved.body || '') || d.section !== saved.section || JSON.stringify(d.labels || []) !== JSON.stringify(saved.labels) || !!d.promoted !== saved.promoted;
+    const differs = d.title !== saved.title || (d.body || '') !== (saved.body || '') || d.section !== saved.section || JSON.stringify(d.labels || []) !== JSON.stringify(saved.labels);
     if (!differs) {
       writeDraft(id, null);
       return;
@@ -531,10 +505,9 @@ function mountEditor(main, id, query) {
     restoreBar.append(icon('rotate-ccw-clock', { size: 15 }), h('span', `You have unsaved changes from ${relTime(d.at)}.`),
       h('button.btn.btn-sm', { type: 'button', onclick: () => {
         titleIn.value = d.title || '';
-        current = { ...current, section: d.section ?? null, labels: d.labels || [], promoted: !!d.promoted };
+        current = { ...current, section: d.section ?? null, labels: d.labels || [] };
         sectionBtn.setValue(current.section);
         labels.setValue(current.labels);
-        promoted.checked = current.promoted;
         editor.setHtml(d.body || '');
         restoreBar.hidden = true;
         changed();
@@ -555,14 +528,13 @@ function mountEditor(main, id, query) {
       if (destroyed) return;
       const a = res.article;
       app.replica.upsert('a', a);
-      saved = { title: a.title, section: a.section ?? null, labels: a.labels || [], promoted: !!a.promoted, body: '' };
+      saved = { title: a.title, section: a.section ?? null, labels: a.labels || [], body: '' };
       editor.setHtml(res.body || '');
       saved.body = editor.isEmpty() ? '' : editor.getHtml();
-      current = { section: saved.section, labels: saved.labels, promoted: saved.promoted };
+      current = { section: saved.section, labels: saved.labels };
       titleIn.value = a.title;
       sectionBtn.setValue(saved.section);
       labels.setValue(saved.labels);
-      promoted.checked = saved.promoted;
       loaded = true;
       offerRestore();
       paintButtons();
@@ -723,7 +695,7 @@ export function manageCategories(onSaved) {
   paint();
   openDialog({
     title: 'Categories and sections',
-    description: 'Organize articles for the help center. Categories group sections; articles belong to a section.',
+    description: 'Organize articles in the knowledge base. Categories group sections; articles belong to a section.',
     size: 'lg',
     body: h('div.stack', list, h('div.kb-add-cat', h('label.sr-only', { for: newCatId }, 'New category name'), newCat, h('button.btn', { type: 'button', onclick: addCategory }, icon('plus', { size: 14 }), 'Add category'))),
     actions: [

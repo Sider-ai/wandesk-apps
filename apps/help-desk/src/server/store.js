@@ -1,10 +1,3 @@
-/**
- * Key-value helpers for the backend. They wrap the WanDesk KV API the backend
- * is handed (the worker owner's `me.wandesk.kv`, or the signed-in user's
- * `wandesk.kv` when the desk runs in the browser) with the access patterns the
- * help desk needs: batched reads, paged prefix scans, and the commit that
- * writes records together with a numbered change feed entry.
- */
 import { CHANGE_TTL_SECONDS } from '../shared/keys.js';
 
 const GET_BATCH = 100;
@@ -21,7 +14,6 @@ export class Store {
   constructor(kv, now = () => Date.now()) {
     this.kv = kv;
     this.now = now;
-    this.batchGet = true;
   }
 
   get(key) {
@@ -35,19 +27,6 @@ export class Store {
     const out = [];
     for (let i = 0; i < keys.length; i += GET_BATCH) {
       const slice = keys.slice(i, i + GET_BATCH);
-      if (this.batchGet) {
-        try {
-          const res = await this.kv.get(slice);
-          if (Array.isArray(res) && res.length === slice.length) {
-            out.push(...res.map((v) => (v === undefined ? null : v)));
-            continue;
-          }
-          this.batchGet = false;
-        } catch (e) {
-          if (e?.code !== 'key_too_large' && e?.code !== 'bad_request') throw e;
-          this.batchGet = false;
-        }
-      }
       out.push(...(await Promise.all(slice.map((k) => this.kv.get(k)))));
     }
     return out;
@@ -96,12 +75,7 @@ export class Store {
   }
 
   setMany(items) {
-    if (!items.length) return Promise.resolve(true);
-    if (items.length === 1) {
-      const it = items[0];
-      return this.set(it.key, it.value, it.expireAt);
-    }
-    return this.kv.set(items);
+    return Promise.all(items.map(({ key, value }) => this.kv.set(key, value)));
   }
 
   update(key, paths) {

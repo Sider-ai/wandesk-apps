@@ -5,8 +5,6 @@ import { el } from './ui/dom.js';
 import { editorView } from './views/editor.js';
 import { createDocx } from './engine/docx.js';
 import { paragraph } from './engine/model.js';
-import { parseLink } from './collab/protocol.js';
-import { localGuest } from './views/collab.js';
 
 /** The local harness uses no cloud SDK or account. All files stay in this tab. */
 class LocalDocument extends EventTarget {
@@ -22,7 +20,7 @@ class LocalDocument extends EventTarget {
 
 let current, request = 0;
 const host = el('div.playground-editor');
-const open = async (name, blob, { initial = false, collab = null } = {}) => {
+const open = async (name, blob, { initial = false } = {}) => {
   const token = ++request;
   // Opened once: the editor starts from this validated package and its measurements.
   let opened = null;
@@ -37,7 +35,6 @@ const open = async (name, blob, { initial = false, collab = null } = {}) => {
   current?.destroy();
   const doc = new LocalDocument(name, blob);
   doc.opened = opened;
-  if (collab) { doc.collab = collab; doc.setSaving(false); }
   current = editorView({
     doc, local: true,
     goHome: () => sample(false), newDoc: () => open('Untitled document', null),
@@ -117,16 +114,4 @@ document.getElementById('app').append(el('main.playground-shell', {},
     )), el('a', { href: './index.html' }, 'Open app')),
   el('p', { id: 'playground-error', role: 'alert' }), host));
 window.addEventListener('beforeunload', e => { if (current?.doc.dirty) { e.preventDefault(); e.returnValue = ''; } });
-// A link from Share in another tab of this browser (#collab-local=…) joins that tab's document.
-async function joinFromLink() {
-  let link = null;
-  try { link = parseLink(location.href); } catch (e) { document.getElementById('playground-error').textContent = e.message; }
-  if (!link?.local) return false;
-  try {
-    const { joinRoom } = await import('./collab/live.js');
-    const joined = await joinRoom(link, localGuest());
-    await open(joined.name, new Blob([joined.base]), { initial: true, collab: { client: joined.client, link } });
-    return true;
-  } catch (e) { document.getElementById('playground-error').textContent = e.message; return false; }
-}
-joinFromLink().then(joined => { if (!joined) sample(false, true); });
+sample(false, true);

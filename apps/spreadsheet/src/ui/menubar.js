@@ -105,8 +105,6 @@ export function menubarMenus(f = {}) {
     i(k('menubar.file.rename'), 'pencil', 'rename'),
     (f.share || f.mail) && sub('menubar.file.share', 'share', [
       f.share && i(k('menubar.file.shareWithPeople'), 'share', 'share'),
-      f.mail && i(k('menubar.file.sendACopy'), 'sendCopy', 'sendCopy'),
-      f.mail && f.share && i(k('menubar.file.sendALink'), 'sendLink', 'sendLink'),
     ]),
     i(k('menubar.file.versionHistory'), 'clock', 'versions'),
     i(k('menubar.file.showChanges'), 'showChanges', 'showChanges', null, { checked: !!f.changesPane }),

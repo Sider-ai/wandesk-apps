@@ -13,7 +13,6 @@ import { formatBytes, formatMs, statusClass, statusText } from '../lib/format.js
 import { languageFor, looksLikeText, isTextContentType, decodeText, declaredCharset } from '../core/pretty.js';
 import { format } from '../core/formatter.js';
 import { contentTypeOf, charsetOf } from '../core/send.js';
-import { parseSetCookie } from '../core/cookies.js';
 import { prefs } from './prefs.js';
 
 const LARGE = 3 * 1048576;
@@ -31,11 +30,10 @@ export function responseCharset(r) {
 }
 
 export class ResponseView {
-  constructor(app, tab, { onRetry, onRelay, onSaveExample } = {}) {
+  constructor(app, tab, { onRetry, onSaveExample } = {}) {
     this.app = app;
     this.tab = tab;
     this.onRetry = onRetry;
-    this.onRelay = onRelay;
     this.onSaveExample = onSaveExample;
     this.result = null;
     this.section = 'body';
@@ -114,9 +112,6 @@ export class ResponseView {
     const err = result.error || { message: 'Something went wrong.' };
     const actions = [];
     if (err.code !== 'aborted') actions.push(h('button.btn.sm', { type: 'button', onclick: () => this.onRetry?.() }, icon('refresh', 14), 'Try again'));
-    if (['cors', 'network', 'mixed-content'].includes(err.code) && err.transport !== 'relay') {
-      if (this.app.session.wandesk?.net) actions.push(h('button.btn.sm.primary', { type: 'button', onclick: () => this.onRelay?.() }, icon('server', 14), 'Send through WanDesk relay'));
-    }
     if (err.code === 'script') actions.push(h('button.btn.sm', { type: 'button', onclick: () => this.app.console.setOpen(true) }, icon('terminal', 14), 'Open console'));
     const title = err.code === 'aborted' ? 'Request cancelled' : err.code === 'script' ? 'Script error' : err.code === 'timeout' ? 'Request timed out' : 'Could not send request';
     this.editor?.destroy();
@@ -143,11 +138,9 @@ export class ResponseView {
     const tests = this.result.tests;
     const passed = tests.filter((t) => t.passed).length;
     const failed = tests.filter((t) => !t.passed && !t.skipped).length;
-    const cookies = this.#cookies();
     const tabsId = domId('resp');
     const sections = [
       ['body', 'Body', null],
-      ['cookies', 'Cookies', cookies.length || null],
       ['headers', 'Headers', r.headers.length],
       ['tests', 'Test Results', tests.length ? `${passed}/${tests.length}` : null],
     ];
@@ -191,9 +184,9 @@ export class ResponseView {
     sizeBtn.addEventListener('click', () => showPopover(sizeBtn, this.#sizes(r), { align: 'end', label: 'Size', focus: false }));
     const transport = h(
       'span.resp-transport',
-      { title: r.transport === 'relay' ? 'Sent through the WanDesk relay' : 'Sent from the browser' },
-      icon(r.transport === 'relay' ? 'server' : 'globe', 13),
-      h('span', r.transport === 'relay' ? 'Relay' : 'Browser'),
+      { title: 'Sent from the browser' },
+      icon('globe', 13),
+      h('span', 'Browser'),
     );
     const more = h('button.icon-btn.sm', { type: 'button', 'aria-label': 'Response actions' }, icon('more', 16));
     menuButton(more, () => [
@@ -223,7 +216,6 @@ export class ResponseView {
     );
     if (this.section === 'body') this.#renderBody(panel);
     else if (this.section === 'headers') this.#renderHeaders(panel, r.headers);
-    else if (this.section === 'cookies') this.#renderCookies(panel, cookies);
     else this.#renderTests(panel);
   }
 
@@ -249,7 +241,7 @@ export class ResponseView {
             ),
           )
         : null,
-      h('p.metric-note', r.transport === 'relay' ? 'Measured in this browser, through the WanDesk relay.' : 'Measured in this browser. Browsers hide connection details for cross-origin requests.'),
+      h('p.metric-note', 'Measured in this browser. Browsers hide connection details for cross-origin requests.'),
     );
   }
 
@@ -260,11 +252,6 @@ export class ResponseView {
       ['Headers', r.size?.headers],
     ].filter(Boolean);
     return h('div.metric-pop', h('div.metric-head', h('span', 'Response size')), rows.map(([k, v]) => h('div.metric-row.plain', h('span', k), h('span.mono', formatBytes(v)))));
-  }
-
-  #cookies() {
-    const set = this.result.response.headers.filter(([k]) => k.toLowerCase() === 'set-cookie').map(([, v]) => v);
-    return set.map((v) => parseSetCookie(v)).filter(Boolean);
   }
 
   // Body ------------------------------------------------------------------------
@@ -524,49 +511,8 @@ export class ResponseView {
       h('div.resp-tools', filter, h('span.spacer'), h('span.resp-tools-note', `${headers.length} header${headers.length === 1 ? '' : 's'}`)),
       h('div.resp-scroll', h('table.data-table', h('thead', h('tr', h('th', 'Name'), h('th', 'Value'), h('th', h('span.sr-only', 'Copy')))), tbody)),
       r.transport === 'browser'
-        ? h('p.resp-note', icon('info', 13), h('span', 'Browsers only show headers the server exposes to web pages. Send through the WanDesk relay to see every header.'))
+        ? h('p.resp-note', icon('info', 13), h('span', 'Browsers only show headers the server exposes to web pages.'))
         : null,
-    );
-  }
-
-  #renderCookies(panel, cookies) {
-    const r = this.result.response;
-    if (!cookies.length) {
-      fill(
-        panel,
-        h(
-          'div.resp-empty.small',
-          icon('cookie', 24),
-          h('p', r.transport === 'browser' ? 'Browsers do not let web pages read cookies set by other sites.' : 'This response did not set any cookies.'),
-          r.transport === 'browser' ? h('p.resp-hint', 'Send through the WanDesk relay to see and keep cookies.') : null,
-        ),
-      );
-      return;
-    }
-    fill(
-      panel,
-      h(
-        'div.resp-scroll',
-        h(
-          'table.data-table',
-          h('thead', h('tr', ['Name', 'Value', 'Domain', 'Path', 'Expires', 'Flags'].map((t) => h('th', t)))),
-          h(
-            'tbody',
-            cookies.map((c) =>
-              h(
-                'tr',
-                h('td.mono', c.name),
-                h('td.mono', c.value),
-                h('td', c.domain || new URL(r.url).hostname),
-                h('td', c.path || '/'),
-                h('td', c.expires ? new Date(c.expires).toLocaleString() : 'Session'),
-                h('td', [c.httpOnly ? 'HttpOnly' : null, c.secure ? 'Secure' : null, c.sameSite ? `SameSite=${c.sameSite}` : null].filter(Boolean).join(', ')),
-              ),
-            ),
-          ),
-        ),
-      ),
-      h('p.resp-note', icon('info', 13), h('span', 'Cookies from relay requests are kept on this device and sent with later relay requests. ', h('button.link-btn', { type: 'button', onclick: () => import('./dialogs.js').then((m) => m.openCookiesDialog(this.app)) }, 'Manage cookies'))),
     );
   }
 

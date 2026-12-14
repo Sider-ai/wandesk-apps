@@ -5,7 +5,6 @@ import { store } from './lib/store.js';
 import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
-import { startFeedSync } from './lib/calendar.js';
 
 const appRoot = document.getElementById('app');
 
@@ -66,8 +65,6 @@ async function boot() {
   applyTheme(store.settings.theme || 'system');
   store.addEventListener('change', () => applyTheme(store.settings.theme || 'system'));
   mountShell(appRoot);
-  // A published calendar feed follows the data without being asked.
-  startFeedSync();
   if (shouldOnboard(store)) openOnboarding();
 
   window.wandesk?.app?.expose?.({

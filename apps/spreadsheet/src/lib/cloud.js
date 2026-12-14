@@ -625,12 +625,9 @@ function isPublicIPv6(ip) {
   return isPublicIPv4([hi >> 8, hi & 255, lo >> 8, lo & 255]);
 }
 
-/** The response to a web address, through Wandesk's CORS-free fetch when the SDK offers it, else the browser's. */
 async function fetchResponse(url) {
   if (!isPublicHttpUrl(url)) throw notPublic(url);
-  const p = window.wandesk;
-  const doFetch = p?.net?.fetch ? (u) => p.net.fetch(u) : (u) => fetch(u);
-  const res = await doFetch(url);
+  const res = await fetch(url);
   if (!res || (typeof res.ok === 'boolean' && !res.ok)) throw new Error(t('cloud.fetch.failed', { url }));
   return res;
 }

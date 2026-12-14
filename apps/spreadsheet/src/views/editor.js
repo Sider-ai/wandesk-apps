@@ -147,17 +147,13 @@ import { createMenubar, SPECIAL_KINDS } from '../ui/menubar.js';
 import { paletteCommands, openCommandPalette } from '../ui/palette.js';
 import { openVersionHistory } from '../ui/versions.js';
 import { openShareDialog } from '../ui/share.js';
-import { openSendCopyDialog, openSendLinkDialog } from '../ui/send-mail.js';
-import { createMentionNotifier, createMentionAlerts } from '../ui/mention-notify.js';
-import { createMailer } from '../lib/mail.js';
-import { createPeopleBar, peopleHere, roomStatus } from '../ui/coauthor.js';
-import { mapLine, mapGap } from '../collab/ops.js';
+import { mentionCandidates, createMentionAlerts } from '../ui/mention-notify.js';
 import { openShortcuts } from '../ui/shortcuts.js';
 import { session } from '../lib/session.js';
 import * as P from '../lib/cloud.js';
 import { trackEvent } from '../lib/analytics.js';
 import { viewOnlyText, CANCELLED, THEIRS_NOT_KEPT, autoSaveEnabled } from '../lib/doc.js';
-import { cellName, colName, normalizeRange, rangeName, parseRange, parseCellRef, parseKey } from '../core/cell.js';
+import { cellName, colName, normalizeRange, rangeName, parseRange, parseKey } from '../core/cell.js';
 import { parseRefText, selectionName, MAX_ROW, MAX_COL } from '../core/refs.js';
 import { formatValue, todaySerial, formatDate, fontStack, indentWidth, parseInput, MAX_DECIMAL_PLACES, AUTOMATIC_FORMAT, cellCurrency, currencyDecimals, localeInfo, editText, hasDecimalPlaces } from '../core/format.js';
 import { stepCodeDecimals } from '../core/numfmt.js';
@@ -303,7 +299,7 @@ const CAPPED_MESSAGES = { formatting: 'editor.capped.formatting', checkboxes: 'e
 // Clipboard height can exceed JavaScript's argument limit, even when the
 // cells ultimately pasted are clipped to the sheet's supported dimensions.
 const clipboardWidth = (rows) => rows.reduce((width, row) => Math.max(width, row.length), 0);
-export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importFile, openLive = null, initialRange = null, leaveDialog = null }) {
+export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importFile, initialRange = null, leaveDialog = null }) {
   let destroyed = false;
   let palette = null; // the open command palette, closed with the view
   const { wb } = doc;
@@ -403,7 +399,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   };
 
   // Email from this workbook: Send a copy, Send a link, and @mention notes (lib/mail.js).
-  const mailer = createMailer();
 
   /* ---------- Context shared by the components ---------- */
 
@@ -1352,7 +1347,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     }
   }
 
-
   function nativeFontSizeRanges(sizeAt) {
     const tallest = new Map();
     return nativeStyleRanges((sid, r, c) => {
@@ -1477,7 +1471,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     const cell = wb.getCell(sheetId, r, c);
     const sheet = wb.sheet(sheetId);
     return {
-      templates: !!templateDoc, pick: P.canPickFiles(), share: P.canShare(), mail: mailer.available(), ai: P.canAI(), saving: P.isApp() && P.canSaveFiles(),
+      templates: !!templateDoc, pick: P.canPickFiles(), share: P.canShare(), ai: P.canAI(), saving: P.isApp() && P.canSaveFiles(),
       fullscreen: !!document.fullscreenEnabled, isFullscreen: isFullscreen(), filter: filterShownAt(sheetId, grid.active.r, grid.active.c),
       hasFormula: cell?.f != null, hasTable: !!wb.tableAt(sheetId, r, c), table: wb.tableAt(sheetId, r, c),
       tableFilterButton: tableFilterButtonOn(wb, sheetId, wb.tableAt(sheetId, r, c)), pivotReport: !!nativePivotAt(wb, sheetId, r, c), hasNote: !!wb.getNote(sheetId, r, c), hasLink: !!wb.linkAt(sheetId, r, c),
@@ -3097,38 +3091,16 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       case 'importSheets': sheetsInput.click(); return;
       case 'versions': {
         if (!committed()) return;
-        // A shared workbook's snapshots are kept with its owner's file, which someone it was shared with has none of.
-        if (room && !doc.path) { toast(t('editor.versions.ownerFile'), { icon: 'info', duration: 4500 }); return; }
         if (!doc.path) await flush({ leaving: false });
         if (destroyed) return;
         if (!doc.path) { toast(t('editor.saveFirst'), { icon: 'info' }); return; }
         openVersionHistory(doc, { onRestored: () => { grid.refresh(); keepFocus(); } });
         return;
       }
-      case 'sendCopy': {
-        // Email the workbook as it is now, from the signed-in user (ui/send-mail.js).
-        if (!committed()) return;
-        openSendCopyDialog({ doc, sheetId: grid.sheetId, range: S.isSingle(grid.selection) ? null : { ...grid.range }, mailer, user: session.user, onClose: () => keepFocus() });
-        return;
-      }
-      case 'sendLink': {
-        if (!await savedForSharing()) return;
-        openSendLinkDialog({ doc, mailer, user: session.user, onClose: () => keepFocus() });
-        return;
-      }
       case 'share': {
-        // Someone a shared workbook was shared with has no file to save first: the dialog shows the live workbook's part.
-        const member = room && !doc.path;
-        if (member ? grid.editing && !grid.commitEdit() : !await savedForSharing()) return;
+        if (!await savedForSharing()) return;
         openShareDialog({
-          path: doc.path, name: doc.name, uid: doc.uid, doc: openLive || member ? doc : null,
-          onEmailLink: mailer.available() ? () => run('sendLink') : null,
-          // Editing together started (or stopped): the workbook opens again as the room's (or as the file).
-          onLive: async (room) => {
-            if (destroyed) return;
-            if (room) openLive?.({ ...room, path: doc.path, uid: doc.uid });
-            else openPath(doc.path, { reload: true });
-          },
+          path: doc.path, name: doc.name, uid: doc.uid,
         });
         return;
       }
@@ -6049,7 +6021,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     const answer = new Promise((done) => { resolve = done; });
     const content = el('div', {},
       el('p.modal-text', {}, kept
-        ? (room ? t('editor.stillSaving.keptShared', { name: doc.name }) : t('editor.stillSaving.kept', { name: doc.name }))
+        ? t('editor.stillSaving.kept', { name: doc.name })
         : t('editor.stillSaving.notKept', { name: doc.name })),
       el('div.row.row-end', { style: { flexWrap: 'wrap' } },
         el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, t('editor.leave.keepEditing')),
@@ -6107,7 +6079,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       const values = { hasWhy: String(!!reason), why: reason ? String(reason).replace(/\.$/, '') : '' };
       const content = el('div', {},
         el('p.modal-text', {}, kept
-          ? (room ? t('editor.saveFailed.keptShared', values) : t('editor.saveFailed.kept', values))
+          ? t('editor.saveFailed.kept', values)
           : t('editor.saveFailed.notKept', values)),
         el('div.row.row-end', { style: { flexWrap: 'wrap' } },
           el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, t('editor.leave.keepEditing')),
@@ -6175,7 +6147,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     const err = await doc.rename(name);
     if (destroyed) return; // the editor was left while WanDesk renamed; the next screen keeps its own title
     if (err) toast(err, { icon: 'alert' });
-    else refreshTitle();
+    refreshTitle();
   }
 
   /**
@@ -6210,9 +6182,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     if (err) toast(err, { icon: 'alert' });
     else {
       toast(t('editor.saveCopy.saved'), { icon: 'cloud' });
-      // A shared workbook's copy is no longer shared: it opens again as the file it is.
-      if (room) openPath(doc.path, { reload: true });
-      else refreshTitle();
+      refreshTitle();
     }
   }
 
@@ -6374,93 +6344,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
 
   /* ---------- Top bar and menu bar ---------- */
 
-  /* ---------- Editing together (a shared workbook; see collab/ and coauthor.js) ---------- */
-
-  const room = doc.collab || null;
-  const FLAG_MS = 4000;
-  /** Show where someone is: their sheet, with their selection. */
-  const jumpTo = (person) => {
-    if (!person.sheet || !wb.sheet(person.sheet)) { toast(t('editor.people.noCell', { name: person.name }), { icon: 'info', duration: 2200 }); return; }
-    if (grid.editing && !grid.commitEdit()) return;
-    if (wb.activeSheetId !== person.sheet) wb.setActiveSheet(person.sheet);
-    const target = person.sel || { r1: person.active.r, c1: person.active.c, r2: person.active.r, c2: person.active.c };
-    grid.setRanges([target], person.active || { r: target.r1, c: target.c1 });
-    statusBar?.announce(t('editor.people.atSelection', { name: person.name }));
-    keepFocus();
-  };
-  const peopleBar = room ? createPeopleBar({ client: room, wb, jump: jumpTo }) : null;
-  let lastPresence = '';
-  const sharePresence = () => {
-    if (!room) return;
-    const state = { sheet: grid.sheetId, sel: grid.range, active: grid.active, editing: grid.editing };
-    const key = JSON.stringify(state);
-    if (key === lastPresence) return;
-    lastPresence = key;
-    room.setPresence(state);
-  };
-  // A person's name flag shows while they move or type, then shrinks to a tab in their colour, so names do not cover the cells.
-  const movedAt = new Map(); // session → { key, at }
-  let flagTimer = null;
-  const showPeople = () => {
-    if (!room || destroyed) return;
-    const now = Date.now();
-    const people = peopleHere(room).map((p) => {
-      const key = JSON.stringify([p.sheet, p.sel, p.active, p.editing]);
-      const seen = movedAt.get(p.id);
-      if (seen?.key !== key) movedAt.set(p.id, { key, at: now });
-      return { ...p, quiet: !p.editing && now - movedAt.get(p.id).at > FLAG_MS };
-    });
-    peopleBar.update();
-    grid.setPeers(people);
-    clearTimeout(flagTimer);
-    const next = Math.min(...people.filter((p) => !p.quiet && !p.editing).map((p) => movedAt.get(p.id).at + FLAG_MS - now + 20));
-    if (Number.isFinite(next)) flagTimer = setTimeout(showPeople, Math.max(50, next));
-    const bySheet = new Map();
-    for (const p of people) if (p.sheet) bySheet.set(p.sheet, [...(bySheet.get(p.sheet) || []), { name: p.name, color: p.color }]);
-    sheetTabs.setPeers(bySheet);
-  };
-  const onRoomRefused = (e) => toast(e.detail?.message || t('editor.room.refused'), { icon: 'alert', duration: 4000 });
-  const onRoomRole = (e) => toast(e.detail?.role === 'viewer' ? t('editor.room.viewer') : t('editor.room.editor'), { icon: 'info', duration: 4000 });
-  const onRoomClosed = (e) => toast(e.detail?.message ? t('editor.room.closedWith', { message: e.detail.message }) : t('editor.room.closed'), { icon: 'alert', duration: 8000 });
-  // Rows or columns someone else inserted, deleted or moved carry this person's selection along with the cells.
-  const onRoomRemote = (e) => {
-    const lines = (e.detail?.ops || []).filter((op) => op.axis);
-    // The cell being typed in goes with its row and column, or the entry would land in whatever moved under it.
-    const editing = grid.editState;
-    if (editing) {
-      const at = { r: editing.r, c: editing.c };
-      for (const op of lines) {
-        if (op.s !== editing.sheetId) continue;
-        const k = op.axis === 'row' ? 'r' : 'c';
-        const i = mapLine(op, op.s, op.axis, at[k]);
-        if (i >= 0) at[k] = i;
-      }
-      grid.moveEdit(at.r, at.c);
-    }
-    const ops = lines.filter((op) => op.s === grid.sheetId);
-    if (!ops.length) return;
-    const map = (range) => {
-      let { r1, c1, r2, c2 } = range;
-      for (const op of ops) {
-        const along = op.axis === 'row' ? ['r1', 'r2'] : ['c1', 'c2'];
-        const box = { r1, c1, r2, c2 };
-        let a = mapLine(op, op.s, op.axis, box[along[0]]), b = mapLine(op, op.s, op.axis, box[along[1]]);
-        if (a < 0 || b < 0) { a = Math.max(0, mapGap(op, op.s, op.axis, box[along[0]])); b = Math.max(a, mapGap(op, op.s, op.axis, box[along[1]] + 1) - 1); }
-        if (op.t === 'insert' && box[along[0]] < op.at && box[along[1]] >= op.at) b = box[along[1]] + op.n;
-        box[along[0]] = a; box[along[1]] = Math.max(a, b);
-        ({ r1, c1, r2, c2 } = box);
-      }
-      return { r1, c1, r2, c2 };
-    };
-    const ranges = grid.ranges.map(map);
-    const act = map({ r1: grid.active.r, c1: grid.active.c, r2: grid.active.r, c2: grid.active.c });
-    grid.setRanges(ranges, { r: act.r1, c: act.c1 });
-  };
-  // A comment being written follows its cell too, before the workbook announces the change and the card is redrawn.
-  const onRoomIncoming = (e) => comments.follow(e.detail?.moved || []);
-  const onRoomOnline = () => room?.resume();
-  const onRoomVisible = () => { if (document.visibilityState === 'visible') room?.resume(); };
-
   // The tooltip carries the whole name: the title is cut short with an ellipsis when the window is narrow.
   const titleTip = () => t('editor.title.renameTip', { name: doc.name });
   // A name in a right-to-left script is laid out that way, its number at its own end, as a cell is.
@@ -6498,20 +6381,11 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     el('div.topbar-actions', {}, searchBtn,
       // The Comments button beside Share: the sheet's comment threads in the Comments pane.
       el('button.icon-btn.desktop-only.topbar-comments', { type: 'button', html: icon('chat', 20), 'aria-label': t('editor.topbar.comments'), title: t('editor.topbar.comments'), onclick: () => run('toggleComments') }),
-      peopleBar?.el,
       ...(P.canShare() ? [el('button.btn.share-btn.desktop-only', { type: 'button', title: t('editor.topbar.shareTip'), onclick: () => run('share') },
       el('span', { html: icon('share', 16) }), el('span', {}, t('editor.topbar.share')))] : []), ...account.nodes));
   const header = el('header.editor-header', {}, topbar);
 
   function refreshStatus() {
-    if (room) {
-      const [ic, label, title] = roomStatus(room);
-      status.disabled = true;
-      status.className = `save-status shared ${room.status.state}`;
-      status.replaceChildren(el('span', { html: icon(ic, 14, 2), className: ic === 'spinner' ? 'spin' : '' }), el('span.save-label', {}, label));
-      status.title = title;
-      return;
-    }
     // A new file waits for Save, which asks where it goes (see doc.asksWhereToSave): AutoSave does not write it,
     // so the pill says it is not saved yet, rather than that changes are on their way, and is the Save.
     const unplaced = doc.status === 'unsaved' && doc.asksWhereToSave;
@@ -6622,19 +6496,14 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   // Threaded comments: the card beside a cell and the Comments pane (Review ▸ Comments).
   // @mentions: the people a comment can name, telling them when it is posted, and telling the user when a
   // comment names them (ui/mention-notify.js).
-  const mentionNotifier = createMentionNotifier({ doc, wb, mailer, me: () => session.user });
   const comments = createComments(ctx, { author: () => displayUserName(session.user?.username) || 'You', keepFocus: () => keepFocus(),
     refused: (what) => refusedByProtection(what), onPaneToggle: () => notify(),
-    mentionPeople: () => mentionNotifier.candidates(),
-    onMentioned: (posted) => { mentionNotifier.notify(posted).catch((e) => console.error(e)); } });
+    mentionPeople: () => mentionCandidates({ doc, wb, me: session.user }) });
   const mentionAlerts = createMentionAlerts({
-    // Someone a shared workbook was shared with has no file of it: what they have seen is kept by the room.
-    wb, me: () => session.user, fileKey: () => doc.uid || doc.path || (room ? `room:${room.room}` : null),
+    wb, me: () => session.user, fileKey: () => doc.uid || doc.path || null,
     goTo: (sheetId, r, c) => { if (destroyed) return; if (selectLocation(sheetId, { r1: r, c1: c, r2: r, c2: c })) comments.run('showComment'); },
   });
   mentionAlerts.start();
-  // Mails an earlier visit left waiting for a save that never came (the tab was closed first) go once one does.
-  const stopMentionMails = mentionNotifier.resume();
   comments.attach();
   ctx.comments = comments;
   ctx.subscribe(() => comments.sync());
@@ -6927,21 +6796,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     notify();
   };
   wb.addEventListener('change', onWbChange);
-  if (room) {
-    room.addEventListener('people', showPeople);
-    room.addEventListener('remote', onRoomRemote);
-    room.replica.addEventListener('incoming', onRoomIncoming);
-    room.addEventListener('status', refreshStatus);
-    room.addEventListener('refused', onRoomRefused);
-    room.addEventListener('role', onRoomRole);
-    room.addEventListener('closed', onRoomClosed);
-    window.addEventListener('online', onRoomOnline);
-    document.addEventListener('visibilitychange', onRoomVisible);
-    ctx.subscribe(sharePresence);
-    setTimeout(() => { sharePresence(); showPeople(); }, 0);
-    // Changes made here on an earlier visit, never delivered, that this person may no longer make: not in silence.
-    if (room.dropped) toast(t('editor.room.dropped', { count: room.dropped }), { icon: 'alert', duration: 8000 });
-  }
   doc.addEventListener('status', refreshStatus);
   doc.addEventListener('draft', refreshStatus); // whether this browser holds a copy of the edits changed
   doc.addEventListener('path', refreshTitle);
@@ -7228,18 +7082,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       doc.removeEventListener('conflict', onConflict);
       window.removeEventListener('app:locale', onLocale);
       wb.removeEventListener('change', onWbChange);
-      if (room) {
-        clearTimeout(flagTimer);
-        room.removeEventListener('people', showPeople);
-        room.removeEventListener('remote', onRoomRemote);
-        room.replica.removeEventListener('incoming', onRoomIncoming);
-        room.removeEventListener('status', refreshStatus);
-        room.removeEventListener('refused', onRoomRefused);
-        room.removeEventListener('role', onRoomRole);
-        room.removeEventListener('closed', onRoomClosed);
-        window.removeEventListener('online', onRoomOnline);
-        document.removeEventListener('visibilitychange', onRoomVisible);
-      }
       wb.removeEventListener('change', syncChartTheme);
       wb.removeEventListener('change', disarmCutOnChange);
       unsubscribePageView();
@@ -7266,7 +7108,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       chartUi.destroy();
       comments.destroy();
       mentionAlerts.stop();
-      stopMentionMails();
       findBar.destroy();
       grid.destroy();
       session.removeEventListener?.('change', onSession);

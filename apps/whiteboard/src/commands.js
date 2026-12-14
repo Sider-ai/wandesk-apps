@@ -47,8 +47,6 @@ export function commandEntries({
   // The frames of the open board this person may see, in presentation
   // order, to go to by name.
   frames = [],
-  // Whether sticky notes on a shared board show who added them.
-  authorsShown = false,
   // Whether WanDesk can show its dialog for feedback to the app's makers.
   feedback = false,
 }) {
@@ -806,13 +804,6 @@ export function commandEntries({
       "Navigate",
       "guides magnet snapping aimant aligner",
     );
-    if (board.shared)
-      add(
-        "toggle-authors",
-        authorsShown ? "Hide sticky note authors" : "Show sticky note authors",
-        "Board",
-        "author contributor creator who added names auteur contributeur qui",
-      );
     add(
       "present",
       "Presentation",
@@ -838,12 +829,6 @@ export function commandEntries({
       "Board",
       "recovery restore versions restaurer",
       "Ctrl/Cmd+Alt/Option+Shift+H",
-    );
-    add(
-      "share",
-      "Share board",
-      "Board",
-      "invite collaboration partager inviter",
     );
     add(
       "cloud-save",
@@ -899,12 +884,6 @@ export function commandEntries({
             ? "A board can contain at most 5,000 objects."
             : ""),
       );
-  add(
-    "join-shared",
-    "Join shared board",
-    "Board",
-    "invite collaboration rejoindre",
-  );
   add("import", "Import board file", "Board", "json import importer");
   add(
     "help",

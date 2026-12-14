@@ -3,7 +3,7 @@
  * stored whole under `cfg:<kind>`; these functions keep only known shapes so
  * a stored document can always be read back safely.
  */
-import { cleanLine, cleanText, FIELD_TYPES, PRIORITIES, normTags, normEmail } from '../shared/model.js';
+import { cleanLine, FIELD_TYPES, PRIORITIES, normTags } from '../shared/model.js';
 import { sanitizeHtml } from '../shared/html.js';
 import { CONDITION_FIELDS } from '../shared/rules.js';
 import { ValidationError } from '../shared/model.js';
@@ -37,7 +37,7 @@ function conditions(value) {
   };
 }
 
-const ACTION_FIELDS = new Set(['status', 'priority', 'type', 'assignee', 'group', 'add_tags', 'remove_tags', 'set_tags', 'add_follower', 'notify_requester', 'notify_email']);
+const ACTION_FIELDS = new Set(['status', 'priority', 'type', 'assignee', 'group', 'add_tags', 'remove_tags', 'set_tags', 'add_follower']);
 
 function actions(value) {
   return arr(value, 30)
@@ -45,14 +45,6 @@ function actions(value) {
       if (!a || typeof a !== 'object') return null;
       const field = String(a.field || '');
       if (!ACTION_FIELDS.has(field) && !/^field:[a-z0-9-]{2,40}$/.test(field)) return null;
-      if (field === 'notify_requester' || field === 'notify_email') {
-        const out = { field, subject: cleanLine(a.subject, 300), body: cleanText(a.body, 8000) };
-        if (field === 'notify_email') {
-          out.to = normEmail(a.to);
-          if (!out.to) return null;
-        }
-        return out;
-      }
       const v = typeof a.value === 'boolean' || typeof a.value === 'number' ? a.value : cleanLine(a.value, 300);
       return { field, value: v };
     })
@@ -107,7 +99,6 @@ const VALIDATORS = {
           type: f.type,
           desc: cleanLine(f.desc, 300),
           active: f.active !== false,
-          portal: !!f.portal,
           required: !!f.required,
         };
         if (f.type === 'dropdown') {
@@ -183,36 +174,10 @@ export function validateMeta(input, current) {
     if (!name) throw new ValidationError('Give the help desk a name', 'name');
     out.name = name;
   }
-  if ('appUrl' in input) {
-    const url = String(input.appUrl || '');
-    out.appUrl = /^https:\/\/[^\s"'<>]+$/.test(url) || /^http:\/\/[a-z0-9.-]*localhost(:\d+)?\//.test(url) ? url.slice(0, 300) : current.appUrl || null;
-  }
-  if ('server' in input) out.server = /^[a-z0-9_-]{3,63}$/.test(String(input.server || '')) ? input.server : null;
   if ('timezone' in input) out.timezone = cleanLine(input.timezone, 60) || null;
   if ('autoCloseDays' in input) {
     const n = Math.round(Number(input.autoCloseDays));
     out.autoCloseDays = Number.isFinite(n) ? Math.max(0, Math.min(28, n)) : 4;
   }
-  if ('portal' in input) {
-    const p = input.portal || {};
-    out.portal = {
-      enabled: !!p.enabled,
-      title: cleanLine(p.title, 100),
-      intro: cleanLine(p.intro, 300),
-      color: /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : null,
-      signInRequired: !!p.signInRequired,
-    };
-  }
-  if ('email' in input) {
-    const e = input.email || {};
-    out.email = {
-      enabled: !!e.enabled,
-      replyTo: normEmail(e.replyTo) || null,
-      // Read the owner's WanDesk mailbox for new requests (see client/mailbox.js).
-      inbox: !!e.inbox,
-      address: normEmail(e.address) || null,
-    };
-  }
-  if ('csat' in input) out.csat = { enabled: !!input.csat?.enabled };
   return out;
 }

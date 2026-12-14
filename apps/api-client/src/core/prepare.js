@@ -14,7 +14,6 @@
  */
 import { RAW_CONTENT_TYPES } from './model.js';
 import { applyPathVars, encodeUrlText, splitUrl, withScheme } from './url.js';
-import { toBytes } from './http1.js';
 import { findVariables, interpolate } from './variables.js';
 
 export const USER_AGENT = 'WandeskAPIClient/0.1';
@@ -148,8 +147,6 @@ export function autoHeaders(request, parents = [], resolve = (s) => s) {
     out.push({ key: 'Content-Type', value: 'multipart/form-data; boundary=<set when sent>', reason: 'Body type' });
   }
   if (!hasHeader(user, 'Accept')) out.push({ key: 'Accept', value: '*/*', reason: 'Default' });
-  // In the browser, the browser sends its own User-Agent.
-  if (!hasHeader(user, 'User-Agent')) out.push({ key: 'User-Agent', value: USER_AGENT, reason: 'Relay only' });
   return out;
 }
 
@@ -339,4 +336,30 @@ export async function signResolved(resolved, files) {
   const { headers } = await signAwsV4({ method: resolved.method, url: resolved.url, headers: base, body: bytes }, resolved.signing);
   const names = new Set(headers.map((h) => h.key.toLowerCase()));
   return { ...resolved, body, headers: [...base.filter((h) => !names.has(h.key.toLowerCase())), ...headers.map((h) => ({ ...h, auto: true, credential: true }))] };
+}
+
+const encoder = new TextEncoder();
+const isType = (value, tag) => Object.prototype.toString.call(value) === `[object ${tag}]`;
+export async function toBytes(input) {
+  if (input == null) return { bytes: null, contentType: null };
+  if (typeof input === 'string') return { bytes: encoder.encode(input), contentType: 'text/plain;charset=UTF-8' };
+  if (input instanceof ArrayBuffer || isType(input, 'ArrayBuffer')) return { bytes: new Uint8Array(input), contentType: null };
+  if (ArrayBuffer.isView(input)) return { bytes: new Uint8Array(input.buffer, input.byteOffset, input.byteLength), contentType: null };
+  if (isType(input, 'FormData') || isType(input, 'URLSearchParams')) {
+    const req = new Request('http://x', { method: 'POST', body: input });
+    return { bytes: new Uint8Array(await req.arrayBuffer()), contentType: req.headers.get('content-type') };
+  }
+  if (typeof input.arrayBuffer === 'function' && typeof input.size === 'number') {
+    return { bytes: new Uint8Array(await input.arrayBuffer()), contentType: input.type || null };
+  }
+  if (typeof input.size === 'number' && typeof FileReader === 'function') {
+    const buf = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(input);
+    });
+    return { bytes: new Uint8Array(buf), contentType: input.type || null };
+  }
+  throw new TypeError('Unsupported body type');
 }

@@ -17,9 +17,7 @@
 
 import * as P from './cloud.js';
 import { snapshotIfDue, saveVersion, renameVersions, deleteVersions, clearStaleVersions } from './versions.js';
-import { movePublication, unpublishAt } from './publish.js';
 import { moveStar } from './starred.js';
-import { forgetRoom, moveRoom } from '../collab/room-memory.js';
 import { HANWORD_IMPORTABLE, decodeTextFile, importHanword, importKind, toInsertPayload } from './importers.js';
 import { rememberMade, forgetMade, inAppFolder, inTrash } from './made.js';
 import { documentPathKey } from './document-paths.js';
@@ -43,8 +41,6 @@ const TEXT_TOO_LARGE = 'This file is too large to import as text. Files up to 20
 export const OPEN_LIMITS = { docx: 64 * 1024 * 1024, hanword: 32 * 1024 * 1024 };
 /** Version snapshots after saves; tests switch them off. */
 export const versioning = { enabled: true };
-/** A published page following renames and deletions; tests switch it off. */
-export const publishing = { enabled: true };
 
 /**
  * Whether leaving the page now could lose work: edits not yet written, or a
@@ -388,7 +384,6 @@ export class Doc extends EventTarget {
         this._fileUid = created.uid ?? null;
         this._remoteModified = created.modified;
         // A new file under the name of one that was shared and deleted is not that document: it must not rejoin its room.
-        await forgetRoom(target);
       }
       else {
         // Until the drive answers, this write may or may not have landed (an answer lost with the connection).
@@ -509,9 +504,7 @@ export class Doc extends EventTarget {
     if (inAppFolder(to)) forgetMade(path);
     else { this.uid = st.uid || st.id || uid; rememberMade({ path: to, uid: this.uid }); }
     moveStar(path, to);
-    await moveRoom(path, to);
     if (versioning.enabled) await renameVersions(path, to);
-    if (publishing.enabled) movePublication(path, to).catch((e) => console.warn('[documents] the published page could not follow the move', e));
     this._emitPath();
     return true;
   }
@@ -697,11 +690,7 @@ export class Doc extends EventTarget {
     // The star on the home screen follows the file, as a rename there does; left behind, the next listing drops it.
     moveStar(this.path, target);
     forgetMade(this.path, target);
-    await moveRoom(this.path, target);
     if (versioning.enabled) await renameVersions(this.path, target);
-    // A published page stays up under its address; its record follows the
-    // file in the background, since the rename itself is already done.
-    if (publishing.enabled) movePublication(this.path, target).catch((e) => console.warn('[documents] the published page could not follow the rename', e));
     this.path = target;
     this.name = clean;
     this._emitPath();
@@ -773,7 +762,6 @@ export class Doc extends EventTarget {
       rememberMade({ path, uid: st?.uid || st?.id || item.uid || null });
       await this._withFileLock(async () => {
         // A new file under the name of one that was shared and deleted is not that document: it must not rejoin its room.
-        await forgetRoom(path);
         this._remoteModified = st?.modified ?? item.modified ?? null;
         this._fileUid = st?.uid || st?.id || item.uid || null;
         this._written = fingerprint(blob);
@@ -854,7 +842,6 @@ export class Doc extends EventTarget {
       this._remoteModified = written?.modified ?? null;
       this._fileUid = written?.uid || written?.id || null;
       this._written = fingerprint(blob);
-      await forgetRoom(target);
       // No file had the name: a history under it is another document's.
       if (versioning.enabled) await clearStaleVersions(target);
       this.size = blob?.size ?? this.size;
@@ -905,9 +892,7 @@ export class Doc extends EventTarget {
         this._setStatus('saved');
         if (versioning.enabled) await deleteVersions(path, { uid });
         forgetMade(path);
-        await forgetRoom(path);
         // Nothing is left to update the page from; a page nobody can take down must not stay online.
-        if (publishing.enabled) unpublishAt(path).catch((e) => console.warn('[documents] the published page could not be taken down', e));
       } finally {
         if (!this._deleted && this.dirty && this.exporter) this._schedule(AUTOSAVE_MS);
       }

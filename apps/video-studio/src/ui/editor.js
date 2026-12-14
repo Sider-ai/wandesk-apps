@@ -29,7 +29,6 @@ import { openDialog, toast, installTooltips, setTooltipShortcuts } from './dialo
 import { confirmLeave, finishUploads } from './leave.js';
 import { openShortcutsDialog } from './shortcuts-dialog.js';
 import { createHistoryPanel } from './history-panel.js';
-import { createReviewPanel } from './review/review-panel.js';
 import { createAiToolRunner } from './ai-tool-runner.js';
 import { openPreferences, pref, onPrefsChange } from './preferences-dialog.js';
 import { prefs, setPref, onThemeChange } from './prefs.js';
@@ -123,10 +122,6 @@ export class Editor {
       },
       openCrop: (id) => import('./crop-dialog.js').then((m) => m.openCropDialog(ctx, id)),
       openTracking: (id) => import('./tracking-dialog.js').then((m) => m.openTrackingDialog(ctx, id)),
-      openShareReview: () => {
-        while (store.nest?.length) store.closeCompound();
-        return import('./review/share-dialog.js').then((m) => m.openShareDialog(ctx));
-      },
       exportStill: () => this.exportStill(),
       snapshotToMedia: () => this.exportStill({ toMedia: true }),
       saveNow: async () => {
@@ -181,8 +176,6 @@ export class Editor {
     );
     ctx.history = createHistoryPanel(ctx);
     this.el.append(ctx.history.el);
-    ctx.review = createReviewPanel(ctx);
-    this.el.append(ctx.review.el);
     ctx.mobile = createMobileChrome(ctx, this.el);
     // Development builds make free sample clips with ?aitest (Wandesk's test mode).
     ctx.aiTestMode = Boolean(import.meta.env?.DEV && new URLSearchParams(location.search).has('aitest'));
@@ -671,7 +664,6 @@ export class Editor {
     this._offTipKeys?.();
     this._offPrefs?.();
     this.ctx.history?.dispose?.();
-    this.ctx.review?.dispose?.();
     this._aiToolRunner?.close();
     this._cancelCover();
     document.removeEventListener('visibilitychange', this._onHidden);

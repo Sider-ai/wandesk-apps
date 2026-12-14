@@ -17,14 +17,8 @@ import { createReminderScheduler } from './reminders.js';
 import { openDataDialog } from './data-io.js';
 import { bindCalendarFileDrop } from './file-drop.js';
 import { openScopeDialog } from './recurrence-dialog.js';
-import { offerCancellation } from './cancellation-dialog.js';
-import { offerInvitations } from './invitation-dialog.js';
-import { openBookingEditor } from './booking-dialog.js';
 import { openCategoryRename } from './category-dialog.js';
-import { openMailDialog } from './mail-dialog.js';
 import { renderSidebar } from './sidebar.js';
-import { occurrenceNear } from './recurrence.js';
-import { notificationTarget, pushAvailable, needsHomeScreen, pushStatus, pushHealth, pushReason, turnPushOn, turnPushOff } from './push.js';
 import { openContextMenu, closeContextMenu, isContextMenuOpen, onContextMenuClose } from './context-menu.js';
 import { onDragEnd } from './drag.js';
 import { HOLIDAY_COUNTRIES, detectCountry, countryName } from './holidays.js';
@@ -35,21 +29,7 @@ import { moveNowLine } from './views/timegrid.js';
 import { renderFourDay } from './views/four-day.js';
 import { renderDay } from './views/day.js';
 import { renderAgenda } from './views/agenda.js';
-import {
-  addDays,
-  addMonths,
-  addWeeks,
-  addYears,
-  startOfMonth,
-  startOfDay,
-  isSameMonth,
-  formatMonthYear,
-  formatWeekRange,
-  formatDateRange,
-  formatDayTitle,
-  tzOffsetLabel,
-  tzPickerGroups,
-} from './date-utils.js';
+import { addDays, addMonths, addWeeks, addYears, startOfMonth, startOfDay, formatMonthYear, formatWeekRange, formatDateRange, formatDayTitle, tzOffsetLabel, tzPickerGroups } from './date-utils.js';
 
 const VIEWS = [
   { key: 'year', label: 'Year' },
@@ -60,7 +40,7 @@ const VIEWS = [
   { key: 'agenda', label: 'List' },
 ];
 
-export function createApp(root, { store, user, rsvp = null, contacts = null, invites = null, booking = null, meetings = null, mail = null, storedReminders = null }) {
+export function createApp(root, { store, user, contacts = null, meetings = null }) {
   const settings = store.getSettings();
 
   const state = {
@@ -79,20 +59,11 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
   // One editor for events, out-of-office blocks, and tasks — the create-time
   // mode toggle switches between them in place (see modal.js). `user` lets the
   // details card recognize the signed-in user in a guest list (RSVP chips);
-  // `rsvp` powers the host's per-guest RSVP-link buttons on the details card;
-  // `invites` emails those links to the guests; `contacts` suggests people from
-  // the user's address book in the guest field; `booking` powers the details
-  // card's cancel action for events booked through a booking link; `meetings`
-  // mints the editor's WanDesk Meetings links.
   const modal = createEventModal({
     store,
     user,
-    rsvp,
     contacts,
-    invites,
-    booking,
     meetings,
-    mail,
     // A holiday's details card offers to change the country — that picker
     // lives in the account menu, which is where nobody looks for it.
     onHolidaySettings: () => openUserMenu({ focus: 'holidays' }),
@@ -109,11 +80,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     state.miniCursor = startOfMonth(new Date(when));
     render();
     modal.openView(item, opts);
-  }
-
-  /** A series opens on its current or next occurrence, as search does. */
-  function openEventRecord(ev, opts) {
-    openAtItem(ev.recurrence ? occurrenceNear(ev, Date.now()) || ev : ev, opts);
   }
 
   /**
@@ -180,7 +146,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     // hiding, links no longer taking bookings), so neither can go on acting
     // from behind a closed section.
     toggleCategories: () => foldSection('categoriesCollapsed'),
-    toggleBookingLinks: () => foldSection('bookingLinksCollapsed'),
     // Every category back on. Offered by the list view's empty state, the one
     // place where the filter can be mistaken for an empty calendar.
     showAllCategories: () => {
@@ -285,58 +250,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
         '-',
         { label: 'Delete', danger: true, action: () => deleteTaskWithUndo(task) },
       ]),
-    // Booking links (sidebar section → editor dialog; see booking-dialog.js).
-    newBookingPage: () => {
-      closeSidebar();
-      openBookingEditor({ booking, store, user });
-    },
-    editBookingPage: (page) => {
-      closeSidebar();
-      openBookingEditor({ booking, store, user, page });
-    },
-    copyBookingLink: (page) => {
-      const url = booking && booking.linkFor(page.id);
-      if (!url) {
-        toast('Your booking link is still being prepared. Try again in a moment.');
-        return;
-      }
-      const write =
-        navigator.clipboard && navigator.clipboard.writeText
-          ? navigator.clipboard.writeText(url)
-          : Promise.reject(new Error('clipboard unavailable'));
-      write
-        .then(() => toast('Booking link copied', { variant: 'success' }))
-        .catch(() => toast('Could not copy — clipboard access was blocked.', { variant: 'danger' }));
-    },
-    // Mail-detected invitations (sidebar "Invitations" section; see
-    // mail-intake.js). Fold state persists like the other sidebar sections;
-    // Add/Ignore/Block route straight to intake, which owns the tray and
-    // re-renders through its own onChange subscription below.
-    toggleMailInvites: () => foldSection('mailInvitesCollapsed'),
-    addMailInvite: (id) =>
-      mail && Promise.resolve(mail.intake.accept(id)).catch(reportWriteFailure('Could not add the invitation.')),
-    ignoreMailInvite: (id) =>
-      mail && Promise.resolve(mail.intake.ignore(id)).catch(reportWriteFailure('Could not ignore the invitation.')),
-    blockMailSender: (id) =>
-      mail && Promise.resolve(mail.intake.blockSender(id)).catch(reportWriteFailure('Could not block the sender.')),
-    openMailInvites: () => {
-      if (!mail) return;
-      closeSidebar();
-      openMailDialog({ mailbox: mail.mailbox, intake: mail.intake, store, toast });
-    },
-    // Take the reader to the tray itself, not to the settings dialog: unfold
-    // the section (it may be shut) and, on a phone, open the drawer it lives in.
-    showMailInvites: () => {
-      if (store.getSettings().mailInvitesCollapsed) {
-        Promise.resolve(store.saveSettings({ mailInvitesCollapsed: false })).catch(
-          reportWriteFailure('Could not open the invitations list.'),
-        );
-      }
-      render();
-      // Through openSidebar, so the drawer gets its class and scrim; setting
-      // the flag alone left it shut and made the menu button need two taps.
-      if (window.matchMedia('(max-width: 720px)').matches) openSidebar();
-    },
   };
 
   function deleteTaskWithUndo(task) {
@@ -389,7 +302,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     // Same offer the details card's delete makes (modal.js handleDelete): the
     // guests who were emailed an invitation get asked about a cancellation,
     // from a snapshot taken while the event still exists.
-    const cancel = invites ? invites.cancellationFor(ev) : null;
     Promise.resolve(store.deleteEvent(ev.id)).then(() => {
       toast('Event deleted', {
         action: {
@@ -400,15 +312,11 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
             ),
         },
       });
-      if (cancel) offerCancellation({ invites, store, cancel, toast });
     }, reportWriteFailure('Could not delete event.'));
   }
 
   function applyScopedDelete(ev, scope) {
     // Snapshot the selected occurrence, or the master for a whole-series delete.
-    const cancel = !invites ? null : scope === 'future'
-      ? invites.cancellationFor(ev, { future: true })
-      : invites.cancellationFor(scope === 'one' ? ev : { id: ev.seriesId });
     let op;
     let fallbackUndo;
     if (scope === 'one') {
@@ -423,7 +331,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     }
     Promise.resolve(op).then((res) => {
       toast('Event deleted', { action: undoAction(res && res.undo ? res.undo : fallbackUndo) });
-      if (cancel && (scope === 'all' || res)) offerCancellation({ invites, store, cancel, toast });
     }, reportWriteFailure('Could not delete event.'));
   }
 
@@ -434,19 +341,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
   // their confirmation and manage page keep the original time (see booking.js).
   function applyTimeChange(ev, start, end, message) {
     if (start === ev.start && end === ev.end) return;
-    let undone = false;
-    const offerUpdate = () => {
-      // A booked appointment has its own schedule on the booking worker.
-      // Keep its existing warning; sending a regular invite cannot reschedule it.
-      if (ev.booking) return;
-      offerInvitations({
-        eventId: ev.seriesId || ev.id, invites, store,
-        canSend: () => {
-          const current = store.getEvent(ev.id);
-          return !undone && current && current.start === start && current.end === end;
-        },
-      });
-    };
     if (ev.booking && (start !== ev.start || end !== ev.end)) {
       const who = ev.booking.name || ev.booking.email || 'the guest';
       message = `${message} — ${who} won't be notified of the change`;
@@ -456,10 +350,8 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
         (res) => {
           if (!res) return;
           toast(message, { action: undoAction(res.undo && (() => {
-            undone = true;
             return res.undo();
           })) });
-          offerUpdate();
         },
         reportWriteFailure('Could not save the new time.'),
       );
@@ -475,14 +367,12 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
             // another field made while the toast was up isn't clobbered. Falls
             // back to the pre-drag snapshot if the event was since deleted.
             onClick: () => {
-              undone = true;
               return Promise.resolve(store.saveEvent({ ...(store.getEvent(ev.id) || ev), ...prev })).catch(
                 reportWriteFailure('Could not undo — please try again.'),
               );
             },
           },
         });
-        offerUpdate();
       },
       reportWriteFailure('Could not save the new time.'),
     );
@@ -679,7 +569,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     applyTheme(s.theme);
     const now = new Date();
     renderedDayMs = startOfDay(now).getTime();
-    const ctx = { store, settings: s, cursor: state.cursor, miniCursor: state.miniCursor, now, actions, booking, mail };
+    const ctx = { store, settings: s, cursor: state.cursor, miniCursor: state.miniCursor, now, actions };
 
     // Header title + active states.
     const title = headerTitle();
@@ -867,23 +757,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
       settingToggle('Clock changes (daylight saving)', s.clockChanges !== false, (on) => {
         store.saveSettings({ clockChanges: on });
       }, { name: 'clockChanges' }),
-      buildPushSetting(),
       el('div', { class: 'ctx-menu__sep' }),
-      mail && mail.mailbox.available()
-        ? el('button', {
-            class: 'menu-item',
-            type: 'button',
-            html:
-              icon('mail', { size: 'sm' }) +
-              `<span>Mailbox invitations…${mailPendingSuffix(mail)}</span>`,
-            on: {
-              click: () => {
-                closeUserMenu();
-                actions.openMailInvites();
-              },
-            },
-          })
-        : null,
       el('button', {
         class: 'menu-item',
         type: 'button',
@@ -987,58 +861,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     return select;
   }
 
-  /**
-   * Push notifications for reminders, invitations and RSVP answers. On an
-   * iPhone or iPad outside a Home Screen app there is nothing to switch on, so
-   * say how to get there instead.
-   */
-  function buildPushSetting() {
-    const p = typeof wandesk !== 'undefined' ? wandesk : null;
-    if (!pushAvailable(p)) {
-      if (!p || p.env !== 'web' || !needsHomeScreen()) return null;
-      return el('p', {
-        class: 'popover__meta',
-        style: { padding: '4px 12px 8px', margin: '0' },
-        text: 'For notifications on iPhone or iPad, tap Share, then Add to Home Screen, and open Calendar from there.',
-      });
-    }
-    const row = settingToggle('Push notifications', false, (on) => {
-      // Synchronously, so enable() still has this click for the browser's prompt.
-      const change = on ? turnPushOn(p, store) : turnPushOff(p, store);
-      input.disabled = true;
-      Promise.resolve(change)
-        .then(async (done) => {
-          if (done) return;
-          if (await pushStatus(p) === 'blocked') {
-            toast('Notifications are blocked for this site. Allow them in your browser’s site settings.');
-          } else toast('Notifications were not turned on.');
-        })
-        .catch(async () => {
-          if (await pushStatus(p) === 'blocked') toast('Notifications are blocked for this site. Allow them in your browser’s site settings.');
-          else toast('Could not change notifications. Please try again.', { variant: 'danger' });
-        })
-        .finally(refresh);
-    }, { name: 'push' });
-    const input = row.querySelector('input');
-    // Why pushes don't reach this device, when they should.
-    const reason = el('p', { class: 'popover__meta', style: { padding: '0 12px 8px', margin: '0' }, hidden: true });
-    function refresh() {
-      input.disabled = true;
-      Promise.resolve(pushHealth(p))
-        .then((health) => {
-          input.checked = health === 'on';
-          reason.textContent = pushReason(health);
-          reason.hidden = !reason.textContent;
-        })
-        .catch(() => {})
-        .finally(() => {
-          input.disabled = false;
-        });
-    }
-    refresh();
-    return el('div', {}, [row, reason]);
-  }
-
   function settingToggle(label, checked, onToggle, { name = '' } = {}) {
     const input = el('input', {
       type: 'checkbox',
@@ -1069,7 +891,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
 
   function dropAccountData() {
     reminders.stop();
-    if (storedReminders) storedReminders.stop();
     // Drop this account's cached calendar so it can't be read offline on a
     // shared machine after sign-out — and its cached address book and profile
     // picture with it.
@@ -1204,21 +1025,12 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
     else render();
   };
   const unsub = store.subscribe(renderOrDefer);
-  // The sidebar's booking-link rows change outside the store too — a page
-  // saved, or the share links becoming available once the worker deploys.
-  // Same drag guard as the store subscription.
-  const unsubBooking = booking ? booking.onUpdate(renderOrDefer) : () => {};
-  // The sidebar's Invitations section and the account-menu badge both read
-  // live mail state — the tray (intake) and the connection (mailbox) each
-  // change independently of any store write.
-  const unsubMailIntake = mail ? mail.intake.onChange(renderOrDefer) : () => {};
-  const unsubMailbox = mail ? mail.mailbox.onChange(renderOrDefer) : () => {};
   const flushPending = () => {
     if (renderPending) render();
   };
   const unsubDragEnd = onDragEnd(flushPending);
   const unsubMenuClose = onContextMenuClose(flushPending);
-  const reminders = createReminderScheduler({ store, isStored: storedReminders ? (key) => storedReminders.handles(key) : undefined });
+  const reminders = createReminderScheduler({ store });
   reminders.start();
   document.addEventListener('keydown', onKeydown);
 
@@ -1314,47 +1126,12 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
       state.view = normalizeView(view);
       render();
     },
-    /** A clicked push notification (see push.js): open the event it names,
-     *  answering it when Yes / No was pressed, else the invitations list it
-     *  came from. */
-    async openNotification(click) {
-      const { eventId, uid, respond } = notificationTarget(click);
-      const lookup = () => (eventId ? store.getEvent(eventId) : uid && mail ? mail.intake.findByUid(uid) : null);
-      let ev = lookup();
-      if (!ev && eventId) {
-        await store.load();
-        ev = lookup();
-      }
-      if (ev) return openEventRecord(ev, { respond });
-      if (!uid || !mail) return;
-      // A notification can beat the intake to a just-recorded invitation.
-      Promise.resolve(mail.intake.pump())
-        .catch(() => {})
-        .then(() => {
-          const found = lookup();
-          if (found) openEventRecord(found, { respond });
-          else actions.showMailInvites();
-        });
-    },
-    /** New invitations landed in the tray while the app was open. Called by
-     *  main.js, which wires it to the intake once both exist. */
-    notifyMailDetected(count) {
-      const n = Number(count) || 0;
-      if (n <= 0) return;
-      toast(`${n} invitation${n === 1 ? '' : 's'} detected`, {
-        action: { label: 'Show', onClick: () => actions.showMailInvites() },
-      });
-    },
     destroy() {
       unbindFileDrop();
       unsub();
-      unsubBooking();
-      unsubMailIntake();
-      unsubMailbox();
       unsubDragEnd();
       unsubMenuClose();
       reminders.stop();
-      if (storedReminders) storedReminders.stop();
       clearTimeout(tick);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onWindowFocus);
@@ -1370,13 +1147,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
 
 function normalizeView(v) {
   return VIEWS.some((x) => x.key === v) ? v : 'week';
-}
-
-/** " (N)" for the account-menu's "Mailbox invitations…" item, or '' when the
- *  tray is empty. */
-function mailPendingSuffix(mail) {
-  const n = mail.intake.getPending().length;
-  return n ? ` (${n})` : '';
 }
 
 function tabIcon(key) {

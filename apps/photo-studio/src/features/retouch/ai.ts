@@ -26,22 +26,8 @@ function prefillOf(arg: unknown): AIPrefill {
 }
 const attr = (v: unknown) => escapeXML(String(v ?? ''));
 
-type WandeskAuth = { auth?: { isSignedIn?: () => boolean; signIn?: () => Promise<unknown> } };
-/** Make sure a WanDesk session exists; must run inside the click that asked for it. */
-export async function ensureSignedIn() {
-  const p = (globalThis as unknown as { wandesk?: WandeskAuth }).wandesk;
-  if (!p) throw new AIError('unavailable', 'AI features need WanDesk. Check your connection and try again.');
-  if (p.auth?.isSignedIn && !p.auth.isSignedIn()) {
-    try {
-      await p.auth.signIn?.();
-    } catch {
-      throw new AIError('unavailable', 'Sign in to your Wandesk account to use AI features.');
-    }
-    if (!p.auth.isSignedIn()) throw new AIError('unavailable', 'Sign in to your Wandesk account to use AI features.');
-  }
-}
 const notice = (what: string) =>
-  `<div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(what)} is sent to Wandesk AI service to create the new pixels. This requires a Wandesk account (you may be asked to sign in) and can use credits from your WanDesk balance. Nothing is sent until you press Generate.</p></div>`;
+  `<div class="ai-notice" role="note"><strong>Before you generate</strong><p>${escapeXML(what)} is sent to Wandesk AI service to create the new pixels. Nothing is sent until you press Generate.</p></div>`;
 
 /** Shared dialog flow: collect inputs, run the generation with cancel, return the result. */
 async function aiDialog<T>(title: string, body: string, generate: (ws: ReturnType<typeof openWorkspace>, signal: AbortSignal) => Promise<T>): Promise<T | undefined> {
@@ -65,9 +51,7 @@ async function aiDialog<T>(title: string, body: string, generate: (ws: ReturnTyp
     ctrl = new AbortController();
     go.disabled = true;
     status.className = 'ai-status busy';
-    status.textContent = 'Connecting to Wandesk…';
     try {
-      await ensureSignedIn();
       status.textContent = 'Generating… this can take a little while.';
       result = await generate(ws, ctrl.signal);
       ws.close();
@@ -249,4 +233,3 @@ function insertLayer(e: Editor, l: ReturnType<typeof newPixelLayer>, label: stri
   e.selected = l.id;
   e.update();
 }
-

@@ -31,7 +31,6 @@
 import { pad } from './ids.js';
 
 export const CHANGE_TTL_SECONDS = 14 * 24 * 3600;
-export const PRESENCE_TTL_SECONDS = 45;
 
 export const deskPrefix = (desk) => `hd:${desk}:`;
 
@@ -67,8 +66,6 @@ export function deskKeys(desk) {
     file: (id) => `${p}f:${id}`,
     solved: (id) => `${p}sv:${pad(id)}`,
     solvedPrefix: `${p}sv:`,
-    presence: (ticket, uuid) => `${p}pr:${pad(ticket)}:${uuid}`,
-    presencePrefix: (ticket) => `${p}pr:${pad(ticket)}:`,
     invite: (code) => `${p}inv:${code}`,
     rate: (scope, who) => `${p}rl:${scope}:${who}`,
   };

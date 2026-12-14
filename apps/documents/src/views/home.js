@@ -17,7 +17,6 @@ import { session } from '../lib/session.js';
 import * as P from '../lib/cloud.js';
 import { TEMPLATES } from '../lib/templates.js';
 import { clearStaleVersions, deleteVersions, renameVersions } from '../lib/versions.js';
-import { movePublication, unpublishAt } from '../lib/publish.js';
 import { moveGoal, rememberGoal } from '../lib/goal.js';
 import { movePosition, forgetPosition } from '../lib/position.js';
 import { listCustomTemplates, customTemplateItems, deleteTemplate } from '../lib/customtemplates.js';
@@ -26,7 +25,6 @@ import { openModal } from '../ui/modal.js';
 import { HANWORD_IMPORTABLE } from '../lib/importers.js';
 import { importFiles, nothingImportable } from '../lib/importfiles.js';
 import { documentPathKey } from '../lib/document-paths.js';
-import { endRoom, forgetRoom, moveRoom } from '../collab/room-memory.js';
 import { madeFiles, forgetMade, withMade, madeLocation, inAppFolder } from '../lib/made.js';
 
 export const SORTS = [
@@ -318,10 +316,7 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
         forgetMade(file.path, target);
         moveGoal(file.path, target);
         movePosition(file.path, target);
-        await moveRoom(file.path, target);
         await renameVersions(file.path, target);
-        // Best effort, like the version history: a published page follows the file.
-        movePublication(file.path, target).catch((e) => console.warn('[documents] the published page could not follow the rename', e));
         // An accepted rename still needs its metadata and list updated if
         // the prompt was cancelled while the request was in flight.
         load();
@@ -342,7 +337,6 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
       while (names.has(name.toLowerCase())) name = `${stem} copy ${n++}${ext}`;
       const path = await P.createFile(`${P.FOLDER}/${name}`, blob);
       // A copy is a document of its own, not one that was shared and deleted under its name: it must not join that room.
-      await forgetRoom(path);
       // Nor does it take the history of a document that had its name.
       await clearStaleVersions(path);
       keepFocus = { path, control: 'file-menu-btn' };
@@ -387,12 +381,10 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
       try { await P.deleteFile(file.path); } catch (e) { if (!P.isNotFound(e)) throw e; }
       keepFocus = { index: Math.max(0, index) };
       deleteVersions(file.path, { uid: file.uid });
-      unpublishAt(file.path).catch((e) => console.warn('[documents] the published page could not be taken down', e));
       forgetStar(file.path);
       rememberGoal(file.path, null);
       forgetPosition(file.path);
       // A shared document's guests are told it is gone, rather than go on editing what nobody saves.
-      endRoom(file.path);
       forgetMade(file.path);
       files = files.filter((f) => f.path !== file.path);
       // A listing started before deletion can still contain this file. Fetch

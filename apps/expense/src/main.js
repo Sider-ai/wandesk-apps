@@ -85,12 +85,6 @@ function setupOfflineBanner() {
   update();
 }
 
-/* Service worker for the installable shell. Skipped on dev hosts. */
-const isDevHost = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname) || location.hostname.endsWith('.localhost');
-if ('serviceWorker' in navigator && !isDevHost && !import.meta.env?.DEV) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
-}
-
 if (import.meta.env?.DEV) window.__exp = { store };
 
 start();

@@ -82,20 +82,6 @@ async function boot() {
   });
 }
 
-/**
- * The shell — this app's HTML, JS, CSS and the WanDesk SDK — is cached so the
- * app can start with no connection. Data never is (see public/sw.js).
- * Registered after load so it never competes with the first paint, and only
- * in a real build: in dev it would sit between Vite and the browser.
- */
-function registerServiceWorker() {
-  if (!import.meta.env?.PROD || !('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.error(err));
-  });
-}
-registerServiceWorker();
-
 // Dev-only handle for console debugging.
 if (import.meta.env?.DEV) window.__pm = { store };
 

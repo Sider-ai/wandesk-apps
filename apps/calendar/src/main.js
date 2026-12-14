@@ -12,21 +12,12 @@ import { createApp, applyTheme } from './js/app.js';
 import { createOfflineKv } from './js/offline-store.js';
 import { createPagedKv } from './js/paged-kv.js';
 import { createOffline, renderOfflineScreen } from './js/offline.js';
-import { createRsvpLinks } from './js/rsvp-links.js';
-import { createInvites } from './js/invites.js';
-import { createBooking } from './js/booking.js';
 import { createContacts } from './js/contacts.js';
 import { createMeetings } from './js/meetings.js';
-import { createMailbox } from './js/mailbox.js';
-import { createMailIntake } from './js/mail-intake.js';
-import { createMailReply } from './js/mail-reply.js';
 import { grantedScope, readLaunchContext } from './js/api/protocol.js';
 import { createMethods } from './js/api/methods.js';
 import { startApiServer } from './js/api/server.js';
 import { createSampleDataPopulator } from './js/demo.js';
-import { startPush, routeNotificationClicks, autoEnablePush, SERVICE_WORKER } from './js/push.js';
-import { watchPushHealth } from './js/push-notice.js';
-import { createStoredReminders } from './js/stored-reminders.js';
 
 let demoSession = null;
 window.calendar = { populateSampleData: createSampleDataPopulator(() => demoSession) };
@@ -89,31 +80,6 @@ function waitForWandesk(timeout = 8000) {
   });
 }
 
-/**
- * Register the service worker (installability + offline shell). Standalone web
- * only — never inside the WanDesk GUI — and only in a production build. Deferred
- * to `load` and fire-and-forget so it never blocks or fails boot. In dev, any
- * previously-installed prod SW is unregistered so it can't serve stale assets.
- */
-function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  const inWandeskGui = typeof wandesk !== 'undefined' && (wandesk.env === 'app' || wandesk.env === 'gui');
-  if (import.meta.env.PROD && !inWandeskGui) {
-    // `updateViaCache: 'none'` forces the browser to revalidate sw.js from the
-    // network on every update check — the kill-switch: a fixed/neutered sw.js
-    // always reaches clients on their next load.
-    const register = () =>
-      navigator.serviceWorker.register(SERVICE_WORKER, { updateViaCache: 'none' }).catch(() => {});
-    if (document.readyState === 'complete') register();
-    else window.addEventListener('load', register, { once: true });
-  } else if (import.meta.env.DEV) {
-    navigator.serviceWorker
-      .getRegistrations()
-      .then((regs) => regs.forEach((r) => r.unregister()))
-      .catch(() => {});
-  }
-}
-
 // Re-entrancy guard: a double-click on the offline "Retry" (or a fast repeat of
 // any boot trigger) must not spin up a second app instance — that would leak a
 // second reminder scheduler, tick, and event listeners with no teardown.
@@ -151,10 +117,6 @@ async function bootInner() {
     await bootService();
     return;
   }
-
-  // Safe to register now: the SDK is loaded so `wandesk.env` is defined.
-  registerServiceWorker();
-  startPush();
 
   try {
     const user = await getUser();
@@ -199,59 +161,15 @@ async function bootInner() {
     // us. The gated store is deliberate: a write from another app while we're
     // offline is refused exactly like one of the user's own.
     if (launch.callerApp) serveApi(launch.callerApp, { store });
-    // Self-serve RSVP links for guests, served by a worker in the user's own
-    // Wandesk account (deployed on first use). Uses the gated store, so its
-    // response merges are offline-guarded like every other write.
-    const rsvp = createRsvpLinks({ kv, store, user });
-    // Emailing those links out, through the calendar's shared email worker.
-    // Never automatic — it sends only what the host explicitly presses send on
-    // — so it needs no store subscription, just its own record of what went
-    // where (loaded by start(), below).
-    const invites = createInvites({ kv, store, rsvp, user });
     // Keep this account’s guest suggestions separate from other desktop sessions.
     const contacts = createContacts({
       userKey: (user && (user.uuid || user.id || user.username)) || '',
     });
-    // Booking links: Calendly-style pages served by the same per-user worker
-    // as RSVP links (booking.js reuses rsvp's admin channel). The gated store
-    // keeps its pulled-booking writes offline-guarded like everything else.
-    const booking = createBooking({ kv, store, rsvp, user });
     // Meeting links for the WanDesk Meetings app, minted locally from its
     // published stateless recipe (see meetings.js) — no API, no launch,
     // works on the open web too.
     const meetings = createMeetings();
-    // Inbound-mail invitations: connection lifecycle (mailbox.js), trust
-    // policy + pending tray (mail-intake.js), RSVP-by-email (mail-reply.js).
-    // A throw here must not take boot down; it just means the feature is off.
-    let mail = null;
-    // Late-bound: the intake exists before the app does, and the app is what
-    // knows how to show the tray.
-    let onMailDetected = null;
-    try {
-      const mailbox = createMailbox({ kv, store, user });
-      const intake = createMailIntake({
-        kv,
-        store,
-        mailbox,
-        contacts,
-        user,
-        onDetected: (n) => onMailDetected && onMailDetected(n),
-      });
-      const reply = createMailReply({ store, user });
-      mail = { mailbox, intake, reply };
-    } catch (err) {
-      console.error(err);
-      mail = null;
-    }
-    const storedReminders = createStoredReminders({
-      store, kv: cloudKv,
-      refresh: async () => {
-        const before = kv.fallbackCount();
-        await store.load();
-        if (kv.fallbackCount() !== before) throw new Error('Reminders need a current cloud calendar');
-      },
-    });
-    const app = createApp(root, { store, user, rsvp, contacts, invites, booking, meetings, mail, storedReminders });
+    const app = createApp(root, { store, user, contacts, meetings });
     window.wandesk?.app?.expose?.({
       store,
       ui: app,
@@ -278,24 +196,9 @@ async function bootInner() {
         return { ok: true, date: d.toISOString(), view };
       },
     });
-    storedReminders.start();
-    autoEnablePush(wandesk, store)
-      .catch((err) => console.warn('[calendar] push not turned on', err))
-      .finally(() => watchPushHealth(wandesk, store));
     demoSession = { store, app };
-    onMailDetected = (n) => app.notifyMailDetected(n);
-    routeNotificationClicks((click) => app.openNotification(click));
     offline.bindRender(app.render);
     offline.start({ online: !effectivelyOffline });
-    // Fire-and-forget: RSVP/booking syncing are background concerns and must
-    // never be able to take the app down with them.
-    Promise.resolve(rsvp.start()).catch(() => {});
-    Promise.resolve(invites.start()).catch(() => {});
-    Promise.resolve(booking.start()).catch(() => {});
-    if (mail) {
-      Promise.resolve(mail.mailbox.start()).catch(() => {});
-      Promise.resolve(mail.intake.start()).catch(() => {});
-    }
     // Read the address book now rather than when someone starts typing a guest.
     // Reading it means launching Contacts, and a launch is the one thing here
     // that can disturb the window the user is working in — far better that it

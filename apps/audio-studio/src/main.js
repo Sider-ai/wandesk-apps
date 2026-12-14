@@ -21,11 +21,6 @@ if (p?.ui?.onLaunchedWithItems) {
   p.ui.onLaunchedWithItems((items) => openFiles(app, items));
 }
 
-// Retire the service worker from the previous version of this app.
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations?.().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
-}
-
 if (import.meta.env.DEV) {
   window.as = app;
   // Dev hook: open gitignored test media from .dev-media/ by file name.

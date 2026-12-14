@@ -1,6 +1,6 @@
 /**
  * Settings: company, accounting, lease defaults, late fees, lists, team,
- * team sign-in, appearance, data, about. Every change saves on its own.
+ * appearance, data, about. Every change saves on its own.
  */
 import { h, uniqueId } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -10,7 +10,6 @@ import { getThemeMode, setThemeMode } from '../ui/theme.js';
 import { LEASE_TYPES } from '../core/settings.js';
 import { bankAccounts } from '../core/accounts.js';
 import { money } from './common.js';
-import { teamAccessCard } from './team-access.js';
 import { teamSection } from './settings/team.js';
 import { dataSection } from './settings/data.js';
 import { listsSection } from './settings/lists.js';
@@ -25,7 +24,6 @@ export const SECTIONS = [
   { id: 'late-fees', label: 'Late fees', icon: 'percent' },
   { id: 'lists', label: 'Lists', icon: 'list' },
   { id: 'team', label: 'Team members', icon: 'users' },
-  { id: 'access', label: 'Team sign-in', icon: 'lock' },
   { id: 'appearance', label: 'Appearance', icon: 'palette' },
   { id: 'data', label: 'Data and backup', icon: 'database' },
   { id: 'about', label: 'About', icon: 'info' },
@@ -253,14 +251,6 @@ function appearanceSection() {
   );
 }
 
-function accessSection() {
-  return h(
-    'div.stack.settings-stack',
-    h('p.subtle.settings-lead', 'Let property managers, leasing agents and bookkeepers sign in with their own Wandesk accounts and work on the same company. Everyone sees the same properties, leases and books.'),
-    teamAccessCard(),
-  );
-}
-
 function aboutSection() {
   return h(
     'section.card',
@@ -288,7 +278,6 @@ const RENDER = {
   'late-fees': lateFeesSection,
   lists: listsSection,
   team: teamSection,
-  access: accessSection,
   appearance: appearanceSection,
   data: dataSection,
   about: aboutSection,

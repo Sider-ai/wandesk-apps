@@ -135,18 +135,6 @@ function usesExternalContent(wb) {
   }
   return false;
 }
-/**
- * Did someone else's operations in a shared workbook (see collab/ops.js) bring a formula that could reach out?
- * Cells are read one by one; a change to any other setting, rarer, has the book scanned (it is applied already).
- */
-function sharedOpsReachOut(ops, wb) {
-  let settings = false;
-  for (const op of ops) {
-    if (op.t === 'cells') { for (const cell of Object.values(op.v || {})) if (formulaReachesOut(cell?.f)) return true; }
-    else if (op.t === 'props' || op.t === 'book' || op.t === 'put') settings = true;
-  }
-  return settings && usesExternalContent(wb);
-}
 /** Record the decision for a path ('1' allowed, '0' blocked, with the file's id when known); `null` forgets it, for a path that no longer holds this file. */
 function rememberExternal(path, scope, allowed, uid = null) {
   try {
@@ -198,8 +186,6 @@ export const untitledName = () => t('doc.untitled');
 export const UNTITLED = tSource('doc.untitled');
 /** What Save a copy answers when Wandesk's Save dialog was cancelled: nothing was written, and nothing is wrong. */
 export const CANCELLED = Symbol('cancelled');
-/** How long a shared workbook waits after its last change before its owner's browser writes the .xlsx file. */
-const SHARED_FILE_MS = 15_000;
 /** Why a spreadsheet shared with the user only to view is not saved, in the interface language. */
 export const viewOnlyText = () => t('doc.viewOnly');
 // These messages in English, the source language, for comparing with (a t() read at import time would be English
@@ -211,10 +197,6 @@ export const VIEW_ONLY = tSource('doc.viewOnly');
  * words of its own, so it is never shown and stays English.
  */
 export const THEIRS_NOT_KEPT = 'The version saved elsewhere could not be kept in Version history';
-/** Why the owner's file of a shared workbook, opened while its room could not be reached, is not saved (see holdForRoom). */
-export const sharedFileText = () => t('doc.sharedFile');
-/** That message in English. */
-export const SHARED_FILE = tSource('doc.sharedFile');
 
 /** A WanDesk FSItem's modified time in milliseconds (the API gives seconds), or null. */
 function modifiedMs(item) {
@@ -396,23 +378,18 @@ export class Doc extends EventTarget {
    * A book with no file yet, or one opened from a file that is not an .xlsx, does inside the desktop.
    */
   get asksWhereToSave() {
-    return !this.collab && (!this.path || !this.isXlsxPath) && P.asksWhereToSave();
+    return (!this.path || !this.isXlsxPath) && P.asksWhereToSave();
   }
 
   get fileName() {
     return P.ensureXlsx(this.name);
   }
 
-  /**
-   * File and version operations may still be pending while the book is clean, as may, in a shared workbook
-   * whose changes have all reached the room, the owner's file the next quiet moment is to write.
-   */
   get hasPendingWrites() {
-    return this._saving != null || !!this._sharedFileDue;
+    return this._saving != null;
   }
 
   destroy() {
-    if (this.collab) { this._leaveRoom(); return; }
     // A save still under way (left behind on the way out, see the editor's flush) may finish, but schedules nothing more.
     this._destroyed = true;
     clearTimeout(this._timer);
@@ -451,9 +428,6 @@ export class Doc extends EventTarget {
 
   /** Copy the unsaved book to local storage (no-op once it is clean). */
   writeDraft() {
-    // A shared workbook keeps unsent changes in its own outbox (see collab/outbox.js), not in a draft: they are
-    // kept when it outlasts the page and the room will still take them.
-    if (this.collab) return this.collab.keepsChanges;
     clearTimeout(this._draftTimer);
     if (!this.wb.dirty) { clearDraft(this._ownDraftKey, this._draftRevision); return false; }
     // Opened from an unsaved spreadsheet's draft and changed nothing since, the book is what that draft holds, or what
@@ -563,7 +537,6 @@ export class Doc extends EventTarget {
 
   _changed(type) {
     if (type === 'active-sheet' || this._destroyed) return;
-    if (this.collab) { this._sharedChanged(type); return; }
     if (type === 'clean') {
       // The book was declared clean without a save (columns fitted on open, say): nothing is pending.
       if (!this.wb.dirty && this.status === 'unsaved') {
@@ -598,10 +571,9 @@ export class Doc extends EventTarget {
 
   /**
    * Does the file hold the book as it was at `version` (wb.version)? It does once a save wrote that version or a later
-   * one, or while nothing is unsaved; a shared workbook's changes reach everyone through the room, not the file.
    */
   fileHolds(version) {
-    return !!this.collab || !this.wb.dirty || this._savedVersion >= version;
+    return !!!this.wb.dirty || this._savedVersion >= version;
   }
 
   /** Resolves once the file holds the book as it was at `version` (see fileHolds): at once, or when a save writes it. */
@@ -618,14 +590,13 @@ export class Doc extends EventTarget {
   setAutoSave(on) {
     setAutoSaveEnabled(!!on);
     // Off, an edit's AutoSave still waiting is dropped too; a retry of a failed save keeps going, as it does after Save.
-    if (!on && !this._timerIsRetry) { clearTimeout(this._timer); this._sharedFileDue = false; }
+    if (!on && !this._timerIsRetry) { clearTimeout(this._timer); }
     if (on && this.wb.dirty) this.save({ auto: true }).catch(() => {});
     this.dispatchEvent(new CustomEvent('autosave', { detail: { on: !!on } }));
   }
 
   /** Save now. Returns true when the file was written. */
   save({ auto = false, retry = false } = {}) {
-    if (this.collab) return this._enqueueWrite(() => this._saveShared({ auto }));
     clearTimeout(this._timer);
     if (!retry) this._retryDelay = 0; // an edit, a save asked for, or coming back online starts the retries over
     return this._enqueueWrite(() => {
@@ -646,9 +617,6 @@ export class Doc extends EventTarget {
    * edits wait for Save.
    */
   reconnected() {
-    // A shared workbook's changes go to the room as the room comes back (see collab/client.js resume); the owner's
-    // file is written when a write of it is due, not the whole workbook uploaded each time the connection returns.
-    if (this.collab) return this._sharedFileDue ? this.save({ auto: true }) : Promise.resolve(false);
     const failed = this._timerIsRetry && (this.status === 'offline' || this.status === 'error');
     if (!autoSaveEnabled() && !failed) return Promise.resolve(false);
     return this.save({ auto: true });
@@ -684,8 +652,7 @@ export class Doc extends EventTarget {
    * the read or the snapshot fail, the overwrite does not go ahead in silence (see forceSave).
    */
   async _keepTheirs() {
-    // A shared workbook's file is the room's to write (see _doSave): nothing is written over, nor kept.
-    if (!this.path || !this.isXlsxPath || this.collab || this.roomFile) return;
+    if (!this.path || !this.isXlsxPath) return;
     const { status, error } = this;
     // The whole file is read and written again before the save proper: the save is under way from here.
     this._setStatus('saving');
@@ -703,11 +670,6 @@ export class Doc extends EventTarget {
   }
 
   async _doSave(auto, force = false) {
-    if (this.roomFile) {
-      this._setStatus('error', sharedFileText());
-      if (!auto) throw new Error(sharedFileText());
-      return false;
-    }
     // A new file goes where the user puts it, which an AutoSave or a retry would ask unbidden: the edits wait in
     // this browser's draft for Save, as they wait with AutoSave off.
     const asked = this.asksWhereToSave;
@@ -952,7 +914,6 @@ export class Doc extends EventTarget {
     if (!clean) return t('doc.enterName');
     if (clean === this.name) return null;
     // A shared workbook is its owner's file: renamed here alone, the name would change in this title bar and nowhere else.
-    if (this.collab && !this.path) return t('doc.ownerRenames');
     if (!this.path) {
       const oldKey = this.draftKey;
       this.name = clean;
@@ -980,9 +941,6 @@ export class Doc extends EventTarget {
       return P.failureText(e, t('doc.renameFailed'));
     }
     await this._adoptPath(target, clean);
-    // The room writes a shared workbook's file where its owner's browser last said the file was, which saving says:
-    // until then, a save by anyone else would write a new file under the old name.
-    if (this.collab) await this._saveShared({ auto: true });
     return null;
   }
 
@@ -1080,7 +1038,6 @@ export class Doc extends EventTarget {
   }
 
   async _saveToCloud(nameOrPath, fs) {
-    if (this.roomFile) throw new Error(sharedFileText());
     clearTimeout(this._timer);
     const raw = typeof nameOrPath === 'string' ? nameOrPath.trim() : '';
     let target = this.path;
@@ -1177,13 +1134,10 @@ export class Doc extends EventTarget {
       return P.failureText(e, t('doc.copyFailed'));
     }
     clearTimeout(this._draftTimer);
-    // A shared workbook's copy is a file of the user's own, where work continues: the room is left.
-    if (this.collab) this._leaveRoomForCopy();
     const oldKey = this.draftKey;
     this.path = P.canonicalPath(target, written);
     this.uid = written?.uid || written?.id || null; // another file, with its own decision
     this.viewOnly = false; // the copy is the user's own
-    this.roomFile = false;
     this.name = asked ? Doc.nameFor(this.path) : clean; // the dialog may have been given another name
     this._lastVersionAt = undefined;
     this._moveDraft(oldKey);
@@ -1227,156 +1181,6 @@ export class Doc extends EventTarget {
   /* ---------- Constructors ---------- */
 
   /** Recover a spreadsheet that closed before its first cloud save. */
-  /* ---------- Shared workbooks (see collab/client.js) ---------- */
-
-  /**
-   * The document of a shared workbook: its changes go to everyone through the room as they are made, and
-   * saving writes a checkpoint and the .xlsx file (over the owner's file, so it still opens anywhere).
-   *
-   * Outside content is the owner's to allow, as for their own file. Anyone else holds a workbook written by
-   * others, as a file from elsewhere is: one that reaches out asks first, and so does a formula that reaches out
-   * arriving later from someone else (as one pasted does), even after a yes.
-   */
-  static forRoom(client, { path = null, uid = null } = {}) {
-    const owner = client.user?.uuid === client.owner;
-    // The file as it was opened: the room names it as it was when sharing started, before any rename or move, and the
-    // owner sees it under the file's name now.
-    const file = path ?? client.file?.path ?? null;
-    const name = (owner && file ? Doc.nameFor(file) : client.name) || untitledName();
-    const doc = new Doc({ wb: client.wb, name, path: file, uid: uid ?? client.file?.uid ?? null, trusted: owner || !usesExternalContent(client.wb) });
-    doc.collab = client;
-    doc._onRoomStatus = () => doc._sharedChanged('room');
-    client.addEventListener('status', doc._onRoomStatus);
-    if (!owner) {
-      doc._onRoomIncoming = (e) => { if (doc.wb.externalAllowed && sharedOpsReachOut(e.detail.ops, doc.wb)) doc.wb.setExternalAllowed(false); };
-      client.replica.addEventListener('incoming', doc._onRoomIncoming);
-    }
-    doc._setStatus(client.status.pending ? 'saving' : 'saved');
-    // The owner's file was renamed or moved elsewhere since the room last heard where it is: the room is told at once
-    // (by saving), or a save by anyone else would write a new file at the old address.
-    if (owner && doc.path && client.file?.path && doc.path !== client.file.path) doc.save({ auto: true }).catch(() => {});
-    return doc;
-  }
-
-  /**
-   * The owner's file of a shared workbook, opened on its own because the room could not be reached. The room writes
-   * the file as people work, and would write over whatever is saved into it here, so nothing is: it opens to view, as
-   * a file shared only to view does, and Save a copy keeps changes made meanwhile. Nor is it shared again from here,
-   * which would make a second room write the same file.
-   */
-  holdForRoom() {
-    this.roomFile = true;
-    this.viewOnly = true;
-  }
-
-  get isOwner() {
-    return !!this.collab && this.collab.user?.uuid === this.collab.owner;
-  }
-
-  /** A change reached a shared workbook (here or from someone else): the status follows the room's, and the file is written once things settle. */
-  _sharedChanged(type) {
-    const { state, pending } = this.collab.status;
-    if (state === 'offline') this._setStatus('offline', this.collab.status.message);
-    else if (state === 'error') this._setStatus('error', this.collab.status.message);
-    else this._setStatus(pending ? 'saving' : 'saved');
-    // A write of the file that found this person's changes still on their way (offline) is made once the room has them.
-    if (type === 'room' && this._sharedFileWaiting && state === 'connected' && !pending) {
-      this._sharedFileWaiting = false;
-      this._sharedFileLater();
-    }
-    if (type === 'room' || type === 'clean' || !this.wb.dirty) return;
-    this._sharedFileLater();
-  }
-
-  /** The owner's browser keeps the .xlsx current while it is open: a while after the last change, everyone's. */
-  _sharedFileLater() {
-    if (!this.isOwner || !autoSaveEnabled()) return;
-    clearTimeout(this._timer);
-    this._timer = setTimeout(() => this.save({ auto: true }).catch(() => {}), SHARED_FILE_MS);
-    this._sharedFileDue = true;
-  }
-
-  /** Deliver what is pending, then write a checkpoint and the .xlsx. */
-  async _saveShared({ auto = false } = {}) {
-    const client = this.collab;
-    clearTimeout(this._timer);
-    this._sharedFileDue = false;
-    await client.flush();
-    // What others sent since this browser last asked goes in too: the file is the room's latest, not this copy's.
-    await client.sync().catch(() => {});
-    await client.settled();
-    if (client.replica.pending.length) {
-      // The file is written once they reach the room.
-      this._sharedFileWaiting = true;
-      this._sharedChanged('room');
-      if (auto) return false;
-      throw new Error(client.status.message || t('doc.waitingToSend'));
-    }
-    if (!client.canEdit) { this.wb.markClean(); return true; }
-    // A save nobody asked for (a sign-in, AutoSave turned on) in a member's browser: what they changed is in the room, and
-    // the owner's browser keeps the file. Only a save asked for writes the whole workbook for it from here.
-    if (auto && !this.isOwner) return true;
-    // Out of reach, with nothing changed here since the last save: nothing of this person's waits on the file.
-    if (!this.wb.dirty && client.status.state === 'offline') { this._sharedChanged('room'); return true; }
-    this._setStatus('saving');
-    try {
-      // The owner's browser tells the room where the file is now, so that it writes there, not where the file was when sharing started.
-      const res = await client.checkpoint({ file: true, ...(this.isOwner && this.path && this.isXlsxPath ? { at: this.file } : {}) });
-      if (this.isOwner && this.path && this.isXlsxPath) {
-        const blob = res?.blob ?? await workbookToXlsx(this.wb);
-        // The worker writes the owner's file when WanDesk lets it; the owner's own browser can always.
-        if (!res?.wrote) await P.writeFile(this.path, blob, { overwrite: true });
-        // The file's history keeps its snapshots as for any file's save, in the background (a rename waits for it).
-        const versioning = this._autoVersion(blob).catch(() => {}).finally(() => { if (this._versioning === versioning) this._versioning = null; });
-        this._versioning = versioning;
-      }
-      this.lastSaved = Date.now();
-      this._retryDelay = 0;
-      this.wb.markClean();
-      this._setStatus('saved');
-      return true;
-    } catch (e) {
-      this._setStatus(client.status.state === 'offline' ? 'offline' : 'error', e?.message || t('doc.saveFailed'));
-      // The owner's file is still to be written: leaving writes it (or says it cannot), and it is tried again after a
-      // pause that grows while it keeps failing (a full drive, say), as a file's autosave is.
-      if (this.isOwner && autoSaveEnabled() && !client.halted && !client.closed) {
-        this._retryDelay = Math.min(this._retryDelay ? this._retryDelay * 2 : RETRY_MS, RETRY_MAX_MS);
-        clearTimeout(this._timer);
-        this._timer = setTimeout(() => this.save({ auto: true }).catch(() => {}), this._retryDelay);
-        this._sharedFileDue = true;
-      }
-      if (auto) return false;
-      throw e;
-    }
-  }
-
-  _leaveRoom() {
-    clearTimeout(this._timer);
-    this.collab.removeEventListener('status', this._onRoomStatus);
-    if (this._onRoomIncoming) this.collab.replica.removeEventListener('incoming', this._onRoomIncoming);
-    this.wb.removeEventListener('change', this._onChange);
-    session.removeEventListener('change', this._onSession);
-    // Leaving saves: the file the last changes were waiting a quiet moment to reach is written on the way out.
-    const written = this._sharedFileDue ? this.save({ auto: true }).catch(() => {}) : this._saving?.catch(() => {});
-    Promise.resolve(written).then(() => this.collab.leave()).catch(() => {});
-  }
-
-  /**
-   * Saved as a copy, the shared workbook is this document no longer: it stops sharing edits (they would reach the
-   * room, and never the copy), and saves to the copy as any file does. Changes the room has not confirmed stay in
-   * this browser's outbox, sent when the shared workbook is next opened.
-   */
-  _leaveRoomForCopy() {
-    const client = this.collab;
-    clearTimeout(this._timer);
-    this._sharedFileDue = false;
-    client.removeEventListener('status', this._onRoomStatus);
-    if (this._onRoomIncoming) client.replica.removeEventListener('incoming', this._onRoomIncoming);
-    this.collab = null;
-    client.close();
-    client.request({ op: 'leave', session: client.session }).catch(() => {});
-  }
-
   static fromDraft(key) {
     // Only this account's drafts of spreadsheets that have no file are recovered this way.
     const draft = isUnsavedDraftKey(key) ? loadDraft(key) : null;

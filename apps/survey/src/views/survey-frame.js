@@ -1,6 +1,6 @@
 /**
  * The frame around one survey: the app bar with its title, status, save
- * state and the Design / Collect / Analyze steps, hosting whichever step is
+ * state and the Design / Analyze steps, hosting whichever step is
  * open. The survey's editing session lives as long as the frame, so moving
  * between steps keeps undo history and pending saves.
  *
@@ -10,11 +10,10 @@
 import { h, replace } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { toastError } from '../lib/ui.js';
-import { hasUnpublishedChanges, isPublished, surveyStatus } from '../data/publish.js';
+import { surveyStatus } from '../data/publish.js';
 
 const STEPS = [
   { id: 'design', label: 'Design', load: () => import('./builder/index.js') },
-  { id: 'collect', label: 'Collect', load: () => import('./collect.js') },
   { id: 'analyze', label: 'Analyze', load: () => import('./analyze/index.js') },
 ];
 
@@ -77,10 +76,6 @@ export async function mount(container, route, app) {
     const status = surveyStatus(session.meta);
     chip.className = `chip chip-${status}`;
     chip.textContent = STATUS_LABEL[status] || 'Draft';
-    if (hasUnpublishedChanges(session)) {
-      chip.className = 'chip chip-warn';
-      chip.textContent = 'Unpublished changes';
-    }
   }
 
   function renderSave() {
@@ -184,5 +179,3 @@ export async function mount(container, route, app) {
     },
   };
 }
-
-export { isPublished };

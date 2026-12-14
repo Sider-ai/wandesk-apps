@@ -148,8 +148,6 @@ export class RequestView {
     const sendMore = h('button.btn.primary', { type: 'button', 'aria-label': 'More send options' }, icon('chevronDown', 15));
     menuButton(sendMore, () => [
       { label: 'Send', icon: 'sendH', kbd: shortcut('Mod+Enter'), run: () => this.app.sendTab(this.tab) },
-      { label: 'Send from the browser', icon: 'globe', run: () => this.app.sendTab(this.tab, { transport: 'browser' }) },
-      { label: 'Send through WanDesk relay', icon: 'server', disabled: !this.app.session.wandesk?.net, run: () => this.app.sendTab(this.tab, { transport: 'relay' }) },
       '-',
       { label: 'Copy as cURL', icon: 'terminal', run: () => this.copyAs('curl') },
       { label: 'Show code snippet', icon: 'code', run: () => this.app.toggleRightPanel('code', true) },
@@ -167,7 +165,6 @@ export class RequestView {
 
     this.response = new ResponseView(this.app, this.tab, {
       onRetry: () => this.app.sendTab(this.tab),
-      onRelay: () => this.app.sendTab(this.tab, { transport: 'relay' }),
       onSaveExample: (result) => this.#saveExample(result),
     });
     if (this.tab.result) this.response.show(this.tab.result);
@@ -739,12 +736,6 @@ export class RequestView {
     };
     const timeoutId = domId('set');
     const timeout = h('input.input', { type: 'number', id: timeoutId, min: 0, step: 100, value: s.timeoutMs || '', placeholder: 'App default', 'aria-labelledby': `${timeoutId}-l`, oninput: (e) => { s.timeoutMs = Math.max(0, Number(e.target.value) || 0); this.changed(); } });
-    const transportId = domId('set');
-    const transport = h(
-      'select.select',
-      { id: transportId, 'aria-labelledby': `${transportId}-l`, onchange: (e) => { s.transport = e.target.value; this.changed(); } },
-      [['auto', 'App default'], ['browser', 'Browser'], ['relay', 'WanDesk relay']].map(([v, l]) => h('option', { value: v, selected: s.transport === v }, l)),
-    );
     fill(
       panel,
       h(
@@ -752,7 +743,6 @@ export class RequestView {
         row('Follow redirects', 'Follow 3xx responses to their final destination. Has no effect while Follow redirects is off in Settings.', sw('followRedirects')),
         row('Encode URL', 'Percent-encode characters that are not allowed in URLs, such as spaces.', sw('encodeUrl')),
         row('Timeout', 'Milliseconds to wait for a response. Empty uses the app setting.', timeout),
-        row('Send through', 'Overrides the app setting for this request.', transport),
       ),
     );
   }
