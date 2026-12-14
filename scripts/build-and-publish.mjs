@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 构建独立应用，打包 APP.md、许可证和 locales/*.json，并发布到 Cloudflare R2。
+// 构建独立应用，打包 APP.md、help/、许可证和 locales/*.json，并发布到 Cloudflare R2。
 import os from "node:os";
 import crypto from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
@@ -123,6 +123,26 @@ function ensureNodeModules(appId, appDir) {
   });
 }
 
+function packageHelp(appDir, outDir) {
+  const source = path.join(appDir, "help");
+  if (!fs.existsSync(source)) return;
+  const dest = path.join(outDir, "help");
+  fs.mkdirSync(dest, { recursive: true });
+  const files = fs.readdirSync(source, { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith(".md"))
+    .map(entry => entry.name).sort();
+  const topics = files.map(name => {
+    const file = path.join(source, name);
+    const [heading, ...body] = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/);
+    const title = heading.match(/^#[ \t]+(.+)$/)?.[1].trim();
+    const summary = body.join("\n").trim().split(/\n[ \t]*\n/, 1)[0].replace(/\s+/g, " ");
+    if (!title || !summary) throw new Error(`Missing help heading or summary in ${file}`);
+    fs.copyFileSync(file, path.join(dest, name));
+    return { id: path.basename(name, ".md"), title, summary };
+  });
+  fs.writeFileSync(path.join(dest, "index.json"), JSON.stringify({ topics }, null, 2) + "\n");
+}
+
 function buildApp(appId, runtime) {
   const appDir = path.join(APPS_DIR, appId);
   if (!fs.existsSync(appDir)) throw new Error(`Missing app dir: ${appDir}`);
@@ -157,9 +177,10 @@ function buildApp(appId, runtime) {
     }
   }
 
-  // 打包 APP.md
+  // 帮助手册与专题纳入同一份 release 清单
   const appDocSrc = path.join(appDir, "APP.md");
   fs.copyFileSync(appDocSrc, path.join(outDir, "APP.md"));
+  packageHelp(appDir, outDir);
 
   const appLicense = path.join(appDir, "LICENSE");
   const hasAppLicense = fs.existsSync(appLicense);

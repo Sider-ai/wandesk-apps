@@ -1,47 +1,30 @@
-# Presentation (`presentation`)
+# 演示文稿（`presentation`）
 
-Native 16:9 slide deck editor with undo (`Ctrl+Z`) and cloud persistence. Control via `desktop_app_run(app_id="presentation", code)`.
+编辑 PPTX、调整版式和主题。用页面快照核对结构，用截图检查文本溢出与图层遮挡。
 
-## Exposed `app` API
-- `app.pres`: Live presentation model. **Always use `app.slides` or `app.P.getSlides(app.pres)` — never access `app.pres.slides`.**
-- `app.slides`: Array of all slides (equivalent to `app.P.getSlides(app.pres)`).
-- `app.env`, `app.P`, `app.THEMES`: Runtime environment, model helpers, and theme definitions.
-- `app.overview()`: Returns file name, cloud path, save status, slide count, current index, theme, and text outline snapshot.
-- `app.saveToCloud(nameOrPath?)` (alias `app.save`): Silently name and save `.pptx` directly to the user's cloud storage (no dialog). **Always call after creating or editing a deck.**
-- `app.tool(name, args)`: Invoke all 23 native slide tools (including `save_cloud`).
+在 `desktop_app_run` 的异步代码中直接使用 `app`。
 
-## Golden Pattern
+## 常用操作
+
+- `app.overview()` 查看 slideCount、slideIndex、theme、snapshot、name、path 和 saved。
+- `app.slides` 等同于 `app.P.getSlides(app.pres)`。数组下标从 0 开始，工具页码从 1 开始。
+- `await app.tool("read_slide", {slide:1})` 查看对象 ID、位置和文字。
+- `await app.tool("add_slide", {layout:"title",title:"季度回顾"})` 在当前页后插入。
+- `await app.tool("set_text", {slide,id,text})` 修改指定文本对象。
+- `await app.saveToCloud(nameOrPath)` 明确保存 PPTX，检查返回路径。
+
+## 示例
+
 ```js
-await app.tool('apply_theme', { theme: 'cobalt' });
-await app.tool('add_slide', { layout: 'title', position: 1, kicker: 'WANDESK', title: 'Product Overview', body: 'Instant browser cloud desktop' });
-await app.tool('add_slide', { layout: 'columns', position: 2, title: 'Core Capabilities', columns: [{ heading: 'Native Suite', body: 'Docs, Sheets, Slides, Whiteboard' }, { heading: 'AI Code Direct', body: 'Complete tasks in one script' }] });
-await app.tool('add_slide', { layout: 'content', position: 3, title: 'Next Steps', body: 'Ship fast\nScale ecosystem' });
-if (app.slides.length > 3) await app.tool('delete_slides', { slides: [4] });
-await app.saveToCloud('Product Overview');
-return app.overview();
+const position = app.slides.length + 1;
+const r = await app.tool("add_slide",{layout:"content",position,title:"计划",body:"确认预算\n安排交付"});
+if (!r.ok) throw Error(r.content);
+return await app.tool("read_slide",{slide:position});
 ```
 
-## Tool Reference (`await app.tool(name, args)`)
-### Read & Navigate
-- `get_presentation`: `{}` — Slide count, theme, and per-slide outline.
-- `read_slide`: `{ slide: 1 }` — Full object list (1-based) with `id`, bounds, text, and table data.
-- `find_text`: `{ query: "keyword", match_case?: false }`
-- `select`: `{ slide: 1, ids?: ["id1"] }`
+## 专题目录
 
-### Slide Management
-- `add_slide`: `{ layout: "title" | "content" | "columns" | "section" | "blank", position?, title?, body?, kicker?, columns?, footer?, notes? }`
-- `duplicate_slide`: `{ slide: 1, position?: 2 }`
-- `move_slide`: `{ slide: 2, to: 1 }`
-- `delete_slides`: `{ slides: [1] }` (must keep at least 1 slide)
-- `set_notes`: `{ slide: 1, notes: "Speaker notes..." }`
-- `apply_theme`: `{ theme: "cobalt" | "slate" | "emerald" | "terracotta" | "midnight" | "plum" }`
-- `save_cloud`: `{ name?: "Deck Title", path?: "Presentations/Deck.pptx" }`
-
-### Object Editing
-- `set_text`: `{ slide: 1, id: "obj_id", text: "New text" }`
-- `add_table`: `{ slide: 2, rows: [["Metric", "Q1", "Q2"], ["Revenue", "$1.2M", "$1.85M"]], header_row?: true, x?: 0.8, y?: 1.8, w?: 11.7, h?: 3.6 }`
-- `add_text`: `{ slide: 2, text: "Caption", x: 1, y: 5.5, w: 6, h: 1 }`
-- `add_shape`: `{ slide: 2, shape: "roundRect" | "rect" | "ellipse", text?: "Node", x: 1, y: 2, w: 3, h: 1.5 }`
-- `format_text`: `{ slide: 1, ids: ["obj_id"], bold?: true, size?: 24, color?: "#1d4ed8", align?: "left" | "center" | "right" }`
-- `replace_text`: `{ find: "old", replace: "new" }`
-- `delete_objects`: `{ slide: 1, ids: ["obj_id"] }`
+- [页面顺序与版式](help/slides-layout.md)（`slides-layout`） 选用标题页、内容页、分栏页或空白页，插入、移动并核对页码。
+- [形状、文字与表格](help/shapes-text.md)（`shapes-text`） 按英寸定位对象，用磅值设置字号和轮廓，按 ID 修改文字。
+- [图片与原生图表](help/media-charts.md)（`media-charts`） 通过演示引擎读取图片字节和系列数据，在编辑事务中插入图表。
+- [主题、保存与导出](help/themes-export.md)（`themes-export`） 选择当前支持的主题，区分云端 PPTX、PDF 与图片输出。

@@ -1,53 +1,31 @@
-# Documents (`documents`)
+# 文档（`documents`）
 
-Native rich-text Word processor supporting `.docx`, `.md`, and `.txt` with automatic cloud persistence, image embedding, and in-place hot reload. Control via `desktop_app_run(app_id="documents", code)`.
+编辑 Word 文档，导入 Markdown 并嵌入图片。正文绘制在 Canvas 上，用 `app.getText()` 查文字，用截图查版式。
 
-> **Important:** Document body text is rendered on Canvas and is NOT in `document.body.innerText`. Always use `app.getText()` (or `desktop_app_screenshot(app_id="documents")`) to verify rendered content.
+在 `desktop_app_run` 的异步代码中直接使用 `app`。
 
-## Exposed `app` API
-- `app.overview()`: Returns view `kind`, open file `path`, `name`, `title`, and `dirty` state.
-- `app.getText()`: Returns the full plain text currently rendered by the editor.
-- `await app.writeMarkdown(markdown, path)`:
-  - **Recommended one-shot way to create or replace a document (including `.docx` with images!)**.
-  - Automatically embeds `![alt](/Pictures/...)` cloud images and `![alt](https://...)` URLs into real embedded document pictures.
-  - When `path` ends with `.docx` (e.g. `"/Documents/report.docx"`), imports the Markdown + images into the rich editor and **immediately saves the `.docx` to cloud storage** (binding `app.overview().path` to `path`).
-  - When `path` ends with `.md`, writes the `.md` file to cloud storage and hot-reloads the editor in place.
-- `await app.saveAs(cloudPath, { overwrite = true }?)`:
-  - Exports the currently open rich document as a real `.docx` and saves it directly to the specified cloud path (e.g. `"/Documents/report.docx"`), updating `app.overview().path`.
-  - Returns `{ ok, path, name, size, images }`.
-- `await app.insertImage(source, { widthPt?, heightPt?, widthCm?, alt? }?)`:
-  - Inserts an image at the current caret position from a cloud path (`"/Pictures/photo.png"`), `https://` URL, or `data:image/...` URI.
-  - Automatically preserves aspect ratio when only `widthPt` (or `widthCm`) is specified.
-- `await app.readFile(path?)`: Read UTF-8 source of a text/Markdown file, returning `{ path, text }`.
-- `await app.replaceInFile(replacements, path?)`: Perform exact text replacements on a `.md`/`.txt` file, save, and hot-reload in place.
-  - `replacements`: `[{ find: "old", replace: "new", all?: true }]` (or a single object).
-- `await app.openPath(path)` / `await app.reopen(path?)`: Open or hot-reload a cloud file in the current window.
+## 常用操作
 
-## Recommended Workflows
+- `app.overview()` 查看 kind、path、name、title 和 dirty。进入编辑器后才有 `app.doc` 和 `app.engine`。
+- `await app.openPath(path)` 打开云端文件。切换前先保存，换文件可能丢弃当前编辑。
+- `await app.writeMarkdown(markdown, path)` 整篇写入。指定 .docx 时导入后立即覆盖保存。
+- `await app.insertImage(source, opts)` 在光标处插图，常用 `{widthCm: 12, alt: "趋势图"}`。
+- `await app.doc.flush()` 等待自动保存完成。`await app.saveAs(path, {overwrite: false})` 另存并绑定新路径。
+- `await app.readFile(path)` 读取文本源文件。二进制 Word 文件请用编辑器打开。
 
-### 1. Create a rich Word `.docx` (with headings, tables, and embedded images) in one call
+## 示例
+
 ```js
-const md = `# 2026 Q3 Report
-
-![Cover](/Pictures/cover.png)
-
-## Summary
-- Revenue grew **28%** YoY.
-`;
-const res = await app.writeMarkdown(md, '/Documents/Q3-Report.docx');
-return res; // { ok: true, path: '/Documents/Q3-Report.docx', size: ..., images: 1 }
+if (app.doc?.dirty) await app.doc.flush();
+const result = await app.writeMarkdown("# 月报\n\n本月已交付。", "/Documents/月报.docx");
+return {result, text: app.getText()};
 ```
 
-### 2. Insert an additional image and save
-```js
-await app.insertImage('/Pictures/chart.png', { widthPt: 400, alt: 'Sales Chart' });
-return await app.saveAs('/Documents/Q3-Report.docx', { overwrite: true });
-```
+## 专题目录
 
-### 3. Targeted edits on an open `.md` document
-```js
-const res = await app.replaceInFile([
-  { find: '$1.2M', replace: '$1.35M' },
-]);
-return { res, verified: app.getText().includes('$1.35M') };
-```
+- [字符与段落排版](help/formatting.md)（`formatting`） 设置字体、磅值、颜色、对齐和行距，区分选区与后续输入。
+- [插图与尺寸](help/images.md)（`images`） 从云盘或网址插入图片，在 pt、厘米与 EMU 之间换算。
+- [命名样式与列表](help/styles.md)（`styles`） 按文档实际样式 ID 应用标题、字符样式和多级列表。
+- [表格与单元格](help/tables.md)（`tables`） 在光标处建表，控制列宽、重复表头和合并区域。
+- [纸张、页边距与分节](help/page-setup.md)（`page-setup`） 设置页面方向、分栏、页眉页脚距离，并定位页码选项。
+- [云端保存与导出](help/save-export.md)（`save-export`） 判断自动保存状态，区分另存 Word、整篇导入和文本替换。

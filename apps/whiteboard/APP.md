@@ -1,53 +1,31 @@
-# Whiteboard (`whiteboard`)
+# 白板（`whiteboard`）
 
-Native infinite-canvas whiteboard for architecture diagrams, flowcharts, mindmaps, kanban boards, and brainstorming. Supports `Ctrl+Z` undo and automatic cloud sync. Control via `desktop_app_run(app_id="whiteboard", code)`.
+创建流程图与协作画板。画布对象用 get_board 读取，布局和遮挡用截图确认。
 
-> **Important:** Canvas content is NOT in `document.body.innerText`. Use `app.tool('get_board')` to inspect items.
+在 `desktop_app_run` 的异步代码中直接使用 `app`。
 
-## Exposed `app` API
-- `app.current`: Active board object (`id`, `title`, `items`).
-- `app.boards`: Array of all boards.
-- `app.mutate(() => { ... })`: Zero-argument callback that mutates `app.current.items`, records undo, redraws, and saves (**takes NO parameter** — do not write `mutate(b => ...)`).
-- `app.draw()`, `app.fit()`, `app.save()`: Redraw, fit viewport, local save.
-- `app.saveToCloud(title?)`: Optionally rename and sync the current board to cloud storage (`create_board`, `add_items`, `update_items`, `delete_items` also auto-sync when signed in).
-- `app.tool(name, args)`: Invoke all 8 built-in whiteboard tools.
+## 常用操作
 
-## Golden Pattern
+- `await app.tool("list_boards")` 列出画板和 currentId。
+- `await app.tool("open_board", {id})` 打开指定画板。
+- `await app.tool("get_board")` 查看当前画板的对象摘要，完整属性见 `app.current.items`。
+- `await app.tool("create_board", {title,items})` 新建并打开画板。
+- `await app.tool("add_items", {items})` 追加对象，未打开画板会新建。
+- `await app.saveToCloud(title)` 可重命名并尝试同步，检查 cloudSynced。
+
+## 示例
+
 ```js
-return await app.tool('create_board', {
-  title: 'Approval Flowchart',
-  items: [
-    { type: 'text', x: 80, y: 40, w: 500, h: 48, fontSize: 28, text: 'Approval Flowchart' },
-    { type: 'rect', x: 80, y: 140, w: 180, h: 80, color: '#dbeafe', text: 'Submit Request' },
-    { type: 'arrow', x: 260, y: 180, w: 90, h: 0 },
-    { type: 'rect', shape: 'diamond', x: 350, y: 120, w: 180, h: 120, color: '#fef08a', text: 'Amount Check' },
-    { type: 'arrow', x: 530, y: 180, w: 120, h: 0, text: '> $50k' },
-    { type: 'rect', x: 650, y: 140, w: 180, h: 80, color: '#ede9fe', text: 'VP Approval' },
-    { type: 'arrow', x: 440, y: 240, w: 0, h: 100, text: '<= $50k' },
-    { type: 'rect', x: 350, y: 340, w: 180, h: 80, color: '#dcfce7', text: 'Finance Payout' },
-    { type: 'arrow', x: 740, y: 220, w: -210, h: 160, lineType: 'elbow', text: 'Approved' },
-  ],
-});
+const items = [
+  {type:"rect",x:80,y:80,w:160,h:80,text:"提交"},
+  {type:"arrow",x:240,y:120,w:100,h:0,endCap:"arrow"},
+  {type:"diamond",x:340,y:60,w:180,h:120,text:"通过？"}
+];
+return await app.tool("create_board",{title:"审批流程",items});
 ```
 
-## Item Schema (`items` array)
-- **Base `type`**: `"text"` | `"rect"` | `"ellipse"` | `"note"` | `"arrow"`.
-- **Native flowchart / architecture `shape`** (with `type: "rect"`, or shorthand `type: "diamond"`):
-  - Flowchart: `"diamond"`, `"terminator"`, `"parallelogram"`, `"cylinder"`, `"hexagon"`, `"triangle"`, `"document"`.
-  - Architecture: `"cloud"`, `"server"`, `"queue"`, `"api"`, `"container"`, `"browser"`, `"actor"`.
-- **Arrows (`type: "arrow"`)**:
-  - Start `(x, y)`, end `(x + w, y + h)`; `w` and `h` **support `0` and negative values** (e.g. right `{ w: 100, h: 0 }`, down `{ w: 0, h: 90 }`, left `{ w: -160, h: 0 }`).
-  - `lineType`: `"straight"` (default) | `"elbow"` | `"curved"`.
-  - `startCap` / `endCap`: `"none"` | `"arrow"`.
-  - `text`: Optional inline label rendered directly on the connector.
-- **Layout & Colors**: Keep `x: 80..1400`, `y: 60..900`, horizontal gap `>= 80px`, vertical gap `>= 70px`, `fontSize: 10..72`.
+## 专题目录
 
-## Tool Reference (`await app.tool(name, args)`)
-- `list_boards`: `{}` — List all boards and `currentId`.
-- `get_board`: `{}` — Read all items of the active board.
-- `create_board`: `{ title: "Architecture", items: [...] }` — Create, open, fit, and cloud-sync a board.
-- `open_board`: `{ id: "<board-id>" }` — Switch to an existing board.
-- `add_items`: `{ items: [...] }` — Append items to the active board.
-- `update_items`: `{ updates: [{ id, text?, color?, x?, y?, w?, h?, fontSize? }] }`
-- `delete_items`: `{ ids: ["ai_xxx"] }`
-- `save_cloud`: `{ title?: "Board Title" }` — Rename (optional) and sync to cloud storage.
+- [画板与对象](help/elements.md)（`elements`） 创建、追加、修改和删除对象，核对 ID 与实际写入数量。
+- [布局与连接线](help/layout-connectors.md)（`layout-connectors`） 按画布坐标放置节点，计算水平、垂直和反向箭头。
+- [同步与导出](help/export.md)（`export`） 确认云端同步状态，按画板、选区或画框导出图片、PDF 和可编辑文件。
