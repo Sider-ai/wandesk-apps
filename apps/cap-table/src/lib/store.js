@@ -2331,7 +2331,7 @@ export class Store extends EventTarget {
   }
 
   async init() {
-    this.user = await wandesk.auth.getUser().catch(() => null);
+    this.user = await Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null);
     const [globalSettings, registryRaw] = await Promise.all([
       // The theme carries no data and is rebuilt from the default, so a
       // damaged value here is not worth refusing to start over.

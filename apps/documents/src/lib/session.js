@@ -1,16 +1,3 @@
-/**
- * Per-session state that is not part of any document: whether anyone is
- * signed in to Wandesk, who, and the theme preference. Views subscribe to
- * 'change' to re-render the pieces that show these. The theme lives in
- * localStorage so the pre-paint script in index.html can apply it before the
- * first frame.
- *
- * Nobody has to sign in to write. The editor runs in the browser; WanDesk is
- * where documents are saved, so a sign-in is asked for at the first action
- * that needs the cloud (saving, opening a file, listing the documents). Until
- * init() has asked the SDK, the state is 'unknown' and nothing is gated.
- */
-
 import { applyTheme, currentTheme } from '../ui/theme.js';
 import * as P from './cloud.js';
 
@@ -18,64 +5,26 @@ class Session extends EventTarget {
   constructor() {
     super();
     this.user = null;
-    /** 'unknown' before the SDK was asked; then 'in' or 'out'. */
-    this.state = 'unknown';
-    this._signingIn = null;
     this._pictureCache = null;
   }
 
-  async init() {
+  init() {
     applyTheme(currentTheme());
-    await this.refresh();
+    void this.refresh();
   }
 
-  /** Ask the SDK who is signed in (nobody, possibly) and tell the views. */
   async refresh() {
-    const signedIn = await P.isSignedIn();
-    this.user = signedIn ? await P.getUser() : null;
-    this.state = signedIn ? 'in' : 'out';
+    this.user = await P.getUser();
     this._emit();
-  }
-
-  /** The SDK signed the user in on its own (before an AI request, say). */
-  signedInAs(user) {
-    this.user = user || this.user;
-    this.state = 'in';
-    this._emit();
-  }
-
-  get signedIn() {
-    return this.state === 'in';
-  }
-
-  /** Known to have no WanDesk session: cloud actions ask for a sign-in first. */
-  get signedOut() {
-    return this.state === 'out';
-  }
-
-  /**
-   * Open Wandesk's sign-in dialog. Resolves true once signed in, false when the
-   * dialog was dismissed. Concurrent callers share one dialog.
-   */
-  signIn() {
-    if (this.state === 'in') return Promise.resolve(true);
-    if (!this._signingIn) {
-      this._signingIn = (async () => {
-        try { await P.signIn(); } catch { return false; }
-        await this.refresh();
-        return this.state === 'in';
-      })().finally(() => { this._signingIn = null; });
-    }
-    return this._signingIn;
   }
 
   /** The name to show and to sign comments with. */
   get username() {
-    return this.user?.username || (this.state === 'out' ? 'Guest' : 'WanDesk user');
+    return this.user?.username || 'WanDesk user';
   }
 
   get accountId() {
-    return this.signedIn ? this.user?.uuid || this.user?.username || null : null;
+    return this.user?.uuid || this.user?.username || null;
   }
 
   /**

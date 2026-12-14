@@ -23,7 +23,7 @@ import { deserialize, serialize } from '../model/serialization';
 import { Assets, escapeXML } from '../model/assets';
 import { readRGBA } from '../model/tiles';
 import { PsdPreviewEditError, readOriginalPsd, saveOriginalPsd } from '../model/psd-original';
-import { download, wandesk, canSignOut, signedOut } from '../persistence/cloud';
+import { download, wandesk } from '../persistence/cloud';
 import { formDialog, information } from './dialog';
 export async function importFile(e: Editor, blob: Blob, name: string) {
   e.transform.apply();
@@ -329,26 +329,9 @@ export async function performAction(e: Editor, action: string): Promise<void> {
     }
     case 'account': {
       const p = wandesk();
-      if (!p.auth.isSignedIn()) {
-        await p.auth.signIn();
-        e.message('Connected to Wandesk');
-      } else {
-        const user = await p.auth.getUser();
-        if (canSignOut(p.env)) {
-          const v = await formDialog(
-            'Wandesk account',
-            [],
-            'Sign out',
-            `Signed in as ${user.username}. Your local document will stay open.`,
-          );
-          if (v) {
-            p.auth.signOut();
-            e.storage.reset();
-            signedOut();
-            e.message('Signed out');
-          }
-        } else information('Wandesk account', `<p>Signed in as ${escapeXML(user.username)}</p>`);
-      }
+      let name = 'Wandesk';
+      try { name = (await p.auth.getUser())?.username || name; } catch {}
+      information('Wandesk account', `<p>${escapeXML(name)}</p>`);
       break;
     }
     case 'resize': {

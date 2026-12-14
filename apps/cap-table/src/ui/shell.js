@@ -8,11 +8,10 @@ import { openNewCompanyForm } from './companyform.js';
 import { openSearch } from './search.js';
 import { store, isRefusal } from '../lib/store.js';
 import { setCurrency, timeAgo } from '../lib/format.js';
-import { isWandeskApp } from '../lib/env.js';
 import { wipeSampleData } from '../lib/sample.js';
 import { attentionItems, dbAsOf } from '../lib/captable.js';
 import { todayISO } from '../lib/util.js';
-import { LOGO_HTML } from '../views/auth.js';
+import { LOGO_HTML } from './logo.js';
 import { dashboardView } from '../views/dashboard.js';
 import { capTableView } from '../views/captable.js';
 import { securitiesView } from '../views/securities.js';
@@ -23,7 +22,7 @@ import { exitView } from '../views/exit.js';
 import { attentionView } from '../views/attention.js';
 import { historyView } from '../views/history.js';
 import { reportsView } from '../views/reports.js';
-import { settingsView, confirmSignOut } from '../views/settings.js';
+import { settingsView } from '../views/settings.js';
 
 /* The mobile tab bar holds four destinations plus More; routes marked
    tab: false live in the More sheet there. The desktop sidebar shows all. */
@@ -267,12 +266,6 @@ export function mountShell(appRoot) {
       el('span.avatar', {}, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
       // Inside WanDesk (env 'app') the platform owns the session - no sign-out.
-      isWandeskApp() ? null : el('button.icon-btn', {
-        html: icon('logout', 18, 2),
-        'aria-label': 'Sign out',
-        title: 'Sign out',
-        onclick: confirmSignOut,
-      })
     )
   );
 

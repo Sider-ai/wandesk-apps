@@ -256,12 +256,10 @@ export function mountPrejoin(root, params, ctx) {
     let name = getPref('name');
     if (!name && hasWandesk()) {
       try {
-        if (window.wandesk.auth?.isSignedIn?.()) {
           // Skip a username WanDesk generated when it made the account for a
           // guest: nobody chose it, so nobody wants to be introduced by it.
           const account = await window.wandesk.auth.getUser();
           if (!account?.is_temp) name = account?.username;
-        }
       } catch {
         /* signed out, or the account lookup failed */
       }

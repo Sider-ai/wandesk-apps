@@ -444,7 +444,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   // AutoCorrect: words fixed as they are typed into a cell or the formula bar (Tools ▸ AutoCorrect Options).
   const autoCorrector = createAutoCorrector({ announce: (text) => statusBar?.announce(text) });
   ctx.autocorrect = autoCorrector;
-  if (!session.signedOut) syncAutoCorrectSettings().catch(() => {});
+  syncAutoCorrectSettings().catch(() => {});
 
   // The undo steps of formatting applied while the open entry is typed (see ENTRY_FORMAT_COMMANDS).
   const entryFormatSteps = new Set();
@@ -3099,7 +3099,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
         if (!committed()) return;
         // A shared workbook's snapshots are kept with its owner's file, which someone it was shared with has none of.
         if (room && !doc.path) { toast(t('editor.versions.ownerFile'), { icon: 'info', duration: 4500 }); return; }
-        if (session.signedOut && (!await session.signIn() || destroyed)) return;
         if (!doc.path) await flush({ leaving: false });
         if (destroyed) return;
         if (!doc.path) { toast(t('editor.saveFirst'), { icon: 'info' }); return; }
@@ -3109,7 +3108,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       case 'sendCopy': {
         // Email the workbook as it is now, from the signed-in user (ui/send-mail.js).
         if (!committed()) return;
-        if (session.signedOut && (!await session.signIn() || destroyed)) return;
         openSendCopyDialog({ doc, sheetId: grid.sheetId, range: S.isSingle(grid.selection) ? null : { ...grid.range }, mailer, user: session.user, onClose: () => keepFocus() });
         return;
       }
@@ -3136,7 +3134,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       }
       case 'importUrl': {
         // A file on the web (a published CSV, an .xlsx on a server) fetched through WanDesk.
-        if (session.signedOut && (!await session.signIn() || destroyed)) return;
         const url = await promptDialog({
           title: t('editor.importUrl.title'), label: t('editor.importUrl.label'), placeholder: 'https://example.com/data.csv', confirmLabel: t('editor.importUrl.import'),
           validate: urlProblem,
@@ -3162,7 +3159,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
         return;
       }
       case 'open': {
-        if (session.signedOut && (!await session.signIn() || destroyed)) return;
         const picked = await P.pickFile();
         if (destroyed) return; // the editor was left while the picker was open
         if (picked && await flush()) openPath(picked.path);
@@ -3341,7 +3337,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       }
       case 'copySheetTo': {
         // Copying reads and writes other files on Wandesk; the document itself stays open, so this is not a leave.
-        if (session.signedOut && (!await session.signIn() || destroyed)) return;
         if (!committed()) return;
         openCopySheetDialog(ctx, arg || grid.sheetId);
         return;
@@ -4000,7 +3995,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       // Data ▸ Get & Transform Data and Queries & Connections (see ui/get-data.js, ui/query-editor.js, core/queries.js).
       case 'getDataText': if (!committed()) return; getDataText(ctx, editQuery); return;
       case 'getDataWorkbook': if (!committed()) return; getDataWorkbook(ctx, editQuery); return;
-      case 'getDataWeb': if (!committed()) return; if (session.signedOut && (!await session.signIn() || destroyed)) return; getDataWeb(ctx, editQuery); return;
+      case 'getDataWeb': if (!committed()) return; getDataWeb(ctx, editQuery); return;
       case 'getDataTable': {
         if (!committed()) return;
         if (!oneRange('get data from a range')) return;
@@ -4335,7 +4330,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
         if (refusedByProtection('insert images')) return;
         // The picker and file read may finish after the user has moved to another cell or sheet.
         const target = { sheetId: grid.sheetId, anchor: { ...grid.active }, inCell: arg === 'cell' };
-        if (session.signedOut && (!await session.signIn() || destroyed)) return;
         const picked = await P.pickFile({ accept: ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'] });
         if (destroyed) return;
         if (!picked) { keepFocus(); return; }
@@ -4515,7 +4509,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       case 'copyLink': {
         // An address that opens this file with the selected cells chosen.
         if (!committed()) return;
-        if (session.signedOut && (!await session.signIn() || destroyed)) return;
         if (!doc.path) {
           try { await doc.save(); } catch (e) { toast(e?.message || t('editor.save.couldNotSave'), { icon: 'alert', duration: 4000 }); return; }
           if (destroyed) return;
@@ -5963,18 +5956,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     automate?.flush();
     if (doc.status === 'saved' && !doc.hasPendingWrites) return true;
     doc.writeDraft();
-    if (session.signedOut && wb.dirty) {
-      if (abandoned) return true;
-      // Nowhere to write without a session: keep editing, leave the edits to
-      // the local draft, or sign in so the save below can go through.
-      const choice = leaveDialog ? await leaveDialog() : 'stay';
-      if (destroyed) return false;
-      // The dialog handed focus back to the button that opened it; editing continues in the grid.
-      if (choice === 'stay') { keepFocus(); return false; }
-      if (choice === 'leave') { abandoned = true; return true; }
-      if (!await session.signIn() || destroyed) return false;
-      if (grid.editing && !grid.commitEdit()) return false;
-    }
     // A new file is saved where the user puts it, in Wandesk's Save dialog (see doc.asksWhereToSave). On the way
     // out leaving is offered beside it, the draft keeping the edits: the dialog alone would be no way out but saving.
     const asked = wb.dirty && doc.asksWhereToSave;
@@ -6174,7 +6155,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     if (grid.editing && !grid.commitEdit()) return;
     automate?.flush();
     // Saving needs a session; Wandesk's own dialog asks for it, then the save goes ahead.
-    if (session.signedOut && (!await session.signIn() || destroyed)) return;
     try {
       const saved = await doc.save();
       if (saved && !wb.dirty) toast(t('editor.save.saved'), { icon: 'cloud', duration: 1200 });
@@ -6206,7 +6186,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
    */
   async function savedForSharing() {
     if (grid.editing && !grid.commitEdit()) return false;
-    if (session.signedOut && (!await session.signIn() || destroyed)) return false;
     if (!doc.path || !doc.isXlsxPath) {
       try { await doc.save(); } catch (e) { toast(e?.message || t('editor.save.couldNotSave'), { icon: 'alert', duration: 4000 }); return false; }
       if (destroyed) return false;
@@ -6219,7 +6198,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   async function saveAs() {
     if (grid.editing && !grid.commitEdit()) return;
     automate?.flush();
-    if (session.signedOut && (!await session.signIn() || destroyed)) return;
     // Inside WanDesk its Save dialog asks for the name and the folder; elsewhere the copy goes in the app folder, named here.
     const name = P.asksWhereToSave() ? t('editor.saveCopy.defaultName', { name: doc.name }) : await promptDialog({
       title: t('editor.saveCopy.title'), label: t('common.name'), value: t('editor.saveCopy.defaultName', { name: doc.name }), confirmLabel: t('editor.saveCopy.confirm'),
@@ -6490,7 +6468,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   // Beside the name while several sheets are grouped: what is typed lands on all of them.
   const groupBadge = el('span.doc-group-badge', { hidden: true, title: t('editor.title.groupTip') }, t('editor.title.groupBadge'));
   // A plain status while signed in; without a session it is the button that starts the sign-in and the save.
-  const status = el('button.save-status', { type: 'button', 'aria-live': 'polite', disabled: true, onclick: () => { if (session.signedOut || doc.asksWhereToSave) run('save'); } });
+  const status = el('button.save-status', { type: 'button', 'aria-live': 'polite', disabled: true, onclick: () => { if (doc.asksWhereToSave) run('save'); } });
   const searchBtn = el('button.icon-btn.desktop-only', { type: 'button', html: icon('search', 20), 'aria-label': t('editor.topbar.searchMenus'), title: t('editor.topbar.searchMenusTip', { mod: MOD_KEY }), onclick: () => run('palette') });
   const account = accountControls({ onOptions: () => run('options'), label: t('editor.topbar.accountMenu') });
 
@@ -6532,18 +6510,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       status.className = `save-status shared ${room.status.state}`;
       status.replaceChildren(el('span', { html: icon(ic, 14, 2), className: ic === 'spinner' ? 'spin' : '' }), el('span.save-label', {}, label));
       status.title = title;
-      return;
-    }
-    if (session.signedOut) {
-      // Nowhere to write yet: the pill invites the sign-in that saving needs. The edits are normally copied into
-      // this browser's draft meanwhile; when they could not be (the book outgrew local storage), it says so here
-      // too, since a closed tab would then lose them.
-      const noCopy = doc.status === 'unsaved' && doc.draftKept === false;
-      status.className = 'save-status signed-out';
-      status.disabled = false;
-      status.replaceChildren(el('span', { html: icon('cloudOff', 14, 2) }), el('span.save-label', {}, noCopy ? t('editor.status.signInNoCopy') : t('editor.status.signIn')));
-      status.title = noCopy ? t('editor.status.signInNoCopyTip') : t('editor.status.signInTip');
-      status.setAttribute('aria-label', noCopy ? t('editor.status.signInNoCopyLabel') : t('editor.status.signInLabel'));
       return;
     }
     // A new file waits for Save, which asks where it goes (see doc.asksWhereToSave): AutoSave does not write it,
@@ -6985,7 +6951,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     refreshStatus();
     // Edits made before signing in now have a place to go; with AutoSave off they wait for Save, as any edit does
     // (the session also changes when a preference kept with the account does, choosing a theme, say).
-    if (session.signedIn && wb.dirty && autoSaveEnabled()) doc.save({ auto: true }).catch(() => {});
+    if (wb.dirty && autoSaveEnabled()) doc.save({ auto: true }).catch(() => {});
   };
   session.addEventListener?.('change', onSession);
 
@@ -7018,8 +6984,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   });
   const stopSheetFonts = installSheetFontLoading(wb, () => grid.sheetId);
   // Signing out with edits that cannot be saved is refused by the account menu; no leave dialog here.
-  const onSignOut = (e) => { e.detail?.waitUntil?.(flush({ leaving: false })); };
-  window.addEventListener('app:before-signout', onSignOut);
   // The file was written by another copy of the app since we last saved: the user decides whose version wins.
   let conflictOpen = false;
   const onConflict = async (e) => {
@@ -7142,11 +7106,9 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   });
   const offKeymap = keymapStore.subscribe(() => notify());
   // The account's copies of the options and customizations, when another device changed them.
-  if (!session.signedOut) {
     syncAppOptions().catch(() => {});
     syncCustomizations();
     syncErrorChecking().then(() => { if (!destroyed) { grid.redraw(); errorTag.sync(); } }).catch(() => {});
-  }
   // Focus can fall back to the page itself while a cell is being edited (the
   // button that opened a menu was re-rendered away, say). Those keys are the
   // cell's too; the page has nothing else to do with them.
@@ -7221,7 +7183,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     refreshStatus();
     toast(viewOnlyText(), { icon: 'eye', duration: 7000 });
   }
-  if (!session.signedOut) checkViewOnly();
+  checkViewOnly();
 
   // A saved book with links to other workbooks: its Startup Prompt says whether opening it updates them, offers to, or leaves them.
   if (doc.path && wb.externalWorkbooks?.books?.some((b) => !b.kind) && wb.linkStartup !== 'none') {
@@ -7263,7 +7225,6 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       document.removeEventListener('cut', onNativeCut);
       document.removeEventListener('paste', onPasteEvent);
       optionButton.destroy();
-      window.removeEventListener('app:before-signout', onSignOut);
       doc.removeEventListener('conflict', onConflict);
       window.removeEventListener('app:locale', onLocale);
       wb.removeEventListener('change', onWbChange);

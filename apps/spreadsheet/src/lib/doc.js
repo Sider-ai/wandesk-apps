@@ -16,10 +16,6 @@ import { sheetFilters } from '../core/sheet-filters.js';
  * Unsaved edits are also copied to this browser's storage (see drafts.js);
  * a file opened while such a draft exists offers the draft back.
  *
- * Without a WanDesk session there is nowhere to write: autosaves wait (the
- * local draft still keeps the edits) and an explicit save fails with
- * signInToSaveText() so the view can ask for a sign-in.
- *
  * status: 'saved' | 'unsaved' | 'saving' | 'error' | 'offline'
  */
 
@@ -204,13 +200,10 @@ export const UNTITLED = tSource('doc.untitled');
 export const CANCELLED = Symbol('cancelled');
 /** How long a shared workbook waits after its last change before its owner's browser writes the .xlsx file. */
 const SHARED_FILE_MS = 15_000;
-/** Why a save asked for without a WanDesk session did not happen, in the interface language. */
-export const signInToSaveText = () => t('doc.signInToSave');
 /** Why a spreadsheet shared with the user only to view is not saved, in the interface language. */
 export const viewOnlyText = () => t('doc.viewOnly');
 // These messages in English, the source language, for comparing with (a t() read at import time would be English
 // for ever all the same): what is shown or thrown is the *Text() function's, in the interface language.
-export const SIGN_IN_TO_SAVE = tSource('doc.signInToSave');
 export const VIEW_ONLY = tSource('doc.viewOnly');
 /**
  * Why "Overwrite with mine" did not go ahead: what the file holds could not be kept in Version history first (see
@@ -220,7 +213,7 @@ export const VIEW_ONLY = tSource('doc.viewOnly');
 export const THEIRS_NOT_KEPT = 'The version saved elsewhere could not be kept in Version history';
 /** Why the owner's file of a shared workbook, opened while its room could not be reached, is not saved (see holdForRoom). */
 export const sharedFileText = () => t('doc.sharedFile');
-/** That message in English (see SIGN_IN_TO_SAVE). */
+/** That message in English. */
 export const SHARED_FILE = tSource('doc.sharedFile');
 
 /** A WanDesk FSItem's modified time in milliseconds (the API gives seconds), or null. */
@@ -584,7 +577,7 @@ export class Doc extends EventTarget {
     this._setStatus('unsaved');
     clearTimeout(this._timer);
     // Signing in later saves the pending edits; the view asks for it.
-    if (!session.signedOut && autoSaveEnabled()) {
+    if (autoSaveEnabled()) {
       this._timer = setTimeout(() => this._autoSave(), AUTOSAVE_MS);
       this._timerIsRetry = false;
     }
@@ -626,7 +619,7 @@ export class Doc extends EventTarget {
     setAutoSaveEnabled(!!on);
     // Off, an edit's AutoSave still waiting is dropped too; a retry of a failed save keeps going, as it does after Save.
     if (!on && !this._timerIsRetry) { clearTimeout(this._timer); this._sharedFileDue = false; }
-    if (on && this.wb.dirty && !session.signedOut) this.save({ auto: true }).catch(() => {});
+    if (on && this.wb.dirty) this.save({ auto: true }).catch(() => {});
     this.dispatchEvent(new CustomEvent('autosave', { detail: { on: !!on } }));
   }
 
@@ -642,10 +635,6 @@ export class Doc extends EventTarget {
         // A stale error or offline status from an earlier attempt does not describe a clean book.
         if (this.status === 'error' || this.status === 'offline') this._setStatus('saved');
         return true;
-      }
-      if (session.signedOut) {
-        if (auto) return false;
-        return Promise.reject(new Error(signInToSaveText()));
       }
       return this._doSave(auto);
     });
@@ -865,7 +854,7 @@ export class Doc extends EventTarget {
       // hands as well: it cleared the retry a failed autosave had scheduled, so without one of its own
       // nothing tried again until the next edit. The retry is an ordinary save, which checks the file
       // again and asks again if it is still changed or missing, never one forced over what landed since.
-      if (this.wb.dirty && !session.signedOut && !refused && !this._destroyed) {
+      if (this.wb.dirty && !refused && !this._destroyed) {
         this._retryDelay = Math.min(this._retryDelay ? this._retryDelay * 2 : RETRY_MS, RETRY_MAX_MS);
         this._timer = setTimeout(() => this.save({ auto: true, retry: true }).catch(() => {}), this._retryDelay);
         this._timerIsRetry = true;
@@ -1301,7 +1290,7 @@ export class Doc extends EventTarget {
 
   /** The owner's browser keeps the .xlsx current while it is open: a while after the last change, everyone's. */
   _sharedFileLater() {
-    if (!this.isOwner || !autoSaveEnabled() || session.signedOut) return;
+    if (!this.isOwner || !autoSaveEnabled()) return;
     clearTimeout(this._timer);
     this._timer = setTimeout(() => this.save({ auto: true }).catch(() => {}), SHARED_FILE_MS);
     this._sharedFileDue = true;
@@ -1350,7 +1339,7 @@ export class Doc extends EventTarget {
       this._setStatus(client.status.state === 'offline' ? 'offline' : 'error', e?.message || t('doc.saveFailed'));
       // The owner's file is still to be written: leaving writes it (or says it cannot), and it is tried again after a
       // pause that grows while it keeps failing (a full drive, say), as a file's autosave is.
-      if (this.isOwner && autoSaveEnabled() && !session.signedOut && !client.halted && !client.closed) {
+      if (this.isOwner && autoSaveEnabled() && !client.halted && !client.closed) {
         this._retryDelay = Math.min(this._retryDelay ? this._retryDelay * 2 : RETRY_MS, RETRY_MAX_MS);
         clearTimeout(this._timer);
         this._timer = setTimeout(() => this.save({ auto: true }).catch(() => {}), this._retryDelay);

@@ -6,7 +6,7 @@
 
 import { h, announce } from '../lib/dom.js';
 import { icon } from '../ui/icons.js';
-import { openDialog, confirmDialog } from '../ui/dialog.js';
+import { openDialog } from '../ui/dialog.js';
 import { Channel } from '../audio/channel.js';
 import { AudioFile } from '../model/audio-file.js';
 import * as E from '../model/edits.js';
@@ -578,16 +578,6 @@ export async function generateSpeechCommand(app) {
   if (!sdk?.ai?.txt2speech) {
     app.notify('Speech generation needs WanDesk, which is not available. Check your connection and reload.', { error: true });
     return null;
-  }
-  if (!wandesk.isSignedIn()) {
-    const ok = await confirmDialog({ title: 'Sign In to Generate Speech', message: 'Generating speech uses Wandesk AI and needs a free Wandesk account. Sign in now?', confirm: 'Sign In' });
-    if (!ok) return null;
-    try {
-      if (!(await wandesk.signIn())) return null;
-    } catch (err) {
-      app.notify(`Sign-in did not complete: ${wandeskErrorMessage(err)}`, { error: true });
-      return null;
-    }
   }
   const targetRate = rateFor(app);
   const s = await speechDialog(app, sdk, targetRate);

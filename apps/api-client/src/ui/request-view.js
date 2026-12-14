@@ -149,9 +149,7 @@ export class RequestView {
     menuButton(sendMore, () => [
       { label: 'Send', icon: 'sendH', kbd: shortcut('Mod+Enter'), run: () => this.app.sendTab(this.tab) },
       { label: 'Send from the browser', icon: 'globe', run: () => this.app.sendTab(this.tab, { transport: 'browser' }) },
-      this.app.session.signedIn
-        ? { label: 'Send through WanDesk relay', icon: 'server', run: () => this.app.sendTab(this.tab, { transport: 'relay' }) }
-        : { label: 'Sign in and send through WanDesk relay', icon: 'server', disabled: !this.app.session.wandesk, run: () => this.app.signInAndSend(this.tab, 'relay') },
+      { label: 'Send through WanDesk relay', icon: 'server', disabled: !this.app.session.wandesk?.net, run: () => this.app.sendTab(this.tab, { transport: 'relay' }) },
       '-',
       { label: 'Copy as cURL', icon: 'terminal', run: () => this.copyAs('curl') },
       { label: 'Show code snippet', icon: 'code', run: () => this.app.toggleRightPanel('code', true) },
@@ -170,7 +168,6 @@ export class RequestView {
     this.response = new ResponseView(this.app, this.tab, {
       onRetry: () => this.app.sendTab(this.tab),
       onRelay: () => this.app.sendTab(this.tab, { transport: 'relay' }),
-      onSignInSend: (transport) => this.app.signInAndSend(this.tab, transport),
       onSaveExample: (result) => this.#saveExample(result),
     });
     if (this.tab.result) this.response.show(this.tab.result);
@@ -1010,4 +1007,3 @@ function langSyntax(languages, id) {
   const s = l?.syntax || 'text';
   return s === 'javascript' ? 'javascript' : 'text';
 }
-

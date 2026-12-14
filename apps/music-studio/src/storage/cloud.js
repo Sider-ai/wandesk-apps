@@ -10,32 +10,6 @@ export function env() {
   return sdk()?.env || 'web';
 }
 
-/** Inside the Wandesk desktop the app window owns the session: no sign-out. */
-export function canSignOut() {
-  return env() !== 'app';
-}
-
-export function isSignedIn() {
-  try {
-    return Boolean(sdk()?.auth?.isSignedIn());
-  } catch {
-    return false;
-  }
-}
-
-export async function signIn() {
-  const p = sdk();
-  if (!p) throw new Error('WanDesk is not available. Check your connection.');
-  await p.auth.signIn();
-  return isSignedIn();
-}
-
-export async function signOut() {
-  if (!canSignOut()) return;
-  resetAccountCache();
-  await sdk()?.auth.signOut();
-}
-
 export async function getUser() {
   try {
     return (await sdk()?.auth.getUser()) || null;
@@ -78,35 +52,6 @@ export async function writeFile(path, data, options = {}) {
 
 // ------------------------------------------------------------ file browsing
 
-let accountGeneration = 0;
-const requireCurrentAccount = (generation) => {
-  if (generation !== accountGeneration) throw new Error('Your Wandesk account changed. Please try again.');
-};
-
-let cachedHome = null; // { username, home } for the signed-in session
-
-/** The signed-in user's home folder ("/username"), or "~" when unknown. */
-export async function homeDir() {
-  if (!isSignedIn()) {
-    cachedHome = null;
-    return '~';
-  }
-  if (cachedHome) return cachedHome.home;
-  const generation = accountGeneration;
-  const user = await getUser();
-  requireCurrentAccount(generation);
-  if (!user?.username) return '~';
-  cachedHome = { username: user.username, home: `/${user.username}` };
-  return cachedHome.home;
-}
-
-/** Forgets cached account details (after sign-in changes). */
-export function resetAccountCache() {
-  accountGeneration++;
-  cachedHome = null;
-  cachedAppDir = null;
-}
-
 let cachedAppDir = null;
 
 /**
@@ -119,16 +64,13 @@ let cachedAppDir = null;
  */
 export async function appDir() {
   if (cachedAppDir) return cachedAppDir;
-  const generation = accountGeneration;
   const fs = sdk().fs;
   let item;
   try {
     item = await fs.stat('Projects');
   } catch {
-    requireCurrentAccount(generation);
     item = await fs.mkdir('Projects', { createMissingParents: true });
   }
-  requireCurrentAccount(generation);
   const path = item?.path || '';
   // FSItem paths are absolute ('/user/AppData/app-.../Projects'); fall back to relative paths.
   cachedAppDir = path.startsWith('/') ? dirname(path) : '.';
@@ -185,7 +127,6 @@ export function joinPath(dir, name) {
 
 /** Throws a friendly error unless signed in (so no call can pop up a sign-in prompt). */
 export function requireSignedIn() {
-  if (!isSignedIn()) throw new Error('Sign in to use your Wandesk cloud storage.');
 }
 
 /** A folder in the app's WanDesk folder ('Projects', 'Samples', 'Exports'). */

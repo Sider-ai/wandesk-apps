@@ -205,31 +205,17 @@ export function mediaBrowserPanel(app) {
   const el = h('div.media-panel', content, gate);
 
   // ------------------------------------------------------------- browsing
-  const signedIn = () => Boolean(wandesk.sdk()) && wandesk.isSignedIn();
-
-  const signIn = async () => {
-    try {
-      if (await wandesk.signIn()) {
-        await app.refreshAccount?.();
-        home = null;
-        start();
-      }
-    } catch (err) {
-      app.notify(err?.message || 'Sign in failed.', { error: true });
-    }
-  };
+  const hasDrive = () => Boolean(wandesk.sdk());
 
   // The gate shows only when there is nothing at all to browse.
   const renderGate = () => {
-    const ok = signedIn() || deviceRoots.length > 0;
+    const ok = hasDrive() || deviceRoots.length > 0;
     content.hidden = !ok;
     gate.hidden = ok;
     if (ok) return;
     gate.replaceChildren(
       icon('cloud', 28),
-      h('p', wandesk.sdk() ? 'Sign in to Wandesk to browse your audio files.' : 'WanDesk is not available. Check your connection to browse your files.'),
-      // Outlined: the app bar's Sign In is the one filled button for this, so a first launch has a single call to action.
-      wandesk.sdk() ? h('button.btn', { type: 'button', onclick: signIn }, icon('log-in', 14), 'Sign In') : null,
+      h('p', 'WanDesk is not available. Check your connection to browse your files.'),
       local.supported() ? h('p.faint', 'Or browse a folder on this device.') : null,
       local.supported() ? h('button.btn', { type: 'button', onclick: () => addFolder() }, icon('folder-plus', 14), 'Add Folder...') : null,
     );
@@ -284,7 +270,7 @@ export function mediaBrowserPanel(app) {
     started = true;
     await loadDeviceRoots();
     renderGate();
-    if (signedIn()) {
+    if (hasDrive()) {
       if (!home) home = await wandesk.homeDir();
       tree.set(home, tree.get(home) || { children: null, expanded: true });
     }
@@ -430,7 +416,6 @@ export function mediaBrowserPanel(app) {
       }
     }
     if (home) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Wandesk'), build(home, 1, 'Home', 'cloud'));
-    else if (wandesk.sdk()) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'Wandesk'), h('li', { role: 'treeitem', 'aria-level': '1', tabindex: '-1', dataset: { action: 'signin' } }, h('div.media-tree-row', h('span.media-tree-twisty'), icon('log-in', 14), h('span.media-tree-name', 'Sign in to browse'))));
     if (deviceRoots.length || local.supported()) groups.push(h('li.media-tree-group', { role: 'presentation' }, 'This Device'));
     for (const r of deviceRoots) groups.push(build(local.rootPath(r.id), 1, r.name, 'hard-drive'));
     if (local.supported()) groups.push(h('li', { role: 'treeitem', 'aria-level': '1', tabindex: '-1', dataset: { action: 'add' } }, h('div.media-tree-row.faint', h('span.media-tree-twisty'), icon('folder-plus', 14), h('span.media-tree-name', 'Add Folder...'))));
@@ -450,7 +435,6 @@ export function mediaBrowserPanel(app) {
 
   const treeAction = (li) => {
     if (li.dataset.action === 'add') addFolder();
-    else if (li.dataset.action === 'signin') signIn();
     else return false;
     return true;
   };
@@ -759,7 +743,7 @@ export function mediaBrowserPanel(app) {
   const ro = new ResizeObserver(() => el.classList.toggle('narrow', el.clientWidth < 460));
   ro.observe(el);
   app.on('account', () => {
-    if (!signedIn()) home = null;
+    if (!hasDrive()) home = null;
     renderGate();
     if (visible) start();
   });

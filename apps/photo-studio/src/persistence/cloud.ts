@@ -6,10 +6,7 @@ interface FSItem {
 interface WanDesk {
   env: string;
   auth: {
-    isSignedIn(): boolean;
-    signIn(): Promise<unknown>;
-    signOut(): void;
-    getUser(): Promise<{ username: string }>;
+    getUser(): Promise<{ username: string } | null>;
   };
   fs: {
     write(path: string, data: Blob, options?: { createMissingParents?: boolean }): Promise<FSItem>;

@@ -2,7 +2,7 @@ import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { toast } from './ui/toast.js';
-import { closeAllModals, openModal } from './ui/modal.js';
+import { closeAllModals } from './ui/modal.js';
 import { closeMenu } from './ui/menu.js';
 import { session } from './lib/session.js';
 import * as P from './lib/cloud.js';
@@ -11,7 +11,7 @@ import { sampleWorkbook } from './core/sample.js';
 import { isSpreadsheetFile } from './core/filetypes.js';
 import { templateById } from './core/templates.js';
 import { rememberRecent, forgetRecent } from './lib/recent.js';
-import { errorView, signInView } from './views/gate.js';
+import { errorView } from './views/gate.js';
 import { homeView } from './views/home.js';
 import { editorView } from './views/editor.js';
 import { parseAppHash, editHash } from './lib/links.js';
@@ -62,34 +62,6 @@ async function unmount() {
   return true;
 }
 
-/**
- * Edits made without a session have nowhere to go when the editor closes:
- * 'stay', 'leave' (the local draft keeps them, unless this browser could not
- * keep one: `kept` false says so, since leaving then loses them), or 'sign-in'
- * to save them.
- */
-export function leaveWithoutSessionDialog({ kept = true } = {}) {
-  return new Promise((resolve) => {
-    const content = el('div', {},
-      el('p.modal-text', {}, kept ? t('app.leave.kept') : t('app.leave.notKept')),
-      el('div.row.row-end', { style: { flexWrap: 'wrap' } },
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, t('app.leave.keepEditing')),
-        el('button.btn.btn-danger', { type: 'button', onclick: () => { resolve('leave'); modal.close(); } }, t('app.leave.leaveWithoutSaving')),
-        el('button.btn.btn-primary', { type: 'button', onclick: () => { resolve('sign-in'); modal.close(); } }, t('app.leave.signInAndSave'))));
-    const modal = openModal({ title: t('app.leave.title'), content, onClose: () => resolve('stay') });
-  });
-}
-
-/** A cloud file was asked for without a session: offer the sign-in, or a new sheet. */
-function mountSignInGate(requestedHash) {
-  document.title = t('common.spreadsheet');
-  mount('gate', { el: signInView({
-    title: t('app.signInGate.title'),
-    message: t('app.signInGate.message'),
-    onSignIn: async () => { if (await session.signIn() && location.hash === requestedHash) route(); },
-    onSkip: () => go('#/'),
-  }) });
-}
 
 /** The offline strip, when shown, stays above whichever screen is mounted. */
 let offlineBanner = null;
@@ -141,7 +113,7 @@ const nav = {
 let liveFile = null;
 
 function openEditor(doc, initialRange = null) {
-  const view = editorView({ doc, ...nav, initialRange, leaveDialog: () => leaveWithoutSessionDialog({ kept: doc.draftKept !== false }) });
+  const view = editorView({ doc, ...nav, initialRange });
   mount('editor', view);
   // The record keeps the file's own name; the list strips the extension itself, so "Q3.5" keeps its ".5".
   if (doc.path) rememberRecent(doc.file);
@@ -225,7 +197,6 @@ async function route({ reload = false, file = null, draftKey = null } = {}) {
       return;
     }
     // Reading a file without a session would pop the SDK's dialog by itself; ask first, in place.
-    if (session.signedOut) { mountSignInGate(location.hash); return; }
     if (r === 'live') {
       showLoading(t('app.joiningShared'));
       const { room, server, token, range } = parseHash();
@@ -321,10 +292,6 @@ async function route({ reload = false, file = null, draftKey = null } = {}) {
 
 /* ---------- Boot ---------- */
 
-/**
- * Nobody has to sign in to work: the app opens straight into the editor.
- * WanDesk is asked for a sign-in at the first action that needs the cloud.
- */
 async function start() {
   // The interface language comes first: every screen after this one is drawn in it.
   await initI18n();
@@ -448,10 +415,9 @@ async function boot() {
   showLoading(t('common.loading'));
   await session.init();
   // The SDK signs the user in on its own before an AI request; the views follow.
-  P.onAuth((user) => session.signedInAs(user));
   // The person's options (File ▸ Options), with the account's copy when it arrives quickly enough to matter.
   installAppOptions();
-  if (session.signedIn) await Promise.race([syncAppOptions().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 800))]);
+  await Promise.race([syncAppOptions().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 800))]);
   // Opened with no address, the app lands on a new workbook, or on the start screen when the options ask for it.
   if (!launchedPath && appOption('startScreen') && /^#?\/?$/.test(location.hash)) history.replaceState(null, '', HOME);
   booted = true;

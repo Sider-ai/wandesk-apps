@@ -17,35 +17,6 @@ export function wandeskEnv() {
   }
 }
 
-/** Inside the Wandesk desktop ('app' env) the person is always signed in and cannot sign out. */
-export function canSignOut() {
-  return wandeskEnv() !== 'app';
-}
-
-export async function isSignedIn() {
-  if (!wandeskAvailable()) return false;
-  try {
-    return (await Promise.resolve(wandesk.auth.isSignedIn())) === true;
-  } catch {
-    return false;
-  }
-}
-
-export async function signIn() {
-  await wandesk.auth.signIn();
-}
-
-export function signOut() {
-  try {
-    localStorage.removeItem(USER_KEY);
-    // The firm list kept for opening offline names firms and their servers.
-    for (const k of Object.keys(localStorage)) if (k.startsWith('legal.workspaces.')) localStorage.removeItem(k);
-  } catch {}
-  try {
-    wandesk.auth.signOut();
-  } catch {}
-}
-
 /**
  * The signed-in account. Offline, the account last seen on this device, so
  * the app can open from its local copy and sync once the connection returns.

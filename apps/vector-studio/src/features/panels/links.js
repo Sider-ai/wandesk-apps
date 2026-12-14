@@ -158,7 +158,7 @@ export async function replaceImage(app, editor, nodeIds, blob, { link = null, la
 }
 
 async function pickImage(app) {
-  if (app.user && app.wandesk?.ui?.showOpenFilePicker) {
+  if (app.wandesk?.ui?.showOpenFilePicker) {
     const source = await app.dialogs.open({
       title: 'Relink',
       body: h('p.dialog-message', 'Choose the replacement image.'),
@@ -249,7 +249,7 @@ export async function unembedImages(app, editor, ids) {
     const blob = await (await fetch(a.data)).blob();
     if (!current()) continue;
     const ui = app.wandesk?.ui;
-    if (app.user && ui?.showSaveFilePicker) {
+    if (ui?.showSaveFilePicker) {
       const p = ui.showSaveFilePicker(blob, name);
       const item = await (p && p.undefinedOnCancel ? p.undefinedOnCancel : p);
       if (!item?.path || !current()) continue;

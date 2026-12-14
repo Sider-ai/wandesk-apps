@@ -4,7 +4,7 @@
  * single WanDesk key-value record updated by dotted paths. Only changed
  * settings are stored, so new defaults reach existing users.
  */
-import { wandeskAvailable, isSignedIn } from './platform.js';
+import { wandeskAvailable } from './platform.js';
 
 const LOCAL_KEY = 'bd.settings';
 const KV_KEY = 'settings';
@@ -75,7 +75,6 @@ export class Settings {
   /** Push changed settings to the cloud record (one write for many changes). */
   async flush() {
     if (!this.pending.size || !wandeskAvailable()) return;
-    if (!(await isSignedIn())) return;
     const patch = {};
     for (const [k, v] of this.pending) patch[k] = v;
     this.pending.clear();
@@ -98,7 +97,6 @@ export class Settings {
   async syncFromCloud() {
     if (!wandeskAvailable()) return;
     try {
-      if (!(await isSignedIn())) return;
       const cloud = await wandesk.kv.get(KV_KEY);
       if (cloud && typeof cloud === 'object') {
         this.saved = { ...cloud, ...this.saved };

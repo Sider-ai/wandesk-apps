@@ -5,16 +5,14 @@
 import { h, isTypingTarget } from './dom.js';
 import { icon } from './icons.js';
 import { openMenu, openPopover } from './menu.js';
-import { openDialog, confirmDialog } from './dialog.js';
+import { openDialog } from './dialog.js';
 import { switchWorkspace } from '../team.js';
 import { navigate, onRoute, currentRoute } from './router.js';
 import { segmented, avatar } from './components.js';
 import { getThemeMode, setThemeMode } from './theme.js';
-import { app, canEdit, role, reloadApp } from '../app.js';
+import { app, canEdit, role } from '../app.js';
 import { openSearch } from './search.js';
 import { createActions } from '../views/create.js';
-import { canSignOut, signOut, clearProfilePicture } from '../platform.js';
-import { clearUserCaches } from '../core/cache.js';
 import { computeAlerts } from '../views/alerts.js';
 
 export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/fleet';
@@ -116,7 +114,7 @@ function loadOpen() {
   }
 }
 
-export function buildShell({ onSignIn } = {}) {
+export function buildShell() {
   const store = app.store;
   let railMode = 'expanded';
   try {
@@ -257,7 +255,7 @@ export function buildShell({ onSignIn } = {}) {
     addBtn,
     accountBtn,
   );
-  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn, onSignIn));
+  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn));
 
   const banner = app.demo
     ? h(
@@ -265,7 +263,6 @@ export function buildShell({ onSignIn } = {}) {
         { 'aria-label': 'Demo mode' },
         icon('info', 16),
         h('span.grow', h('span.long', 'You are exploring a sample fleet. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Sample fleet. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your fleet'), h('span.short', 'Sign in')),
       )
     : null;
 
@@ -460,7 +457,7 @@ function openAlerts(anchor) {
   );
 }
 
-function openAccountMenu(anchor, onSignIn) {
+function openAccountMenu(anchor) {
   openPopover(
     anchor,
     ({ close }) => {
@@ -470,36 +467,6 @@ function openAccountMenu(anchor, onSignIn) {
         link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
         link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
-      let footer = null;
-      if (app.demo) footer = link('Sign in with Wandesk', 'log-in', { onClick: () => (close(), onSignIn?.()) });
-      else if (canSignOut())
-        footer = link('Sign out', 'log-out', {
-          onClick: async () => {
-            close();
-            if (app.store.pendingCount()) {
-              const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: 'Some changes have not reached the cloud yet. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
-                danger: true,
-              });
-              if (!ok) return;
-            }
-            // A shared driver phone or shop tablet must not keep the fleet's
-            // records around for the next person.
-            const uuid = app.user?.uuid;
-            app.store.detachCache();
-            clearProfilePicture();
-            try {
-              localStorage.removeItem(`fleet.workspaces:${uuid}`);
-              localStorage.removeItem('fleet.user');
-              await clearUserCaches(uuid);
-            } catch {}
-            signOut();
-            location.hash = '';
-            reloadApp();
-          },
-        });
       return h(
         'div.account-pop',
         h(
@@ -525,7 +492,6 @@ function openAccountMenu(anchor, onSignIn) {
         fleetSwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
-        footer ? [h('div.menu-sep'), footer] : null,
       );
     },
     { align: 'end', label: 'Account and appearance', role: 'dialog' },

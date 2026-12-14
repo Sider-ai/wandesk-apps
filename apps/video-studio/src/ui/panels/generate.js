@@ -14,14 +14,9 @@ import { emptyState } from './common.js';
 
 const MAX_RESULTS = 8;
 
-function signInHint(ctx) {
-  const btn = ctx.account?.onSignIn ? h('button.btn.primary', { type: 'button', onclick: () => ctx.account.onSignIn() }, icon('cloud', 16), 'Sign in to Wandesk') : null;
-  return emptyState('user', 'Sign in to generate pictures', 'Picture generation runs on Wandesk AI, so it needs a Wandesk account.', btn);
-}
-
 /** getFolder() returns the media bin folder new pictures go into. */
 export function generatePanel(ctx, { getFolder = () => null } = {}) {
-  if (!aiAvailable(ctx)) return { el: signInHint(ctx), dispose() {} };
+  if (!aiAvailable(ctx)) return { el: emptyState('cloud', 'Wandesk AI is unavailable', 'Try again later.'), dispose() {} };
   const { store, actions } = ctx;
   const saved = prefs().generate || {};
   let aspect = IMAGE_ASPECTS.some((a) => a.id === saved.aspect) ? saved.aspect : aspectForSize(store.project.settings.width, store.project.settings.height).id;

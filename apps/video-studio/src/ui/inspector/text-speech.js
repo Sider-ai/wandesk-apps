@@ -16,17 +16,12 @@ import { prefs, setPref } from '../prefs.js';
 import { emptyState } from '../panels/common.js';
 import { propSection, toggle, restoreFocus } from './common.js';
 
-function signInHint(ctx) {
-  const btn = ctx.account?.onSignIn ? h('button.btn.primary', { type: 'button', onclick: () => ctx.account.onSignIn() }, icon('cloud', 16), 'Sign in to Wandesk') : null;
-  return h('div.text-speech', emptyState('user', 'Sign in to use text to speech', 'Text to speech runs on Wandesk AI, so it needs a Wandesk account.', btn));
-}
-
 // Whether "Add as audio clip" also fits the text clip to the speech.
 let fitText = true;
 
 export function speechTab(view) {
   const { ctx, store } = view;
-  if (!aiAvailable(ctx)) return signInHint(ctx);
+  if (!aiAvailable(ctx)) return emptyState('cloud', 'Wandesk AI is unavailable', 'Try again later.');
   let voice = TTS_VOICES.some((v) => v.id === prefs().ttsVoice) ? prefs().ttsVoice : TTS_VOICES[0].id;
   let job = null, disposed = false;
   let audio = null, audioUrl = null;

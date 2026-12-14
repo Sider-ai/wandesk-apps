@@ -3,7 +3,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/app.css';
 import { createBackend, isLocalMode } from './data/backend.js';
-import { createApp, renderSignIn } from './app.js';
+import { createApp } from './app.js';
 import { applyTheme, currentTheme } from './lib/theme.js';
 import { h, replace } from './lib/dom.js';
 
@@ -42,17 +42,7 @@ async function boot() {
     });
   };
 
-  if (await backend.auth.isSignedIn()) {
-    await startApp();
-  } else {
-    renderSignIn(root, {
-      onSignIn: async () => {
-        await backend.auth.signIn();
-        if (!(await backend.auth.isSignedIn())) throw new Error('not signed in');
-        await startApp();
-      },
-    });
-  }
+  await startApp();
 }
 
 boot();

@@ -203,7 +203,7 @@ async function cloudWrite(path: string, text: string, isNew: boolean) {
   const fs = wandesk()?.fs;
   if (!fs) throw new Error('WanDesk storage is not available.');
   // Signed out (in another tab, say): writing would open Wandesk's sign-in instead.
-  if (!cloudAvailable()) throw new Error('Sign in to Wandesk to save this part to your cloud, or use Save As to keep it in this browser.');
+  if (!cloudAvailable()) throw new Error('Wandesk Drive is unavailable.');
   const data = new Blob([text], { type: 'application/json' });
   // A new part never replaces a file another tab created under the same name meanwhile.
   return fs.write(path, data, isNew ? { overwrite: false, dedupeName: true, createMissingParents: true } : { overwrite: true, createMissingParents: true });
@@ -246,7 +246,7 @@ export async function cloudEntry(path: string): Promise<{ path: string; version:
 async function cloudRead(path: string): Promise<string> {
   const p = wandesk();
   if (!p?.fs) throw new Error('WanDesk is not available right now. Check your connection and try again.');
-  if (!cloudAvailable()) throw new Error('Sign in to Wandesk to open parts saved in your cloud.');
+  if (!cloudAvailable()) throw new Error('Wandesk Drive is unavailable.');
   const blob = await p.fs.read(path);
   return blob.text();
 }
@@ -429,7 +429,7 @@ export async function renameCloud(location: Location & { type: 'cloud' }, newNam
 
 /** Renames a cloud part's file; returns its new location and version. */
 export async function renameCloudPart(location: Location & { type: 'cloud' }, newName: string): Promise<{ location: Location; version: FileVersion | null }> {
-  if (!cloudAvailable()) throw new Error('Sign in to Wandesk to rename parts saved in your cloud.');
+  if (!cloudAvailable()) throw new Error('Wandesk Drive is unavailable.');
   const item = await wandesk()!.fs.rename(location.path, `${safeName(newName)}${EXT}`);
   const renamed: Location = { type: 'cloud', path: item?.path || location.path.replace(/[^/]+$/, `${safeName(newName)}${EXT}`) };
   partsChanged();

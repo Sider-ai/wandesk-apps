@@ -11,31 +11,6 @@ export function env() {
   return sdk()?.env || 'web';
 }
 
-/** Inside the Wandesk desktop the app window owns the session: no sign-out. */
-export function canSignOut() {
-  return env() !== 'app';
-}
-
-export function isSignedIn() {
-  try {
-    return Boolean(sdk()?.auth?.isSignedIn());
-  } catch {
-    return false;
-  }
-}
-
-export async function signIn() {
-  const p = sdk();
-  if (!p) throw new Error('WanDesk is not available. Check your connection.');
-  await p.auth.signIn();
-  return isSignedIn();
-}
-
-export async function signOut() {
-  if (!canSignOut()) return;
-  await sdk()?.auth.signOut();
-}
-
 export async function getUser() {
   try {
     return (await sdk()?.auth.getUser()) || null;
@@ -99,15 +74,13 @@ export async function writeFile(path, data, options = {}) {
 
 // ------------------------------------------------------------ file browsing
 
-/** The signed-in user's home folder ("/username"), or "~" when unknown. */
 export async function homeDir() {
-  const user = await getUser();
-  return user?.username ? `/${user.username}` : '~';
+  return '/';
 }
 
-/** Default folder for files the app writes: ~/AudioStudio. */
+/** Default folder for files the app writes in its Wandesk storage. */
 export async function appDir() {
-  return `${await homeDir()}/${APP_DIR}`;
+  return `${sdk().fs.appData}/${APP_DIR}`;
 }
 
 /** Lists a folder. Resolves FSItem[] (name, path, is_dir, size, modified). */

@@ -404,7 +404,7 @@ export class Store extends EventTarget {
     // #resolveAccount usually has this already; retry quietly if it could
     // not reach the account service (offline boot).
     if (!this.user) {
-      this.cloud.auth.getUser()
+      Promise.resolve().then(() => this.cloud.auth.getUser())
         .then((u) => { this.user = u; writeAccount(u?.username); })
         .catch(() => {});
     }

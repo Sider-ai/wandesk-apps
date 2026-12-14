@@ -229,7 +229,7 @@ export class Store extends EventTarget {
   async init() {
     try {
       const [user, settings, projects, trash, templates, views] = await Promise.all([
-        Promise.resolve(wandesk.auth.getUser()).catch(() => null),
+        Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null),
         this.#kvGet(KV_SETTINGS),
         this.#kvGet(KV_PROJECTS),
         this.#kvGet(KV_TRASH),

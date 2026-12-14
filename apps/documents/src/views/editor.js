@@ -311,8 +311,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   const title = el('input.canvas-title', { value: doc.name, 'aria-label': 'Document name', title: `${doc.name} — Rename`, dir: 'auto', maxLength: 120 });
   const status = el('button.canvas-save-status.save-status', { type: 'button', 'aria-live': 'polite', onclick: () => {
     if (pkg?.readOnly) return;
-    if (!failed && session.signedOut) session.signIn();
-    else if (doc.exporter) save();
+    if (doc.exporter) save();
   } }, 'Opening…');
   // The Apps button and the account button, or Settings and wandesk.js's <wandesk-user-menu>. A local file's window has neither.
   const account = local ? null : accountControls({ label: 'Account', buttonClass: 'user-btn' });
@@ -379,7 +378,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       await ready;
       if (!engine || destroyed) return;
       engine.finishComposition();
-      if (session.signedOut && !await session.signIn()) return;
       await doc.save();
     } catch (e) { error(e); }
   };
@@ -389,7 +387,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       await ready;
       if (!engine || failed || destroyed || pkg.readOnly) return;
       engine.finishComposition();
-      if (session.signedOut && !await session.signIn()) return;
       const name = await promptDialog({ title: 'Save as template', label: 'Template name', value: title.value.trim() || 'Untitled document',
         confirmLabel: 'Save template', hint: `Saved in ${TEMPLATE_FOLDER}. Start a new document from it with Templates on the documents screen.` });
       if (!name || destroyed || !engine) return;
@@ -935,7 +932,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   const reviewHooks = {};
   const review = createReview({ editor: () => engine, pkg: () => pkg, host: () => (engine && !failed ? host : null), error, author: () => session.username, onChange: () => update(), onShift: () => { fitWidth(); rulers?.update(); }, hooks: reviewHooks });
   // Insert tab: galleries, pictures, drawings, fields, equations and symbols (insert-tab.js).
-  const insert = createInsert({ editor: () => engine, pkg: () => pkg, error, docName: () => title.value, user: () => (!local && session.signedIn ? session.username : ''), onChange: () => update(),
+  const insert = createInsert({ editor: () => engine, pkg: () => pkg, error, docName: () => title.value, user: () => (!local ? session.username : ''), onChange: () => update(),
     base: { protectedDocument, editHeader: editorCommands.editHeader, insertBlankPage: editorCommands.insertBlankPage, updateFields: editorCommands.updateFields, editDrawingText: options => editorCommands.drawingTextItems()?.find(item => !item.disabled)?.onSelect(options),
       link: () => editHyperlink(), bookmark: () => bookmarks.click(), comment: () => review.commands?.newComment?.() } });
   const baseMenu = editorCommands.extendMenu, baseContextItems = editorCommands.contextMenuItems;
@@ -1101,7 +1098,6 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       catch (e) { error(e); }
     },
     recentDocuments: cloud ? async () => {
-      if (session.signedOut) return [];
       // Documents saved elsewhere on the drive through Wandesk's Save dialog are recent too.
       const [folder, made] = await Promise.all([P.listFiles(), madeFiles().catch(() => [])]);
       return recentFiles(withMade(folder, made), { exclude: doc.path }).map(f => ({ name: Doc.nameFor(f.path), path: f.path, when: relativeTime(f.modified) }));
@@ -1244,7 +1240,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   // The pictures each package had when it was opened: its parts hold their bytes, which pictures added later lack.
   const openedAssets = new WeakMap();
   const collab = createCollaboration({ editor: () => (failed ? null : engine), pkg: () => pkg, baseAssets: () => openedAssets.get(pkg) || Object.keys(pkg?.assets || {}), doc, local, error, onChange: () => { if (collab?.live) { designVersions.undo = []; designVersions.redo = []; } update(); updateStatus(); }, documentName: () => title.value, user: collabUser,
-    saveFirst: () => save(), exportDocx: exportDocxBlob, exportPdf: exportPdfBlob, signIn: async () => !session.signedOut || await session.signIn(), readOnly: () => !!pkg?.readOnly });
+    saveFirst: () => save(), exportDocx: exportDocxBlob, exportPdf: exportPdfBlob, readOnly: () => !!pkg?.readOnly });
   const versionHistory = createVersionHistory({ editor: () => (failed ? null : engine), pkg: () => pkg, doc, error, author: () => session.username, live: () => collab.live,
     restoreFile: version => restoreVersionFile(version, { confirm: false }), onChange: () => fitWidth(),
     // Side by side, both documents fit their width; the zoom comes back when the version closes.
@@ -1292,7 +1288,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   backstage = createBackstage({ local, title: () => title.value, focusEditor: () => engine?.focus(),
     newDocument: () => newDoc?.(), newFromTemplate: newFromTemplate ? id => newFromTemplate(id) : null, customTemplates: cloud ? () => listCustomTemplates() : null,
     openDocument: () => openInput.click(), openPath: path => openPath?.(path), goHome: () => goHome?.(), recentDocuments: editorCommands.recentDocuments,
-    openFromCloud: cloud && P.canPickFiles() ? async () => { if (session.signedOut && !await session.signIn()) return; const picked = await P.pickFile({ accept: P.OPEN_EXTENSIONS }); if (picked && !destroyed) openPath?.(picked.path); } : null,
+    openFromCloud: cloud && P.canPickFiles() ? async () => { const picked = await P.pickFile({ accept: P.OPEN_EXTENSIONS }); if (picked && !destroyed) openPath?.(picked.path); } : null,
     readOnly: () => !engine || failed || !!pkg?.readOnly,
     properties: () => (pkg ? pkg.coreProperties : {}),
     setProperties: patch => { if (!pkg || pkg.readOnly || failed) return false; pkg.coreAuthor = session.username || pkg.coreAuthor; const changed = pkg.setCoreProperties(patch); if (changed) { doc.changed(); updateStatus(); } return changed; },
@@ -1308,7 +1304,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     save: () => save(), download, saveTemplate: cloud ? saveTemplate : null, savePdf: () => savePdf(), rename: cloud ? () => { title.focus(); title.select(); } : null,
     saveStatus: () => status.getAttribute('aria-label'),
     saveAs: cloud ? async name => {
-      try { await ready; if (!engine || failed) return 'The document is not open.'; engine.finishComposition(); if (session.signedOut && !await session.signIn()) return 'Sign in to save a copy.'; }
+      try { await ready; if (!engine || failed) return 'The document is not open.'; engine.finishComposition(); }
       catch (e) { return e?.message || String(e); }
       const failure = await doc.saveAs(name, { stillWanted: () => !destroyed });
       if (!failure) { title.value = doc.name; refreshTitle(); showDocumentTitle(); }
@@ -1318,7 +1314,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     copyName: cloud ? async () => P.stripExtension(await P.uniqueName(`${P.documentStem(doc.name) || 'Untitled document'} copy${doc.copyExtension}`)) : null,
     // Inside the Wandesk desktop Save a copy asks where, with Wandesk's Save dialog, rather than for a name in the app folder.
     saveCopyWhere: cloud && P.asksWhereToSave() ? async () => {
-      try { await ready; if (!engine || failed) return 'The document is not open.'; engine.finishComposition(); if (session.signedOut && !await session.signIn()) return 'Sign in to save a copy.'; }
+      try { await ready; if (!engine || failed) return 'The document is not open.'; engine.finishComposition(); }
       catch (e) { return e?.message || String(e); }
       const failure = await doc.saveCopy({ stillWanted: () => !destroyed });
       if (failure === null && !destroyed) { title.value = doc.name; refreshTitle(); showDocumentTitle(); }
@@ -1802,11 +1798,9 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   function updateStatus() {
     if (destroyed || failed) return;
     if (pkg?.readOnly) { renderStatus('Read only', 'monitor'); status.disabled = true; saveButton.disabled = true; return; }
-    const signedOut = !local && session.signedOut;
     // A tab that leaves saving to the owner's has its edits safe only once the room has them.
     const waiting = doc.writes === false && collab?.live?.status === 'offline' ? collab.live.pending : -1;
-    const [label, name, state] = signedOut ? ['Sign in to save', 'cloud', 'signed-out']
-      : doc.status === 'saving' ? ['Saving…', 'spinner', 'saving']
+    const [label, name, state] = doc.status === 'saving' ? ['Saving…', 'spinner', 'saving']
       : doc.status === 'error' ? ['Not saved', 'alert', 'error']
       : doc.status === 'offline' ? ['Offline', 'wifiOff', 'offline']
       : waiting >= 0 ? ['Offline', 'wifiOff', 'offline']
@@ -1823,7 +1817,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
     if (label === 'Shared · open its file to save') status.title = 'You own this shared document. Changes made here are kept with it, and saved to its file when you open it from your documents';
     if (waiting >= 0) status.title = waiting ? `Offline: ${waiting === 1 ? 'a change is' : `${waiting} changes are`} waiting to reach the others` : 'Offline: the shared document cannot be reached';
     if (label === 'Not saved yet' && doc.waitsForPlace) status.title = 'Not saved yet. Save to choose where it goes; AutoSave starts then';
-    status.disabled = !signedOut && (!doc.exporter || doc.status === 'saving');
+    status.disabled = (!doc.exporter || doc.status === 'saving');
     if (doc.exporter) saveButton.disabled = false;
     refreshTitle();
   }
@@ -1881,7 +1875,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   doc.addEventListener('path', onPath);
   const onVersions = () => backstage?.refreshVersions?.();
   doc.addEventListener('versions', onVersions);
-  const onSession = () => { account?.refresh(); updateStatus(); if (session.signedIn && doc.dirty && doc.exporter) doc.save({ auto: true, fresh: true }).catch(error); };
+  const onSession = () => account?.refresh();
   if (!local) session.addEventListener('change', onSession);
   updateStatus();
 
@@ -2222,7 +2216,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
         if (!destroyed) toast('Saving is taking longer than usual. Check your connection.', { icon: 'alert', duration: 8000 });
         return false;
       }
-      catch (e) { if (!session.signedOut) error(e); return false; }
+      catch (e) { error(e); return false; }
       finally { clearTimeout(timer); }
     },
     destroy() {

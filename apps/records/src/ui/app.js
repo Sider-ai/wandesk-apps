@@ -20,12 +20,11 @@ import { BasePage } from './basepage.js';
 import { importFileDialog } from './importer.js';
 
 export class App {
-  constructor(root, { store, user, env, onSignOut }) {
+  constructor(root, { store, user, env }) {
     this.root = root;
     this.store = store;
     this.user = user;
     this.env = env;
-    this.onSignOut = onSignOut;
     this.picture = null;
     this.page = null;
     // Account buttons to repaint when the picture arrives. Weak, so pages
@@ -201,16 +200,9 @@ export class App {
       { label: 'About this preview', icon: 'info', onSelect: () => this.showNotice(true) },
       { label: 'Source code on GitHub', icon: 'github', hint: '\u2197', onSelect: () => window.open(REPO_URL, '_blank', 'noopener') },
     ];
-    if (this.env !== 'app' && this.onSignOut) {
-      items.push({ type: 'sep' }, { label: 'Sign out', icon: 'logOut', onSelect: () => this.signOut() });
-    }
     openMenu(anchor, items, { placement: 'bottom-end', label: 'Account' });
   }
 
-  async signOut() {
-    await this.store.flushAll().catch(() => {});
-    this.onSignOut?.();
-  }
 
   /* ------------------------------------------------------------ notices */
 

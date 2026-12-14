@@ -81,7 +81,7 @@ export function createOrganization({
     async discover(href = location.href) {
       const link = readOrganizationLink(href);
       if (link) return link;
-      const saved = wandesk().auth?.isSignedIn?.()
+      const saved = wandesk()?.kv
         ? await wandesk()
             .kv.get(ORG_KEY)
             .catch(() => null)

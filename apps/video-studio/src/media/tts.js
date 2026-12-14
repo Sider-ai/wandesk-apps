@@ -17,7 +17,7 @@ export const TTS_VOICES = [
   })),
 ];
 
-/** Wandesk AI is present and the user is signed in (the project lives in Wandesk). */
+/** Wandesk AI is available for cloud projects. */
 export function aiAvailable(ctx) {
   return typeof wandesk !== 'undefined' && Boolean(wandesk.ai) && ctx.library?.backend?.kind === 'wandesk';
 }

@@ -247,7 +247,7 @@ function parseRoute() {
   return { name: VIEWS[name] ? name : 'dashboard', param: param || null };
 }
 
-export function startApp({ store, user, snapshots, onSignOut }) {
+export function startApp({ store, user, snapshots }) {
   const ui = {};
   syncThemeColor(getTheme());
 
@@ -338,19 +338,8 @@ export function startApp({ store, user, snapshots, onSignOut }) {
             'div',
             { class: 'user-info' },
             el('div', { class: 'name' }, user?.username ?? 'Account'),
-            el('div', { class: 'meta' }, 'Signed in')
           ),
           themeButton(),
-          el(
-            'button',
-            {
-              class: 'btn btn-ghost btn-icon',
-              'aria-label': 'Sign out',
-              title: 'Sign out',
-              onClick: onSignOut,
-            },
-            icon('log-out', 16)
-          )
         ),
         el('div', { class: 'powered' }, 'Powered by ', el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noreferrer' }, 'Wandesk'))
       )
@@ -370,11 +359,6 @@ export function startApp({ store, user, snapshots, onSignOut }) {
         icon('database', 16)
       ),
       themeButton(),
-      el(
-        'button',
-        { class: 'btn btn-ghost btn-icon', 'aria-label': 'Sign out', onClick: onSignOut },
-        icon('log-out', 16)
-      )
     );
   }
 

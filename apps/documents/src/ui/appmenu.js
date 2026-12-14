@@ -12,9 +12,7 @@ import { el } from './dom.js';
 import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import { appsButton, closeAppsPanel } from './apps-panel.js';
-import { userMenu } from './user-menu.js';
-import { openModal, confirmDialog } from './modal.js';
-import { toast } from './toast.js';
+import { openModal } from './modal.js';
 import { openShortcuts } from './shortcuts.js';
 import { segmented } from './segmented.js';
 import { currentTheme, isDark, darkPage, setDarkPage } from './theme.js';
@@ -22,7 +20,6 @@ import { UNITS, recallUnit, rememberUnit, unitLabel } from '../lib/units.js';
 import { autocorrectEnabled, setAutocorrectEnabled, capitalizeSentencesEnabled, setCapitalizeSentencesEnabled } from '../lib/autocorrect.js';
 import { autolinkEnabled, setAutolinkEnabled } from '../lib/linkify.js';
 import { session } from '../lib/session.js';
-import * as P from '../lib/cloud.js';
 
 /** `account: false` leaves out who is signed in and Sign in or out, for the Settings button beside <wandesk-user-menu>. */
 export function openAppMenu(anchor, { extraItems = [], account = true } = {}) {
@@ -43,7 +40,7 @@ export function openAppMenu(anchor, { extraItems = [], account = true } = {}) {
   const darkPageItem = { label: 'Dark page', icon: 'brand', checked: darkPage(), disabled: !isDark(), hint: 'Dark paper with the dark theme', onSelect: () => setDarkPage(!darkPage()) };
 
   const items = [
-    account && { header: session.signedOut ? 'Not signed in' : session.username },
+    account && { header: session.username },
     { custom: themeRow },
     darkPageItem,
     { separator: true },
@@ -55,28 +52,10 @@ export function openAppMenu(anchor, { extraItems = [], account = true } = {}) {
     { label: 'Keyboard shortcuts', icon: 'keyboard', onSelect: openShortcuts },
     { label: 'About Documents', icon: 'info', onSelect: openAbout },
   ];
-  if (account && !P.isApp()) {
-    items.push({ separator: true });
-    if (session.signedOut) items.push({ label: 'Sign in to Wandesk', icon: 'login', hint: 'Save documents to your own cloud', onSelect: () => session.signIn() });
-    else items.push({ label: 'Sign out', icon: 'logout', onSelect: confirmSignOut });
-  }
   opened = openMenu({ anchor, items: items.filter(Boolean), align: 'end', label: account ? 'Account' : 'Settings', minWidth: 250 });
 }
 
-/**
- * A header's account corner, shared by the home screen and the editor: the Apps button and the account button,
- * or, where wandesk.js has it, a Settings button and <wandesk-user-menu>, which holds both. `refresh` redraws the
- * account button's face after the session changed.
- */
 export function accountControls({ label = 'Account menu', buttonClass = 'icon-btn.user-btn' } = {}) {
-  const sdkMenu = userMenu({ onSignOut: confirmSignOut });
-  if (sdkMenu) {
-    const settings = el('button.icon-btn.settings-btn', {
-      type: 'button', html: icon('settings', 20), title: 'Settings', 'aria-label': 'Settings', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
-      onclick: (e) => openAppMenu(e.currentTarget, { account: false }),
-    });
-    return { nodes: [settings, sdkMenu], refresh() {} };
-  }
   const avatar = el(`button.${buttonClass}`, {
     type: 'button', 'aria-label': label, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
     onclick: (e) => openAppMenu(e.currentTarget),
@@ -89,14 +68,14 @@ const accountFaces = new WeakMap();
 
 /** Keep the initial visible until an optional profile picture has actually loaded. */
 export function renderAccountButton(button) {
-  const signedOut = session.signedOut;
-  button.title = signedOut ? 'Not signed in' : session.username;
-  button.setAttribute('aria-label', signedOut ? 'Account menu. Not signed in' : `Account menu for ${session.username}`);
+  const anonymous = !session.user;
+  button.title = anonymous ? 'Not signed in' : session.username;
+  button.setAttribute('aria-label', anonymous ? 'Account menu. Not signed in' : `Account menu for ${session.username}`);
   const id = session.accountId;
-  const key = `${session.state}:${id}:${session.username}`;
+  const key = `${id}:${session.username}`;
   let face = accountFaces.get(button);
   if (face?.key !== key || button.firstElementChild !== face.avatar) {
-    face = { key, avatar: signedOut
+    face = { key, avatar: anonymous
       ? el('span.user-avatar.user-avatar-anon', { html: icon('user', 17, 2), 'aria-hidden': 'true' })
       : el('span.user-avatar', { 'aria-hidden': 'true' }, session.username.charAt(0)) };
     accountFaces.set(button, face);
@@ -129,31 +108,6 @@ export function openUnitsMenu(anchor) {
       { note: 'Used by the ruler, page setup, indentation, and tables' },
     ],
   });
-}
-
-export async function confirmSignOut() {
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your documents stay in your Wandesk account. Any unsaved change in an open document is saved first.',
-    confirmLabel: 'Sign out', danger: false,
-  });
-  if (!ok) return;
-  const pending = [];
-  window.dispatchEvent(new CustomEvent('app:before-signout', {
-    detail: { waitUntil: (promise) => pending.push(Promise.resolve(promise)) },
-  }));
-  try {
-    // Signing out would lose what the open document could not save: stay, and say why.
-    if ((await Promise.all(pending)).some((saved) => saved === false)) {
-      toast('The open document could not be saved, so you are still signed in. Save or download it first', { icon: 'alert', duration: 8000 });
-      return;
-    }
-    await P.signOut();
-    location.hash = '';
-    location.reload();
-  } catch (e) {
-    toast(e?.message || 'Could not sign out. Please try again', { icon: 'alert', duration: 8000 });
-  }
 }
 
 export function openAbout() {

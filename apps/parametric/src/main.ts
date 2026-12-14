@@ -5,7 +5,7 @@ import { installAssembly } from './app/assembly';
 import { installCam } from './app/cam';
 import { installFea } from './app/fea';
 import { FileOps } from './app/fileops';
-import { StartScreen, bindAccountMenu, bindUserMenu, refreshAccount } from './app/start';
+import { StartScreen, bindAccountMenu, refreshAccount } from './app/start';
 import { TaskPane, recentItems } from './app/taskpane';
 import { appHost } from './app/wandesk-actions';
 import { normalizeSettings } from './app/settings';
@@ -69,7 +69,6 @@ async function boot() {
   appHost(app);
   start = new StartScreen(app, files);
   bindAccountMenu(app);
-  bindUserMenu(app);
   root.removeAttribute('aria-busy');
   app.newDocument('Part1');
   const startupDocument = app.documentSignal;

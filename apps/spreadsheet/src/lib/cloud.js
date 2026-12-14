@@ -2,7 +2,7 @@
  * Everything the app asks of WanDesk, in one place, so the rest of the code
  * never touches the global directly and the dev harness can swap in a mock.
  *
- *  auth      sign-in state and the current user
+ *  auth      optional profile information
  *  env       'app' inside the Wandesk desktop, 'web' on a standalone page
  *  settings  a small JSON document in wandesk.kv (theme, regional format); this browser's storage without a session, and a copy there for boots that cannot reach the store
  *  files     spreadsheets as real files in the app's own folder on Wandesk FS
@@ -39,23 +39,6 @@ export function isApp() {
 
 /* ---------- Auth ---------- */
 
-export async function isSignedIn() {
-  try {
-    return !!(await Promise.resolve(sdk()?.auth.isSignedIn()));
-  } catch {
-    return false;
-  }
-}
-
-export async function signIn() {
-  await sdk().auth.signIn();
-}
-
-export function signOut() {
-  profilePictureCache = null;
-  return sdk()?.auth.signOut();
-}
-
 export async function getUser() {
   try {
     return await sdk().auth.getUser();
@@ -86,16 +69,6 @@ export function getProfilePicture(user) {
   });
   profilePictureCache = entry;
   return entry.promise;
-}
-
-/**
- * Learn about sign-ins the SDK performs on its own: on the open web it opens
- * Wandesk's dialog before any cloud call made without a session (an AI request,
- * say) and then calls this with the user.
- */
-export function onAuth(handler) {
-  const owner = sdk();
-  if (owner) owner.onAuth = handler;
 }
 
 /* ---------- Settings (small, hot, KV) ---------- */

@@ -338,18 +338,13 @@ function voiceoverPanel(ctx) {
   return h('div.audio-feature', emptyState('mic', 'Record a voiceover', 'Talk over your video while it plays. The recording is added to an audio track at the playhead.', btn));
 }
 
-function signInHint(ctx, what) {
-  const btn = ctx.account?.onSignIn ? h('button.btn.primary', { type: 'button', onclick: () => ctx.account.onSignIn() }, icon('cloud', 16), 'Sign in to Wandesk') : null;
-  return emptyState('user', `Sign in to use ${what}`, `${what[0].toUpperCase()}${what.slice(1)} runs on Wandesk AI, so it needs a Wandesk account.`, btn);
-}
-
 /**
  * Text to speech form. Also reads a selected text clip aloud and puts the
  * speech where that clip starts.
  */
 function ttsPanel(ctx) {
   const { store } = ctx;
-  if (!aiAvailable(ctx)) return { el: signInHint(ctx, 'text to speech') };
+  if (!aiAvailable(ctx)) return { el: emptyState('cloud', 'Wandesk AI is unavailable', 'Try again later.') };
   let voice = TTS_VOICES.some((v) => v.id === prefs().ttsVoice) ? prefs().ttsVoice : TTS_VOICES[0].id;
   let fromClip = null; // { id, start } when the text came from a clip
   let job = null, disposed = false;

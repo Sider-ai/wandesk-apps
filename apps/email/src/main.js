@@ -4,7 +4,7 @@ import './styles/app.css';
 
 import { renderApp } from './ui/app.js';
 import { openCompose, closeComposers, isDraftSending } from './ui/compose.js';
-import { renderIntro, renderLoading, renderError } from './ui/gate.js';
+import { renderLoading, renderError } from './ui/gate.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { toast } from './ui/toast.js';
 import { openMailbox } from './lib/mailbox.js';
@@ -12,11 +12,10 @@ import { createDraftStore } from './lib/drafts.js';
 import { createSettings } from './lib/settings.js';
 import { createSampleDataPopulator } from './lib/demo.js';
 import { clickedMessage } from './lib/notify.js';
-import { releasePushHere } from './ui/push.js';
 
 let demoSession = null;
 window.email = { populateSampleData: createSampleDataPopulator(() =>
-  window.wandesk?.auth.isSignedIn() ? demoSession : null,
+  demoSession,
 ) };
 
 const root = document.getElementById('app');
@@ -50,7 +49,6 @@ const accountStore = () => (window.wandesk?.kv ? {
 
 // WanDesk apps have their own session chrome; a logout option inside the app
 // would fight it, so it only exists in the web environment.
-const canSignOut = () => window.wandesk && wandesk.env !== 'app';
 
 /**
  * A click on a new-mail notification, the one that opened this page
@@ -72,15 +70,6 @@ const onNotificationClick = (click) => {
   if (click?.uid) wandesk.notifications.dismiss(click.uid).catch(() => {});
 };
 
-const signOut = async () => {
-  if (!closeComposers()) return;
-  await releasePushHere();
-  try {
-    await wandesk.auth.signOut();
-  } catch {}
-  start();
-};
-
 // A sign-in or a sign-out <wandesk-user-menu> did by itself (src/ui/usermenu.js):
 // the session has already changed, so what is open cannot be asked about
 // first. The composers are closed as far as they will go, which keeps their
@@ -98,24 +87,6 @@ async function start() {
     return;
   }
   openClicked = null;
-
-  if (!wandesk.auth.isSignedIn()) {
-    renderIntro(root, {
-      // A dismissed sign-in popup rejects. Letting that escape the button's
-      // click handler was an unhandled rejection and told the user nothing;
-      // coming back to the same screen is the honest answer, and the button
-      // is ready to try again.
-      onSignIn: async () => {
-        try {
-          await wandesk.auth.signIn();
-        } catch {
-          return;
-        }
-        start();
-      },
-    });
-    return;
-  }
 
   renderLoading(root, 'Checking your mailbox');
 
@@ -179,7 +150,6 @@ async function start() {
     saveToWandesk: wandesk.ui?.showSaveFilePicker
       ? (blob, name) => wandesk.ui.showSaveFilePicker(blob, name)
       : null,
-    onSignOut: canSignOut() ? signOut : null,
     onSessionChanged: sessionChanged,
   });
 

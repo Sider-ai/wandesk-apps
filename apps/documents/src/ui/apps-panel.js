@@ -14,7 +14,6 @@ import { closeMenu } from './menu.js';
 import { isDark, onThemeChange } from './theme.js';
 import { session } from '../lib/session.js';
 import * as P from '../lib/cloud.js';
-import { hasUserMenu } from './user-menu.js';
 
 export const APPS_EMBED_URL = 'https://next.wandesk.ai';
 export const APPS_NEWTAB_URL = 'https://next.wandesk.ai';
@@ -33,7 +32,7 @@ const accountKey = () => session.accountId || '';
 
 /** The title bar button, or null inside a WanDesk app window and where <wandesk-user-menu> has its own. */
 export function appsButton() {
-  if (P.isApp() || hasUserMenu()) return null;
+  if (P.isApp()) return null;
   return el('button.icon-btn.apps-btn', {
     type: 'button', html: GRID_SVG, title: 'Apps', 'aria-label': 'Apps',
     'aria-haspopup': 'dialog', 'aria-expanded': 'false',

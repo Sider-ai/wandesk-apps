@@ -103,8 +103,7 @@ export function textAiPanel(ctx, { chat = (p) => wandesk.ai.chat(p) } = {}) {
     get el() {
       transcriptRow.hidden = !transcriptWords(store.project).length;
       if (!aiAvailable(ctx) && !ctx.textAiChat) {
-        const btn = ctx.account?.onSignIn ? h('button.btn.primary', { type: 'button', onclick: () => ctx.account.onSignIn() }, icon('cloud', 16), 'Sign in to Wandesk') : null;
-        return emptyState('user', 'Sign in to write with AI', 'Writing suggestions come from Wandesk AI, so they need a Wandesk account.', btn);
+        return emptyState('cloud', 'Wandesk AI is unavailable', 'Try again later.');
       }
       return form;
     },

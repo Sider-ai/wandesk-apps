@@ -1,7 +1,7 @@
 /**
  * Mailbox access over the layout written by the `emailrx` backend extension:
  *
- *   /<username>/.mail/objects/<YYYY-MM-DD>/<uuidv7>--<base64url subject>
+ *   /Apps/email/.mail/objects/<YYYY-MM-DD>/<uuidv7>--<base64url subject>
  *
  * Each file is the raw RFC 822 message. uuid v7 sorts chronologically as
  * text, and so do the date folders, so "newest first" needs no metadata
@@ -21,11 +21,12 @@ import { checkAbort, sharedTask, yieldTask } from './work.js';
 export const MAIL_DIR = '.mail';
 
 export async function openMailbox(sdk) {
-  const account = await sdk.auth.getUser();
+  let account;
+  try { account = await sdk.auth.getUser(); } catch {}
   const mailPath = sdk.fs.appData + '/' + MAIL_DIR;
   const objectsPath = mailPath + '/objects';
   await sdk.fs.mkdir(objectsPath);
-  return {username:account.uuid, address:account.mailbox, mailPath, objectsPath};
+  return {username: account?.uuid || 'Wandesk', address: account?.mailbox || '', mailPath, objectsPath};
 }
 export const SENT_DIR = 'sent';
 

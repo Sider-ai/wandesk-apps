@@ -74,10 +74,8 @@ export function openShareDialog(ctx, { deps = {} } = {}) {
   const callOwner = (op, fields = {}) => d.call(P, server, { op, review: review?.id, ...fields });
 
   if (!reviewAvailable(ctx)) {
-    const signIn = ctx.account?.onSignIn ? h('button.btn.primary', { type: 'button' }, 'Sign in to Wandesk') : null;
-    signIn?.addEventListener('click', () => ctx.account.onSignIn());
     body.replaceChildren(h('div.rv-share-message', icon('cloudOff', 28), h('p', 'Sharing for review needs a Wandesk account: the review copy is saved in your WanDesk files and reviewers sign in with theirs.')));
-    footerButtons.replaceChildren(...[closeBtn, signIn].filter(Boolean));
+    footerButtons.replaceChildren(closeBtn);
     return dlg;
   }
 

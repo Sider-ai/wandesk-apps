@@ -15,7 +15,6 @@ import { registerCommands } from './actions.js';
 import { Settings, uiState } from './settings.js';
 import { applyTheme, resolvedTheme, currentTheme } from './theme.js';
 import * as P from './cloud.js';
-import { mountUserMenu, userMenuSlot } from './user-menu.js';
 import * as storage from './storage.js';
 import * as dialogs from './dialogs.js';
 import { newComponentDialog, libraryDialog } from './lib-dialogs.js';
@@ -145,14 +144,7 @@ export class App extends Emitter {
   /** Sets up the account, the user's library and launch files for the SDK (or for none). */
   async _useSdk(sdk) {
     this.env = P.env();
-    // Where the SDK has <wandesk-user-menu>, it takes the account's place in the title bar.
-    this.userMenu = mountUserMenu(this.userMenuEl, {
-      signOut: () => this.signOut(),
-      signedIn: () => { P.accountChanged(); this._signedIn(); },
-      signedOut: () => { P.accountChanged(); this._signedOut(); },
-    });
-    if (this.userMenu) this.userMenu.parentElement.classList.add('has-user-menu');
-    if (sdk && (this.env === 'app' || P.isSignedIn())) await this._loadUser();
+    if (sdk) await this._loadUser();
     this.renderAccount();
     this.userLibrary.load();
     // Double click or "Open with" on the Wandesk desktop, in a desktop window or a browser tab it opened.
@@ -182,7 +174,7 @@ export class App extends Emitter {
   async _loadUser() {
     this.user = await P.getUser();
     this.picture = this.user ? await P.getProfilePicture() : null;
-    if (this.user) this.settings.syncFromCloud().then(() => this.applyPreferences());
+    this.settings.syncFromCloud().then(() => this.applyPreferences());
   }
 
   _wireGlobal() {
@@ -355,7 +347,6 @@ export class App extends Emitter {
     this.themeBtn = h('button.icon-btn.theme-btn', { type: 'button', 'aria-label': 'Theme', 'data-tip': 'Theme', onClick: () => this._themeMenu() });
     this.accountEl = h('div.account');
     // Filled once the SDK is known, where it has <wandesk-user-menu> (see user-menu.js).
-    this.userMenuEl = userMenuSlot();
     this.saveBadge = h('span.small.muted.phone-hide', { 'aria-live': 'polite', style: { margin: '0 6px', whiteSpace: 'nowrap' } });
     const quick = (cmd, ico, label, extra = '') => h(`button.icon-btn${extra}`, { type: 'button', 'aria-label': label, 'data-tip': label, 'data-kbd': this.commands.get(cmd)?.shortcut || '', onClick: () => this.commands.run(cmd) }, icon(ico, 17));
     const titlebar = h('header.titlebar', { role: 'banner' },
@@ -373,8 +364,7 @@ export class App extends Emitter {
       h('span.alpha-tag', { title: 'Early preview: features may change' }, 'Alpha'),
       this.themeBtn,
       h('a.icon-btn', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source code on GitHub (opens in a new tab)', 'data-tip': 'Source code on GitHub' }, icon('github', 17)),
-      this.accountEl,
-      this.userMenuEl);
+      this.accountEl);
     this.renderThemeButton();
 
     // Panels.
@@ -646,64 +636,15 @@ export class App extends Emitter {
   renderAccount() {
     const el = this.accountEl;
     clear(el);
-    // wandesk.js's user menu holds the account where it renders.
-    el.hidden = !!this.userMenu;
-    if (this.userMenu) return;
     if (!P.wandesk()) return;
-    if (!this.user) {
-      if (this.env === 'app') return;
-      el.append(h('button.btn.sm', { type: 'button', onClick: () => this.signIn(), 'data-tip': 'Sign in to save projects to your Wandesk cloud' }, icon('login', 14), h('span.phone-hide', 'Sign in')));
-      return;
-    }
+    if (!this.user) return;
     const avatar = this.picture ? h('img.avatar', { src: this.picture, alt: '' }) : h('span.avatar.initial', (this.user.username || '?')[0].toUpperCase());
     const btn = h('button.account-btn', { type: 'button', 'aria-label': `Account: ${this.user.username}`, 'aria-haspopup': 'menu' }, avatar);
     btn.addEventListener('click', () => {
       const items = [{ heading: this.user.username }, { label: 'Preferences', icon: 'settings', run: () => this.preferences() }];
-      // Inside the Wandesk desktop the session belongs to Wandesk, so there is no sign out here.
-      if (this.env !== 'app') items.push({ separator: true }, { label: 'Sign out', icon: 'logout', run: () => this.signOut() });
       openMenu(items, { anchor: btn, label: 'Account' });
     });
     el.append(btn);
-  }
-
-  async signIn() {
-    try {
-      await P.signIn();
-      await this._signedIn();
-    } catch (err) {
-      if (err?.error !== 'auth_window_closed') toast('Sign in did not complete.', { kind: 'info' });
-    }
-  }
-
-  /** After signing in here, or after wandesk.js's user menu signed in. */
-  async _signedIn() {
-    await this._loadUser();
-    this.renderAccount();
-    this.userLibrary.load();
-    toast(`Signed in as ${this.user?.username || 'you'}. New projects are saved to your Wandesk cloud.`, { kind: 'success' });
-    if (this.project && this.location?.type === 'local') {
-      toast('This project is stored in this browser only.', {
-        title: 'Keep it in your cloud?', timeout: 0,
-        actions: [{ label: 'Move to cloud', primary: true, run: () => this.moveToCloud() }, { label: 'Not now' }],
-      });
-    }
-  }
-
-  async signOut() {
-    if (this.project?.dirty) await this.save();
-    await P.signOut();
-    await this._signedOut();
-  }
-
-  /** After signing out here, or after wandesk.js's user menu signed out by itself. */
-  async _signedOut() {
-    this.user = null;
-    this.picture = null;
-    this.renderAccount();
-    // My library is the account's: show the one kept in this browser again.
-    this.userLibrary.load();
-    if (this.location?.type === 'cloud') await this.closeProject(true);
-    toast('Signed out.');
   }
 
   async moveToCloud() {
@@ -1190,18 +1131,17 @@ export class App extends Emitter {
       const b = h('button', { type: 'button', onClick: () => this.openLocation(r.location) }, icon(r.location.type === 'cloud' ? 'cloud' : 'drive', 16), h('span.grow', r.name), h('span.small.muted', storage.locationLabel(r.location)));
       list.append(h('li', b));
     }
-    const signedOut = P.wandesk() && !P.cloudAvailable();
     this.start = h('div.start-page', { role: 'region', 'aria-label': 'Start' }, h('div.start-inner',
       h('h1', 'Design circuit boards in your browser'),
       h('p.lead', 'Draw schematics, lay out and route boards, pour copper, check design rules and export Gerber files for manufacturing.',
-        signedOut ? ' You can work without an account; projects stay in this browser until you sign in.' : ''),
+      ),
       h('div.start-actions',
         card('new', 'New project', 'A schematic sheet and a board, ready to go', () => this.newProject()),
         card('chip', 'Open the example', 'A 555 LED blinker with its board', () => this.openExample()),
         card('open', 'Open a project', P.cloudAvailable() ? 'From your Wandesk cloud or this browser' : 'Stored in this browser', () => this.openProjectDialog()),
         card('upload', 'Open a file', 'A .circuits project, or KiCad schematic and board files', () => this.importFromDevice())),
       recent.length ? h('section.start-section', h('h2', 'Recent'), list) : null,
-      signedOut ? h('p.muted', { style: { marginTop: '24px' } }, h('button.btn', { type: 'button', onClick: () => this.signIn() }, icon('login', 14), 'Sign in to Wandesk'), ' to keep projects in your own cloud storage and open them anywhere.') : null));
+    ));
     this.editorHost.append(this.start);
     this.updateTitle();
   }

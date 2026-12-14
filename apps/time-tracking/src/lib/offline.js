@@ -215,10 +215,7 @@ export const offline = {
     window.wandesk = {
       env: 'web',
       auth: {
-        isSignedIn: () => true,
         getUser: () => Promise.resolve(meta ? { uuid: meta.uuid, username: meta.username } : null),
-        signIn: fail,
-        signOut: () => {},
       },
       kv: { get: fail, set: fail, del: fail },
       fs: { read: fail, write: fail, mkdir: fail, readdir: fail, delete: fail },

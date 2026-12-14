@@ -8,7 +8,6 @@ import { h, clear, MOD } from './dom.js';
 import { icon } from './icons.js';
 import { showMenu } from './menu.js';
 import { commandTip } from './ribbon.js';
-import { userMenuSlot } from './user-menu.js';
 
 export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/cad';
 
@@ -35,7 +34,6 @@ export function buildShell(app) {
   );
   const account = h('div.account');
   // Filled once the SDK has loaded, where it has <wandesk-user-menu> (see user-menu.js).
-  const userMenu = userMenuSlot();
   const themeBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Theme', 'aria-haspopup': 'menu', 'data-tip': 'Theme', onClick: (e) => app.themeMenu(e.currentTarget) }, icon('monitor', 17));
   const github = h(
     'a.icon-btn.github-link',
@@ -62,7 +60,7 @@ export function buildShell(app) {
       ),
     ),
     title,
-    h('div.tb-right', search, themeBtn, helpBtn, github, account, userMenu, moreBtn),
+    h('div.tb-right', search, themeBtn, helpBtn, github, account, moreBtn),
   );
 
   const doctabs = h('div.doctabs', { role: 'tablist', 'aria-label': 'Open drawings' });
@@ -115,7 +113,7 @@ export function buildShell(app) {
   const phonebar = h('nav.phonebar', { 'aria-label': 'Tools' });
 
   const root = h('div.app-root', titlebar, h('div.ribbon-slot'), docbar, workspace, h('div.status-slot'), phonebar);
-  return { root, titlebar, title, account, userMenu, themeBtn, undoBtn, redoBtn, doctabs, glCanvas, overlay, canvasWrap, nav, emptyState, dock, dockTabs, dockBody, dockResize, workspace, phonebar, github };
+  return { root, titlebar, title, account, themeBtn, undoBtn, redoBtn, doctabs, glCanvas, overlay, canvasWrap, nav, emptyState, dock, dockTabs, dockBody, dockResize, workspace, phonebar, github };
 }
 
 function navBtn(app, ic, label, fn) {

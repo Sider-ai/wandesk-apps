@@ -212,14 +212,6 @@ export { saveDocument } from '../export/save.js';
 
 export async function openFromWandesk(app) {
   if (!wandesk.sdk()) return openFiles(app, await pickLocalFiles());
-  if (!wandesk.isSignedIn()) {
-    const ok = await wandesk.signIn().catch(() => false);
-    if (!ok) {
-      // Declined or blocked sign-in: say where else files can come from.
-      app.notify?.('Sign in to Wandesk to open files from it, or use File > Open from This Device.');
-      return [];
-    }
-  }
   const items = await wandesk.pickFiles({ multiple: true, accept: openAccept() });
   return openFiles(app, items);
 }

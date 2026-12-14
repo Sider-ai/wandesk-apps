@@ -9,10 +9,8 @@ import { formatClock, formatDay } from '../lib/time.js';
 import { accountAvatar, loadAccountAvatar } from './account-avatar.js';
 import { hasWandesk } from '../lib/env.js';
 import { mountAgenda } from './agenda.js';
-import { clearAgendaCaches } from '../lib/agenda.js';
 import { brandLockup } from './brand.js';
 import { openHomeSettings } from './nickname.js';
-import { userMenu } from './user-menu.js';
 
 /**
  * Home screen: start or join a meeting.
@@ -29,9 +27,6 @@ export function mountHome(root, ctx) {
   // meetings panel both want it, and /whoami is a network call.
   let userPromise = null;
   const currentUser = () => (userPromise ??= fetchUser());
-  const forgetUser = () => {
-    userPromise = null;
-  };
 
   const clock = el('span', { class: 'home-clock' }, clockText());
   const themeBtn = el(
@@ -43,7 +38,6 @@ export function mountHome(root, ctx) {
   const userSlot = el('div', { class: 'home-user' });
   // wandesk.js's <wandesk-user-menu> where the SDK has it (src/ui/user-menu.js):
   // made once, since it loads the account each time it joins the page.
-  const accountMenu = userMenu({ onSignOut: signOut, onSignIn: onSignedIn, onSignedOut });
   let closeSettings = null;
   const settingsBtn = el('button', {
     class: 'icon-btn', 'aria-label': 'Settings', title: 'Settings',
@@ -372,93 +366,26 @@ export function mountHome(root, ctx) {
     if (!hasWandesk()) return null;
     try {
       const wandesk = window.wandesk;
-      if (!wandesk.auth?.isSignedIn?.()) return null;
       return (await wandesk.auth.getUser()) ?? null;
     } catch {
       return null;
     }
   }
 
-  async function signOut() {
-    try {
-      await window.wandesk.auth.signOut();
-    } catch {
-      /* noop */
-    }
-    onSignedOut();
-  }
-
-  function onSignedOut() {
-    forgetUser();
-    // Whoever signs in next must not be shown this account's
-    // meetings from the panel's snapshot — nor by the panel
-    // itself, which is mounted afresh for the account now here.
-    clearAgendaCaches();
-    renderUser();
-    mountAgendaPanel();
-  }
-
-  function onSignedIn() {
-    forgetUser();
-    renderUser();
-    mountAgendaPanel();
-  }
-
   async function renderUser() {
-    if (accountMenu) {
-      // The element shows the account by itself; the app still takes the
-      // username as the fallback display name.
-      if (!userSlot.contains(accountMenu)) clear(userSlot).append(accountMenu);
-      const user = await currentUser();
-      if (mounted && user && !ctx.getUserName?.()) ctx.setUserName?.(user.username ?? 'You');
-      return;
-    }
     clear(userSlot);
     if (!hasWandesk()) return;
     const wandesk = window.wandesk;
     try {
-      if (wandesk.auth?.isSignedIn?.()) {
         const avatar = accountAvatar();
         userSlot.append(avatar);
         const user = await currentUser();
         if (!mounted || !userSlot.contains(avatar)) return;
         const name = user?.username ?? 'You';
-        userSlot.append(
-          avatar,
-          el(
-            'button',
-            {
-              class: 'icon-btn',
-              title: 'Sign out',
-              'aria-label': 'Sign out',
-              onclick: signOut,
-            },
-            icon('logout')
-          )
-        );
         void loadAccountAvatar(avatar, user, wandesk.auth);
         // The account username is only a fallback — never clobber a
         // display name the user chose earlier.
         if (!ctx.getUserName?.()) ctx.setUserName?.(name);
-      } else {
-        userSlot.append(
-          el(
-            'button',
-            {
-              class: 'btn btn-outline home-signin',
-              onclick: async () => {
-                try {
-                  await wandesk.auth.signIn();
-                  onSignedIn();
-                } catch {
-                  /* user dismissed */
-                }
-              },
-            },
-            'Sign in'
-          )
-        );
-      }
     } catch {
       /* auth unavailable */
     }

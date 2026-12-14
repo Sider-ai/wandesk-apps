@@ -29,7 +29,6 @@ export function aiStatus(app) {
   if (!ai || typeof ai.chat !== 'function') {
     return { ok: false, reason: 'unavailable', message: 'Generative features run on Wandesk AI. Open Vector Studio from Wandesk to use them.' };
   }
-  if (!app.user) return { ok: false, reason: 'signedOut', message: 'Sign in to Wandesk to use generative features.' };
   return { ok: true };
 }
 
@@ -50,14 +49,7 @@ export function aiClient(app) {
  * otherwise throws an AIError with a readable message.
  */
 export async function requireAI(app, { ask = true } = {}) {
-  let st = aiStatus(app);
-  if (!st.ok && st.reason === 'signedOut' && ask && app.onSignIn) {
-    const go = await app.dialogs.confirm({ title: 'Sign In to Generate', message: 'Generative features use Wandesk AI with your Wandesk account. Sign in to continue.', okLabel: 'Sign In' });
-    if (go) {
-      await app.onSignIn();
-      st = aiStatus(app);
-    } else return null;
-  }
+  const st = aiStatus(app);
   if (!st.ok) throw new AIError(st.message, st.reason);
   return aiClient(app);
 }

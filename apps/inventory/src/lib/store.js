@@ -247,7 +247,7 @@ class Store extends EventTarget {
       this.#persistence.read(KV.takeout),
       this.#persistence.read(KV.snapshots),
       this.#persistence.read(KV.backups),
-      wandesk.auth.getUser().catch(() => null),
+      Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null),
     ]);
     this.settings = { ...DEFAULT_SETTINGS, ...(settings || {}) };
     this.products = Array.isArray(products) ? products.map(migrateProduct) : [];

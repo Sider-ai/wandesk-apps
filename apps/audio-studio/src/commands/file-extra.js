@@ -117,7 +117,7 @@ export function decodeRaw(bytes, { encoding, channels, bigEndian = false, offset
 
 /** One file of any type, from Wandesk when signed in, else from this device. */
 async function pickAnyFile() {
-  if (wandesk.sdk() && wandesk.isSignedIn()) {
+  if (wandesk.sdk()) {
     const [item] = await wandesk.pickFiles({ multiple: false });
     if (!item) return null;
     const blob = typeof item.read === 'function' ? await item.read() : await wandesk.readFile(item.path);
@@ -221,7 +221,7 @@ async function exportRangesDialog(app) {
   for (const el of [naming, prefix, startAt, fmt, ...checks]) el.addEventListener(el === prefix || el === startAt ? 'input' : 'change', syncNaming);
   syncNaming();
   const sdk = Boolean(wandesk.sdk());
-  const loc = h('select.select', { 'aria-label': 'Location' }, h('option', { value: 'wandesk', disabled: !sdk }, sdk ? `WanDesk folder (~/${wandesk.APP_DIR})` : 'WanDesk folder (not available)'), h('option', { value: 'download', selected: !sdk || saved.location !== 'wandesk' || !wandesk.isSignedIn() }, 'Download (ZIP for several files)'));
+  const loc = h('select.select', { 'aria-label': 'Location' }, h('option', { value: 'wandesk', disabled: !sdk }, sdk ? `WanDesk folder (~/${wandesk.APP_DIR})` : 'WanDesk folder (not available)'), h('option', { value: 'download', selected: !sdk || saved.location !== 'wandesk' }, 'Download (ZIP for several files)'));
   const r = await openDialog({
     title: 'Export Audio within Range Markers',
     body: h(

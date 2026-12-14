@@ -53,7 +53,6 @@ export function setPref(key, value) {
   setLocalPref(key, value);
   if (!hasWandesk()) return;
   try {
-    if (!window.wandesk.auth?.isSignedIn?.()) return;
     const kv = window.wandesk.kv;
     if (value === undefined || value === null) kv.del(KV_PREFIX + key).catch(() => {});
     else kv.set(KV_PREFIX + key, JSON.stringify(value)).catch(() => {});
@@ -93,7 +92,6 @@ async function pullCloudPrefs() {
   try {
     // Only touch kv when already signed in — a kv call for a signed-out
     // user makes the WanDesk SDK pop its consent/auth dialog unprompted.
-    if (!window.wandesk.auth?.isSignedIn?.()) return;
     const kv = window.wandesk.kv;
     await Promise.all(
       PREF_KEYS.map(async (key) => {

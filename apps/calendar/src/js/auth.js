@@ -6,25 +6,6 @@ function api() {
   return typeof wandesk !== 'undefined' && wandesk.auth ? wandesk.auth : null;
 }
 
-export function isSignedIn() {
-  try {
-    return Boolean(api() && api().isSignedIn());
-  } catch {
-    return false;
-  }
-}
-
-export async function signIn() {
-  const a = api();
-  if (!a) throw new Error('WanDesk SDK is not available.');
-  return a.signIn();
-}
-
-export async function signOut() {
-  const a = api();
-  if (a) await a.signOut();
-}
-
 export async function getUser() {
   try {
     return await api().getUser();

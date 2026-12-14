@@ -574,67 +574,10 @@ const loadInbox = async () => {
 
 // -- permission -------------------------------------------------------------
 
-const requestPermission = (permission) =>
-    wandesk.perms?.request
-        ? wandesk.perms.request(permission)
-        : wandesk.ui.requestPermission({ permission });
-
-const canRead = async (path) => {
-    try {
-        await wandesk.fs.stat(path);
-        return true;
-    } catch {
-        return false;
-    }
-};
-
 const start = async () => {
-    if (!wandesk.auth.isSignedIn()) {
-        const button = el('button', { className: 'primary', textContent: 'Sign in to Wandesk' });
-        button.onclick = async () => {
-            await wandesk.auth.signIn();
-            start();
-        };
-        showGate(el('p', { textContent: 'Sign in to read your mail.' }), button);
-        return;
-    }
-
-    const { username } = await wandesk.auth.whoami();
-    const mailPath = `/${username}/${MAIL_DIR}`;
-    objectsPath = `${mailPath}/objects`;
-
-    // Being able to stat the folder means read access is already held.
-    if (await canRead(mailPath)) {
-        showGate(el('p', { textContent: 'Loading…' }));
-        await loadInbox();
-        return;
-    }
-
-    const button = el('button', { className: 'primary', textContent: `Grant read access to ${MAIL_DIR}` });
-    button.onclick = async () => {
-        button.disabled = true;
-        await requestPermission(`fs:${mailPath}:read`);
-        if (await canRead(mailPath)) {
-            showGate(el('p', { textContent: 'Loading…' }));
-            await loadInbox();
-            return;
-        }
-        button.disabled = false;
-        showGate(
-            el('p', { textContent: 'Still no access to your mailbox.' }),
-            el('p', {
-                className: 'note',
-                textContent: `This happens if the request was declined, or if ${mailPath} does not exist yet — `
-                    + 'the folder is created when your first message arrives.',
-            }),
-            button,
-        );
-    };
-
-    showGate(
-        el('p', { textContent: `This app reads the messages in ${mailPath}. It asks for read access only.` }),
-        button,
-    );
+    objectsPath = `${wandesk.fs.appData}/${MAIL_DIR}/objects`;
+    await wandesk.fs.mkdir(objectsPath);
+    await loadInbox();
 };
 
 $('refresh').onclick = async () => {

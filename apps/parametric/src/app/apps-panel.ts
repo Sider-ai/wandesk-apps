@@ -11,7 +11,7 @@ import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { closeMenus } from '../ui/menu';
 import { attachTooltip } from '../ui/overlay';
-import { env, isSignedIn } from '../platform/sdk';
+import { env } from '../platform/sdk';
 import { resolvedTheme } from '../platform/theme';
 
 export const APPS_EMBED_URL = 'https://next.wandesk.ai';
@@ -21,10 +21,8 @@ let panel: HTMLElement | null = null;
 let frame: HTMLIFrameElement | null = null;
 let trigger: HTMLButtonElement | null = null;
 let isOpen = false;
-let builtFor: string | null = null;
 let listening = false;
 
-const accountKey = () => (isSignedIn() ? 'in' : 'out');
 
 // WanDesk opens app windows with this in the URL, so the button can stay hidden
 // before the SDK has loaded; wandesk.env decides once it has.
@@ -59,7 +57,6 @@ export function appsButton(): HTMLButtonElement {
 export function syncAppsLauncher(button: HTMLButtonElement, standDown = false) {
   button.hidden = standDown || inWandeskApp();
   if (button.hidden && trigger === button) closeAppsPanel();
-  if (panel && builtFor !== accountKey()) discard();
 }
 
 export function isAppsPanelOpen() {
@@ -69,7 +66,7 @@ export function isAppsPanelOpen() {
 export function openAppsPanel(button: HTMLButtonElement) {
   // The account menu hangs from the same corner: never both at once.
   closeMenus();
-  if (panel && (builtFor !== accountKey() || !panel.isConnected)) discard();
+  if (panel && !panel.isConnected) discard();
   if (!panel) build();
   listen();
   if (trigger && trigger !== button) trigger.setAttribute('aria-expanded', 'false');
@@ -132,7 +129,6 @@ function build() {
   frame = f;
   syncTheme();
   f.src = APPS_EMBED_URL;
-  builtFor = accountKey();
   document.body.append(p);
 }
 
@@ -140,7 +136,6 @@ function discard() {
   closeAppsPanel();
   panel?.remove();
   panel = frame = null;
-  builtFor = null;
 }
 
 /** Under the button, sized to the space below it, the caret on the button's centre. */

@@ -24,7 +24,7 @@ import { saveSmallFile } from '../export/save-file.js';
 
 const audio = (app) => (app.active?.kind === 'audio' ? app.active : null);
 /** Files to open: from Wandesk when signed in (as File > Open does), else from this device. */
-const pickAudioFiles = async () => (wandesk.sdk() && wandesk.isSignedIn() ? wandesk.pickFiles({ multiple: true }) : pickLocalFiles());
+const pickAudioFiles = async () => (wandesk.sdk() ? wandesk.pickFiles({ multiple: true }) : pickLocalFiles());
 const hasAudio = (app) => Boolean(audio(app));
 const hasSel = (app) => Boolean(audio(app)?.hasSelection);
 const anyDoc = (app) => Boolean(app.active);
@@ -253,7 +253,7 @@ export function installCoreCommands(app) {
       label: 'File...',
       shortcut: 'Mod+I',
       run: async () => {
-        if (wandesk.sdk() && wandesk.isSignedIn()) return openFiles(app, await wandesk.pickFiles({ multiple: true }), { activate: false });
+        if (wandesk.sdk()) return openFiles(app, await wandesk.pickFiles({ multiple: true }), { activate: false });
         return openFiles(app, await pickLocalFiles(), { activate: false });
       },
     },
@@ -987,4 +987,3 @@ function seekTo(app, frame) {
     doc.setView(frame - span / 2, frame + span / 2);
   }
 }
-

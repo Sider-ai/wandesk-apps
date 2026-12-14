@@ -17,31 +17,6 @@ import { openShortcuts, MOD_KEY } from '../ui/shortcuts.js';
 import { menuButton } from '../ui/navdrawer.js';
 import { notificationState, requestNotificationPermission } from '../ui/reminders.js';
 
-export async function confirmSignOut() {
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your data stays safe in your Wandesk account and is here when you sign back in.',
-    confirmLabel: 'Sign out',
-    danger: false,
-  });
-  if (!ok) return;
-  // Debounced writes must land before the session token goes away.
-  await store.flushAll();
-  if (store.dirty) {
-    // The flush failed (offline?) — signing out now would silently discard
-    // the very changes the dialog above promised were safe.
-    const discard = await confirmDialog({
-      title: 'Some changes are not saved',
-      message: 'Your latest changes could not reach Wandesk and will be lost if you sign out now. Check your connection and try again, or sign out anyway.',
-      confirmLabel: 'Sign out anyway',
-    });
-    if (!discard) return;
-  }
-  wandesk.auth.signOut();
-  location.hash = '#/';
-  location.reload();
-}
-
 export function settingsView() {
   const username = store.user?.username || 'WanDesk user';
 
@@ -258,11 +233,6 @@ export function settingsView() {
 
     section('Account',
       row({ ic: 'users', title: username, sub: 'Signed in with Wandesk' }),
-      // Inside the Wandesk desktop, the session belongs to the OS — no sign-out.
-      wandesk.env !== 'app' && row({
-        ic: 'logout', title: 'Sign out', sub: 'Your data stays in your Wandesk account',
-        control: el('button.btn.btn-ghost.btn-sm', { onclick: confirmSignOut }, 'Sign out'),
-      })
     ),
 
     section('About',

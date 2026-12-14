@@ -528,7 +528,7 @@ class Store extends EventTarget {
   }
 
   async init() {
-    this.user = await wandesk.auth.getUser().catch(() => null);
+    this.user = await Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null);
     this.#useScope(this.user?.uuid || this.user?.username || 'anon');
     this.#stockDebt = this.#readStockDebt();
     const [settings, products, categories, taxes, discounts, customers, credit, months, holds, draft, drawers, stockMonths, stocktake, stocktakeMonths, snapshots] = await Promise.all([

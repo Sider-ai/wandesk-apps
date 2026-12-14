@@ -39,25 +39,19 @@ const root = document.querySelector('#app');
 const LIBRARY_HASH = '#library';
 const settingsAccountViews = new Set();
 let user = null,
-  sessionState = 'unknown', // until the SDK has been asked; then 'in' or 'out'
   accountGeneration = 0,
   accountToken,
   accountRefreshRequest = null,
   accountRefreshController = null,
   accountRefreshToken,
   accountRefreshHint,
-  signInRequest = null,
-  signInController = null,
-  signOutPending = false,
   accountController = new AbortController(),
   editor = null,
   loading = false,
   openGeneration = 0,
   cloudOpenGeneration = 0,
   openController = null,
-  homeGeneration = 0,
-  // The library on screen lists again once WanDesk says who is signed in.
-  refreshLibrary = null;
+  homeGeneration = 0;
 const run =
   (fn) =>
   async (...args) => {
@@ -89,13 +83,12 @@ function cancelledSignIn() {
 }
 const sessionChanged = () => accountToken !== undefined && accountToken !== P.sessionToken();
 configureUserMenu({
-  signOut: () => run(signOut)(),
   sessionChanged: () => run(refreshSDKAccount)(),
 });
 /** The account changed (a sign-in, or the SDK's first answer): the open view follows. */
 function setAccount(account, { profileOnly = false } = {}) {
   accountGeneration++;
-  const resetCloud = !account || (user && !sameAccount(user, account));
+  const resetCloud = user && !sameAccount(user, account);
   if (resetCloud) {
     cloudOpenGeneration++;
     // The SDK's profile read can still be pending after its sign-in event. Signing out
@@ -103,9 +96,6 @@ function setAccount(account, { profileOnly = false } = {}) {
     const cancelled = cancelledSignIn();
     accountController.abort(cancelled);
     accountController = new AbortController();
-    signInController?.abort(cancelled);
-    signInController = null;
-    signInRequest = null;
     accountRefreshController?.abort(cancelled);
     accountRefreshController = null;
     accountRefreshRequest = null;
@@ -113,7 +103,6 @@ function setAccount(account, { profileOnly = false } = {}) {
   user = account;
   setAppsAccount(account);
   accountToken = P.sessionToken();
-  sessionState = account ? 'in' : 'out';
   for (const refresh of settingsAccountViews) refresh();
   if (editor) editor.updateAccount({ resetCloud });
   else if (profileOnly && !resetCloud) {
@@ -147,22 +136,14 @@ function refreshSDKAccount(hint) {
   accountRefreshHint = hint;
   let version = ++accountGeneration;
   const request = waitFor(async () => {
-    const signedIn = await P.isSignedIn();
     controller.signal.throwIfAborted();
     if (version !== accountGeneration || token !== P.sessionToken()) return null;
-    if (signedIn && !user) {
-      // A confirmed session can be signed out while its profile is still loading.
-      // Callback metadata may be stale, so only the verified profile supplies its name.
-      setAccount({ username: 'WanDesk user' });
-      version = accountGeneration;
-    }
-    return signedIn ? P.currentUser() : null;
+    return P.currentUser();
   }, controller.signal)
     .then((account) => {
       controller.signal.throwIfAborted();
       if (version !== accountGeneration) return user;
       if (token !== P.sessionToken()) return refreshSDKAccount();
-      if (account || user || sessionState !== 'out')
         setAccount(account, { profileOnly: sameAccount(user, account) });
       return user;
     })
@@ -195,59 +176,10 @@ async function settleAccount(signal) {
   }
   signal?.throwIfAborted();
 }
-/** Cloud actions need a session: resolve the account, asking WanDesk to sign in when nobody is. */
-async function ensureSignedIn({ signal = accountController.signal } = {}) {
-  await settleAccount(signal);
-  if (user) return user;
-  // Repeated activations and other cloud actions share the same authentication window.
-  // Release the request after success, cancellation, or failure so a later attempt can retry.
-  if (!signInRequest) {
-    const controller = (signInController = new AbortController());
-    const request = waitFor(() => P.signIn(), controller.signal)
-      .then(async (account) => {
-        await settleAccount(controller.signal);
-        controller.signal.throwIfAborted();
-        if (!user) setAccount(account || { username: 'WanDesk user' });
-        return user;
-      })
-      .finally(() => {
-        if (signInRequest === request) signInRequest = null;
-        if (signInController === controller) signInController = null;
-      });
-    signInRequest = request;
-  }
-  return signInRequest;
-}
-/**
- * Signs out, one request at a time, once the open PDF may be left. From Settings (`dialog`) the
- * library follows only while that dialog is still up; from wandesk.js's user menu it always does.
- */
-async function signOut(dialog = null) {
-  // Settings can be reopened while the SDK is pending. Claim this operation
-  // before its first await so repeated presses cannot start another sign-out.
-  if (signOutPending) return;
-  signOutPending = true;
-  try {
-    if (!(await canLeave())) return;
-    // Nothing can be edited behind Settings. The user menu has no dialog to hold the PDF still
-    // while the SDK signs out, so the library comes first there.
-    if (!dialog && editor) showHome();
-    await P.signOut();
-    const leaving = !!dialog?.open;
-    if (leaving) dialog.close();
-    // Closing Settings returns to work. Complete the account change without
-    // discarding later edits, replacing a newer PDF, or aborting its file read.
-    setAccount(null);
-    if (leaving && editor) showHome();
-  } finally {
-    signOutPending = false;
-  }
-}
 function settings() {
   // Settings holds the account, as the account menu does elsewhere: the Apps panel gives way.
   closeAppsPanel();
   const accountSummary = el('p', { class: 'muted' });
-  const accountActions = el('div', { class: 'stack' });
   const select = el(
     'select',
     { id: 'theme-select', class: 'input', onchange: (e) => applyTheme(e.target.value) },
@@ -273,53 +205,15 @@ function settings() {
       dialog.close();
       about();
     }),
-    accountActions,
   );
-  let accountAction;
   const refreshAccount = () => {
     if (!dialog.open) return;
     // wandesk.js's user menu, beside Settings in the title bar, holds the account where it renders.
     accountSummary.hidden = hasUserMenu();
     if (hasUserMenu()) {
-      accountAction = null;
-      accountActions.replaceChildren();
-      accountActions.hidden = true;
       return;
     }
-    const focused = accountActions.contains(document.activeElement);
-    accountSummary.textContent = user
-      ? `Signed in as ${user.username}`
-      : 'Work locally, or sign in to save PDFs in your Wandesk cloud.';
-    const nextAction = !user ? 'sign-in' : P.isApp() ? null : 'sign-out';
-    if (nextAction === accountAction) return;
-    accountAction = nextAction;
-    accountActions.replaceChildren();
-    accountActions.hidden = !!user && P.isApp();
-    if (user && !P.isApp())
-      accountActions.append(
-        button(
-          'Sign out',
-          'LogOut',
-          run(async (event) => {
-            // Safari does not focus clicked buttons; the confirmation needs a return target.
-            if (!signOutPending) event.currentTarget.focus({ preventScroll: true });
-            await signOut(dialog);
-          }),
-        ),
-      );
-    if (!user)
-      accountActions.append(
-        button(
-          'Sign in with Wandesk',
-          'Cloud',
-          run(async () => {
-            await ensureSignedIn();
-            dialog.close();
-          }),
-          'btn primary',
-        ),
-      );
-    if (focused) (accountActions.querySelector('button') || select).focus();
+    accountSummary.textContent = user?.username || 'Wandesk';
   };
   const dialog = modal('Settings', body);
   dialog.classList.add('app-dialog');
@@ -420,7 +314,6 @@ async function canLeave(signal) {
   const generation = openGeneration;
   const isCurrent = () =>
     !signal?.aborted && editor === leavingEditor && generation === openGeneration;
-  if (user) {
     // Saving is offered right here, as a desktop editor does, rather than sending the reader
     // back to find the Save button and then leave again.
     const choice = await new Promise((resolve) => {
@@ -467,56 +360,6 @@ async function canLeave(signal) {
     }
     // A save that was cancelled or overtaken by new edits leaves the PDF open.
     return isCurrent() && !leavingEditor.dirty;
-  }
-  // Without an account the PDF has nowhere to go yet: offer the sign-in that saving needs.
-  const choice = await new Promise((resolve) => {
-    const dialog = modal(
-      'Save before leaving?',
-      el(
-        'p',
-        {},
-        'This PDF is not saved anywhere yet. Sign in to Wandesk to save it to your own cloud, or leave and discard the changes. To download it instead, keep editing and choose Download.',
-      ),
-      [
-        button('Keep editing', null, () => dialog.close()),
-        button(
-          'Leave without saving',
-          null,
-          () => {
-            resolve('leave');
-            dialog.close();
-          },
-          'btn danger',
-        ),
-        button(
-          'Sign in and save',
-          null,
-          () => {
-            resolve('sign-in');
-            dialog.close();
-          },
-          'btn primary',
-        ),
-      ],
-      { signal },
-    );
-    dialog.classList.add('leave-save-dialog');
-    dialog.addEventListener('close', () => resolve('stay'), { once: true });
-  });
-  if (!isCurrent()) return false;
-  if (choice !== 'sign-in') return choice === 'leave';
-  try {
-    await ensureSignedIn();
-  } catch (error) {
-    // The PDF stays open. A dismissed sign-in needs no word; one that could not start (WanDesk
-    // unreachable, its window blocked) says why, or the button would seem to do nothing.
-    if (!P.isSignInCancelled(error) && isCurrent())
-      toast(error?.message || 'WanDesk could not sign you in. Please try again.', { error: true });
-    return false;
-  }
-  if (!isCurrent()) return false;
-  await leavingEditor.save();
-  return isCurrent() && !leavingEditor.dirty;
 }
 const PICTURE_TYPES = 'image/png,image/jpeg';
 const isPdfFile = (file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
@@ -669,7 +512,6 @@ const pickCloud = run(async () => {
   const token = ++cloudOpenGeneration;
   let item;
   try {
-    await ensureSignedIn();
     if (token !== cloudOpenGeneration) return;
     item = await P.pickFile();
   } catch (error) {
@@ -785,8 +627,6 @@ async function openDocument(
       settings,
       shortcuts,
       getUser: () => (accountRefreshRequest || sessionChanged() ? null : user),
-      signedOut: () => sessionState === 'out',
-      signIn: (signal) => ensureSignedIn({ signal }),
       goHome: run(async () => {
         if (await canLeave()) showHome();
       }),
@@ -938,20 +778,15 @@ function showHome({ accountRefresh = false } = {}) {
             {},
             filter
               ? 'No matching PDFs'
-              : user
-                ? 'Your library starts here'
-                : 'Your PDFs, in your own cloud',
+              : 'Your library starts here',
           ),
           el(
             'p',
             {},
             filter
               ? 'Try another file name.'
-              : user
-                ? 'Open a PDF and save it to Wandesk to find it here.'
-                : 'Sign in with Wandesk to save and access your files across devices.',
+              : 'Open a PDF and save it to Wandesk to find it here.',
           ),
-          !user && !filter && button('Sign in with Wandesk', 'Cloud', run(ensureSignedIn)),
         ),
       );
       return;
@@ -1177,13 +1012,12 @@ function showHome({ accountRefresh = false } = {}) {
     const signal = accountController.signal;
     // A refresh after renaming, duplicating, or deleting keeps the rows on screen until the new
     // listing arrives, so a long library is not cut to one line and the reader keeps their place.
-    if (!user || libraryState !== 'ready' || !files.length) {
+    if (libraryState !== 'ready' || !files.length) {
       // Until WanDesk has said whether anyone is signed in, the library waits for it rather than
       // inviting someone who is signed in to sign in.
-      libraryState = user || sessionState === 'unknown' ? 'loading' : 'ready';
+      libraryState = 'loading';
       renderFiles();
     }
-    if (!user) return;
     try {
       await settleAccount(signal);
       const next = await P.listFiles();
@@ -1295,9 +1129,6 @@ function showHome({ accountRefresh = false } = {}) {
     ),
   );
   if (hadFocus) refocusView('#main');
-  refreshLibrary = () => {
-    if (generation === homeGeneration) load();
-  };
   load();
 }
 window.addEventListener('beforeunload', (e) => {
@@ -1425,7 +1256,6 @@ const initWandesk = async () => {
   }
   if (P.isApp()) {
     // The desktop already has a session. File and close events must not wait for its profile.
-    setAccount({ username: 'WanDesk user' });
     // A second press of the close button while its question is open must not stack another
     // on top; the first answer decides. Only the question counts: a save it started that
     // never settles must not leave the button dead.
@@ -1445,20 +1275,10 @@ const initWandesk = async () => {
   const version = accountGeneration;
   // Observe credentials before either read waits: an explicit sign-in can finish first.
   const token = (accountToken = P.sessionToken());
-  const signedIn = await P.isSignedIn();
-  if (version !== accountGeneration) return;
-  if (token !== P.sessionToken()) return refreshSDKAccount();
-  if (signedIn) {
     const account = await P.currentUser();
     if (version !== accountGeneration) return;
     if (token !== P.sessionToken()) return refreshSDKAccount();
-    setAccount(account || { username: 'WanDesk user' }, { profileOnly: P.isApp() });
-  } else {
-    accountToken = token;
-    sessionState = 'out';
-    editor?.updateAccount();
-    refreshLibrary?.();
-  }
+    setAccount(account, { profileOnly: P.isApp() });
 };
 if (globalThis.wandesk) initWandesk();
 else window.addEventListener('load', initWandesk, { once: true });

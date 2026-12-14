@@ -20,7 +20,7 @@ import { historyView } from '../views/history.js';
 import { reportsView } from '../views/reports.js';
 import { suppliersView } from '../views/suppliers.js';
 import { locationsView } from '../views/locations.js';
-import { settingsView, confirmSignOut } from '../views/settings.js';
+import { settingsView } from '../views/settings.js';
 
 /**
  * Every route shows in the desktop sidebar. `tab: true` also earns a
@@ -142,7 +142,6 @@ export function mountShell(appRoot) {
 
   /* Sidebar (desktop) */
   const username = store.user?.username || 'WanDesk user';
-  const isWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
   const sidebarNav = el('div', { style: { display: 'contents' } });
   const isMac = /Mac|iP/.test(navigator.platform || '');
   const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
@@ -167,12 +166,6 @@ export function mountShell(appRoot) {
     el('div.sidebar-user', {},
       el('span.user-avatar', {}, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
-      !isWandeskApp && el('button.icon-btn', {
-        html: icon('logout', 18, 2),
-        'aria-label': 'Sign out',
-        title: 'Sign out',
-        onclick: confirmSignOut,
-      })
     )
   );
 

@@ -33,7 +33,7 @@ import { idb } from './idb.js';
 import { createOutbox, layeredStorage, makeClientId } from './outbox.js';
 import { clearDrafts, forgetDrafts } from './drafts.js';
 import { clearRecent, forgetWorkspaceRecent } from './recent.js';
-import { pushPrefs, pushOffsetMoved, _notePushOffset, listenForPushes, stopListeningForPushes, wandeskPushStatus, enableWandeskPush, disableWandeskPush, retireLegacyPush, dismissShown, isIos, isStandalone } from './pwa.js';
+import { pushPrefs, pushOffsetMoved, _notePushOffset, listenForPushes, wandeskPushStatus, enableWandeskPush, disableWandeskPush, retireLegacyPush, dismissShown, isIos, isStandalone } from './pwa.js';
 import { notificationsSupported, notificationsGranted } from './notify.js';
 import { loadUserDoc, saveUserDoc } from './user.js';
 import { makeRef, parseRef, canonicalRef, serverKeyOf, trustServer } from './refs.js';
@@ -54,8 +54,6 @@ const HUDDLE_RING_MS = 5 * 60_000;
  * locks the workspace for good).
  */
 export const TRANSFER_FREEZE_MS = 30 * 60_000;
-/** How long signing out waits for the workers to be told the device's push subscription is over, all at once. */
-const SIGNOUT_PUSH_MS = 4000;
 /** Set once this device has been asked for notifications; after that only the switches ask. */
 const NOTIFY_ASKED_KEY = 'tc:notify-asked';
 /** How long a best-effort word to another worker (leaving a shared channel on its host, ending the connection, the copies of the member's card) is waited for before the app goes on without it; the request itself goes on. */
@@ -608,11 +606,13 @@ class Store extends EventTarget {
    * the background so the shell renders at once.
    */
   async loadMe() {
-    const who = await wandesk.auth.getUser();
-    if (!who || !who.uuid) throw new ApiError(401, 'unauthorized', 'Your WanDesk session is not valid');
-    this.identity = { uuid: String(who.uuid), username: String(who.username || '').toLowerCase() };
-    this._claimDevice();
     this.user = await loadUserDoc();
+    let who;
+    try { who = await wandesk.auth.getUser(); } catch {}
+    if (who?.uuid) {
+      this.identity = { uuid: String(who.uuid), username: String(who.username || '').toLowerCase() };
+      this._claimDevice();
+    }
     this._trustOwnWorker();
     this._composeProfile();
     this._composeWorkspaces();
@@ -621,27 +621,6 @@ class Store extends EventTarget {
     listenForPushes();
     this.autoEnablePush().catch((err) => console.warn('Teamchat push', err));
     return { profile: this.profile, workspaces: this.workspaces };
-  }
-
-  /**
-   * Sign this device out of WanDesk. The push subscription is the device's,
-   * not the account's: left standing, every direct message and mention to
-   * the account that signed out kept arriving as banners, text and all, on
-   * a computer that may be someone else's now, until some account signed in
-   * and opened a workspace (only a bootstrap re-keys or drops it). Each
-   * workspace's worker is told first, best effort, then the browser lets
-   * the subscription go; the preference stays the account's, so the next
-   * sign-in subscribes again. A huddle, if any, is left first.
-   */
-  async signOut() {
-    await this.leaveHuddle().catch(() => {});
-    // This browser's push handler and subscription go before the session
-    // does. Inside the desktop disable() would revoke every device, so there
-    // only the handler goes. Other devices keep their pushes either way.
-    await stopListeningForPushes().catch(() => {});
-    if (wandesk.env === 'web') await withinMs(disableWandeskPush(), SIGNOUT_PUSH_MS).catch(() => {});
-    await retireLegacyPush(this.workspaces.map((w) => w.ref), SIGNOUT_PUSH_MS).catch(() => {});
-    await wandesk.auth.signOut();
   }
 
   /**
@@ -670,13 +649,16 @@ class Store extends EventTarget {
 
   _composeProfile() {
     const p = this.user?.profile || {};
-    const { uuid, username } = this.identity;
+    // A worker knows the current member even when no app profile was granted.
+    const uuid = this.identity?.uuid || this.me?.uuid || null;
+    const member = this.ws?.members[uuid];
+    const username = this.identity?.username || member?.username || '';
     this.profile = {
       uuid,
       username,
-      name: p.name || username,
+      name: p.name || member?.name || username || 'Wandesk',
       title: p.title || '',
-      color: Number.isInteger(p.color) ? p.color : colorSlot(uuid),
+      color: Number.isInteger(p.color) ? p.color : colorSlot(uuid || ''),
       avatar: p.avatar || null,
       status: liveStatus(p.status),
       prefs: { ...(this.user?.prefs || {}) },
@@ -1119,7 +1101,7 @@ class Store extends EventTarget {
 
   /** Create a separate demo workspace using the worker's fictional teammates and history. */
   async createSampleWorkspace() {
-    if (!this.user || !this.profile) throw new Error('Sign in and wait for Teamchat to finish loading before populating sample data.');
+    if (!this.user || !this.profile) throw new Error('Wait for Teamchat to finish loading before populating sample data.');
     const target = await this.ensureOwnWorker();
     const { workspace } = await api.createSampleWorkspace(target.url, this.profileSeed());
     const ref = makeRef(workspace.id, target.server);
@@ -1319,7 +1301,7 @@ class Store extends EventTarget {
     } catch (e) {
       // No network: the last bootstrap this device saw, read-only, so the
       // installed app opens to something rather than an error.
-      const cached = e instanceof ApiError && (e.code === 'network' || e.code === 'timeout') ? await idb.get('cache', `ws:${wsId}`) : null;
+      const cached = this.identity && e instanceof ApiError && (e.code === 'network' || e.code === 'timeout') ? await idb.get('cache', `ws:${wsId}`) : null;
       if (!cached) throw e;
       if (this.wsId !== wsId || n < this._wsApplied) return null;
       this.offline = true;
@@ -1385,6 +1367,7 @@ class Store extends EventTarget {
     const linked = this._linkedState();
     this.ws = data.workspace;
     this.me = data.me;
+    if (!this.identity) this._composeProfile();
     this._notePushReach(data.push);
     this.act = { c: { ...linked.c, ...(data.activity.c || {}) }, p: linked.p, ps: linked.ps, w: data.activity.w || 0, u: data.activity.u?.[this.uuid] || 0 };
     this._mergePresence(data.activity.p, data.activity.ps);
@@ -1460,6 +1443,7 @@ class Store extends EventTarget {
     // Keep the newest activity we already know, apply the doc updates.
     this.ws = data.workspace;
     this.me = data.me;
+    if (!this.identity) this._composeProfile();
     this._notePushReach(data.push);
     this.act.w = data.activity.w || this.act.w;
     this.act.u = data.activity.u?.[this.uuid] || this.act.u;
@@ -3970,7 +3954,7 @@ class Store extends EventTarget {
       // landing anew (scrolled to its end, marked it read) or redrew for an
       // error of a page it holds, twenty seconds after the switch.
       if (this._dropped(convId, c) || c.gen !== gen) return c;
-      const cached = e instanceof ApiError && (e.code === 'network' || e.code === 'timeout') ? await idb.get('cache', `conv:${this.wsId}:${convId}`) : null;
+      const cached = this.identity && e instanceof ApiError && (e.code === 'network' || e.code === 'timeout') ? await idb.get('cache', `conv:${this.wsId}:${convId}`) : null;
       if (this._dropped(convId, c) || c.gen !== gen) return c;
       if (cached) {
         // A fresh page when it is one; a window read afresh in place (see

@@ -17,7 +17,7 @@ import { receiptsView } from '../views/receipts.js';
 import { reportsView } from '../views/reports.js';
 import { itemsView } from '../views/items.js';
 import { trashView } from '../views/trash.js';
-import { settingsView, confirmSignOut } from '../views/settings.js';
+import { settingsView } from '../views/settings.js';
 import { editorView } from '../views/editor.js';
 import { detailView } from '../views/detail.js';
 
@@ -227,7 +227,6 @@ export function mountShell(appRoot) {
   }
 
   /* Sidebar (desktop) */
-  const isWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
   const sidebarNav = el('div.side-nav');
   const sidebarFoot = el('div.side-foot');
   const avatar = el('span.user-avatar', { 'aria-hidden': 'true' });
@@ -377,13 +376,6 @@ export function mountShell(appRoot) {
     // Below the rule: the shell's own settings, and the way out of it.
     for (const r of ROUTES.filter((x) => x.foot)) sidebarFoot.append(navItem(r));
     // Inside the Wandesk desktop, sessions belong to the OS shell, not the app.
-    if (!isWandeskApp) {
-      sidebarFoot.append(el('button.nav-item', {
-        type: 'button',
-        html: icon('logout', 17, 1.7),
-        onclick: confirmSignOut,
-      }, el('span', {}, 'Sign out')));
-    }
 
     for (const r of ROUTES) {
       if (r.tab === false) continue;

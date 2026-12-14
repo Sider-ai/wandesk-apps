@@ -7,22 +7,9 @@ import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { bottomStack, toast } from './ui/toast.js';
-import { authView } from './views/auth.js';
 import { recoveryView } from './views/recovery.js';
-import { isWandeskApp } from './lib/env.js';
 
 const appRoot = document.getElementById('app');
-let landing;
-const landingLifecycle = new AbortController();
-
-function showLanding() {
-  // Reuse the enhanced page when the asynchronous SDK finishes loading.
-  // Mounting authView twice would register duplicate sign-in listeners.
-  landing ||= authView({ onSignedIn: boot, signal: landingLifecycle.signal });
-  if (!appRoot.contains(landing)) appRoot.replaceChildren(landing);
-  return landing;
-}
-
 function showError(title, message, onRetry, iconName = 'wifiOff') {
   appRoot.replaceChildren(el('div.auth-view', {},
     el('div.empty-icon', { html: icon(iconName, 30) }),
@@ -50,16 +37,7 @@ function showRecovery(title, message) {
 
 async function start() {
   const sdk = document.querySelector('script[data-wandesk-sdk]');
-  /* Wait only for a script still in flight. One that already fired load
-     without defining `wandesk` (a proxy's block page, a stub) fires nothing
-     more, and the wait below never ended: the landing kept its buttons
-     disabled and said nothing. Read as loaded, it falls through to the
-     sign-in path, which says the connection failed. */
   if (sdk && !globalThis.wandesk && sdk.dataset.failed !== 'true' && sdk.dataset.loaded !== 'true') {
-    const view = showLanding();
-    const buttons = [...view.querySelectorAll('[data-sign-in]')];
-    buttons.forEach((button) => { button.disabled = true; });
-    view.setAttribute('data-sign-in-loading', '');
     await new Promise((resolve) => {
       const finish = () => {
         sdk.removeEventListener('load', finish);
@@ -69,37 +47,11 @@ async function start() {
       sdk.addEventListener('load', finish);
       sdk.addEventListener('error', finish);
     });
-    view.removeAttribute('data-sign-in-loading');
-    buttons.forEach((button) => { button.disabled = false; });
-  }
-  // Once the SDK identifies the WanDesk shell, the platform owns the session,
-  // even when the web auth check reports false. Continue into the workspace.
-  if (isWandeskApp()) {
-    await boot();
-    return;
-  }
-
-  let signedIn = false;
-  try {
-    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-  } catch {
-    signedIn = false;
-  }
-
-  if (!signedIn) {
-    showLanding();
-    return;
   }
   await boot();
 }
 
 async function boot() {
-  landingLifecycle.abort();
-  landing = null;
-  // Remove landing anchors while preserving incoming app routes.
-  if (['#landing-top', '#features', '#ownership', '#equity', '#fundraising', '#your-data', '#faq', '#landing-main'].includes(location.hash)) {
-    history.replaceState(null, '', location.pathname + location.search);
-  }
   appRoot.replaceChildren(el('div.boot-splash', { role: 'status', 'aria-label': 'Loading Cap Table' },
     el('img.boot-mark', { src: './icon-192.png', width: 56, height: 56, alt: '' })));
   window.scrollTo(0, 0);

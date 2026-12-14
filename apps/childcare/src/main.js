@@ -7,7 +7,6 @@ import './styles/chart.css';
 import './styles/print.css';
 
 import { h, mount } from './ui/dom.js';
-import { icon } from './ui/icons.js';
 import { initTheme } from './ui/theme.js';
 import { toast } from './ui/toast.js';
 import { confirmDialog } from './ui/dialog.js';
@@ -23,7 +22,6 @@ import { buildShell } from './ui/shell.js';
 import { startViews } from './ui/viewhost.js';
 import { showAlphaNotice } from './ui/alpha.js';
 
-const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/childcare';
 const root = document.getElementById('app');
 
 initTheme();
@@ -42,47 +40,15 @@ async function boot() {
   loading();
   app.env = platform.wandeskEnv();
   const q = new URLSearchParams(location.search);
-  if (await platform.isSignedIn()) {
-    await startSignedIn();
-  } else if (q.has('demo')) {
+  if (q.has('demo')) {
     await startDemo(q.get('demo') === 'family' ? 'family' : 'director');
-  } else {
-    showWelcome();
+    return;
   }
-
-}
-
-async function handleSignIn() {
-  try {
-    await platform.signIn();
-    // Keep an invitation link so it is accepted right after signing in.
-    if (!location.hash.startsWith('#/join')) location.hash = '';
-    if (location.search) location.search = '';
-    else location.reload();
-  } catch (err) {
-    const code = err?.error || err?.code || err?.message;
-    if (code === 'auth_window_closed') return;
-    toast(code === 'popup_blocked' ? 'Allow pop-ups for this site to sign in.' : 'Sign in did not complete. Please try again.', { type: 'error' });
-  }
-}
-
-async function startSignedIn() {
-  let user;
-  try {
-    user = await platform.getUser();
-    platform.rememberUser(user);
-  } catch (err) {
-    console.error(err);
-    // Offline: carry on from this device's copy, if this is the same session.
-    // WanDesk answering that the session is not valid (401, 403) is not offline.
-    const refused = [401, 403].includes(Number(err?.status));
-    user = refused ? null : await platform.lastUser();
-    if (!user) {
-      showWelcome('We could not reach your Wandesk account. Check your connection and try again.');
-      return;
-    }
-  }
-  app.user = { username: user.username, uuid: user.uuid };
+  let user = await platform.getUser().catch(() => null);
+  if (user?.uuid) platform.rememberUser(user);
+  else if (!navigator.onLine) user = await platform.lastUser();
+  user ??= { username: 'Wandesk' };
+  app.user = user;
   app.avatarUrl = platform.cachedProfilePicture(user.username);
 
   // Which school: the person's own, or one they joined as staff or family.
@@ -124,7 +90,7 @@ async function startSignedIn() {
   }
   const store = createStore({
     backend: workerUrl ? team.createWorkerBackend(workerUrl) : createWandeskBackend(globalThis.wandesk),
-    cache: createIdbCache(`user:${user.uuid}${workerUrl ? `:team:${workerUrl}` : ''}`),
+    cache: user.uuid && createIdbCache(`user:${user.uuid}${workerUrl ? `:team:${workerUrl}` : ''}`),
   });
   app.store = store;
   await store.init();
@@ -147,7 +113,7 @@ async function startSignedIn() {
     }),
     getState: () => store.state,
   });
-  platform.fetchProfilePicture(user.username).then((url) => {
+  if (user.uuid) platform.fetchProfilePicture(user.username).then((url) => {
     if (url && url !== app.avatarUrl) {
       app.avatarUrl = url;
       shell?.updateAccount();
@@ -261,82 +227,7 @@ async function startDemo(as = 'director') {
 let shell = null;
 function startApp() {
   if (import.meta.env.DEV) globalThis.__childcare = app; // debugging and browser tests
-  shell = buildShell({ onSignIn: handleSignIn });
+  shell = buildShell();
   mount(root, shell.root);
   startViews(shell.main);
 }
-
-function showWelcome(error) {
-  const available = platform.wandeskAvailable();
-  const demo = (as) => async () => {
-    loading('Loading demo');
-    history.replaceState(null, '', `?demo=${as === 'family' ? 'family' : '1'}${location.hash}`);
-    await startDemo(as);
-  };
-  mount(
-    root,
-    h(
-      'div.welcome',
-      h(
-        'main.welcome-main',
-        h('div.brand', h('img', { src: './icons/icon-192.png', alt: '' }), 'Childcare'),
-        h('h1', 'Everything your center does in a day, in one calm place.'),
-        h('p.lead', 'Check children in and out, log meals, naps, and photos, keep families in the loop, and get tuition paid. Free and open source.'),
-        error ? h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span', error)) : null,
-        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', 'You have been invited to a school. Sign in with Wandesk to accept the invitation.')) : null,
-        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', 'WanDesk could not be loaded, so signing in is unavailable right now. You can still explore the demo.')) : null,
-        h(
-          'div.cta',
-          h('button.btn.primary.lg', { type: 'button', disabled: !available || null, onClick: handleSignIn }, icon('log-in', 18), 'Sign in'),
-          h('button.btn.lg', { type: 'button', onClick: demo('director') }, 'Explore the demo'),
-        ),
-        h('p.welcome-alt', 'Or ', h('button.link-btn', { type: 'button', onClick: demo('family') }, 'preview the family app'), ' to see what parents see.'),
-        h(
-          'ul.welcome-points',
-          [
-            ['user-check', 'Fast check-in and out, live room ratios, and a tablet kiosk for families'],
-            ['camera', 'Meals, naps, diapers, photos, and learning notes logged for a whole room at once'],
-            ['messages', 'Daily reports and two-way messages that families actually read'],
-            ['receipt', 'Tuition plans, statements, payments, and balances at a glance'],
-          ].map(([ic, text]) => h('li', icon(ic), h('span', text))),
-        ),
-        h(
-          'div.welcome-foot',
-          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source on GitHub'),
-          h('span', 'Your data is stored in your own Wandesk account.'),
-        ),
-      ),
-      h('div.welcome-art', { 'aria-hidden': 'true', html: WELCOME_ART }),
-    ),
-  );
-  document.title = 'Childcare';
-}
-
-// Illustration: a classroom day at a glance. Uses theme tokens so it adapts
-// to light and dark mode.
-const WELCOME_ART = `
-<svg viewBox="0 0 520 440" xmlns="http://www.w3.org/2000/svg" role="presentation">
-  <rect x="1" y="1" width="518" height="438" rx="18" fill="var(--surface)" stroke="var(--border-strong)"/>
-  <rect x="24" y="24" width="150" height="14" rx="7" fill="var(--text)" opacity=".85"/>
-  <rect x="24" y="48" width="96" height="10" rx="5" fill="var(--text-3)" opacity=".5"/>
-  <rect x="380" y="22" width="116" height="34" rx="8" fill="var(--accent)"/>
-  <rect x="398" y="35" width="80" height="8" rx="4" fill="var(--on-accent)"/>
-  ${[0, 1, 2, 3].map((i) => `
-  <g transform="translate(${24 + i * 120} 80)">
-    <rect width="108" height="62" rx="10" fill="var(--surface-2)" stroke="var(--border)"/>
-    <rect x="12" y="14" width="40" height="8" rx="4" fill="var(--text-3)" opacity=".6"/>
-    <rect x="12" y="32" width="${[52, 30, 64, 44][i]}" height="16" rx="5" fill="var(--text)" opacity=".8"/>
-  </g>`).join('')}
-  ${[0, 1, 2, 3, 4].map((i) => {
-    const tones = ['violet', 'green', 'indigo', 'sky', 'amber'];
-    const y = 168 + i * 50;
-    return `
-  <g transform="translate(24 ${y})">
-    <circle cx="20" cy="20" r="18" fill="var(--t-${tones[i]}-bg)"/>
-    <circle cx="20" cy="20" r="7" fill="var(--t-${tones[i]})"/>
-    <rect x="52" y="9" width="${[150, 120, 170, 100, 140][i]}" height="9" rx="4.5" fill="var(--text)" opacity=".75"/>
-    <rect x="52" y="25" width="${[210, 180, 120, 230, 160][i]}" height="7" rx="3.5" fill="var(--text-3)" opacity=".5"/>
-    <rect x="420" y="12" width="52" height="16" rx="8" fill="var(--surface-3)"/>
-  </g>`;
-  }).join('')}
-</svg>`;

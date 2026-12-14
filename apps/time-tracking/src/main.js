@@ -9,7 +9,6 @@ import { toast } from './ui/toast.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { initUrlActions } from './ui/actions.js';
 import { withoutAction } from './lib/urlaction.js';
-import { authView } from './views/auth.js';
 
 const appRoot = document.getElementById('app');
 
@@ -50,22 +49,6 @@ async function start() {
     return;
   }
 
-  let signedIn = false;
-  try {
-    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-  } catch {
-    signedIn = false;
-  }
-
-  // Offline, the auth check can fail even though this device has a
-  // signed-in user's data; their local mirror is the session.
-  if (!signedIn && !navigator.onLine && offline.hasCache()) signedIn = true;
-
-  if (!signedIn) {
-    appRoot.replaceChildren(authView({ onSignedIn: boot }));
-    dismissSplash();
-    return;
-  }
   await boot();
 }
 

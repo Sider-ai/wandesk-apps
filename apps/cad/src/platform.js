@@ -52,33 +52,6 @@ export function wandeskEnv() {
   }
 }
 
-/** Inside the Wandesk desktop the user is always signed in and cannot sign out. */
-export function canSignOut() {
-  return wandeskEnv() !== 'app';
-}
-
-export async function isSignedIn() {
-  if (!wandeskAvailable()) return false;
-  try {
-    return (await Promise.resolve(wandesk.auth.isSignedIn())) === true;
-  } catch {
-    return false;
-  }
-}
-
-/** Must be called from a user gesture (opens a popup). */
-export async function signIn() {
-  await wandesk.auth.signIn();
-}
-
-export function signOut() {
-  try {
-    wandesk.auth.signOut();
-  } catch {
-    /* ignore */
-  }
-}
-
 export async function getUser() {
   try {
     return await wandesk.auth.getUser();

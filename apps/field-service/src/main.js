@@ -6,7 +6,6 @@ import './styles/views.css';
 import './styles/print.css';
 
 import { h, mount } from './ui/dom.js';
-import { icon } from './ui/icons.js';
 import { initTheme } from './ui/theme.js';
 import { toast } from './ui/toast.js';
 import { confirmDialog } from './ui/dialog.js';
@@ -23,7 +22,6 @@ import { startViews } from './ui/viewhost.js';
 import { showAlphaNotice } from './ui/alpha.js';
 import { maybeOnboard } from './views/onboarding.js';
 
-const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/field-service';
 const root = document.getElementById('app');
 
 initTheme();
@@ -37,39 +35,13 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol ==
 async function boot() {
   mount(root, h('div.boot', { role: 'status', 'aria-label': 'Loading' }, h('img', { src: './icons/icon-192.png', alt: '' })));
   app.env = platform.wandeskEnv();
-  if (await platform.isSignedIn()) {
-    await startSignedIn();
-  } else if (new URLSearchParams(location.search).has('demo')) {
+  if (new URLSearchParams(location.search).has('demo')) {
     await startDemo();
-  } else {
-    showWelcome();
-  }
-
-}
-
-async function handleSignIn() {
-  try {
-    await platform.signIn();
-    // Keep an invitation link so it is accepted right after signing in.
-    if (!location.hash.startsWith('#/join')) location.hash = '';
-    location.reload();
-  } catch (err) {
-    const code = err?.error || err?.code || err?.message;
-    if (code === 'auth_window_closed') return;
-    toast(code === 'popup_blocked' ? 'Allow pop-ups for this site to sign in.' : 'Sign in did not complete. Please try again.', { type: 'error' });
-  }
-}
-
-async function startSignedIn() {
-  let user;
-  try {
-    user = await platform.getUser();
-  } catch (err) {
-    console.error(err);
-    showWelcome('We could not reach your Wandesk account. Check your connection and try again.');
     return;
   }
-  app.user = { username: user.username, uuid: user.uuid };
+  let user = await platform.getUser().catch(() => null);
+  user ??= { username: 'Wandesk' };
+  app.user = user;
   app.avatarUrl = platform.cachedProfilePicture(user.username);
 
   // Which business: the person's own, or one they joined as a team member.
@@ -80,7 +52,7 @@ async function startSignedIn() {
   } catch (err) {
     // Guessing "your own business" here could open the wrong one.
     console.error('[field-service] could not read workspaces', err);
-    showWelcome('We could not load your businesses from Wandesk. Check your connection and try again.');
+    showError('We could not load your businesses from Wandesk. Check your connection and try again.');
     return;
   }
   const join = location.hash.startsWith('#/join') ? team.parseJoin(Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''))) : null;
@@ -92,7 +64,7 @@ async function startSignedIn() {
   app.team = workerUrl ? { url: workerUrl, role: joined ? joined.role : 'owner', business: joined?.business || '' } : null;
   const store = createStore({
     backend: workerUrl ? team.createWorkerBackend(workerUrl) : createWandeskBackend(globalThis.wandesk),
-    cache: createIdbCache(`user:${user.uuid}${workerUrl ? `:team:${workerUrl}` : ''}`),
+    cache: user.uuid && createIdbCache(`user:${user.uuid}${workerUrl ? `:team:${workerUrl}` : ''}`),
   });
   app.store = store;
   await store.init();
@@ -109,7 +81,7 @@ async function startSignedIn() {
     }),
     getState: () => store.state,
   });
-  platform.fetchProfilePicture(user.username).then((url) => {
+  if (user.uuid) platform.fetchProfilePicture(user.username).then((url) => {
     if (url && url !== app.avatarUrl) {
       app.avatarUrl = url;
       shell?.updateAccount();
@@ -237,104 +209,12 @@ async function startDemo() {
 let shell = null;
 function startApp() {
   if (import.meta.env.DEV) globalThis.__fieldService = app; // debugging and browser tests
-  shell = buildShell({ onSignIn: handleSignIn });
+  shell = buildShell();
   mount(root, shell.root);
   startViews(shell.main);
 }
 
-function showWelcome(error) {
-  const available = platform.wandeskAvailable();
-  const signInBtn = h(
-    'button.btn.primary.lg',
-    { type: 'button', disabled: !available || null, onClick: handleSignIn },
-    icon('log-in', 18),
-    'Sign in',
-  );
-  const demoBtn = h(
-    'button.btn.lg',
-    {
-      type: 'button',
-      onClick: async () => {
-        mount(root, h('div.boot', { role: 'status', 'aria-label': 'Loading demo' }, h('img', { src: './icons/icon-192.png', alt: '' })));
-        await startDemo();
-      },
-    },
-    'Explore the demo',
-  );
-  mount(
-    root,
-    h(
-      'div.welcome',
-      h(
-        'main.welcome-main',
-        h('div.brand', h('img', { src: './icons/icon-192.png', alt: '' }), 'Field Service'),
-        h('h1', 'Run your service business from one place.'),
-        h(
-          'p.lead',
-          'Win work with clear quotes, schedule your crew, track every visit, and get paid faster. Free and open source.',
-        ),
-        error ? h('div.notice.danger', { role: 'alert' }, icon('alert'), h('span', error)) : null,
-        location.hash.startsWith('#/join') ? h('div.notice.accent', icon('users'), h('span', 'You have been invited to join a business. Sign in with Wandesk to accept the invitation.')) : null,
-        !available ? h('div.notice.warning', { role: 'alert' }, icon('warning'), h('span', 'WanDesk could not be loaded, so signing in is unavailable right now. You can still explore the demo.')) : null,
-        h('div.cta', signInBtn, demoBtn),
-        h(
-          'ul.welcome-points',
-          [
-            ['users', 'Clients, properties, and full work history in one profile'],
-            ['file-pen', 'Quotes with optional items, deposits, and one-click conversion to jobs'],
-            ['calendar-days', 'Drag-and-drop schedule for one-off and recurring visits'],
-            ['receipt-text', 'Invoices, payments, and reports that show what you are owed'],
-          ].map(([ic, text]) => h('li', icon(ic), h('span', text))),
-        ),
-        h(
-          'div.welcome-foot',
-          h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('github', 16), 'Source on GitHub'),
-          h('span', 'Your data is stored in your own Wandesk account.'),
-        ),
-      ),
-      h('div.welcome-art', { 'aria-hidden': 'true', html: WELCOME_ART }),
-    ),
-  );
-  document.title = 'Field Service';
+function showError(message) {
+  mount(root, h('div.boot', h('p', { role: 'alert' }, message),
+    h('button.btn.primary', { type: 'button', onClick: () => location.reload() }, 'Try again')));
 }
-
-// Illustration: a simplified week schedule with visit blocks. Uses theme
-// tokens so it adapts to light and dark mode.
-const WELCOME_ART = `
-<svg viewBox="0 0 520 420" xmlns="http://www.w3.org/2000/svg" role="presentation">
-  <rect x="1" y="1" width="518" height="418" rx="18" fill="var(--surface)" stroke="var(--border-strong)"/>
-  <rect x="24" y="24" width="140" height="14" rx="7" fill="var(--text)" opacity=".85"/>
-  <rect x="24" y="48" width="90" height="10" rx="5" fill="var(--text-3)" opacity=".5"/>
-  <rect x="396" y="22" width="100" height="32" rx="8" fill="var(--accent)"/>
-  <rect x="414" y="34" width="64" height="8" rx="4" fill="var(--on-accent)"/>
-  <g fill="var(--text-3)" opacity=".55">
-    ${[0, 1, 2, 3, 4].map((i) => `<rect x="${70 + i * 88}" y="84" width="40" height="8" rx="4"/>`).join('')}
-  </g>
-  <g stroke="var(--border)">
-    ${[0, 1, 2, 3, 4, 5].map((i) => `<line x1="${60 + i * 88}" y1="104" x2="${60 + i * 88}" y2="396"/>`).join('')}
-    ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<line x1="24" y1="${104 + i * 48}" x2="496" y2="${104 + i * 48}"/>`).join('')}
-  </g>
-  <g>
-    <rect x="66" y="112" width="76" height="62" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-    <rect x="74" y="122" width="46" height="7" rx="3.5" fill="var(--accent-text)"/>
-    <rect x="74" y="136" width="56" height="6" rx="3" fill="var(--accent-text)" opacity=".5"/>
-    <rect x="154" y="160" width="76" height="86" rx="8" fill="var(--success-soft)" stroke="var(--success)"/>
-    <rect x="162" y="170" width="50" height="7" rx="3.5" fill="var(--success)"/>
-    <rect x="162" y="184" width="40" height="6" rx="3" fill="var(--success)" opacity=".5"/>
-    <rect x="242" y="112" width="76" height="110" rx="8" fill="var(--warning-soft)" stroke="var(--warning)"/>
-    <rect x="250" y="122" width="44" height="7" rx="3.5" fill="var(--warning)"/>
-    <rect x="250" y="136" width="56" height="6" rx="3" fill="var(--warning)" opacity=".5"/>
-    <rect x="330" y="208" width="76" height="62" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-    <rect x="338" y="218" width="52" height="7" rx="3.5" fill="var(--accent-text)"/>
-    <rect x="418" y="136" width="72" height="62" rx="8" fill="var(--info-soft)" stroke="var(--info)"/>
-    <rect x="426" y="146" width="40" height="7" rx="3.5" fill="var(--info)"/>
-    <rect x="66" y="256" width="76" height="86" rx="8" fill="var(--info-soft)" stroke="var(--info)"/>
-    <rect x="74" y="266" width="50" height="7" rx="3.5" fill="var(--info)"/>
-    <rect x="242" y="280" width="76" height="62" rx="8" fill="var(--success-soft)" stroke="var(--success)"/>
-    <rect x="250" y="290" width="44" height="7" rx="3.5" fill="var(--success)"/>
-    <rect x="418" y="300" width="72" height="62" rx="8" fill="var(--warning-soft)" stroke="var(--warning)"/>
-    <rect x="426" y="310" width="48" height="7" rx="3.5" fill="var(--warning)"/>
-  </g>
-  <line x1="24" y1="232" x2="496" y2="232" stroke="var(--danger)" stroke-width="2"/>
-  <circle cx="24" cy="232" r="5" fill="var(--danger)"/>
-</svg>`;

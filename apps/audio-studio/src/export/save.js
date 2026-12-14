@@ -213,7 +213,6 @@ export async function saveDocument(app, doc, { saveAs = false, copy = false } = 
   const inPlace = path && ext !== 'aac' && !VIDEO_EXTENSIONS.includes(ext);
   const format = inPlace ? formatForName(path) : null;
   if (!saveAs && !copy && path && format && getFormat(format)) {
-    if (!wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) return false;
     // The Files panel shows "Saving" while the write is in progress.
     doc.saving = true;
     app.emit?.('documents');
@@ -275,11 +274,6 @@ export async function saveFlow(app, doc, { mode = 'export', range = null } = {})
     let path = null;
     let dir = null;
     if (r.location.type === 'wandesk') {
-      if (!wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) {
-        app.notify('Sign in to Wandesk to save there, or choose This device.', { error: true });
-        initial = r;
-        continue;
-      }
       dir = r.location.dir || (await wandesk.appDir());
       path = wandesk.joinPath(dir, r.fileName);
       const isCurrent = mode === 'saveAs' && doc.source?.type === 'wandesk' && doc.source.path === path;

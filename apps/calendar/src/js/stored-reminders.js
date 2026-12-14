@@ -2,7 +2,6 @@
 import { reminderEntries, leadText, MAX_REMINDER_MIN } from './reminders.js';
 import { formatTimeRange } from './date-utils.js';
 import { PUSH_CHANNEL, PUSH_OPTIONS } from './push.js';
-import { isSignedIn } from './auth.js';
 import { listAllEntries } from './store.js';
 
 const PREFIX = 'cal:reminder:';
@@ -55,7 +54,7 @@ function content(item, hour12) {
 
 export function createStoredReminders({
   store, kv, getWandesk = () => typeof wandesk !== 'undefined' ? wandesk : null,
-  signedIn = isSignedIn, now = () => Date.now(),
+  now = () => Date.now(),
   refresh = () => store.load(),
   locks = typeof navigator !== 'undefined' ? navigator.locks : null,
 }) {
@@ -73,7 +72,7 @@ export function createStoredReminders({
 
   function usable() {
     const p = getWandesk();
-    return signedIn() && p && ['web', 'app'].includes(p.env) && p.notifications && !unavailable;
+    return p && ['web', 'app'].includes(p.env) && p.notifications && !unavailable;
   }
 
   function failed(err) {

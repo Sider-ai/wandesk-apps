@@ -5,7 +5,6 @@
 import { h, announce } from '../lib/dom.js';
 import { openDialog, confirmDialog } from '../ui/dialog.js';
 import { icon } from '../ui/icons.js';
-import * as wandesk from '../storage/cloud.js';
 
 /** "Today 14:05", "Yesterday", "3 Oct" (pure, `now` injectable). */
 export function formatWhen(ms, now = Date.now()) {
@@ -106,14 +105,10 @@ export async function openLocalProjects(app) {
   });
   render();
 
-  const canSignIn = Boolean(wandesk.sdk()) && wandesk.env() !== 'app' && !wandesk.isSignedIn();
   const body = h(
     'div.local-projects',
     list,
     empty,
-    canSignIn
-      ? h('div.lp-cloud', icon('cloud', 16), h('span', 'Sign in to Wandesk to save projects to your cloud and open them on any device.'), h('button.btn.sm', { type: 'button', onclick: () => (closeDialog?.(null), app.signIn?.()) }, 'Sign in'))
-      : null,
   );
   const footerStart = h('button.btn', { type: 'button', onclick: () => (closeDialog?.(null), app.commands.run('file.openLocal')) }, icon('upload', 14), h('span', 'Open from this device...'));
   const r = await openDialog({

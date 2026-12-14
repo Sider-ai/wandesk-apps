@@ -66,7 +66,7 @@ export function importSettingsValues(app, values) {
 
 /** A settings file: from Wandesk when signed in, else from this device. */
 async function pickSettingsFile() {
-  if (wandesk.sdk() && wandesk.isSignedIn()) {
+  if (wandesk.sdk()) {
     const [item] = await wandesk.pickFiles({ multiple: false, accept: '.json' });
     if (!item) return null;
     const blob = typeof item.read === 'function' ? await item.read() : await wandesk.readFile(item.path);

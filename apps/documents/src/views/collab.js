@@ -51,7 +51,7 @@ function holdEditing(engine) {
 
 const MODE_REASONS = { 'content controls without text': 'form fields that are still empty', 'line feeds inside a run': 'text this editor keeps as a single run' };
 
-export function createCollaboration({ editor, pkg, doc, local, error, onChange = () => {}, documentName, user, saveFirst, exportDocx, exportPdf, signIn = async () => true, readOnly = () => false, baseAssets = () => Object.keys(pkg()?.assets || {}) }) {
+export function createCollaboration({ editor, pkg, doc, local, error, onChange = () => {}, documentName, user, saveFirst, exportDocx, exportPdf, readOnly = () => false, baseAssets = () => Object.keys(pkg()?.assets || {}) }) {
   let live = null, starting = null, liveModule = null, dialog = null, destroyed = false;
   const loadLive = () => (liveModule ||= import('../collab/live.js'));
   // The room an owner shared this file in, looked up while the editor loads rather than after.
@@ -216,7 +216,6 @@ export function createCollaboration({ editor, pkg, doc, local, error, onChange =
       if (readOnly()) throw new Error('This document is open read-only, so it cannot be edited together. Save a copy first.');
       engine.finishComposition();
       if (!local) {
-        if (!await signIn()) throw new Error('Sign in to Wandesk to share this document.');
         // A template or other file whose edits go to a new .docx (inside the Wandesk desktop, at the first Save) is
         // shared as that .docx, as a new document is: the room must not be the template's, nor the file it writes.
         if (!doc.path || doc.waitsForPlace) { progress('Saving the document first…'); await saveFirst(); }

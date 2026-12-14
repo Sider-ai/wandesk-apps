@@ -100,7 +100,7 @@ export class FileService {
 
   /** Files go to the Wandesk cloud when signed in or running inside the Wandesk desktop. */
   get cloud() {
-    return Boolean(this.wandesk?.fs && (this.app.env === 'app' || this.app.user));
+    return Boolean(this.wandesk?.fs);
   }
 
   // ---- encoding ----
@@ -397,15 +397,6 @@ export class FileService {
     let suggested = suggestFileName(current);
     if (copy) suggested = `${stripExtension(suggested)} copy${NATIVE_EXT}`;
 
-    if (!this.cloud && this.app.onSignIn && this.app.prefs.get('filesOfferSignIn') !== false) {
-      const choice = await this.#offerSignIn(copy);
-      if (!choice) return false;
-      if (choice === 'signin') {
-        await this.app.onSignIn();
-        if (!this.cloud) return false;
-      }
-    }
-
     const enc = await this.encode(editor, { copy });
     if (this.cloud) return this.#saveAsCloud(editor, enc, suggested, { copy });
     if (fsAccessAvailable()) return this.#saveAsHandle(editor, enc, suggested, { copy });
@@ -413,26 +404,6 @@ export class FileService {
     if (!copy) this.#markSaved(editor, enc, { kind: 'download', name: suggested });
     else this.app.notify(`Downloaded "${suggested}"`);
     return true;
-  }
-
-  async #offerSignIn(copy) {
-    const skip = h('input', { type: 'checkbox', id: 'files-skip-signin' });
-    const choice = await openDialog({
-      title: copy ? 'Save a Copy' : 'Save',
-      body: h(
-        'div.files-signin',
-        h('p.dialog-message', 'Sign in to save to your Wandesk cloud. Your files stay in your own storage and open from any device.'),
-        h('p.dialog-message.muted', 'Or save the file to this computer instead.'),
-        h('div.form-row.check', skip, h('label', { for: 'files-skip-signin' }, "Don't ask again")),
-      ),
-      buttons: [
-        { label: 'Save to This Computer', value: 'local', left: true },
-        { label: 'Cancel', value: null },
-        { label: 'Sign In', value: 'signin', primary: true },
-      ],
-    });
-    if (choice && skip.checked) this.app.prefs.set('filesOfferSignIn', false);
-    return choice;
   }
 
   async #saveAsCloud(editor, enc, suggested, { copy }) {

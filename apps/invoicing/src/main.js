@@ -6,7 +6,6 @@ import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { toast } from './ui/toast.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
-import { authView } from './views/auth.js';
 import { offlineEnabled, setOfflineEnabled, readSnapshot, serializeSnapshot, writeSnapshot } from './lib/snapshot.js';
 
 const appRoot = document.getElementById('app');
@@ -134,21 +133,6 @@ async function start() {
     return;
   }
 
-  let signedIn = false;
-  let unreachable = false;
-  try {
-    signedIn = await withTimeout(wandesk.auth.isSignedIn(), 8000);
-  } catch {
-    // Failing is not the same as answering "no": a signed-out account must
-    // see the sign-in screen, while an unreachable one gets its device copy.
-    unreachable = true;
-  }
-
-  if (!signedIn) {
-    if ((unreachable || !navigator.onLine) && bootOffline()) return;
-    appRoot.replaceChildren(authView({ onSignedIn: boot }));
-    return;
-  }
   await boot();
 }
 

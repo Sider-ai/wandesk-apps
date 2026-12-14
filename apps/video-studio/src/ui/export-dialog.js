@@ -570,8 +570,7 @@ export function openExportDialog(ctx) {
   async function saveToVideos(r, statusEl) {
     statusEl.textContent = 'Saving to Wandesk...';
     try {
-      const user = ctx.account?.user || (await wandesk.auth.getUser());
-      const item = await wandesk.fs.write(`/${user.username}/Videos/${r.fileName}`, r.blob, { dedupeName: true, createMissingParents: true, overwrite: false });
+      const item = await wandesk.fs.write(`/Videos/${r.fileName}`, r.blob, { dedupeName: true, createMissingParents: true, overwrite: false });
       statusEl.textContent = `Saved to ${item?.path || `Videos/${r.fileName}`}`;
       announce(`Saved ${r.fileName} to Wandesk`);
     } catch (err) {

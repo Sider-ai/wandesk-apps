@@ -1,8 +1,7 @@
-// Entry point: gate on Wandesk auth, then mount the app and load contacts.
 // One exception: when another WanDesk app launches us as its contacts API (see
 // src/api/), there is no UI to mount — see bootService() at the bottom.
 import './styles.css'
-import { hasWandesk, isWandeskApp, isSignedIn } from './env.js'
+import { hasWandesk, isWandeskApp } from './env.js'
 import { store } from './store.js'
 import { mountApp } from './ui/app.js'
 import { readLaunchContext } from './api/protocol.js'
@@ -11,7 +10,7 @@ import { startApiServer } from './api/server.js'
 import { createSampleDataPopulator } from './demo.js'
 
 window.contacts = { populateSampleData: createSampleDataPopulator(() =>
-  !launch.serviceMode && (isWandeskApp() || isSignedIn()) ? store : null,
+  !launch.serviceMode && hasWandesk ? store : null,
 ) }
 
 // The browser HTTP cache can otherwise hand back stale KV responses right after
@@ -44,39 +43,6 @@ function fatal(title, message) {
     </div>`
 }
 
-function showSignIn() {
-  root.removeAttribute('aria-busy')
-  root.innerHTML = `
-    <div class="gate">
-      <div class="gate__card">
-        <img class="gate__mark" src="./icon.svg" width="76" height="76" alt="" />
-        <h1 class="gate__title">Contacts</h1>
-        <p class="gate__lead">Your private address book, synced to your Wandesk cloud. Free, no ads — your data stays in your account.</p>
-        <button class="btn btn--primary btn--lg" data-signin>Sign in</button>
-        <p class="gate__error" data-signin-error hidden></p>
-      </div>
-    </div>`
-  const btn = root.querySelector('[data-signin]')
-  const errEl = root.querySelector('[data-signin-error]')
-  btn.addEventListener('click', async () => {
-    btn.disabled = true
-    btn.classList.add('is-loading')
-    errEl.hidden = true
-    try {
-      await window.wandesk.auth.signIn()
-      boot()
-    } catch (_e) {
-      // A cancelled popup is normal; a real failure should say something.
-      errEl.textContent = 'Sign-in didn’t complete. Please try again.'
-      errEl.hidden = false
-      btn.disabled = false
-      btn.classList.remove('is-loading')
-    }
-  })
-}
-
-// Who (if anyone) launched us, and how — resolved once at startup, before any
-// sign-in flow, so a boot after signing in still knows its caller.
 let launch = { callerApp: '', serviceMode: false, inWandeskApp: false }
 
 async function boot() {
@@ -243,10 +209,6 @@ function init() {
   launch = readLaunchContext(window)
   if (launch.serviceMode) {
     bootService()
-    return
-  }
-  if (!isWandeskApp() && !isSignedIn()) {
-    showSignIn()
     return
   }
   boot()

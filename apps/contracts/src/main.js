@@ -5,7 +5,6 @@ import { store } from './lib/store.js';
 import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
-import { authView } from './views/auth.js';
 import { startFeedSync } from './lib/calendar.js';
 
 const appRoot = document.getElementById('app');
@@ -46,21 +45,6 @@ async function start() {
     return;
   }
 
-  let signedIn = false;
-  try {
-    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-  } catch {
-    signedIn = false;
-  }
-
-  if (!signedIn) {
-    // The sign-in view stays on screen until the shell replaces it, which is
-    // the whole boot later. Without this the last thing it said — a disabled
-    // "Waiting for Wandesk…" button — stayed up for the seconds the data took
-    // to load, after WanDesk had already answered.
-    appRoot.replaceChildren(authView({ onSignedIn: () => { showBooting(); boot(); } }));
-    return;
-  }
   await boot();
 }
 

@@ -1,7 +1,6 @@
 import { el } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
-import { session } from '../lib/session.js';
 import * as P from '../lib/cloud.js';
 
 /**
@@ -25,7 +24,7 @@ export function documentName(name) {
  * sign-in question covers it) are asked about elsewhere.
  */
 export function asksToSave(doc) {
-  return !!doc && !doc.autosave && doc.dirty && !!doc.exporter && doc.writes !== false && !doc._deleted && !doc.waitsForPlace && !session.signedOut;
+  return !!doc && !doc.autosave && doc.dirty && !!doc.exporter && doc.writes !== false && !doc._deleted && !doc.waitsForPlace;
 }
 
 /** The question about changes AutoSave is not writing: 'save', 'discard', or 'stay'. */
@@ -95,8 +94,6 @@ export async function readyToClose({ open, leaveDialog }) {
     const choice = await leaveDialog(doc, { unsaveable: !!view.unsaveable, undelivered: !!view.undelivered });
     if (!still() || choice === 'stay') return false;
     if (choice === 'leave') return true;
-    // 'sign-in': with a session the save can go through; then try again.
-    if (!await session.signIn() || !still()) return false;
   }
 }
 

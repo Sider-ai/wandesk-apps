@@ -10,11 +10,6 @@ export function wandeskEnv() {
   return sdk()?.env || 'web';
 }
 
-/** Inside the Wandesk desktop the session belongs to Wandesk, so no sign out. */
-export function canSignOut() {
-  return wandeskEnv() !== 'app';
-}
-
 export function isSignedIn() {
   try {
     return !!sdk()?.auth?.isSignedIn();
@@ -26,7 +21,7 @@ export function isSignedIn() {
 let userPromise = null;
 export function currentUser({ refresh = false } = {}) {
   if (refresh) userPromise = null;
-  userPromise ||= sdk().auth.getUser().then((u) => ({ uuid: String(u.uuid), username: String(u.username || ''), email: u.email || null }));
+  userPromise ||= sdk().auth.getUser().then((u) => u && ({ uuid: String(u.uuid), username: String(u.username || ''), email: u.email || null }));
   userPromise.catch(() => { userPromise = null; });
   return userPromise;
 }
@@ -35,14 +30,6 @@ export async function signIn() {
   await sdk().auth.signIn();
   userPromise = null;
   return currentUser();
-}
-
-export async function signOut() {
-  try {
-    await sdk().auth.signOut();
-  } finally {
-    userPromise = null;
-  }
 }
 
 const pictureCache = new Map();

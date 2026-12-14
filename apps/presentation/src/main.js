@@ -184,7 +184,6 @@ const app = document.querySelector("#app");
 let accountRequest = 0,
   documentRequest = 0,
   fontRequest = 0;
-let loginPromise = null;
 let account = null,
   doc = null,
   index = 0,
@@ -192,7 +191,6 @@ let account = null,
   history = new History(),
   theme = "studio",
   view = "home",
-  signingOut = false,
   savingDocument = null;
 let accountPicture = null,
   accountPictureRequest = 0;
@@ -580,24 +578,8 @@ function accountItems({ ownAccount = true } = {}) {
   ];
   if (!ownAccount) return settings;
   return [
-    { header: account ? account.username : "Not signed in" },
+    { header: account?.username || "Wandesk" },
     ...settings,
-    ...(!account
-      ? [
-          { separator: true },
-          {
-            label: "Sign in with Wandesk",
-            icon: "User",
-            hint: "Save presentations to your own cloud",
-            onSelect: () => login(),
-          },
-        ]
-      : cloud.canSignOut()
-        ? [
-            { separator: true },
-            { label: "Sign out", icon: "LogOut", onSelect: run(logout) },
-          ]
-        : []),
   ];
 }
 // A picture is optional and never holds up signing in or opening a document.
@@ -677,9 +659,6 @@ function accountButton() {
 function sdkUserMenu() {
   return userMenu({
     cls: view === "editor" ? "desktop-only" : "",
-    onSignOut: run(logout),
-    onSignIn: () => cloud.user().then(adoptAccount).catch(fail),
-    onSignedOut: accountSignedOut,
   });
 }
 // An SDK that arrived after the first screen brings <wandesk-user-menu> with
@@ -691,26 +670,12 @@ function adoptLateUserMenu() {
   current.parentElement?.querySelector(".apps-btn")?.remove();
   current.replaceWith(...[accountButton(), sdkUserMenu()].filter(Boolean));
 }
-// The element signed out by itself: the header and the library follow.
-function accountSignedOut() {
-  if (!account || signingOut) return;
-  accountRequest++;
-  loginPromise = null;
-  setAccount(null);
-  if (view === "home") home(false).catch(fail);
-  else refreshAccountUi();
-}
-// Saving is where WanDesk comes in: a guest's button says so up front, and the
-// click opens the sign-in before the save.
 function saveButton() {
   return button(
-    account ? "Save" : "Sign in to save",
+    "Save",
     "Cloud",
     run(() => saveCloud()),
     "secondary save-button",
-    account
-      ? {}
-      : { title: "Sign in to Wandesk to keep this presentation in your cloud" },
   );
 }
 // The header's account and save buttons follow the account; a focused button
@@ -874,27 +839,6 @@ async function shortcutsDialog() {
     cancel: null,
   });
 }
-function login() {
-  if (!loginPromise) {
-    const pending = connectAccount().finally(() => {
-      if (loginPromise === pending) loginPromise = null;
-    });
-    loginPromise = pending;
-  }
-  return loginPromise;
-}
-async function connectAccount() {
-  const request = ++accountRequest;
-  try {
-    const connected = await cloud.signIn();
-    if (request !== accountRequest) return false;
-    return applyAccount(connected, request);
-  } catch (e) {
-    // Closing the sign-in window is not an error worth reporting.
-    if (request === accountRequest && e?.code !== "cancelled") fail(e);
-    return false;
-  }
-}
 async function applyAccount(connected, request) {
   setAccount(connected);
   if (view === "home") await home(false);
@@ -920,36 +864,8 @@ async function applyAccount(connected, request) {
 // The SDK opens its own sign-in before a cloud call made without a session
 // and reports the user afterwards; the app follows it like its own sign-in.
 function adoptAccount(user) {
-  if (!user || account || loginPromise || signingOut) return;
+  if (!user || account) return;
   applyAccount(user, ++accountRequest).catch(fail);
-}
-
-async function logout() {
-  if (signingOut) return;
-  signingOut = true;
-  documentRequest++;
-  const before = document.activeElement;
-  const progress = el(
-    "dialog",
-    { class: "dialog", "aria-label": "Signing out" },
-    el("p", { class: "dialog-body", role: "status" }, "Signing out…"),
-  );
-  progress.addEventListener("cancel", (e) => e.preventDefault());
-  document.body.append(progress);
-  progress.showModal();
-  try {
-    if (!(await leaveEditor())) return;
-    accountRequest++;
-    loginPromise = null;
-    await cloud.signOut();
-    setAccount(null);
-    return home();
-  } finally {
-    signingOut = false;
-    progress.close();
-    progress.remove();
-    if (before?.isConnected) before.focus();
-  }
 }
 
 // Replacing the whole screen drops focus onto <body>; land keyboard and
@@ -987,7 +903,7 @@ async function home(cancelOpen = true, { focus = true } = {}) {
 }
 async function loadLibrary(req = ++homeRequest, requestOwner = owner()) {
   const [cloudResult, draftResult] = await Promise.allSettled([
-    account ? cloud.listFiles() : [],
+    cloud.listFiles(),
     drafts.listDrafts(requestOwner),
   ]);
   if (draftResult.status === "fulfilled")
@@ -998,7 +914,7 @@ async function loadLibrary(req = ++homeRequest, requestOwner = owner()) {
   localDrafts = draftResult.status === "fulfilled" ? draftResult.value : [];
   // Listed at once from this device's record, then again once each file has
   // been looked up where the drive keeps it now.
-  recentFiles = account ? recent.recentFiles(requestOwner) : [];
+  recentFiles = recent.recentFiles(requestOwner);
   if (recentFiles.length)
     recent.refreshRecent(requestOwner).then((found) => {
       if (req !== homeRequest || view !== "home" || owner() !== requestOwner)
@@ -1123,23 +1039,6 @@ function renderHome() {
           deckThemes().map((t) => ({ ...t, preview: themePreview(t.key) })),
           (key) => run(() => newThemeDeck(key))(),
         ),
-        !account &&
-          el(
-            "div",
-            { class: "cloud-banner" },
-            el("div", { class: "banner-icon" }, icon("Cloud", 22)),
-            el(
-              "div",
-              {},
-              el("strong", {}, "Your ideas, wherever you go."),
-              el(
-                "p",
-                {},
-                "Sign in to save real PowerPoint files in your Wandesk cloud.",
-              ),
-            ),
-            button("Connect WanDesk", "ArrowRight", () => login(), "secondary"),
-          ),
         el(
           "section",
           { class: "library", "aria-label": "Your presentations" },
@@ -1832,7 +1731,6 @@ async function leaveEditor() {
     // the draft keeps the edits if they leave anyway.
     if (
       doc.path &&
-      account &&
       revision !== savedRevision &&
       !doc.leaveUnsaved
     ) {
@@ -1958,7 +1856,6 @@ function rememberOpened(target) {
 // `pristine` marks the deck the app opened with: it gets a recovery draft
 // only once it is edited, so opening the app never litters the library.
 async function openDocument(load, { pristine = false } = {}) {
-  if (signingOut) return false;
   const request = ++documentRequest;
   cancelFontCandidates();
   let candidate = null;
@@ -2072,7 +1969,6 @@ function releaseDraftLocks() {
     }
 }
 async function recover(draft) {
-  if (signingOut) return;
   if (deletingDrafts.has(draft.id)) {
     toast("This draft is being deleted.");
     return;
@@ -2312,9 +2208,7 @@ async function renameCloudPath(path, name) {
   return renamed;
 }
 async function openPicker() {
-  if (signingOut) return;
   const request = ++documentRequest;
-  if (!account && !(await login())) return;
   if (request !== documentRequest) return;
   if (!cloud.canPickFiles())
     throw new Error(
@@ -2325,8 +2219,7 @@ async function openPicker() {
   if (
     file &&
     request === documentRequest &&
-    accountVersion === accountRequest &&
-    !signingOut
+    accountVersion === accountRequest
   )
     await openCloud(file);
 }
@@ -2522,7 +2415,7 @@ function scheduleSave(delay) {
   const target = doc;
   autosaveTimer = setTimeout(() => {
     // A file that changed elsewhere waits for the person's decision.
-    if (doc !== target || !target?.path || !account || target.conflict) return;
+    if (doc !== target || !target?.path || target.conflict) return;
     // The online listener saves once the connection returns.
     if (navigator.onLine === false) {
       target.saveError = { message: "You are offline.", offline: true };
@@ -2752,10 +2645,6 @@ async function saveCloud(
   const target = chosen?.target ?? doc;
   await settled();
   if (!target || (doc !== target && !chosen)) return false;
-  if (!account) {
-    if (!explicit) return false;
-    if (!(await login())) return false;
-  }
   // Inside the Wandesk desktop the first file goes where the person chooses in
   // Wandesk's Save dialog, which writes it; closing the dialog saves nothing.
   // Autosave and its retries never open it: a presentation without a file
@@ -2862,7 +2751,7 @@ async function saveCloud(
         message: cloud.errorMessage(error) || "WanDesk could not save the file.",
         offline: navigator.onLine === false,
       };
-      if (doc === target && target.path && account) {
+      if (doc === target && target.path) {
         retryDelay = Math.min(
           retryDelay ? retryDelay * 2 : RETRY_MS,
           RETRY_MAX_MS,
@@ -3069,7 +2958,6 @@ async function copyOf(target, useDialog) {
         keep: true,
       });
   if (!name?.trim() || doc !== target) return;
-  if (!account && !(await login())) return;
   if (doc !== target) return;
   await settled();
   if (doc !== target) return;
@@ -7945,7 +7833,7 @@ const menuFor = (label, items) => (anchor) =>
 let recentListRequest = 0,
   recentListAt = 0;
 function loadRecentList({ again = true } = {}) {
-  if (!account || view === "home") return;
+  if (view === "home") return;
   // A menu opened again soon after does not read the folder again.
   if (!again && Date.now() - recentListAt < 20000) return;
   recentListAt = Date.now();
@@ -7967,11 +7855,11 @@ function recentMenuItems() {
   const open = doc?.path;
   const seen = new Set();
   const list = [
-    ...(account ? files : []).map((f) => ({
+    ...files.map((f) => ({
       ...f,
       at: Number(f.modified || f.created || 0) * 1000,
     })),
-    ...(account ? recent.recentFiles(owner()) : []).map((r) => ({
+    ...recent.recentFiles(owner()).map((r) => ({
       ...r,
       at: cloud.modifiedMs(r) ?? r.at ?? 0,
     })),
@@ -18895,7 +18783,6 @@ async function insertDroppedImages(images) {
 window.addEventListener(
   "hashchange",
   run(async () => {
-    if (signingOut) return;
     if (location.hash === LIBRARY_HASH) {
       if (view === "home") return;
       if (await leaveEditor()) await home();
@@ -18913,7 +18800,7 @@ window.addEventListener("online", () => {
   if (!doc) return;
   if (doc.saveError?.offline) doc.saveError = null;
   updateSaveStatus();
-  if (doc.path && account && revision !== savedRevision && !doc.conflict)
+  if (doc.path && revision !== savedRevision && !doc.conflict)
     saveCloud(false).catch(fail);
 });
 window.addEventListener("offline", () => {
@@ -19027,7 +18914,7 @@ function closeWindow() {
     .finally(() => (closing = null));
 }
 async function readyToClose() {
-  if (view !== "editor" || !doc || signingOut) return true;
+  if (view !== "editor" || !doc) return true;
   const target = doc;
   await settled();
   if (doc !== target) return false;

@@ -255,29 +255,11 @@ export function createApp({ backend, root }) {
           'sep',
           { label: 'Keyboard shortcuts', icon: 'keyboard', hint: singleKeysOn() ? '?' : undefined, run: () => openShortcuts() },
           { label: 'About Surveys', icon: 'info', run: () => aboutDialog() },
-          // Inside the Wandesk desktop the app lives in the user's session:
-          // signing out is the desktop's job, not ours.
-          backend.env !== 'app' && backend.mode === 'wandesk' ? 'sep' : null,
-          backend.env !== 'app' && backend.mode === 'wandesk'
-            ? { label: 'Sign out', icon: 'logout', run: () => signOut() }
-            : null,
         ],
         { align: 'end', label: 'Account' },
       );
     });
     return btn;
-  }
-
-  async function signOut() {
-    await app.flushAll();
-    // Respondents' answers must not stay on a shared computer, including
-    // through another open tab of the app.
-    announce({ signingOut: true });
-    await responses.clear();
-    await backend.auth.signOut();
-    // Only now: a tab reloading sooner would start up still signed in.
-    announce({ signedOut: true });
-    location.reload();
   }
 
   function aboutDialog() {
@@ -488,40 +470,5 @@ export function showAlphaNotice(app) {
 }
 
 /* ---- Sign-in screen (website mode, signed out) ---- */
-
-export function renderSignIn(root, { onSignIn }) {
-  const btn = h('button', { type: 'button', class: 'btn btn-primary btn-lg' }, 'Sign in');
-  const err = h('p', { class: 'signin-error', role: 'alert' });
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    err.textContent = '';
-    try {
-      await onSignIn();
-    } catch {
-      err.textContent = 'Sign in did not complete. Please try again.';
-      btn.disabled = false;
-    }
-  });
-  const localUrl = new URL(location.href);
-  localUrl.searchParams.set('local', '');
-  replace(
-    root,
-    h(
-      'main',
-      { class: 'signin', id: 'main' },
-      h(
-        'div',
-        { class: 'signin-card' },
-        brandMark(48),
-        h('h1', null, 'Surveys'),
-        h('p', { class: 'muted' }, 'Create surveys, share them with a link, and see the results as they come in. Everything is stored in your own Wandesk account.'),
-        btn,
-        err,
-        h('a', { class: 'signin-alt', href: localUrl.href.replace('local=', 'local') }, 'Try it without an account (stays in this browser)'),
-      ),
-      h('p', { class: 'signin-foot' }, h('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Powered by Wandesk')),
-    ),
-  );
-}
 
 export { coerce, toast, toastError };

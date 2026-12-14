@@ -58,7 +58,7 @@ export function scriptHelpers(app, log) {
       const options = conformOptions(format, { ...base, ...o, format, settings: { ...base.settings, ...(o.settings || {}) } }).options;
       const name = withExtension(sanitizeFileName(o.name || stripExtension(doc.name)) || 'Untitled', format);
       const blob = await encodeDoc(doc, options);
-      if (o.folder && wandesk.isSignedIn()) {
+      if (o.folder) {
         const path = wandesk.joinPath(o.folder, name);
         await wandesk.writeFile(path, blob);
         return { path };
@@ -171,7 +171,7 @@ log('Markers:', doc.state.markers.length);`,
 ];
 
 async function pickScript() {
-  if (wandesk.sdk() && wandesk.isSignedIn()) {
+  if (wandesk.sdk()) {
     const [item] = await wandesk.pickFiles({ multiple: false, accept: '.js,.mjs' });
     if (!item) return null;
     const blob = typeof item.read === 'function' ? await item.read() : await wandesk.readFile(item.path);

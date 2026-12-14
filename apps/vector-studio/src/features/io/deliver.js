@@ -7,7 +7,7 @@
 import { createZip } from './zip.js';
 
 export function canSaveToWandesk(app) {
-  return Boolean(app?.wandesk?.ui?.showSaveFilePicker && app.user);
+  return Boolean(app?.wandesk?.ui?.showSaveFilePicker);
 }
 
 export function downloadBlob(blob, name) {

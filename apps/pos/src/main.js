@@ -8,7 +8,6 @@ import { startAutoSync } from './lib/sync.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
-import { authView } from './views/auth.js';
 
 const appRoot = document.getElementById('app');
 
@@ -36,21 +35,10 @@ async function start() {
     return;
   }
 
-  let signedIn = false;
-  try {
-    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-  } catch {
-    signedIn = false;
-  }
-
-  if (!signedIn) {
-    appRoot.replaceChildren(authView({ onSignedIn: () => boot({ freshSignIn: true }) }));
-    return;
-  }
   await boot();
 }
 
-async function boot({ freshSignIn = false } = {}) {
+async function boot() {
   try {
     await store.init();
   } catch (err) {
@@ -69,13 +57,6 @@ async function boot({ freshSignIn = false } = {}) {
     }
     showError('Couldn’t load your store', 'Something went wrong talking to your Wandesk cloud.', () => location.reload());
     return;
-  }
-
-  // The documented recovery for a forgotten manager PIN: signing out and
-  // back in with the account clears it - the account is the real authority,
-  // the PIN only a counter-height barrier. A plain reload never lands here.
-  if (freshSignIn && store.settings.pin) {
-    store.updateSettings({ pin: null }).catch((err) => console.error(err));
   }
 
   // Settings win over the pre-paint localStorage value (they sync across devices).

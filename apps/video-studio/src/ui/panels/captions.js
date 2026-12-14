@@ -195,14 +195,10 @@ function stepProgress(steps, label) {
 }
 
 /** Sign-in prompt for the AI caption tools when signed out. */
-function signInState(ctx, title, text) {
-  const btn = ctx.account?.onSignIn ? h('button.btn.primary', { type: 'button', onclick: () => ctx.account.onSignIn() }, icon('cloud', 16), 'Sign in to Wandesk') : null;
-  return { el: emptyState('user', title, text, btn), sync() {} };
-}
 
 function autoPanel(ctx, opts, save) {
   const { store } = ctx;
-  if (!aiAvailable(ctx)) return signInState(ctx, 'Sign in to generate captions', 'Generated captions turn speech into text with Wandesk AI, so they need a Wandesk account. You can still import subtitle files or add captions by hand.');
+  if (!aiAvailable(ctx)) return { el: emptyState('cloud', 'Wandesk AI is unavailable', 'Import subtitle files or add captions by hand.'), sync() {} };
   const lang = selectField({ label: 'Spoken language', options: LANGUAGES, value: opts.language, onChange: (v) => { opts.language = v; save(); } });
   const scope = segmented({
     label: 'Listen to',
@@ -319,7 +315,7 @@ function songLabel(clip, asset) {
  */
 function lyricsPanel(ctx, opts, save) {
   const { store } = ctx;
-  if (!aiAvailable(ctx)) return signInState(ctx, 'Sign in to create lyrics', 'Lyrics are heard with Wandesk AI speech to text, so they need a Wandesk account. You can still import a lyrics subtitle file or type lines in the Captions list.');
+  if (!aiAvailable(ctx)) return { el: emptyState('cloud', 'Wandesk AI is unavailable', 'Import a lyrics subtitle file or type lines in the Captions list.'), sync() {} };
   const song = h('select.select', { id: `lyr-song-${uid('x')}` });
   song.addEventListener('change', () => syncButton());
   const songField = h('div.field', h('label.field-label', { for: song.id }, 'Song'), song);

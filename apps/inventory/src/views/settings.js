@@ -1,7 +1,6 @@
 import { el, clear, append } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { store } from '../lib/store.js';
-import { pendingWrites, releaseAccount } from '../lib/cloud.js';
 import { applyTheme } from '../ui/theme.js';
 import { toast } from '../ui/toast.js';
 import { confirmDialog } from '../ui/modal.js';
@@ -50,28 +49,6 @@ async function saveSettings(patch, okMessage = '') {
     toast('Couldn’t save. Check your connection', { icon: 'wifiOff' });
     return false;
   }
-}
-
-export async function confirmSignOut() {
-  // Signing out clears this device's offline mirror and write queue;
-  // changes that haven't reached the cloud yet would go with it.
-  const unsynced = pendingWrites();
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: unsynced
-      ? `${unsynced} change${unsynced === 1 ? ' hasn’t' : 's haven’t'} synced to your Wandesk account yet and will be lost if you sign out now. Everything already synced stays safe.`
-      : 'Your inventory stays safe in your Wandesk account and will be here when you sign back in.',
-    confirmLabel: 'Sign out',
-    danger: unsynced > 0,
-  });
-  if (!ok) return;
-  // Let sign-out finish before reloading, or the reload can cut off the
-  // session teardown and come back still signed in.
-  try { await wandesk.auth.signOut(); } catch {}
-  // The mirror and queue hold this account's data; the next person on
-  // this browser must not browse it or replay it into their account.
-  await releaseAccount().catch(() => {});
-  location.reload();
 }
 
 export function settingsView() {
@@ -404,7 +381,6 @@ function renderInto(root) {
           el('div.title', {}, username || 'WanDesk user'),
           el('div.sub', {}, isWandeskApp ? 'Signed in with Wandesk' : 'Signed in with Wandesk cloud storage')
         ),
-        !isWandeskApp && el('button.btn.btn-secondary', { onclick: confirmSignOut }, 'Sign out')
       )
     ),
     el('p.small.muted', { style: { margin: '18px 4px' } },

@@ -27,7 +27,7 @@ export const getWandesk = () => globalThis.wandesk ?? null;
 /** Whether wandesk.js is present with the pieces this app uses. */
 export function isAvailable() {
   const p = getWandesk();
-  return !!(p && p.auth && p.kv);
+  return !!(p?.kv);
 }
 
 /**
@@ -46,43 +46,7 @@ export const environment = () => getWandesk()?.env ?? 'web';
  */
 export const isHostedSession = () => environment() === 'app' || environment() === 'gui';
 
-/** Signed in? Never opens a dialog, never throws. */
-export async function isSignedIn() {
-  if (!isAvailable()) return false;
-  try {
-    return !!(await getWandesk().auth.isSignedIn());
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Open Wandesk's sign-in dialog. Only ever called from a player's click.
- * @returns {Promise<boolean>} Whether a session now exists.
- */
-export async function signIn() {
-  if (!isAvailable()) return false;
-  try {
-    await getWandesk().auth.signIn();
-    return await isSignedIn();
-  } catch {
-    return false; // dismissed, or the popup never opened
-  }
-}
-
-/** End the session. A no-op where the session is the shell's (see above). */
-export async function signOut() {
-  if (!isAvailable() || isHostedSession()) return;
-  try {
-    await getWandesk().auth.signOut();
-  } catch {
-    /* already gone, or offline; either way there is nothing to report */
-  }
-}
-
-/** The signed-in user, or null. */
 export async function getUser() {
-  if (!(await isSignedIn())) return null;
   try {
     return (await getWandesk().auth.getUser()) ?? null;
   } catch {
@@ -96,7 +60,7 @@ export async function getUser() {
  *   these are two separate facts.
  */
 async function kvGet(key) {
-  if (!(await isSignedIn())) return { ok: false, value: null };
+  if (!(isAvailable())) return { ok: false, value: null };
   try {
     const raw = await getWandesk().kv.get(key);
     if (raw === null || raw === undefined) return { ok: true, value: null };
@@ -108,7 +72,7 @@ async function kvGet(key) {
 
 /** Write one JSON value. Resolves false when it did not land. */
 async function kvSet(key, value) {
-  if (!(await isSignedIn())) return false;
+  if (!(isAvailable())) return false;
   try {
     const payload = JSON.stringify(value);
     // The docs expose the ceiling as a property rather than a documented
@@ -123,7 +87,7 @@ async function kvSet(key, value) {
 }
 
 async function kvDel(key) {
-  if (!(await isSignedIn())) return false;
+  if (!(isAvailable())) return false;
   try {
     await getWandesk().kv.del(key);
     return true;

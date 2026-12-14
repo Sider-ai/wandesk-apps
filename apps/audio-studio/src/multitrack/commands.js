@@ -121,7 +121,6 @@ async function newSessionDialog(app) {
   const browseFolder = h('button.btn', { type: 'button' }, 'Browse...');
   browseFolder.addEventListener('click', async () => {
     try {
-      if (!wandesk.isSignedIn() && !(await wandesk.signIn())) return;
       const item = await wandesk.pickDirectory();
       if (item?.path) folderText.textContent = folder = item.path;
     } catch (err) {
@@ -1039,7 +1038,7 @@ export function installMultitrackCommands(app) {
       run: async () => {
         const doc = session(app);
         const accept = `${VIDEO_EXTENSIONS.map((e) => `.${e}`).join(',')},video/*`;
-        const items = wandesk.sdk() && wandesk.isSignedIn() ? await wandesk.pickFiles({ multiple: false, accept }) : await pickLocalFiles({ accept });
+        const items = wandesk.sdk() ? await wandesk.pickFiles({ multiple: false, accept }) : await pickLocalFiles({ accept });
         if (items?.length) await insertFiles(app, doc, items.slice(0, 1), { at: doc.cursor });
       },
     },
@@ -1254,7 +1253,7 @@ export function installMultitrackCommands(app) {
           return insertDocs(app, target, [file], { at: target.cursor });
         }
         let items;
-        if (wandesk.sdk() && wandesk.isSignedIn()) items = await wandesk.pickFiles({ multiple: true, accept: AUDIO_ACCEPT });
+        if (wandesk.sdk()) items = await wandesk.pickFiles({ multiple: true, accept: AUDIO_ACCEPT });
         else items = await pickLocalFiles({ accept: AUDIO_ACCEPT });
         if (items?.length) await insertFiles(app, doc, items, { at: doc.cursor });
       },

@@ -214,7 +214,7 @@ function parseRoute() {
   return { name: VIEWS[name] ? name : 'dashboard', param: param || null };
 }
 
-export function startApp({ store, user, canSignOut, onSignOut }) {
+export function startApp({ store, user }) {
   const ui = {};
 
   const ctx = {
@@ -1096,13 +1096,6 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
             icon('settings', 16)
           ),
           themeButton('sidebar-theme'),
-          canSignOut
-            ? el(
-                'button',
-                { class: 'btn btn-ghost btn-icon', 'aria-label': 'Sign out', title: 'Sign out', dataset: { focusKey: 'sidebar-signout' }, onClick: onSignOut },
-                icon('log-out', 16)
-              )
-            : null
         ),
         el(
           'div',
@@ -1124,9 +1117,6 @@ export function startApp({ store, user, canSignOut, onSignOut }) {
       el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': 'Search', onClick: () => openQuickFind(ctx) }, icon('search', 16)),
       el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': 'Settings', onClick: openSettings }, icon('settings', 16)),
       themeButton(),
-      canSignOut
-        ? el('button', { class: 'btn btn-ghost btn-icon', 'aria-label': 'Sign out', onClick: onSignOut }, icon('log-out', 16))
-        : null
     );
   }
 

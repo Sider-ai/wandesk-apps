@@ -9,33 +9,14 @@ import { field, fieldError, switchField, rateHistoryLine, RATE_ERROR } from '../
 import { store, rateAt, withRateFrom } from '../lib/store.js';
 import { entriesToCSV } from '../lib/csv.js';
 import { wipeSampleData } from '../lib/sample.js';
-import { offline } from '../lib/offline.js';
 import { openOnboarding } from '../ui/onboarding.js';
 import { openImporter } from '../ui/importer.js';
 import { logoURL, prepareLogo } from '../ui/logo.js';
-import { isWandeskApp } from '../lib/env.js';
 import {
   CURRENCIES, ROUNDINGS, TERM_DAYS, roundingLabel, termsLabel,
   parseAmount, downloadFile, debounce,
 } from '../lib/util.js';
 import { todayISO, fmtDay } from '../lib/time.js';
-
-/** Confirm-and-sign-out, shared by Settings and the sidebar user block. */
-export async function confirmSignOut() {
-  const pending = store.pendingWrites();
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: pending
-      ? `${pending} change${pending === 1 ? ' has' : 's have'} not synced to your Wandesk cloud yet and will be lost. The local copy of your data is removed from this device.`
-      : 'Your data stays safe in your Wandesk account. The local copy is removed from this device.',
-    confirmLabel: 'Sign out',
-    danger: pending > 0,
-  });
-  if (!ok) return;
-  offline.clearAll();
-  wandesk.auth.signOut();
-  location.reload();
-}
 
 /** "1st", "7th", "15th": the day a monthly reminder starts looking. */
 function ordinal(n) {
@@ -73,8 +54,6 @@ export function settingsView() {
         el('div.title', {}, username),
         el('div.sub', {}, 'Synced with your Wandesk cloud')
       ),
-      // Inside WanDesk, the platform owns the session; no sign-out offered.
-      !isWandeskApp() && el('button.btn.btn-ghost', { onclick: confirmSignOut }, 'Sign out')
     )
   ));
 

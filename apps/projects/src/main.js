@@ -6,7 +6,6 @@ import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { initReminders } from './ui/reminders.js';
-import { authView } from './views/auth.js';
 
 const appRoot = document.getElementById('app');
 
@@ -25,17 +24,6 @@ async function start() {
     return;
   }
 
-  let signedIn = false;
-  try {
-    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-  } catch {
-    signedIn = false;
-  }
-
-  if (!signedIn) {
-    appRoot.replaceChildren(authView({ onSignedIn: boot }));
-    return;
-  }
   await boot();
 }
 

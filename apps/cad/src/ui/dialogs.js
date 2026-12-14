@@ -86,17 +86,6 @@ export async function openFileDialog(app) {
   );
   const render = async () => {
     clear(list);
-    if (!app.signedIn) {
-      status.textContent = '';
-      list.append(
-        h(
-          'li.file-empty',
-          h('p', 'Sign in with Wandesk to open and save drawings in your cloud drive.'),
-          h('button.btn.primary', { type: 'button', onClick: async () => ((await app.signIn()) ? render() : null) }, icon('log-in', 16), 'Sign in'),
-        ),
-      );
-      return;
-    }
     status.textContent = 'Loading...';
     let shown = 0;
     const loadPage = async (cursor) => {
@@ -181,10 +170,10 @@ export async function saveAsDialog(app, doc) {
   const where = radios(
     'where',
     [
-      ['cloud', 'Wandesk Drive', app.signedIn ? `Saved in ${storage.CLOUD_DIR} and available anywhere` : 'Requires signing in'],
+      ['cloud', 'Wandesk Drive', `Saved in ${storage.CLOUD_DIR} and available anywhere`],
       ['device', 'This device', 'Download or save a file on your computer'],
     ],
-    doc.file?.source === 'device' || !app.signedIn ? 'device' : 'cloud',
+    doc.file?.source === 'device' ? 'device' : 'cloud',
   );
   const fmt = radios(
     'fmt',

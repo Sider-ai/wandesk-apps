@@ -2,7 +2,7 @@
 //
 // wandesk.js's <wandesk-user-menu> at the end of the top bar: where the SDK defines
 // it, it stands in for the account button, a Settings button keeps the rest of
-// the account menu, and its Sign out is the app's.
+// the account menu, and the desktop owns the session.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { store } from '../store.js'
 import { mountApp } from './app.js'
@@ -42,11 +42,6 @@ function click(el) {
   el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, composed: true }))
 }
 
-async function flush() {
-  await new Promise((r) => setTimeout(r, 0))
-  await new Promise((r) => setTimeout(r, 0))
-}
-
 const actionLabels = () =>
   [...root.querySelectorAll('.topbar__actions > *')].map((n) => n.getAttribute('aria-label') || n.localName)
 const menuLabels = () => [...document.querySelectorAll('.ctx-menu__item')].map((n) => n.textContent.trim())
@@ -84,7 +79,7 @@ describe('without <wandesk-user-menu> in the SDK', () => {
     expect(actionLabels()).toEqual(['Account menu', 'Smart add', 'New contact'])
     click(root.querySelector('[data-action="account"]'))
     expect(menuLabels()).toContain('tester@example.com')
-    expect(menuLabels()).toContain('Sign out')
+    expect(menuLabels()).not.toContain('Sign out')
     expect(menuLabels().some((label) => label.startsWith('Theme'))).toBe(true)
   })
 })
@@ -111,21 +106,6 @@ describe('with <wandesk-user-menu> in the SDK', () => {
     expect(hasUserMenu()).toBe(false)
     mount()
     expect(actionLabels()).toEqual(['Account menu', 'Smart add', 'New contact'])
-  })
-
-  it("hands Sign out to the app, and closes the element's menu", async () => {
-    mount()
-    const menu = root.querySelector(USER_MENU_TAG)
-    click(menu.shadowRoot.querySelector('.sign-out'))
-    await flush()
-    expect(menu.ownSignOut).not.toHaveBeenCalled()
-    expect(menu.escapes).toBe(1)
-    expect(sdk.auth.signOut).toHaveBeenCalledTimes(1)
-    expect(reload).toHaveBeenCalledTimes(1)
-    // Its other items are its own.
-    click(menu.shadowRoot.querySelector('.feedback'))
-    await flush()
-    expect(sdk.auth.signOut).toHaveBeenCalledTimes(1)
   })
 
   it('starts the page over after a sign-in or a sign-out the element did by itself', () => {

@@ -10,13 +10,12 @@ import {
   pickCloudFile, pickCloudSave, pickDeviceFile, claimRecovery, orphanRecoveries, removeRecovery, safeName, writeRecovery, writeRecoveryOnUnload, type FileEntry, deletePart, forgetRecent, rememberRecent,
   newLocalLocation, localPartNames, onPartDeleted, onRenamedElsewhere, recentParts, onSavedElsewhere, sameLocation, acceptList, type FileVersion, cloudEntry, cloudVersion, loadPart, partFileName, readIndexEntry, renameCloudPart, savePart, versionChanged, versionOf,
 } from '../platform/files';
-import { type WandeskFSItem, cloudAvailable, env, isMissing, isNetworkError, isPermissionError, wandesk, signIn, storageError } from '../platform/sdk';
+import { type WandeskFSItem, cloudAvailable, env, isMissing, isNetworkError, isPermissionError, wandesk, storageError } from '../platform/sdk';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { confirmDialog, dialogOpen, promptDialog, showDialog, toast } from '../ui/overlay';
 import type { App } from './app';
 import { sharedWithMe } from './share';
-import { doSignIn } from './start';
 
 export class FileOps {
   /** Adjacent Save requests share a write until that write starts. */
@@ -316,7 +315,6 @@ export class FileOps {
       this.markSaved(unchanged ? this.revision : revision);
       toast({ kind: 'success', message: `Saved to ${locationLabel(app.location)}`, timeout: 2500 });
       if (saved.type === 'local' && !cloudAvailable()) {
-        maybeNudgeSignIn();
       }
       return true;
     }).catch((e) => {
@@ -425,7 +423,6 @@ export class FileOps {
         this.setLocation(saved, version);
         this.markSaved(unchanged ? this.revision : revision);
         toast({ kind: 'success', message: `Saved to ${locationLabel(saved)}`, timeout: 2500 });
-        if (saved.type === 'local' && !cloudAvailable()) maybeNudgeSignIn();
       } catch (e) {
         toast({ kind: 'error', title: 'Could not save', message: storageError(e), actions: [{ label: 'Download a copy', run: () => void this.exportAs('part') }], timeout: 15000 });
       }
@@ -456,11 +453,8 @@ export class FileOps {
       // A part kept in this browser whose file is gone leaves the parts lists too.
       if (missing && loc.type === 'local') void deletePart(loc).catch(() => {});
       // A recent cloud part chosen while signed out opens after signing in.
-      const signInFirst = loc.type === 'cloud' && !cloudAvailable() && !!wandesk();
       toast({
         kind: 'error', title: 'Could not open the part', message: missing ? `"${name || 'The part'}" no longer exists. It may have been moved or deleted.` : storageError(e),
-        actions: signInFirst ? [{ label: 'Sign in', primary: true, run: () => void doSignIn(this.app).then((ok) => { if (ok) void this.openLocation(loc, name); }) }] : undefined,
-        timeout: signInFirst ? 9000 : undefined,
       });
       return;
     } finally {
@@ -1059,15 +1053,3 @@ function nextUntitled(current: string, prefix: 'Part' | 'Assembly' = 'Part'): st
 
 const iconCloud = () => h('span', { 'aria-hidden': 'true', style: { color: 'var(--accent)' } }, icon('cloud', 18));
 const iconDevice = () => h('span', { 'aria-hidden': 'true', style: { color: 'var(--text-3)' } }, icon('device', 18));
-
-let nudged = false;
-function maybeNudgeSignIn() {
-  if (nudged || !wandesk()) return;
-  nudged = true;
-  toast({
-    message: 'Saved in this browser only. Sign in to Wandesk to keep your parts in the cloud and open them anywhere.',
-    actions: [{ label: 'Sign in', primary: true, run: () => void signIn().catch((e) => toast({ kind: 'error', message: (e as Error).message })) }],
-    timeout: 9000,
-  });
-}
-

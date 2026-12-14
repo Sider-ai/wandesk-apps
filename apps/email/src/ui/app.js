@@ -665,7 +665,7 @@ export function renderApp(root, ctx) {
   // SDK has it (usermenu.js), with the Apps launcher beside the picture, and
   // otherwise the app's own button. The element's Sign out is the app's.
   const accountMenu = userMenu({
-    onSignOut: ctx.onSignOut, onSessionChanged: ctx.onSessionChanged,
+    onSessionChanged: ctx.onSessionChanged,
   });
   const accountButton = () => {
     const accountAvatar = el('span.avatar.avatar-sm', {
@@ -688,8 +688,6 @@ export function renderApp(root, ctx) {
     }
     attachMenu(accountBtn, () => [
       { header: ctx.account.username },
-      ctx.onSignOut && { separator: true },
-      ctx.onSignOut && { label: 'Sign out', icon: 'logout', danger: true, onSelect: ctx.onSignOut },
     ]);
     return el('div.menu-anchor', {}, accountBtn);
   };

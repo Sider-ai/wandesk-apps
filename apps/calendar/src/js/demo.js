@@ -53,7 +53,7 @@ export function createSampleDataPopulator(getSession) {
   return function populateSampleData() {
     if (!pending) pending = Promise.resolve().then(async () => {
       const session = getSession();
-      if (!session) throw new Error('Sign in and wait for Calendar to finish loading before populating sample data.');
+      if (!session) throw new Error('Wait for Calendar to finish loading before populating sample data.');
       const { store, app } = session;
       const now = new Date();
       const { events, tasks } = sampleCalendar(now);

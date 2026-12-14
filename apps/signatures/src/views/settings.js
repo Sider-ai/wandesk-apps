@@ -10,29 +10,11 @@ import { toast } from '../ui/toast.js';
 import { initialsOf } from '../lib/util.js';
 import { EXPIRY_CHOICES, REMINDER_CHOICES } from '../lib/model.js';
 
-export async function confirmSignOut() {
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your documents stay safe in your Wandesk account. Sign back in anytime.',
-    confirmLabel: 'Sign out',
-    danger: false,
-  });
-  if (!ok) return;
-  try {
-    // signOut may be async; reloading before it settles can leave the
-    // session token in place.
-    await Promise.resolve(wandesk.auth.signOut());
-  } finally {
-    location.reload();
-  }
-}
-
 export function settingsView({ navigate } = {}) {
   const root = el('div.main-inner');
   const user = store.user;
   // Inside the Wandesk desktop the platform owns the session; the app never
   // offers its own sign-out there.
-  const inWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
 
   /* Profile */
   const nameId = fieldId('name');
@@ -275,12 +257,6 @@ export function settingsView({ navigate } = {}) {
         el('div.grow', {},
           el('div.title', {}, 'Wandesk'),
           el('div.sub', {}, 'Your documents live in your own Wandesk cloud')))),
-    // Hidden on the desktop layout while wandesk.js's account menu is at the
-    // head of the view (shell.css): Sign out is there.
-    !inWandeskApp && el('button.btn.btn-danger.btn-block.settings-signout', {
-      type: 'button', style: { marginTop: '14px' }, html: icon('logout', 15, 2),
-      onclick: confirmSignOut,
-    }, ' Sign out')
   );
 
   root.append(

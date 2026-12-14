@@ -1,7 +1,7 @@
 // Storage feature: wires projects, samples and files into the app.
 //
 //   File menu commands (open, save, save as, download, import, export).
-//   app.importAudio / app.importAudioFromPath / app.recentMenuItems / app.signIn.
+//   app.importAudio / app.importAudioFromPath / app.recentMenuItems.
 //   Session autosave to this device and the startup restore: the first ever
 //   launch opens the demo song, later launches restore the last session.
 //   Optional cloud autosave for projects saved in Wandesk (Preferences).
@@ -42,17 +42,6 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
   app.recentMenuItems = () => files.recentMenuItems();
   app.openProjectPath = (path) => files.openPath(path);
   app.openLocalProject = (key) => files.openLocalKey(key);
-  app.signIn = async () => {
-    try {
-      await wandesk.signIn();
-    } catch (err) {
-      if (err?.error !== 'auth_window_closed') app.notify(err?.msg || err?.message || 'Sign in did not finish.', { error: true });
-    }
-    wandesk.resetAccountCache();
-    await app.refreshAccount?.();
-    return wandesk.isSignedIn();
-  };
-
   // ---------------------------------------------------------------- commands
   const run = (fn) => () => fn().catch((err) => app.reportError(err));
   app.commands.register(
@@ -102,7 +91,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
       ownedDraft = draftIdentity(await lib.saveDraft({ json: serializeProject(store.project, store.view), file: app.file, dirty: store.dirty }, slot.key));
     },
     writeCloud: () => (closing || exiting ? false : files.save({ auto: true })),
-    cloudEnabled: () => !closing && !exiting && Boolean(app.file?.path) && cloudAutosaveOn(prefs) && wandesk.isSignedIn(),
+    cloudEnabled: () => !closing && !exiting && Boolean(app.file?.path) && cloudAutosaveOn(prefs) && wandesk.sdk()?.fs,
   });
   app.autosave = autosave;
   app.on('file', () => autosave.scheduleDraft());
@@ -134,7 +123,7 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
         let project = parseProject(draft.json);
         // A saved cloud project may have been changed elsewhere since: open
         // the file itself (the draft stays the fallback when it cannot be read).
-        if (!draft.dirty && draft.file?.path && wandesk.isSignedIn()) {
+        if (!draft.dirty && draft.file?.path && wandesk.sdk()?.fs) {
           project = await lib.loadCloud(draft.file.path).catch(() => project);
           if (changedDuringRestore || files.loads !== startLoads || store.undoStack.length) project = null;
         }
@@ -294,15 +283,6 @@ export function install(app, { db = openDB(), tab = claimTab() } = {}) {
     if (k === 'hints') syncHints();
   });
   syncHints();
-  let wasSignedIn = wandesk.isSignedIn();
-  app.on('account', () => {
-    const now = wandesk.isSignedIn();
-    if (!now) wandesk.resetAccountCache();
-    // Samples that were missing while signed out can load from the cloud now.
-    else if (!wasSignedIn) files.loadSamples(store.project, { quiet: true }).catch((err) => console.warn(err));
-    wasSignedIn = now;
-  });
-
   // ---------------------------------------------------------------- drops
   // Files dropped anywhere no panel handles: projects open, MIDI and audio import.
   document.addEventListener('dragover', (e) => {

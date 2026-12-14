@@ -41,20 +41,14 @@ import { pointInPolygon as insidePolygon } from './core/geom.js';
 import * as dialogs from './ui/dialogs.js';
 import * as files from './io/files.js';
 import {
-  isSignedIn,
   getUser,
-  signIn,
-  signOut,
-  canSignOut,
   whenWandesk,
   cachedProfilePicture,
   fetchProfilePicture,
-  clearProfilePicture,
   wandeskAvailable,
 } from './platform.js';
 import { renderViewbar } from './ui/viewbar.js';
 import { renderHome } from './ui/home.js';
-import { mountUserMenu } from './ui/user-menu.js';
 import { Settings } from './settings.js';
 import { SyncManager } from './io/sync.js';
 import { solveConstraints } from './core/constraints.js';
@@ -145,7 +139,6 @@ export class App {
         e.returnValue = '';
       }
     });
-    this.mountUserMenu();
     this.renderAccount();
     const params = new URLSearchParams(location.search);
     const recovered = params.has('sample') ? false : await files.recover(this);
@@ -153,7 +146,6 @@ export class App {
     else if (!recovered) this.showHome();
     whenWandesk().then(async (ok) => {
       if (!ok) return;
-      this.mountUserMenu();
       this.renderAccount();
       await this.settingsStore.syncFromCloud();
       this.applyPreferences();
@@ -1739,35 +1731,11 @@ export class App {
 
   // Account ----------------------------------------------------------------------------------------
 
-  /**
-   * Once the SDK has loaded: where it has <wandesk-user-menu>, the element takes
-   * the account's place in the title bar (see ui/user-menu.js).
-   */
-  mountUserMenu() {
-    if (this.userMenu) return;
-    this.userMenu = mountUserMenu(this.shell.userMenu, {
-      signedIn: () => this.afterSignIn(),
-      signedOut: () => this.signedOut(),
-    });
-    if (!this.userMenu) return;
-    this.shell.userMenu = this.userMenu;
-    this.shell.titlebar.classList.add('has-user-menu');
-  }
-
   async renderAccount() {
     const el = this.shell.account;
     const seq = (this.accountSeq = (this.accountSeq || 0) + 1);
-    // wandesk.js's user menu holds the account where it renders.
-    el.hidden = !!this.userMenu;
-    if (this.userMenu) return clear(el);
     if (!wandeskAvailable()) return clear(el);
-    const signed = await isSignedIn();
-    if (seq !== this.accountSeq) return;
     clear(el);
-    if (!signed) {
-      el.append(h('button.btn.sm', { type: 'button', onClick: () => this.signIn() }, icon('log-in', 14), h('span.hide-phone', 'Sign in')));
-      return;
-    }
     const user = await getUser();
     if (seq !== this.accountSeq) return;
     this.user = user;
@@ -1782,41 +1750,8 @@ export class App {
   }
 
   accountMenu(anchor) {
-    const items = [{ header: this.user?.username || 'Signed in' }, { label: 'Open from Wandesk', icon: 'cloud', action: () => this.openDialog('cloud') }, { label: 'Shared With Me', icon: 'users', action: () => this.openDialog('shared') }];
-    if (canSignOut()) items.push({ separator: true }, { label: 'Sign out', icon: 'log-out', action: () => this.signOut() });
+    const items = [{ header: this.user?.username || 'Wandesk' }, { label: 'Open from Wandesk', icon: 'cloud', action: () => this.openDialog('cloud') }, { label: 'Shared With Me', icon: 'users', action: () => this.openDialog('shared') }];
     showMenu(anchor, items, { alignRight: true, label: 'Account' });
-  }
-
-  async signIn() {
-    try {
-      await signIn();
-      await this.afterSignIn();
-      return true;
-    } catch {
-      this.toast('Sign-in was cancelled.');
-      return false;
-    }
-  }
-
-  /** After signing in here, or after wandesk.js's user menu signed in. */
-  async afterSignIn() {
-    await this.renderAccount();
-    await this.settingsStore.syncFromCloud();
-    this.applyPreferences();
-    this.ribbon.renderBody();
-    this.applyTheme();
-  }
-
-  signOut() {
-    signOut();
-    this.signedOut();
-  }
-
-  /** After signing out here, or after wandesk.js's user menu signed out. */
-  signedOut() {
-    clearProfilePicture();
-    this.user = null;
-    this.renderAccount();
   }
 
   // Menus -------------------------------------------------------------------------------------------
@@ -2031,4 +1966,3 @@ export class App {
     return dialogs.scheduleFilterDialog(this, id);
   }
 }
-

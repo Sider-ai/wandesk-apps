@@ -487,7 +487,6 @@ import { EXTRA_ICONS } from "./extra-icons.js";
 import { createAI } from "./ai/ai-ui.js";
 import { createAccountUI } from "./account-ui.js";
 import { createAppsPanel } from "./apps-panel.js";
-import { createUserMenu } from "./user-menu.js";
 import { createOnboarding } from "./help/onboarding.js";
 import { createHelpCenter } from "./help/help-center.js";
 import { createAltText } from "./accessibility/alt-text.js";
@@ -1512,7 +1511,6 @@ const organizationHome = createOrganizationHome({
       }),
   request: (server, op, data) =>
     collaborationCall(window.wandesk, server, { op, ...data }),
-  signedIn: () => !!window.wandesk?.auth?.isSignedIn?.(),
   admin: adminConsole,
   library: () => organizationLibrary.open(),
   connect: () => connect(),
@@ -1553,11 +1551,9 @@ const ai = createAI({
   canEdit: canEditSelection,
   fileInput,
   refresh: iconsRefresh,
-  signIn: () => connect(),
 });
 const account = createAccountUI({
   icon,
-  action: (name) => action(name),
   refresh: iconsRefresh,
   onMenuOpen: () => appsPanel.close(),
   onChange: () => appsPanel.syncAccount(),
@@ -1567,23 +1563,12 @@ const appsPanel = createAppsPanel({
   refresh: iconsRefresh,
   closeAccountMenu: () => account.close(),
   accountKey: () => {
-    if (!window.wandesk?.auth?.isSignedIn?.()) return "";
     const user = account.user();
     return user?.uuid || user?.username || appsPanel.PENDING;
   },
 });
-// Where wandesk.js has <wandesk-user-menu>, it ends both headers with the Apps
-// launcher and the account, and the two controls above stand down. Its Sign
-// out is the app's, which leaves a shared board and uploads a waiting edit
-// first; a sign-in or sign-out it did by itself is followed.
-const userMenu = createUserMenu({
-  theme: () => theme,
-  signOut: () => action("sign-out"),
-  onSignIn: () => accountSignedIn().catch((e) => toast(e.message)),
-  onSignOut: () => accountSignedOut().catch((e) => toast(e.message)),
-});
 const accountCorner = () =>
-  userMenu.active() ? userMenu.markup() : appsPanel.markup() + account.markup();
+  appsPanel.markup() + account.markup();
 const altText = createAltText({
   board: () => current,
   view: () => facilitation.masked(current),
@@ -3006,7 +2991,6 @@ function applyTheme() {
         ? "dark"
         : "light"
       : theme;
-  userMenu.syncTheme();
 }
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -3598,7 +3582,7 @@ async function home({
       ),
     ].map((canvas) => [canvas.dataset.preview, canvas]),
   );
-  app.innerHTML = `<div class="workspace"><aside class="sidebar"><a class="brand" href="#" aria-label="Whiteboard home">${logo}</a><div class="workspace-label">Personal workspace</div><nav aria-label="Board library"><button data-filter="all" class="nav-item ${filter === "all" ? "active" : ""}">${icon("layout-dashboard")}All boards<span>${libraryFigure(boards.filter((b) => !b.deletedAt).length + cloudOnly().length)}</span></button><button data-filter="favorites" class="nav-item ${filter === "favorites" ? "active" : ""}">${icon("star")}Favorites<span>${libraryFigure(boards.filter((b) => b.favorite && !b.deletedAt).length)}</span></button><button data-filter="trash" class="nav-item ${filter === "trash" ? "active" : ""}">${icon("trash-2")}Trash</button>${organizationHome.notificationsItem()}</nav>${organizationHome.sidebar()}<div class="sidebar-bottom">${window.wandesk?.auth?.isSignedIn?.() ? "" : `<div class="sidebar-note" role="note">${icon("hard-drive")}<span>${t("Boards stay in this browser until you sign in.")}</span><button class="text-btn" data-action="sign-in">${t("Sign in")}</button></div>`}${feedbackAvailable() ? `<button class="nav-item feedback-item" data-action="feedback">${icon("message-square-heart")}${t("Send feedback")}</button>` : ""}${themeControl(true)}<a class="powered" href="https://next.wandesk.ai" target="_blank" rel="noopener">Powered by Wandesk ${icon("arrow-up-right")}</a></div></aside><main class="library"><h1 class="sr-only">Whiteboard</h1><header class="library-top"><span class="crumbs"><span class="crumb-parent">Workspace <span class="slash">/</span></span> <strong>${filter === "trash" ? "Trash" : filter === "favorites" ? "Favorites" : "All boards"}</strong></span><div class="top-right">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}${button("users", "Join shared board", "join-shared")}${button("circle-help", "Help and training", "help-center")}${button("keyboard", "Keyboard shortcuts", "help")}${accountCorner()}</div></header><div class="library-body">${
+  app.innerHTML = `<div class="workspace"><aside class="sidebar"><a class="brand" href="#" aria-label="Whiteboard home">${logo}</a><div class="workspace-label">Personal workspace</div><nav aria-label="Board library"><button data-filter="all" class="nav-item ${filter === "all" ? "active" : ""}">${icon("layout-dashboard")}All boards<span>${libraryFigure(boards.filter((b) => !b.deletedAt).length + cloudOnly().length)}</span></button><button data-filter="favorites" class="nav-item ${filter === "favorites" ? "active" : ""}">${icon("star")}Favorites<span>${libraryFigure(boards.filter((b) => b.favorite && !b.deletedAt).length)}</span></button><button data-filter="trash" class="nav-item ${filter === "trash" ? "active" : ""}">${icon("trash-2")}Trash</button>${organizationHome.notificationsItem()}</nav>${organizationHome.sidebar()}<div class="sidebar-bottom">${feedbackAvailable() ? `<button class="nav-item feedback-item" data-action="feedback">${icon("message-square-heart")}${t("Send feedback")}</button>` : ""}${themeControl(true)}<a class="powered" href="https://next.wandesk.ai" target="_blank" rel="noopener">Powered by Wandesk ${icon("arrow-up-right")}</a></div></aside><main class="library"><h1 class="sr-only">Whiteboard</h1><header class="library-top"><span class="crumbs"><span class="crumb-parent">Workspace <span class="slash">/</span></span> <strong>${filter === "trash" ? "Trash" : filter === "favorites" ? "Favorites" : "All boards"}</strong></span><div class="top-right">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}${button("users", "Join shared board", "join-shared")}${button("circle-help", "Help and training", "help-center")}${button("keyboard", "Keyboard shortcuts", "help")}${accountCorner()}</div></header><div class="library-body">${
     filter === "trash"
       ? ""
       : `<section aria-labelledby="start-heading"><div class="section-heading"><h2 id="start-heading">Start with a little inspiration</h2><button class="text-btn" data-action="templates">Browse all templates ${icon("arrow-up-right")}</button></div><div class="templates">${featuredTemplates()
@@ -3612,7 +3596,6 @@ async function home({
   bindShared();
   account.bind();
   appsPanel.bind();
-  userMenu.bind();
   organizationHome.bind();
   document
     .querySelector('[data-filter="organization"]')
@@ -4126,7 +4109,7 @@ async function openBoard(b, { keepAddress = false } = {}) {
     !b.shared &&
     !cloudIds.has(b.id) &&
     cloudIndex.has(b.id) &&
-    window.wandesk?.auth?.isSignedIn?.()
+    window.wandesk?.fs
   ) {
     cloudIds.add(b.id);
     cloudStamps.set(b.id, b.updated);
@@ -4320,7 +4303,6 @@ function editor() {
   bindShared();
   account.bind();
   appsPanel.bind();
-  userMenu.bind();
   workshopTimer.bind();
   facilitation.bind(document.querySelector(".canvas-wrap"));
   attention.bind(document.querySelector(".canvas-wrap"));
@@ -11893,9 +11875,7 @@ function joinDialog(link = "") {
   // A link that opened the app is already filled in, so the dialog says
   // what it is rather than asking for it.
   const invited = /[#&]invite=[^&]/.test(link);
-  const guidance = !window.wandesk?.auth?.isSignedIn?.()
-    ? "Sign in with Wandesk to join this board."
-    : invited
+  const guidance = invited
       ? "You were invited to a shared board. Choose Join board to open it."
       : link
         ? "Choose Join board to open this shared board."
@@ -12257,37 +12237,17 @@ function participantsDialog() {
   );
 }
 async function connect() {
-  if (!window.wandesk)
+  if (!window.wandesk?.fs)
     throw Error("Wandesk could not load. Check your connection and try again.");
-  if (!window.wandesk.auth.isSignedIn()) {
-    // Closing Wandesk's sign-in window rejects with a plain object, which
-    // would show no message at all.
-    await window.wandesk.auth.signIn().catch((error) => {
-      throw error instanceof Error
-        ? error
-        : Error("Sign in with Wandesk to continue.");
-    });
-    await accountArrived();
-  }
   cloud ??= new CloudStore(window.wandesk);
   return cloud;
-}
-// What follows a sign-in, whoever asked for it.
-async function accountArrived() {
-  // Every header now shows who is signed in.
-  await account.refresh();
-  // Someone who signs in now gets their organization's policies, such as
-  // its AI settings, just as if they had been signed in on arrival.
-  await reconnectOrganization().catch(() => {});
-  cloud ??= new CloudStore(window.wandesk);
-  loadCloudIndex();
 }
 // Reconnect to a remembered or site-configured organization quietly.
 async function reconnectOrganization() {
   if (organization.info) return;
   const found = await organization.discover();
   if (!found || readOrganizationLink(location.href)) return;
-  if (!window.wandesk?.auth?.isSignedIn?.()) return;
+  if (!window.wandesk?.fs) return;
   await organization.use(found.server);
   if (!current) home({ keepAddress: true });
 }
@@ -12315,11 +12275,10 @@ async function cloudSave() {
 // Which boards the account keeps in Wandesk, so the library and the open
 // board can say so. The index is one small file; nothing else is read.
 async function loadCloudIndex() {
-  if (!window.wandesk?.auth?.isSignedIn?.()) return;
+  if (!window.wandesk?.fs) return;
   try {
     cloud ??= new CloudStore(window.wandesk);
     const files = await cloud.list();
-    if (!window.wandesk.auth.isSignedIn()) return;
     cloudIndex = new Set(files.map((f) => f.name.slice(0, -5)));
     cloudTitles = new Map(files.map((f) => [f.name.slice(0, -5), f.title]));
   } catch {
@@ -12327,78 +12286,6 @@ async function loadCloudIndex() {
   }
   refreshLibrary();
   renderBoardTag();
-}
-// Signing in from the header is its own step, with its own confirmation,
-// rather than a side effect of saving or sharing.
-async function signInAccount() {
-  try {
-    await connect();
-  } catch (e) {
-    return toast(e.message || "Could not sign in. Try again.");
-  }
-  greetAccount();
-}
-// <wandesk-user-menu> signed in by itself: the app follows, as after its own
-// Sign in.
-async function accountSignedIn() {
-  if (!window.wandesk?.auth?.isSignedIn?.()) return;
-  await accountArrived();
-  greetAccount();
-}
-function greetAccount() {
-  loadCloudIndex();
-  // The library's reminder that boards stay in this browser is answered.
-  document.querySelector(".sidebar-note")?.remove();
-  const name = account.name();
-  toast(
-    name
-      ? t("Signed in as {name}.").replace("{name}", () => name)
-      : "Signed in with Wandesk.",
-  );
-}
-async function signOutAccount() {
-  if (!window.wandesk?.auth?.isSignedIn?.()) return;
-  // A shared board lives in the account that is leaving; it is closed first.
-  if (current?.shared) {
-    await home();
-    if (current) return;
-  }
-  // An edit still waiting for its upload goes before the account leaves;
-  // it would otherwise be dropped with the header still saying it is saving.
-  clearTimeout(cloudTimer);
-  if (current && pendingCloud.has(current.id)) await sync(clone(current));
-  await cloud?.queue.catch(() => {});
-  window.wandesk.auth.signOut();
-  await accountLeft();
-}
-// <wandesk-user-menu> signed out by itself, which it does only if a later
-// wandesk.js names its Sign out item otherwise: nothing could be uploaded
-// first, and a shared board, which lives in the account, is closed now.
-async function accountSignedOut() {
-  if (window.wandesk?.auth?.isSignedIn?.()) return;
-  if (current?.shared) await home().catch(() => {});
-  clearTimeout(cloudTimer);
-  await accountLeft();
-}
-// What follows a sign-out, whoever asked for it.
-async function accountLeft() {
-  cloud = null;
-  cloudIds.clear();
-  cloudIndex.clear();
-  cloudTitles.clear();
-  cloudStamps.clear();
-  cloudVersions.clear();
-  pendingCloud.clear();
-  // The organization belonged to that account; the next person to sign in
-  // finds their own.
-  organization.reset();
-  await account.refresh();
-  if (!current) await home({ keepAddress: true });
-  else {
-    status(savedStatus(current));
-    renderBoardTag();
-  }
-  toast("Signed out. Your local boards are still available.");
 }
 // Open a board from the account's Wandesk Drive: its saved copy, unless this
 // device holds a newer one. The library's WanDesk cards and the notice about
@@ -12700,7 +12587,7 @@ function boardOptions(b) {
           if (
             boardStorage(b) === "cloud" &&
             cloud &&
-            window.wandesk?.auth?.isSignedIn?.()
+            window.wandesk?.fs
           ) {
             if (!cloudIds.has(id)) {
               cloudIds.add(id);
@@ -13638,10 +13525,6 @@ async function action(a) {
       return help();
     case "feedback":
       return sendFeedback();
-    case "sign-in":
-      return signInAccount();
-    case "sign-out":
-      return signOutAccount();
     case "cloud-save":
       return cloudSave();
     case "migrate-miro":
@@ -14519,14 +14402,10 @@ try {
   await home({ keepAddress: true, previews: !arrival });
   account.refresh().catch(() => {});
   loadCloudIndex();
-  // A shared board already on this device opens directly for a signed-in
-  // account, as it does when the address changes while the page is open:
-  // reloading it asks nothing. Otherwise, as for an invitation, the dialog's
-  // button lets Wandesk's sign-in window open from a press.
   const known =
     arrival?.room &&
     !arrival.token &&
-    window.wandesk?.auth?.isSignedIn?.() &&
+    window.wandesk?.fs &&
     boards.some(
       (b) =>
         !b.deletedAt &&
@@ -14619,7 +14498,7 @@ try {
       if (current?.items?.length) fit();
       save();
       await saveChain.catch(() => {});
-      if (window.wandesk?.auth?.isSignedIn?.()) await cloudSave().catch(() => {});
+      if (window.wandesk?.fs) await cloudSave().catch(() => {});
       return {
         id: b.id,
         title: b.title,
@@ -14665,7 +14544,7 @@ try {
         current.items.push(...created);
       });
       if (current.items.length) fit();
-      if (window.wandesk?.auth?.isSignedIn?.()) await cloudSave().catch(() => {});
+      if (window.wandesk?.fs) await cloudSave().catch(() => {});
       return {
         boardId: current.id,
         added: created.map((i) => ({ id: i.id, type: i.type, text: i.text })),
@@ -14705,7 +14584,7 @@ try {
           updatedIds.push(item.id);
         }
       });
-      if (window.wandesk?.auth?.isSignedIn?.()) await cloudSave().catch(() => {});
+      if (window.wandesk?.fs) await cloudSave().catch(() => {});
       return { boardId: current.id, updatedIds, cloudSynced: Boolean(cloudIds.has(current.id)) };
     }
     if (action === "delete_items") {
@@ -14717,7 +14596,7 @@ try {
         current.items = current.items.filter((i) => !idSet.has(i.id));
         removed = before - current.items.length;
       });
-      if (window.wandesk?.auth?.isSignedIn?.()) await cloudSave().catch(() => {});
+      if (window.wandesk?.fs) await cloudSave().catch(() => {});
       return { boardId: current.id, removed, totalItems: current.items.length };
     }
     if (action === "save_cloud") {
@@ -14736,14 +14615,14 @@ try {
     }
     save();
     await saveChain.catch(() => {});
-    if (window.wandesk?.auth?.isSignedIn?.()) {
+    if (window.wandesk?.fs) {
       await cloudSave();
     }
     return {
       ok: true,
       id: current.id,
       title: current.title,
-      cloudSynced: Boolean(window.wandesk?.auth?.isSignedIn?.() && cloudIds.has(current.id)),
+      cloudSynced: Boolean(window.wandesk?.fs && cloudIds.has(current.id)),
       itemCount: current.items.length,
     };
   };

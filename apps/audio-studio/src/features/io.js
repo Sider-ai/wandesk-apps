@@ -110,7 +110,6 @@ export function installIo(app) {
         label: r.label,
         enabled: Boolean(r.path),
         run: async () => {
-          if (wandesk.sdk() && !wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) return;
           const open = app.documents.find((d) => d.source?.path === r.path);
           if (open) return app.activate(open);
           const docs = await openFiles(app, [{ name: r.name, path: r.path }]);
@@ -421,7 +420,7 @@ export async function importMarkers(app) {
   };
   let file = null;
   let item = null;
-  if (wandesk.sdk() && wandesk.isSignedIn()) {
+  if (wandesk.sdk()) {
     [item] = await wandesk.pickFiles({ multiple: false, accept: '.csv,.txt,.tsv' });
     if (item) {
       if (!targetOpen()) return false;

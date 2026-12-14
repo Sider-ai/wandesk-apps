@@ -43,7 +43,7 @@ const VALUE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '
 const ACTIVATABLE ='button, a[href], summary, select, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [role="option"], [role="treeitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="slider"]';
 
 export class App extends Emitter {
-  constructor(root, { prefs, env = 'web', user = null, picture = null, onSignIn = null, onSignOut = null, onSessionChange = null, storage = null } = {}) {
+  constructor(root, { prefs, env = 'web', user = null, picture = null, onSessionChange = null, storage = null } = {}) {
     super();
     // Shift-tap and friends on tablets whose touch events carry no modifier keys.
     if (typeof window !== 'undefined') installHeldModifiers(window);
@@ -52,8 +52,6 @@ export class App extends Emitter {
     this.env = env;
     this.user = user;
     this.picture = picture;
-    this.onSignIn = onSignIn;
-    this.onSignOut = onSignOut;
     this.onSessionChange = onSessionChange;
     this.storage = storage;
     this.editors = [];
@@ -201,14 +199,10 @@ export class App extends Emitter {
       const btn = h('button.account-btn', { type: 'button', 'aria-label': `Account: ${this.user.username}`, 'aria-haspopup': 'menu', 'data-tip': this.user.username }, avatar);
       btn.addEventListener('click', () => {
         const items = [{ type: 'cmd', label: `Signed in as ${this.user.username}`, enabled: false }];
-        // Inside the Wandesk desktop the session belongs to Wandesk, so there is no sign-out here.
-        if (this.env !== 'app' && this.onSignOut) items.push({ type: 'sep' }, { type: 'cmd', label: 'Sign out', enabled: true, run: () => this.onSignOut() });
         const r = btn.getBoundingClientRect();
         openMenu(this, items, { x: r.right - 200, y: r.bottom + 4, anchor: btn, label: 'Account' });
       });
       el.append(btn);
-    } else if (this.onSignIn) {
-      el.append(h('button.btn.small.signin-btn', { type: 'button', onclick: () => this.onSignIn() }, icon('login', 14), h('span.signin-label', 'Sign in')));
     }
   }
 

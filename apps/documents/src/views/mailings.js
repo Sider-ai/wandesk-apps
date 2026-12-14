@@ -291,7 +291,7 @@ export function createMailings({ editor, pkg, error, onChange = () => {}, markDi
       messages.push({ to, subject: s.subject || '', text: plainText(job.engine.model), html: html ? documentHtml(job.engine.model) : null });
     });
     if (!messages.length) throw new Error(`None of the merged recipients has a valid address in “${column}”.`);
-    const p = sdk(), canSend = !!p?.email?.send && P.hasSDK() && await P.isSignedIn().catch(() => false);
+    const p = sdk(), canSend = !!p?.email?.send && P.hasSDK();
     const note = skipped.length ? ` ${skipped.length} without a valid address will be left out.` : '';
     if (canSend) {
       const choice = await chooseDelivery(messages.length, note);

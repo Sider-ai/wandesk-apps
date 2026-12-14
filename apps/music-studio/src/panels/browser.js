@@ -96,7 +96,7 @@ function createBrowser(app, host) {
     for (const id of expanded) if (id.startsWith('dir:')) expanded.delete(id);
     urls.clear();
     invalidate();
-    if (wandesk.isSignedIn()) {
+    if (wandesk.sdk()?.fs) {
       try {
         const music = await wandesk.appDir();
         if (request !== accountRequest) return;
@@ -126,7 +126,7 @@ function createBrowser(app, host) {
   };
 
   const loadFolder = async (path, force = false) => {
-    if (!wandesk.isSignedIn()) return;
+    if (!wandesk.sdk()?.fs) return;
     const cur = folders.get(path);
     if (cur && !force && (cur.loading || cur.items)) return;
     const request = { loading: true };
@@ -175,10 +175,8 @@ function createBrowser(app, host) {
 
   const filesSection = () => {
     if (!wandesk.sdk()) return [{ id: 'files:offline', label: 'WanDesk is not available right now. Check your connection, then reload.', kind: 'note' }];
-    if (!wandesk.isSignedIn()) {
+    if (!wandesk.sdk()?.fs) {
       return [
-        { id: 'files:why', label: 'Sign in to keep projects, samples and exports in your Wandesk cloud and open them on any device.', kind: 'note' },
-        { id: 'files:signin', label: 'Sign in to Wandesk', kind: 'action', icon: 'log-in', data: { run: () => app.signIn?.() } },
         { id: 'files:import', label: 'Import audio from this device...', kind: 'action', icon: 'upload', data: { run: () => app.commands.run('file.importAudio') } },
         { id: 'files:open', label: 'Open a project from this device...', kind: 'action', icon: 'folder-open', data: { run: () => app.commands.run('file.openLocal') } },
       ];
@@ -201,7 +199,7 @@ function createBrowser(app, host) {
       { id: 'dev:retry', label: 'Retry loading saved projects', kind: 'action', icon: 'folder-search', data: { run: refreshLocal } },
     ];
     if (localState === 'loading' && !localProjects.length) return [{ id: 'dev:loading', label: 'Loading saved projects...', kind: 'note' }];
-    if (!localProjects.length) return [{ id: 'dev:none', label: wandesk.isSignedIn() ? 'No projects saved in this browser' : 'Projects you save while signed out appear here', kind: 'note' }];
+    if (!localProjects.length) return [{ id: 'dev:none', label: wandesk.sdk()?.fs ? 'No projects saved in this browser' : 'Projects you save while signed out appear here', kind: 'note' }];
     return localProjects.map((m) => ({ id: `local:${m.key}`, label: m.name, kind: 'project', icon: 'file-music', detail: m.key === app.file?.local ? 'Open' : '', data: { local: m.key, name: m.name } }));
   };
 
@@ -406,7 +404,7 @@ function createBrowser(app, host) {
       return;
     }
     stopPreview();
-    if (!wandesk.isSignedIn()) return;
+    if (!wandesk.sdk()?.fs) return;
     const generation = previewGeneration;
     playing.path = data.path;
     invalidate();

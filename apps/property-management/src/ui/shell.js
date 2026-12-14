@@ -14,8 +14,6 @@ import { getThemeMode, setThemeMode } from './theme.js';
 import { app, derived } from '../app.js';
 import { openSearch } from './search.js';
 import { createActions } from '../views/create.js';
-import { canSignOut, signOut, clearProfilePicture } from '../platform.js';
-import { clearAllCaches } from '../core/cache.js';
 import { navCounts } from '../core/counts.js';
 
 const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/property-management';
@@ -115,7 +113,7 @@ function clearInvalidOnEdit() {
   document.addEventListener('change', clear, true);
 }
 
-export function buildShell({ onSignIn } = {}) {
+export function buildShell() {
   clearInvalidOnEdit();
   initToasts();
   const store = app.store;
@@ -278,7 +276,7 @@ export function buildShell({ onSignIn } = {}) {
     accountBtn,
   );
 
-  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn, onSignIn));
+  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn));
 
   // ---- Demo banner ----------------------------------------------------------
 
@@ -288,7 +286,6 @@ export function buildShell({ onSignIn } = {}) {
         { 'aria-label': 'Demo mode' },
         icon('info', 16),
         h('span.grow', h('span.long', 'You are exploring a sample portfolio. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Sample portfolio. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own'), h('span.short', 'Sign in')),
       )
     : null;
 
@@ -439,7 +436,7 @@ export function openCreateMenu(anchor) {
   openMenu(anchor, items, { label: 'Create new' });
 }
 
-function openAccountMenu(anchor, onSignIn) {
+function openAccountMenu(anchor) {
   // A small dialog rather than a role=menu: it mixes a theme control with
   // links, which a menu may not contain.
   openPopover(
@@ -451,32 +448,6 @@ function openAccountMenu(anchor, onSignIn) {
         link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
         link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
-      let footer = null;
-      if (app.demo) footer = link('Sign in with Wandesk', 'log-in', { onClick: () => (close(), onSignIn?.()) });
-      else if (canSignOut())
-        footer = link('Sign out', 'log-out', {
-          onClick: async () => {
-            close();
-            if (app.store.pendingCount()) {
-              const { confirmDialog } = await import('./dialog.js');
-              const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: 'Some changes have not reached the cloud yet. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
-                danger: true,
-              });
-              if (!ok) return;
-            }
-            signOut();
-            // Nothing of this account stays on the device: the offline copy
-            // (records and unsent changes) and the cached profile picture.
-            app.store.detachCache();
-            await clearAllCaches().catch(() => {});
-            clearProfilePicture();
-            location.hash = '';
-            location.reload();
-          },
-        });
       return h(
         'div.account-pop',
         h(
@@ -508,7 +479,6 @@ function openAccountMenu(anchor, onSignIn) {
         companySwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
-        footer ? [h('div.menu-sep'), footer] : null,
       );
     },
     { align: 'end', label: 'Account and appearance', role: 'dialog' },

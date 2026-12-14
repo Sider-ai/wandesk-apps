@@ -137,13 +137,13 @@ export async function encodeMedia(m, { format = 'wav', bitDepth = 32, rate = m.s
  * save). Without WanDesk it downloads a ZIP. Returns true when saved.
  */
 export function saveSession(app, doc, options = {}) {
-  if (!wandesk.sdk() || !wandesk.isSignedIn()) return saveSessionNow(app, doc, options);
+  if (!wandesk.sdk()) return saveSessionNow(app, doc, options);
   // Finish one save before the next updates its manifest or cached revisions.
   return orderedSave(cloudSaves, doc, () => saveSessionNow(app, doc, options));
 }
 
 async function saveSessionNow(app, doc, { saveAs = false, copy = false, media = null } = {}) {
-  if (wandesk.sdk() && wandesk.isSignedIn()) {
+  if (wandesk.sdk()) {
     let path = !saveAs && !copy && doc.source?.type === 'wandesk' && /\.asesx$/i.test(doc.source.path || '') ? doc.source.path : null;
     let name = withExt(doc.name);
     if (!path) {

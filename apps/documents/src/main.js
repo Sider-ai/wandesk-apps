@@ -2,12 +2,12 @@ import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { announce, toast } from './ui/toast.js';
-import { closeAllModals, confirmDialog, openModal } from './ui/modal.js';
+import { closeAllModals, confirmDialog } from './ui/modal.js';
 import { closeMenu } from './ui/menu.js';
 import { session } from './lib/session.js';
 import * as P from './lib/cloud.js';
 import { Doc, needsUnloadWarning, autosaveEnabled } from './lib/doc.js';
-import { errorView, signInView } from './views/gate.js';
+import { errorView } from './views/gate.js';
 import { homeView } from './views/home.js';
 import { editorView } from './views/editor.js';
 import { loadEngine } from './lib/engine.js';
@@ -94,10 +94,6 @@ async function unmount(stillWanted = () => true) {
       if (choice === 'stay') { if (moved) history.replaceState(null, '', ownHash()); return false; }
       if (!moved) history.replaceState(null, '', destination);
       if (choice === 'leave') break;
-      // 'sign-in': with a session the save can go through; then try again.
-      const signedIn = await session.signIn();
-      if (!stillWanted() || current !== leaving) return false;
-      if (!signedIn) { history.replaceState(null, '', ownHash()); return false; }
     }
   }
   closeMenu();
@@ -135,8 +131,6 @@ function leaveDialog(doc, { unsaveable = false, undelivered = false } = {}) {
       confirmLabel: 'Leave without saving', cancelLabel: 'Stay',
     }).then((leave) => (leave ? 'leave' : 'stay'));
   }
-  // Signing in helps only a document that can be saved at all; one that never opened cannot be.
-  if (!session.signedOut || !doc.dirty || !doc.exporter) {
     return confirmDialog({
       title: 'Leave without saving?',
       purpose: DOCUMENT_EXIT,
@@ -150,16 +144,6 @@ function leaveDialog(doc, { unsaveable = false, undelivered = false } = {}) {
         : 'This document has not been saved yet. Keep editing to try again, or leave and discard it.',
       confirmLabel: 'Leave without saving', cancelLabel: 'Keep editing',
     }).then((leave) => (leave ? 'leave' : 'stay'));
-  }
-  return new Promise((resolve) => {
-    const content = el('div', {},
-      el('p.modal-text', {}, 'This document is not saved anywhere yet. Sign in to Wandesk to save it to your own cloud, or leave and discard it.'),
-      el('div.row.row-end', { style: { flexWrap: 'wrap' } },
-        el('button.btn.btn-ghost', { type: 'button', onclick: () => modal.close() }, 'Keep editing'),
-        el('button.btn.btn-danger', { type: 'button', onclick: () => { resolve('leave'); modal.close(); } }, 'Leave without saving'),
-        el('button.btn.btn-primary', { type: 'button', onclick: () => { resolve('sign-in'); modal.close(); } }, 'Sign in and save')));
-    const modal = openModal({ title: 'Save before leaving?', content, purpose: DOCUMENT_EXIT, onClose: () => resolve('stay') });
-  });
 }
 
 function mount(kind, view) {
@@ -173,16 +157,6 @@ function mount(kind, view) {
   }
 }
 
-/** A cloud document was asked for without a session: offer the sign-in, or a new document. */
-function mountSignInGate(requestedHash, what) {
-  document.title = 'Documents';
-  mount('gate', { el: signInView({
-    title: `Sign in to open this ${what}`,
-    message: `Documents live in your own Wandesk cloud. Sign in to open this ${what}, or start a new document without an account.`,
-    onSignIn: async () => { if (await session.signIn() && location.hash === requestedHash) route(); },
-    onSkip: () => go('#/'),
-  }) });
-}
 
 /**
  * The screen while something opens. `cancel`: what leaving does, offered once the wait is noticeable (a large file
@@ -357,7 +331,6 @@ async function route({ newDocument = false } = {}) {
     if (r === 'new') {
       const customPath = customTemplatePath(template);
       if (customPath) {
-        if (session.signedOut) { mountSignInGate(requestedHash, 'template'); return; }
         showLoading('Opening', { cancel: () => go(HOME) });
         try {
           const doc = await unlessLeft(requestedHash, Doc.fromTemplateFile(customPath));
@@ -377,7 +350,6 @@ async function route({ newDocument = false } = {}) {
       openEditor(Doc.blank(t ? { template: t.id, name: t.name } : {}));
       return;
     }
-    if (session.signedOut) { mountSignInGate(requestedHash, 'document'); return; }
     showLoading('Opening', { cancel: () => go(HOME) });
     try {
       const doc = await unlessLeft(requestedHash, Doc.fromPath(path));
@@ -399,7 +371,6 @@ async function route({ newDocument = false } = {}) {
 
 /** Join a shared document from its link and open the editor on the room's state. */
 async function openInvitation(link, requestedHash) {
-  if (!link.local && session.signedOut) { mountSignInGate(requestedHash, 'shared document'); return; }
   showLoading('Joining the shared document', { cancel: () => go(HOME) });
   try {
     // The owner's own invitation (from their mail, say) opens the file the room belongs to: that is the document they
@@ -433,10 +404,6 @@ async function openInvitation(link, requestedHash) {
 
 /* ---------- Boot ---------- */
 
-/**
- * Nobody has to sign in to write: the app opens straight into the editor.
- * WanDesk is asked for a sign-in at the first action that needs the cloud.
- */
 async function start() {
   if (!P.hasSDK()) {
     appRoot.replaceChildren(errorView('Could not reach WanDesk', 'The WanDesk SDK failed to load. Check your connection and try again.', () => location.reload()));
@@ -462,9 +429,7 @@ async function boot() {
   setupFileDrop();
   // Start loading the canvas editor alongside session initialization.
   if (parseHash().route !== 'home') loadEngine().catch(() => {});
-  await session.init();
-  // The SDK signs the user in on its own before an AI request; the views follow.
-  P.onAuth((user) => session.signedInAs(user));
+  session.init();
   booted = true;
   window.addEventListener('hashchange', route);
   if (launchedPath) {
@@ -480,7 +445,6 @@ async function boot() {
     droppedFiles = null;
     nav.importFiles(files);
   }
-  window.addEventListener('app:before-signout', (event) => event.detail.waitUntil(current?.view?.flush?.()));
 }
 
 /**

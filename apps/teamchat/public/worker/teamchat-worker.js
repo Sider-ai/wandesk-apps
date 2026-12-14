@@ -1,4 +1,4 @@
-/* teamchat-worker build=b9fdfeb6ea83 at=1796887703802 */
+/* teamchat-worker build=62b813783d8a at=1797223233683 */
 (function() {
 	/**
 	* Past this a block takes no write that grows it by more than a few bytes
@@ -553,9 +553,9 @@
 	* ships to know when an owner's deployed worker needs refreshing. Running
 	* from source (tests, mock.html) reports 'dev'.
 	*/
-	var WORKER_BUILD = "b9fdfeb6ea83";
+	var WORKER_BUILD = "62b813783d8a";
 	/** When the bundle was built, so two builds can be ordered (0 from source). */
-	var WORKER_BUILT_AT = 1796887703802;
+	var WORKER_BUILT_AT = 1797223233683;
 	/** The wandesk.js build the platform baked into this deploy (its preamble's first
 	*  line); read on each call because the preamble exists only once deployed.
 	*  Null from source (tests, mock.html). */
@@ -6357,6 +6357,7 @@
 			},
 			me: {
 				...doc,
+				uuid: id.uuid,
 				peers: void 0,
 				role: me.role
 			},

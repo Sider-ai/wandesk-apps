@@ -8,7 +8,6 @@
 
 import * as P from './cloud.js';
 import { documentRoot } from './document-paths.js';
-import { session } from './session.js';
 
 export const TEMPLATE_FOLDER = `${P.FOLDER}/Templates`;
 const PREFIX = 'file:';
@@ -45,7 +44,6 @@ export function customTemplatesFrom(items) {
 
 /** The templates in the folder; none without a session, since the folder is in the cloud. */
 export async function listCustomTemplates() {
-  if (session.signedOut) return [];
   return customTemplatesFrom(await P.listFolder(TEMPLATE_FOLDER));
 }
 

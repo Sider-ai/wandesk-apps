@@ -5,9 +5,8 @@ import './styles/views.css';
 import './styles/offline.css';
 
 import { el, clear } from './js/dom.js';
-import { icon } from './js/icons.js';
 import { toast } from './js/toast.js';
-import { isSignedIn, signIn, getUser } from './js/auth.js';
+import { getUser } from './js/auth.js';
 import { createStore } from './js/store.js';
 import { createApp, applyTheme } from './js/app.js';
 import { createOfflineKv } from './js/offline-store.js';
@@ -30,12 +29,10 @@ import { watchPushHealth } from './js/push-notice.js';
 import { createStoredReminders } from './js/stored-reminders.js';
 
 let demoSession = null;
-window.calendar = { populateSampleData: createSampleDataPopulator(() => isSignedIn() ? demoSession : null) };
+window.calendar = { populateSampleData: createSampleDataPopulator(() => demoSession) };
 
 const root = document.getElementById('app');
 
-// Who (if anyone) launched us, and how. Resolved once, before any sign-in flow,
-// so a boot after signing in still knows its caller.
 let launch = { callerApp: '', serviceMode: false, inWandeskApp: false };
 
 function showLoading(message = 'Loading your calendar…') {
@@ -64,39 +61,6 @@ function showError(message) {
           text: 'Reload',
           on: { click: () => window.location.reload() },
         }),
-      ]),
-    ]),
-  );
-}
-
-function showSignIn() {
-  clear(root);
-  // Terminal, interactive screen — no longer "busy" (mirrors app.js / offline.js).
-  root.removeAttribute('aria-busy');
-  const btn = el('button', {
-    class: 'btn btn--primary btn--block',
-    type: 'button',
-    html: icon('calendar', { size: 'sm' }) + '<span>Sign in</span>',
-  });
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    try {
-      await signIn();
-      boot();
-    } catch {
-      btn.disabled = false;
-    }
-  });
-  root.append(
-    el('div', { class: 'screen' }, [
-      el('div', { class: 'auth-card' }, [
-        el('img', { class: 'auth-card__logo', src: './icon-192.png', alt: 'Calendar', width: '56', height: '56' }),
-        el('h1', { class: 'auth-card__title', text: 'Calendar' }),
-        el('p', {
-          class: 'auth-card__sub',
-          text: 'Sign in with your free Wandesk account to keep your events synced across every device. Your data stays in your own storage.',
-        }),
-        btn,
       ]),
     ]),
   );
@@ -190,16 +154,7 @@ async function bootInner() {
 
   // Safe to register now: the SDK is loaded so `wandesk.env` is defined.
   registerServiceWorker();
-  // Before sign-in, so the click that opened the calendar isn't missed.
   startPush();
-
-  if (!isSignedIn()) {
-    // Signing in needs the network; show the offline screen rather than a dead
-    // sign-in button when there's no connection.
-    if (navigator.onLine === false) renderOfflineScreen(root, { onRetry: boot });
-    else showSignIn();
-    return;
-  }
 
   try {
     const user = await getUser();
@@ -361,10 +316,7 @@ async function bootInner() {
     });
   } catch (err) {
     console.error(err);
-    // A failure here is most likely an expired/again-required session, or a
-    // network drop mid-boot.
     if (navigator.onLine === false) renderOfflineScreen(root, { onRetry: boot });
-    else if (!isSignedIn()) showSignIn();
     else showError('We could not load your calendar. Please try again.');
   }
 }
@@ -425,18 +377,6 @@ function serveApi(callerApp, { store, onActivity } = {}) {
  */
 async function bootService() {
   hideWindow();
-  if (!isSignedIn()) {
-    // Inside the desktop a launched app inherits the session, so this means
-    // nobody is signed in at all — there is nothing to serve and no way to ask.
-    // When the desktop can't close us, the window that gets shown must explain
-    // itself: without a render it would still hold the boot spinner, stuck
-    // "loading" (aria-busy and all) forever.
-    console.warn('[calendar] the calendar API needs a signed-in Wandesk session');
-    renderServicePanel(launch.callerApp, 'signed-out');
-    if (!exit()) showWindow();
-    return;
-  }
-
   // The plain cloud store: the offline snapshot and its write-gate exist to keep
   // a *window* usable and honest while disconnected, and a caller is better told
   // that a read failed than handed this device's last-synced copy of a calendar
@@ -480,8 +420,6 @@ const SERVICE_PANEL_COPY = {
   serving: (app) =>
     `${app} is using your calendar. Nothing leaves your Wandesk account, and you can close this window at any time.`,
   denied: (app) => `${app} asked to use your calendar and was not allowed to. You can close this window.`,
-  'signed-out': (app) =>
-    `${app} asked to use your calendar, but nobody is signed in to Wandesk. You can close this window.`,
   idle: (app) => `${app} finished using your calendar. You can close this window.`,
 };
 

@@ -52,35 +52,16 @@ async function boot() {
   }
   let user = null;
   let picture = null;
-  if (wandesk && (env === 'app' || wandesk.auth.isSignedIn())) ({ user, picture } = await profile(wandesk));
+  if (wandesk) ({ user, picture } = await profile(wandesk));
 
   const app = new App(root, {
     prefs,
     env,
     user,
     picture,
-    onSignIn: wandesk
-      ? async () => {
-          try {
-            await wandesk.auth.signIn();
-            const p = await profile(wandesk);
-            app.setUser(p.user, p.picture);
-          } catch {
-            app.notify('Sign in was cancelled.');
-          }
-        }
-      : null,
-    onSignOut:
-      wandesk && env !== 'app'
-        ? async () => {
-            await wandesk.auth.signOut();
-            app.setUser(null, null);
-          }
-        : null,
-    // wandesk.js's <wandesk-user-menu> signed in or out by itself (ui/user-menu.js).
     onSessionChange: wandesk
       ? async () => {
-          const p = wandesk.auth.isSignedIn() ? await profile(wandesk) : { user: null, picture: null };
+          const p = await profile(wandesk);
           app.setUser(p.user, p.picture);
         }
       : null,

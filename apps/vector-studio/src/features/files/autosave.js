@@ -71,7 +71,7 @@ export class Autosaver {
   get store() {
     if (this.fixedStore) return this.fixedStore;
     const wandesk = this.app.wandesk;
-    const cloud = Boolean(wandesk?.fs && (this.app.env === 'app' || this.app.user));
+    const cloud = Boolean(wandesk?.fs);
     const local = opfsAvailable();
     const key = `${cloud}:${local}`;
     if (key !== this.storeKey) {

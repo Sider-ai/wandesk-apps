@@ -8,15 +8,6 @@ export function isWandeskApp() {
   return hasWandesk && window.wandesk.env === 'app'
 }
 
-/** Whether a WanDesk user is currently authenticated. */
-export function isSignedIn() {
-  try {
-    return hasWandesk && window.wandesk.auth && window.wandesk.auth.isSignedIn()
-  } catch (_e) {
-    return false
-  }
-}
-
 /** Reject if a WanDesk API call hangs, so the UI never gets stuck on a spinner. */
 export function withTimeout(promise, ms = 15000, label = 'WanDesk request') {
   let timer

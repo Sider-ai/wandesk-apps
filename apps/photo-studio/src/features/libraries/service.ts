@@ -14,9 +14,9 @@ const PING_KEY = 'photo-studio-libraries-changed';
 let cloudStore: CloudLibraryStore | undefined;
 /** The WanDesk copy while signed in (the app's own folder). */
 function cloud(): CloudLibraryStore | undefined {
-  const p = (window as unknown as { wandesk?: { auth?: { isSignedIn?: () => boolean }; fs?: { read?: unknown; write?: unknown } } }).wandesk;
+  const p = (window as unknown as { wandesk?: { fs?: { read?: unknown; write?: unknown } } }).wandesk;
   try {
-    if (!p?.auth?.isSignedIn?.() || typeof p.fs?.read !== 'function' || typeof p.fs?.write !== 'function') return undefined;
+    if (typeof p?.fs?.read !== 'function' || typeof p.fs?.write !== 'function') return undefined;
   } catch {
     return undefined;
   }

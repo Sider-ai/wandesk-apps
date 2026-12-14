@@ -160,7 +160,6 @@ export function installWandeskHooks(app, service) {
     // An open dialog (and the preview it shows) is cancelled first, so the document is never left mid-change.
     await cancelOpenDialogs();
     // In a browser tab the session arrives with the file: the app follows it, so Save goes to the cloud.
-    if (!app.user && wandesk.auth?.isSignedIn?.()) await Promise.resolve(app.onSessionChange?.()).catch(() => {});
     for (const it of files) {
       await service.openPath(it.path, { name: it.name || baseName(it.path), ...(typeof it.read === 'function' ? { item: it } : {}) });
     }

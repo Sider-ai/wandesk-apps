@@ -15,7 +15,6 @@ import { closeMenu } from './menu.js';
 import { isDark } from './theme.js';
 import { session } from '../lib/session.js';
 import * as P from '../lib/cloud.js';
-import { hasUserMenu } from './user-menu.js';
 import { t } from '../i18n/index.js';
 
 export const APPS_EMBED_URL = 'https://next.wandesk.ai';
@@ -31,11 +30,11 @@ let isOpen = false;
 let builtFor = null; // the account the embed was loaded under
 let listening = false;
 
-const accountKey = () => (session.signedOut ? '' : session.user?.uuid || session.username || '');
+const accountKey = () => (session.user?.uuid || session.username || '');
 
 /** The toolbar button, or null inside a WanDesk app window and where <wandesk-user-menu> has its own. */
 export function appsButton() {
-  if (P.isApp() || hasUserMenu()) return null;
+  if (P.isApp()) return null;
   return el('button.icon-btn.apps-btn', {
     type: 'button', html: GRID_SVG, title: t('apps.title'), 'aria-label': t('apps.title'),
     'aria-haspopup': 'dialog', 'aria-expanded': 'false',

@@ -21,7 +21,6 @@ export function isWandeskApp() {
 
 export async function currentUser() {
   const p = sdk();
-  if (!p.auth.isSignedIn()) return null;
   try {
     return await p.auth.getUser();
   } catch {

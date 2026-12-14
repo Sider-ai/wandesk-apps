@@ -23,12 +23,9 @@ function wandeskBackend(wandesk) {
     },
     workers: wandesk.workers,
     auth: {
-      isSignedIn: async () => !!(await wandesk.auth.isSignedIn()),
-      signIn: () => wandesk.auth.signIn(),
-      signOut: () => wandesk.auth.signOut(),
       getUser: () => wandesk.auth.getUser(),
       getProfilePicture: () =>
-        typeof wandesk.auth.getProfilePicture === 'function' ? wandesk.auth.getProfilePicture() : Promise.resolve(null),
+        typeof wandesk.auth?.getProfilePicture === 'function' ? wandesk.auth.getProfilePicture() : Promise.resolve(null),
     },
     fetchWorker: (url, init) => fetch(url, init),
     ai: wandesk.ai,
@@ -77,9 +74,6 @@ function localBackend(storage = globalThis.localStorage) {
     fs,
     workers,
     auth: {
-      isSignedIn: async () => true,
-      signIn: async () => user,
-      signOut: async () => {},
       getUser: async () => user,
       getProfilePicture: async () => null,
     },

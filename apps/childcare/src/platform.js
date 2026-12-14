@@ -2,8 +2,6 @@
  * Everything that touches WanDesk directly (besides KV inside the backend):
  * auth, environment, profile pictures.
  */
-import { clearSnapshots } from './core/cache.js';
-import { app } from './app.js';
 
 const PIC_KEY = 'childcare.profilePicture';
 
@@ -17,51 +15,6 @@ export function wandeskEnv() {
   } catch {
     return 'web';
   }
-}
-
-/** Inside the Wandesk desktop the user is always signed in and can't sign out. */
-export function canSignOut() {
-  return wandeskEnv() !== 'app';
-}
-
-export async function isSignedIn() {
-  if (!wandeskAvailable()) return false;
-  try {
-    return (await Promise.resolve(wandesk.auth.isSignedIn())) === true;
-  } catch {
-    return false;
-  }
-}
-
-export async function signIn() {
-  await wandesk.auth.signIn();
-}
-
-/**
- * Sign out and forget what this device kept for the person (`uuid`): cached
- * records and unsent changes for every school, files, and their picture, so
- * nothing about the children stays on a shared device.
- */
-export async function signOut(uuid) {
-  clearProfilePicture();
-  try {
-    localStorage.removeItem(USER_KEY);
-  } catch {}
-  if (uuid) {
-    // Nothing may write the offline copy back before the page reloads.
-    app.store?.close();
-    try {
-      localStorage.removeItem(wsKey(uuid));
-    } catch {}
-    // Settled, not all: a failure in one must not cut the wait for the other.
-    const forget = Promise.allSettled([clearSnapshots(`user:${uuid}`), import('./files.js').then((m) => m.clearFileCache(uuid))]).then((results) => {
-      for (const r of results) if (r.status === 'rejected') console.warn('[childcare] could not clear this device', r.reason);
-    });
-    await Promise.race([forget, new Promise((r) => setTimeout(r, 3000))]);
-  }
-  try {
-    wandesk.auth.signOut();
-  } catch {}
 }
 
 export async function getUser() {

@@ -24,13 +24,10 @@
         window.wandesk = {
           env: 'web',
           auth: {
-            isSignedIn: () => true,
             getUser: async () =>
               emailGranted
                 ? { uuid: 'demo-uuid', username: 'nj', email: 'nj@wandesk.ai' }
                 : { uuid: 'demo-uuid', username: 'nj' },
-            signIn: async () => true,
-            signOut: async () => {},
           },
           perms: {
             request: async (perm) => {

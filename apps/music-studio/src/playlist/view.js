@@ -23,7 +23,7 @@ import { songLength, patternById } from '../model/project.js';
 import { SNAPS, snapTicks, snapFloor, snapRound, ticksPerBar, ticksPerBeat, barLabel, formatBST, STEP } from '../model/time.js';
 import { evaluateAutomation } from '../automation/evaluate.js';
 import { hitPoint } from '../automation/points.js';
-import { isSignedIn, readFile } from '../storage/cloud.js';
+import { readFile } from '../storage/cloud.js';
 import * as C from './clips.js';
 import { trackLayout, trackAt, trackTop, trackHeight, clipZone } from './geometry.js';
 import { drawCanvas, drawRulerLayer, resetColors, AUTO_EDIT_MIN_H } from './render.js';
@@ -952,10 +952,6 @@ export function createPlaylistView(app, host) {
     } else if (payload.kind === 'file') {
       if (!app.importAudio) {
         app.notify('Audio import is not available yet');
-        return;
-      }
-      if (!isSignedIn()) {
-        app.notify('Sign in to use files from your Wandesk cloud');
         return;
       }
       const blob = await readFile(payload.path);

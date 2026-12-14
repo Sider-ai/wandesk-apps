@@ -196,7 +196,6 @@ export function createOrganizationHome({
   request = async () => {
     throw Error("Could not reach the shared board.");
   },
-  signedIn = () => true,
   admin,
   library,
   rerender = () => {},
@@ -239,7 +238,6 @@ export function createOrganizationHome({
   const counts = new Map();
   let countedAt = 0;
   function sources() {
-    if (!signedIn()) return [];
     const list = org.info
       ? [{ server: org.server, ask: (op, data) => org.request(op, data) }]
       : [];

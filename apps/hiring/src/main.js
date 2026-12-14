@@ -1,7 +1,5 @@
-/** Entry point: authentication gate, backend selection, app boot. */
 import './styles/main.css';
 import { el, mount } from './lib/dom.js';
-import { icon } from './lib/icons.js';
 import { brandMark } from './ui/components.js';
 import { createWandeskBackend } from './core/backend.js';
 import { createStore } from './core/store.js';
@@ -9,89 +7,7 @@ import { startApp } from './ui/app.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { primeToastRegion, toast } from './ui/toast.js';
 
-function authScreen({ wandeskAvailable }) {
-  const signInButton = el(
-    'button',
-    {
-      class: 'btn btn-primary',
-      disabled: !wandeskAvailable,
-      onClick: async (e) => {
-        const button = e.currentTarget;
-        button.disabled = true;
-        button.textContent = 'Waiting for Wandesk…';
-        try {
-          await wandesk.auth.signIn();
-        } catch {
-          button.disabled = false;
-          button.textContent = 'Sign in';
-          toast('Sign-in was cancelled.', 'error');
-          return;
-        }
-        try {
-          await bootSignedIn();
-        } catch (err) {
-          // Signed in, but loading failed (a dropped connection mid-init).
-          // The splash may have replaced this screen; render a fresh auth
-          // screen so the user is never stranded without a button.
-          console.error(err);
-          authScreen({ wandeskAvailable: true });
-          toast(err.message ?? 'Couldn’t load your data. Try again.', 'error');
-        }
-      },
-    },
-    'Sign in'
-  );
-
-  const feature = (iconName, text) =>
-    el('div', { class: 'feature-item' }, icon(iconName, 19), el('span', {}, text));
-
-  mount(
-    document.body,
-    el(
-      'div',
-      { class: 'auth-screen' },
-      el(
-        'div',
-        { class: 'auth-card' },
-        el('div', { class: 'auth-mark' }, brandMark(76)),
-        el('h1', {}, 'Hiring'),
-        el(
-          'p',
-          { class: 'tagline' },
-          'Job pages, candidate pipeline, interviews, scorecards, offers, and onboarding, all in one calm place.'
-        ),
-        el(
-          'div',
-          { class: 'feature-list' },
-          feature('kanban', 'A pipeline that shows every candidate, stage by stage, per job'),
-          feature('calendar-check', 'Interviews export as calendar invites and carry video-call links'),
-          feature('signature', 'Offer letters generated for you, with recorded e-signatures'),
-          feature('cloud', 'Your data lives in your own Wandesk cloud, not on our servers')
-        ),
-        signInButton,
-        !wandeskAvailable
-          ? el(
-              'div',
-              { class: 'form-error', style: { marginTop: '10px' } },
-              icon('circle-alert', 15),
-              'Wandesk SDK could not be loaded. Check your connection and reload the page.'
-            )
-          : null
-      ),
-      el(
-        'p',
-        { class: 'auth-footer' },
-        'Free · No ads · Powered by ',
-        el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noreferrer' }, 'Wandesk')
-      )
-    )
-  );
-  // Mounting replaced document.body's children; put the (empty) toast
-  // region back before anything toasts, so the first one is announced.
-  primeToastRegion();
-}
-
-async function bootSignedIn() {
+async function openWorkspace() {
   // Show the splash only when loading is actually slow; rendering it
   // unconditionally makes fast loads flash it for a frame or two.
   const splashTimer = setTimeout(() => splashScreen('Loading your pipeline…'), 250);
@@ -104,24 +20,15 @@ async function bootSignedIn() {
   try {
     [user] = await Promise.all([
       // A failed profile fetch is non-fatal: the sidebar shows a generic account.
-      wandesk.auth.getUser().catch(() => null),
+      Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null),
       store.init(),
     ]);
   } finally {
     clearTimeout(splashTimer);
   }
-  // Inside WanDesk itself the platform owns the session, so the app must not
-  // offer its own sign-out (https://next.wandesk.ai).
-  const canSignOut = wandesk.env !== 'app';
   const ctx = startApp({
     store,
     user,
-    canSignOut,
-    onSignOut: () => {
-      wandesk.auth.signOut();
-      location.hash = '';
-      location.reload();
-    },
   });
   // First run on an empty dataset: guided start (or sample data).
   if (shouldOnboard(store)) openOnboarding(store, ctx);
@@ -198,12 +105,7 @@ async function boot() {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('mock')) {
     await import('../dev/wandesk-mock.js');
   }
-  const wandeskAvailable = typeof globalThis.wandesk !== 'undefined';
-  if (wandeskAvailable && (await Promise.resolve(wandesk.auth.isSignedIn()))) {
-    await bootSignedIn();
-  } else {
-    authScreen({ wandeskAvailable });
-  }
+  await openWorkspace();
 }
 
 boot().catch((err) => {

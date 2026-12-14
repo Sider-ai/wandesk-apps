@@ -194,7 +194,7 @@ export class Library {
     // An unreadable local cache must not prevent recovery from another copy.
     const rec = bypassLocal ? null : (await this.sampleRecord(ref.local || ref.id).catch(() => null)) || (ref.local && ref.local !== ref.id && !isEmbeddedKey(ref.local) ? await this.sampleRecord(ref.id).catch(() => null) : null);
     if (rec?.data) return rec.data;
-    if (!ref.path || !this.wandesk.isSignedIn()) return null;
+    if (!ref.path || !this.wandesk.sdk()?.fs) return null;
     try {
       const blob = await this.wandesk.readFile(ref.path);
       const data = await blob.arrayBuffer();

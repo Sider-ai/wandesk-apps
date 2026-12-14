@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import {
-  isSignedIn, pullStats, pushStats, pullSave, pushSave, clearSave,
+  wandeskAvailable, pullStats, pushStats, pullSave, pushSave, clearSave,
 } from './cloud-sync.js';
 
 // The save/stats arbitration in main.js depends on this module's contract
@@ -17,14 +17,8 @@ afterEach(() => {
   else globalThis.wandesk = ORIGINAL_WANDESK;
 });
 
-function installFakeWandesk({ signedIn = true, kvGet, kvSet, maxValueSize = 100000 } = {}) {
+function installFakeWandesk({ kvGet, kvSet, maxValueSize = 100000 } = {}) {
   globalThis.wandesk = {
-    auth: {
-      isSignedIn: async () => {
-        if (typeof signedIn === 'function') return signedIn();
-        return signedIn;
-      },
-    },
     kv: {
       MAX_VALUE_SIZE: maxValueSize,
       get: kvGet || (async () => null),
@@ -34,51 +28,31 @@ function installFakeWandesk({ signedIn = true, kvGet, kvSet, maxValueSize = 1000
   };
 }
 
-describe('isSignedIn', () => {
-  it('returns false rather than throwing when wandesk is undefined entirely', async () => {
+describe('wandeskAvailable', () => {
+  it('uses the host KV service without an application identity', () => {
     delete globalThis.wandesk;
-    await expect(isSignedIn()).resolves.toBe(false);
-  });
-
-  it('returns false rather than throwing when the underlying call rejects', async () => {
-    installFakeWandesk({ signedIn: () => { throw new Error('boom'); } });
-    await expect(isSignedIn()).resolves.toBe(false);
-  });
-
-  it('returns true when the underlying call resolves true', async () => {
-    installFakeWandesk({ signedIn: true });
-    await expect(isSignedIn()).resolves.toBe(true);
-  });
-
-  it('returns false when the underlying call resolves false', async () => {
-    installFakeWandesk({ signedIn: false });
-    await expect(isSignedIn()).resolves.toBe(false);
+    expect(wandeskAvailable()).toBe(false);
+    installFakeWandesk();
+    expect(wandeskAvailable()).toBe(true);
   });
 });
 
 describe('pullStats / pullSave (read contract)', () => {
   it('yields { ok: false } on a read failure', async () => {
-    installFakeWandesk({ signedIn: true, kvGet: async () => { throw new Error('network'); } });
+    installFakeWandesk({ kvGet: async () => { throw new Error('network'); } });
     const result = await pullStats();
     expect(result.ok).toBe(false);
   });
 
   it('yields { ok: true, value: null } for a key that has never been written — '
     + 'this is the distinction the original bug conflated', async () => {
-    installFakeWandesk({ signedIn: true, kvGet: async () => null });
+    installFakeWandesk({ kvGet: async () => null });
     const result = await pullSave();
     expect(result).toEqual({ ok: true, value: null });
   });
 
-  it('yields { ok: false } when not signed in, not { ok: true, value: null } — '
-    + 'signed-out is "unknown", not "empty"', async () => {
-    installFakeWandesk({ signedIn: false });
-    const result = await pullStats();
-    expect(result.ok).toBe(false);
-  });
-
   it('parses and returns a stored value', async () => {
-    installFakeWandesk({ signedIn: true, kvGet: async () => JSON.stringify({ played: 3 }) });
+    installFakeWandesk({ kvGet: async () => JSON.stringify({ played: 3 }) });
     const result = await pullStats();
     expect(result).toEqual({ ok: true, value: { played: 3 } });
   });
@@ -91,20 +65,14 @@ describe('pullStats / pullSave (read contract)', () => {
 });
 
 describe('kvSet contract (pushStats / pushSave)', () => {
-  it('refuses (returns false) when not signed in', async () => {
-    installFakeWandesk({ signedIn: false });
-    await expect(pushStats({ played: 1 })).resolves.toBe(false);
-  });
-
   it('refuses (returns false) when the payload exceeds MAX_VALUE_SIZE', async () => {
-    installFakeWandesk({ signedIn: true, maxValueSize: 4 });
+    installFakeWandesk({ maxValueSize: 4 });
     await expect(pushSave({ big: 'this is well over four bytes' })).resolves.toBe(false);
   });
 
-  it('succeeds and writes the JSON payload when signed in and within the size limit', async () => {
+  it('succeeds and writes the JSON payload within the size limit', async () => {
     let written = null;
     installFakeWandesk({
-      signedIn: true,
       maxValueSize: 1000,
       kvSet: async (key, value) => { written = { key, value }; },
     });
@@ -113,7 +81,7 @@ describe('kvSet contract (pushStats / pushSave)', () => {
   });
 
   it('returns false rather than throwing when the underlying set call rejects', async () => {
-    installFakeWandesk({ signedIn: true, kvSet: async () => { throw new Error('boom'); } });
+    installFakeWandesk({ kvSet: async () => { throw new Error('boom'); } });
     await expect(pushSave({ v: 1 })).resolves.toBe(false);
   });
 
@@ -130,14 +98,16 @@ describe('clearSave', () => {
     await expect(clearSave()).resolves.toBeUndefined();
   });
 
-  it('nothing throws when not signed in', async () => {
-    installFakeWandesk({ signedIn: false });
-    await expect(clearSave()).resolves.toBeUndefined();
+  it('deletes the saved game without an application identity', async () => {
+    installFakeWandesk();
+    let deleted;
+    globalThis.wandesk.kv.del = async key => { deleted = key; };
+    await clearSave();
+    expect(deleted).toBe('savedGame');
   });
 
   it('nothing throws when the underlying del call rejects', async () => {
     globalThis.wandesk = {
-      auth: { isSignedIn: async () => true },
       kv: { del: async () => { throw new Error('boom'); }, MAX_VALUE_SIZE: 100000, get: async () => null, set: async () => {} },
     };
     await expect(clearSave()).resolves.toBeUndefined();

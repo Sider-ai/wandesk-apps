@@ -11,10 +11,10 @@ import { parse, go } from './ui/router.js';
 import { toast, toastError } from './ui/toast.js';
 import { h } from './ui/dom.js';
 import { app } from './app.js';
-import { sdk, isSignedIn, signIn, currentUser } from './client/sdk.js';
+import { sdk, currentUser } from './client/sdk.js';
 import { serverApi, LOCAL } from './client/api.js';
 import { rememberDesk } from './client/userdoc.js';
-import { signInScreen, createDeskScreen, joinScreen, errorScreen, loadingScreen } from './views/start.js';
+import { createDeskScreen, joinScreen, errorScreen, loadingScreen } from './views/start.js';
 import { mountShell } from './views/shell.js';
 
 const root = document.getElementById('app');
@@ -90,27 +90,19 @@ async function start() {
     errorScreen(root, { title: 'Could not start', message: e.message });
     return;
   }
-  if (!isSignedIn()) {
-    signInScreen(root, {
-      onSignIn: async () => {
-        await signIn();
-        await boot();
-      },
-    });
-    return;
-  }
   await boot();
 }
 
 async function boot() {
   loadingScreen(root);
   try {
-    app.user = await currentUser();
+    app.user = await currentUser().catch(() => null) || { username: 'Wandesk' };
     await app.loadDoc();
   } catch (e) {
     errorScreen(root, { title: 'Could not load your account', message: e?.message || 'Try reloading the page.' });
     return;
   }
+  exposeDesk();
   const route = parse();
   if (route.path[0] === 'join' && route.path.length >= 4) {
     joinFlow(route.path[1], route.path[2], route.path[3]);
@@ -147,6 +139,9 @@ async function enterDesk(server, desk) {
   }
   if (parse().path[0] === 'join') history.replaceState(null, '', '#/home');
   unmountShell = mountShell(root);
+}
+
+function exposeDesk() {
   window.wandesk?.app?.expose?.({
     app,
     overview: () => ({

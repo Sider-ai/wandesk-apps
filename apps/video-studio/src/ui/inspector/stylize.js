@@ -225,8 +225,7 @@ function dropResult(id) {
 function restyleSection(view) {
   const { ctx, store } = view;
   if (!aiAvailable(ctx)) {
-    const btn = ctx.account?.onSignIn ? h('button.btn.small', { type: 'button', onclick: () => ctx.account.onSignIn() }, icon('cloud', 14), 'Sign in to Wandesk') : null;
-    return propSection('AI restyle', [note('AI restyle redraws the picture with Wandesk AI, so it needs a Wandesk account.', 'user'), btn]);
+    return propSection('AI restyle', [note('AI restyle requires Wandesk AI.', 'cloud')]);
   }
   let style = null;
   const clipId = `${store.project.id}:${view.id}`;

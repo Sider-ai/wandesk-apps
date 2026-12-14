@@ -76,7 +76,7 @@ export async function openExportDialog(app, { stems = false } = {}) {
   const bits = h('select.select', { id: bitsId }, EXPORT_BITS.map((b) => h('option', { value: String(b.bits), selected: b.bits === fmt.bits }, b.label)));
   const tailId = id('tail');
   const tail = h('input', { type: 'checkbox', id: tailId, checked: fmt.tail !== false });
-  const signedIn = wandesk.isSignedIn();
+  const hasDrive = wandesk.sdk()?.fs;
   const cloudId = id('cloud');
   const cloud = h('input', { type: 'checkbox', id: cloudId, checked: Boolean(fmt.cloudCopy) });
 
@@ -96,7 +96,7 @@ export async function openExportDialog(app, { stems = false } = {}) {
     range,
     h('div.form-grid', h('label', { for: rateId }, 'Sample rate'), rate, h('label', { for: bitsId }, 'Format'), bits),
     h('label.check', { for: tailId }, tail, h('span', 'Include effect tails (reverb and delay ring out)')),
-    signedIn ? h('label.check', { for: cloudId }, cloud, h('span', 'Also save a copy to Exports in your Wandesk cloud')) : null,
+    hasDrive ? h('label.check', { for: cloudId }, cloud, h('span', 'Also save a copy to Exports in your Wandesk cloud')) : null,
     progress,
     status,
   );
@@ -137,7 +137,7 @@ export async function openExportDialog(app, { stems = false } = {}) {
       status.classList.remove('error');
       setProgress(0);
       try {
-        const ok = await runExport(app, { ...opts, stems, signal: controller.signal, cloudCopy: signedIn && cloud.checked, setProgress, setStatus: (t) => (status.textContent = t) });
+        const ok = await runExport(app, { ...opts, stems, signal: controller.signal, cloudCopy: hasDrive && cloud.checked, setProgress, setStatus: (t) => (status.textContent = t) });
         return ok;
       } catch (err) {
         if (controller.signal.aborted) return true;
@@ -235,7 +235,7 @@ async function runExport(app, { mode, rate, bits, tail, stems, signal, cloudCopy
   }
   setProgress(1);
   downloadBlob(blob, filename);
-  if (cloudCopy && wandesk.isSignedIn()) {
+  if (cloudCopy && wandesk.sdk()?.fs) {
     setStatus('Saving a copy to Wandesk...');
     try {
       const directory = await wandesk.appSubdir('Exports');

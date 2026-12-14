@@ -6,7 +6,7 @@
 import { el, clear } from './dom.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
-import { signOut, userInitial } from './auth.js';
+import { userInitial } from './auth.js';
 import { showProfilePicture, clearCachedPicture } from './profile.js';
 import { userMenu, syncUserMenuTheme } from './user-menu.js';
 import { clearSnapshot } from './offline-store.js';
@@ -24,7 +24,7 @@ import { openCategoryRename } from './category-dialog.js';
 import { openMailDialog } from './mail-dialog.js';
 import { renderSidebar } from './sidebar.js';
 import { occurrenceNear } from './recurrence.js';
-import { notificationTarget, pushAvailable, needsHomeScreen, pushStatus, pushHealth, pushReason, turnPushOn, turnPushOff, releasePush } from './push.js';
+import { notificationTarget, pushAvailable, needsHomeScreen, pushStatus, pushHealth, pushReason, turnPushOn, turnPushOff } from './push.js';
 import { openContextMenu, closeContextMenu, isContextMenuOpen, onContextMenuClose } from './context-menu.js';
 import { onDragEnd } from './drag.js';
 import { HOLIDAY_COUNTRIES, detectCountry, countryName } from './holidays.js';
@@ -587,7 +587,7 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
   // the header with the account and the Apps launcher, and the avatar before
   // it is a Settings button for the rest of what its menu holds. Made once,
   // with the header: the element loads the account each time it joins the page.
-  const accountMenu = userMenu({ onSignOut: handleSignOut, onSessionChanged: handleSessionChanged });
+  const accountMenu = userMenu({ onSessionChanged: handleSessionChanged });
   const avatarBtn = accountMenu
     ? el('button', {
         class: 'icon-btn',
@@ -895,15 +895,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
           },
         },
       }),
-      accountMenu ? null : el('div', { class: 'ctx-menu__sep' }),
-      accountMenu
-        ? null
-        : el('button', {
-            class: 'menu-item',
-            type: 'button',
-            html: icon('logout', { size: 'sm' }) + '<span>Sign out</span>',
-            on: { click: handleSignOut },
-          }),
     ]);
 
     document.body.append(box);
@@ -1065,17 +1056,6 @@ export function createApp(root, { store, user, rsvp = null, contacts = null, inv
         el('span', { class: 'switch__thumb' }),
       ]),
     ]);
-  }
-
-  async function handleSignOut() {
-    closeUserMenu();
-    dropAccountData();
-    try {
-      await releasePush().catch(() => {});
-      await signOut();
-    } finally {
-      window.location.reload();
-    }
   }
 
   // A sign-in or sign-out <wandesk-user-menu> did by itself (user-menu.js): the

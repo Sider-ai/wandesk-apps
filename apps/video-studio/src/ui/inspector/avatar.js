@@ -131,10 +131,9 @@ function voiceSection(view) {
   const voiceState = h('p.field-hint');
 
   const tts = aiAvailable(ctx);
-  const signIn = ctx.account?.onSignIn ? h('button.btn.small', { type: 'button', onclick: () => ctx.account.onSignIn() }, icon('cloud', 14), 'Sign in to Wandesk') : null;
   const ttsBlock = tts
     ? [script, h('div.field', h('span.field-label', 'Voice'), voices.el), h('div.avatar-voice-actions', speakBtn)]
-    : [note('Speaking a new script uses text to speech on Wandesk AI. Sign in to use it.', 'user'), signIn];
+    : [note('Text to speech requires Wandesk AI.', 'cloud')];
 
   let clipsSig = '';
   function sync() {

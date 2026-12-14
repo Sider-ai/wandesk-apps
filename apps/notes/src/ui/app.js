@@ -31,12 +31,11 @@ import { userMenu, USER_MENU_TAG } from './user-menu.js';
  * the navigation panes, the ribbon and the page editor together.
  */
 export class App {
-  constructor(root, { store, user, env = 'web', onSignOut, onSessionChange, readOnlyView = false }) {
+  constructor(root, { store, user, env = 'web', onSessionChange, readOnlyView = false }) {
     this.root = root;
     this.store = store;
     this.user = user;
     this.env = env;
-    this.onSignOut = onSignOut;
     this.onSessionChange = onSessionChange;
     this.readOnlyView = readOnlyView;
     const p = prefs();
@@ -112,10 +111,7 @@ export class App {
     this.syncBtn = h('button.icon-btn.sync-btn', { type: 'button', 'aria-label': 'All changes saved', 'data-tip': 'All changes saved', 'data-status': 'saved', onclick: () => this.syncNow() }, icon('cloudCheck', 18));
     this.shareBtn = h('button.share-btn', { type: 'button', 'data-tip': 'Share', 'aria-label': 'Share', onclick: () => this.runCommand('share') }, icon('share', 16), h('span', 'Share'));
     this.mobileMore = h('button.icon-btn.mobile-only', { type: 'button', 'aria-label': 'More commands' }, icon('more', 20));
-    // Where wandesk.js has <wandesk-user-menu> (user-menu.js), it ends the title bar with the Apps launcher and the
-    // account, and the app's own Apps button and the rail's account button stand down. Its Sign out is the app's,
-    // which saves first; a sign-in or sign-out it did by itself reaches the app as a session change.
-    this.userMenu = userMenu({ env: this.env, onSignOut: this.onSignOut ? () => this.signOut() : null, onSessionChange: () => this.onSessionChange?.() });
+    this.userMenu = userMenu({ env: this.env, onSessionChange: () => this.onSessionChange?.() });
     // Otherwise Wandesk's apps, just left of the right-most control (Share; More on phones).
     this.appsBtn = this.userMenu ? null : appsButton({ env: this.env });
     this.mobileMore.addEventListener('click', () => {
@@ -223,9 +219,13 @@ export class App {
   }
 
   async loadAvatar() {
-    if (this.userMenu || !this.user || typeof wandesk === 'undefined' || !wandesk.auth?.getProfilePicture) return;
+    if (typeof wandesk === 'undefined') return;
     try {
-      const pic = await wandesk.auth.getProfilePicture();
+      this.user ??= await wandesk.auth.getUser();
+      if (this.userMenu || !this.user?.username) return;
+      this.avatar.dataset.tip = this.user.username;
+      this.avatar.replaceChildren(this.initials());
+      const pic = await wandesk.auth.getProfilePicture?.();
       if (pic) this.avatar.replaceChildren(h('img', { src: pic, alt: '' }));
     } catch {
       /* initials stay */
@@ -240,16 +240,9 @@ export class App {
       { label: 'Keyboard Shortcuts', icon: 'keyboard', run: () => this.runCommand('shortcuts') },
       { label: 'About Notes', icon: 'info', run: () => this.runCommand('about') },
     );
-    if (this.env !== 'app' && this.onSignOut) {
-      items.push({ type: 'sep' }, { label: 'Sign Out', icon: 'logout', run: () => this.signOut() });
-    }
     return items;
   }
 
-  async signOut() {
-    if (this.store.hasUnsaved()) await this.store.flush().catch(() => {});
-    this.onSignOut?.();
-  }
 
   applyLayout() {
     const { navVisible, pagesVisible, railView, fullPage } = this.state;

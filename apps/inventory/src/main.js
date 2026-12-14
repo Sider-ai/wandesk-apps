@@ -7,17 +7,9 @@ import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { setupOfflineBanner } from './ui/offlinebanner.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
-import { authView } from './views/auth.js';
 import { downloadFile } from './lib/util.js';
 
 const appRoot = document.getElementById('app');
-const landingLifecycle = new AbortController();
-let landing;
-function showLanding() {
-  landing ||= authView({ onSignedIn: boot, signal: landingLifecycle.signal });
-  if (!appRoot.contains(landing)) appRoot.replaceChildren(landing);
-}
-
 function showError(title, message, onRetry) {
   appRoot.replaceChildren(el('div.auth-view.auth-error', {},
     el('div.empty-icon', { html: icon('wifiOff', 30) }),
@@ -28,31 +20,10 @@ function showError(title, message, onRetry) {
 }
 
 async function start() {
-  if (typeof wandesk === 'undefined') {
-    showLanding();
-    return;
-  }
-
-  let signedIn = false;
-  try {
-    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-  } catch {
-    signedIn = false;
-  }
-
-  if (!signedIn) {
-    showLanding();
-    return;
-  }
   await boot();
 }
 
 async function boot() {
-  landingLifecycle.abort();
-  landing = null;
-  if (location.hash && !location.hash.startsWith('#/')) {
-    history.replaceState(null, '', location.pathname + location.search);
-  }
   appRoot.replaceChildren(el('div.boot-splash', { role: 'status', 'aria-label': 'Loading Inventory' },
     el('img.boot-mark', { src: './icon-192.png', width: 56, height: 56, alt: '' })));
   window.scrollTo(0, 0);
@@ -60,7 +31,7 @@ async function boot() {
     /* The offline mirror and write queue belong to whoever used this
        browser last; a different account signing in must not read them
        or have them replayed into its data. Before any KV read. */
-    const user = await wandesk.auth.getUser().catch(() => null);
+    const user = await Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null);
     await adoptAccount(user?.uuid || user?.username);
     await initSync();
     await store.init();

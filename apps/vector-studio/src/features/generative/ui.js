@@ -59,8 +59,7 @@ export function progressBlock({ label, onCancel }) {
  */
 export function availabilityNotice(app) {
   const msg = h('p.gen-notice-text');
-  const signIn = h('button.btn.small.primary', { type: 'button', onclick: () => app.onSignIn?.() }, icon('login', 14), h('span', 'Sign In'));
-  const el = h('div.gen-notice', { role: 'status', hidden: true }, icon('info', 16), h('div.gen-notice-body', msg, signIn));
+  const el = h('div.gen-notice', { role: 'status', hidden: true }, icon('info', 16), h('div.gen-notice-body', msg));
   return {
     el,
     refresh() {
@@ -68,7 +67,6 @@ export function availabilityNotice(app) {
       el.hidden = st.ok;
       if (!st.ok) {
         msg.textContent = st.message;
-        signIn.hidden = !(st.reason === 'signedOut' && app.onSignIn);
       }
       return st.ok;
     },

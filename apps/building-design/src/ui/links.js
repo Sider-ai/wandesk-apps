@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 import { openDialog, toast, confirmDialog } from './dialog.js';
 import { decodeProject, baseName } from '../io/native.js';
 import { cloudList, cloudRead, deviceOpen, useWandeskPickers, wandeskOpenPicker } from '../io/storage.js';
-import { isSignedIn, wandeskAvailable } from '../platform.js';
+import { wandeskAvailable } from '../platform.js';
 import { linkData } from '../core/links.js';
 import { upgradeDoc } from '../core/template.js';
 import { MODEL_KINDS } from '../core/scene.js';
@@ -29,7 +29,7 @@ export async function chooseProject(app) {
       return null;
     }
   }
-  const signed = wandeskAvailable() && (await isSignedIn().catch(() => false));
+  const hasDrive = !!globalThis.wandesk?.fs;
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => {
@@ -46,10 +46,10 @@ export async function chooseProject(app) {
         const f = await deviceOpen();
         if (f) finish({ name: f.name, buffer: f.buffer });
       } }, icon('device', 16), 'Choose a file on this device')),
-      signed ? h('h3.dlg-sub', 'Your projects in Wandesk') : h('p.field-hint', 'Sign in to link projects from your WanDesk storage.'),
+      hasDrive ? h('h3.dlg-sub', 'Your projects in Wandesk') : h('p.field-hint', 'Wandesk Drive is unavailable.'),
       list,
     );
-    if (signed)
+    if (hasDrive)
       cloudList()
         .then(({ items }) => {
           clear(list);

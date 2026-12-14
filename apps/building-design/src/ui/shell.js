@@ -7,7 +7,6 @@
 import { h, MOD } from './dom.js';
 import { icon } from './icons.js';
 import { commandTip } from './ribbon.js';
-import { userMenuSlot } from './user-menu.js';
 
 export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/building-design';
 
@@ -32,7 +31,6 @@ export function buildShell(app) {
   const code = h('a.icon-btn.hide-phone', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source code (opens in a new tab)', 'data-tip': 'Source code' }, icon('code', 17));
   const account = h('div.account');
   // Filled once the SDK has loaded, where it has <wandesk-user-menu> (see user-menu.js).
-  const userMenu = userMenuSlot();
   const titlebar = h(
     'header.titlebar',
     h(
@@ -49,7 +47,7 @@ export function buildShell(app) {
       ),
     ),
     title,
-    h('div.tb-right', search, themeBtn, helpBtn, code, account, userMenu),
+    h('div.tb-right', search, themeBtn, helpBtn, code, account),
   );
 
   const optionsbar = h('div.optionsbar', { role: 'toolbar', 'aria-label': 'Options' });
@@ -108,7 +106,6 @@ export function buildShell(app) {
     titlebar,
     title,
     account,
-    userMenu,
     themeBtn,
     undoBtn,
     redoBtn,

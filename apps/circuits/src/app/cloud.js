@@ -42,12 +42,7 @@ export function env() {
   return sdk?.env || 'none';
 }
 
-export function isSignedIn() {
-  try { return !!sdk?.auth?.isSignedIn?.(); } catch { return false; }
-}
-
-/** Cloud storage is available when running as a WanDesk app or signed in. */
-export const cloudAvailable = () => !!sdk?.fs && (env() === 'app' || isSignedIn());
+export const cloudAvailable = () => !!sdk?.fs;
 
 const pictureCache = new Map();
 
@@ -68,24 +63,6 @@ export async function getProfilePicture() {
   } catch { value = null; }
   pictureCache.set('me', { value, at: Date.now() });
   return value;
-}
-
-export async function signIn() {
-  if (!sdk) throw new Error('WanDesk is not available');
-  const res = await sdk.auth.signIn();
-  pictureCache.clear();
-  return res;
-}
-
-/** The account changed without signIn or signOut here (wandesk.js's <wandesk-user-menu>): drops the previous one's picture. */
-export function accountChanged() {
-  pictureCache.clear();
-}
-
-export async function signOut() {
-  if (!sdk) return;
-  pictureCache.clear();
-  await sdk.auth.signOut();
 }
 
 /** True when an error from wandesk.fs means the path does not exist. */

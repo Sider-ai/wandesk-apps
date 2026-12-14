@@ -14,23 +14,9 @@ import { sampleDataset, wipeSampleData } from '../lib/sample.js';
 import { openOnboarding } from '../ui/onboarding.js';
 import { avatar, field, textInput } from '../ui/bits.js';
 
-/** Confirm-and-sign-out, shared by Settings and the sidebar user block. */
-export async function confirmSignOut() {
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your data stays safe in your Wandesk account.',
-    confirmLabel: 'Sign out',
-    danger: false,
-  });
-  if (!ok) return;
-  wandesk.auth.signOut();
-  location.reload();
-}
-
 export function settingsView() {
   const root = el('div.view');
   // Inside a WanDesk app the platform owns the session — no sign-out.
-  const isApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
 
   root.append(
     el('div.page-head', {},
@@ -55,7 +41,6 @@ export function settingsView() {
         // cut left "Synced with …" beside the Sign out button.
         el('div.row-sub.wrap', {}, 'Synced with your Wandesk cloud')
       ),
-      !isApp && el('button.btn.btn-ghost', { onclick: confirmSignOut }, 'Sign out')
     )
   ));
 

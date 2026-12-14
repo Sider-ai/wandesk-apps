@@ -12,7 +12,6 @@ import { getThemeMode, setThemeMode } from './theme.js';
 import { app } from '../app.js';
 import { openSearch } from './search.js';
 import { createActions } from '../views/create.js';
-import { canSignOut, signOut } from '../platform.js';
 import { jobStatus, invoiceStatus, requestStatus } from '../core/status.js';
 
 const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/field-service';
@@ -47,7 +46,7 @@ function sectionFor(route) {
   return ALL_NAV.find((n) => n.id === first)?.id || (first === 'settings' ? 'settings' : 'home');
 }
 
-export function buildShell({ onSignIn } = {}) {
+export function buildShell() {
   const store = app.store;
   let railMode = 'expanded';
   try {
@@ -147,7 +146,7 @@ export function buildShell({ onSignIn } = {}) {
     accountBtn,
   );
 
-  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn, onSignIn));
+  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn));
 
   // ---- Demo banner ----------------------------------------------------------
 
@@ -157,7 +156,6 @@ export function buildShell({ onSignIn } = {}) {
         { 'aria-label': 'Demo mode' },
         icon('info', 16),
         h('span.grow', h('span.long', 'You are exploring a demo business. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Demo business. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own'), h('span.short', 'Sign in')),
       )
     : null;
 
@@ -309,7 +307,7 @@ export function openCreateMenu(anchor) {
   openMenu(anchor, [{ heading: 'Create new' }, ...items], { label: 'Create new' });
 }
 
-function openAccountMenu(anchor, onSignIn) {
+function openAccountMenu(anchor) {
   // A small dialog rather than a role=menu: it mixes a theme control with
   // links, which a menu may not contain.
   openPopover(
@@ -321,35 +319,6 @@ function openAccountMenu(anchor, onSignIn) {
         link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
         link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
-      let footer = null;
-      if (app.demo) footer = link('Sign in with Wandesk', 'log-in', { onClick: () => (close(), onSignIn?.()) });
-      else if (canSignOut())
-        footer = link('Sign out', 'log-out', {
-          onClick: async () => {
-            close();
-            if (app.store.pendingCount()) {
-              const { confirmDialog } = await import('./dialog.js');
-              const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: 'Some changes have not reached the cloud yet. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
-                danger: true,
-              });
-              if (!ok) return;
-            }
-            // A shared crew tablet must not keep the business's clients and
-            // invoices around for the next person.
-            const uuid = app.user?.uuid;
-            try {
-              await app.store.close();
-              await Promise.all([import('../core/cache.js').then((c) => c.clearUserCaches(uuid)), import('../platform.js').then((p) => p.clearProfilePicture())]);
-              localStorage.removeItem(`fieldservice.workspaces:${uuid}`);
-            } catch {}
-            signOut();
-            location.hash = '';
-            location.reload();
-          },
-        });
       return h(
         'div.account-pop',
         h(
@@ -381,7 +350,6 @@ function openAccountMenu(anchor, onSignIn) {
         businessSwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
-        footer ? [h('div.menu-sep'), footer] : null,
       );
     },
     { align: 'end', label: 'Account and appearance', role: 'dialog' },

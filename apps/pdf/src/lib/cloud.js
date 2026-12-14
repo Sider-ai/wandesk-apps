@@ -43,23 +43,9 @@ export async function currentUser() {
   try {
     const p = sdk();
     await wandeskLaunchSettled();
-    return isApp() || (await p.auth.isSignedIn()) ? await p.auth.getUser() : null;
+    return await p.auth.getUser();
   } catch {
     return null;
-  }
-}
-/**
- * Whether a WanDesk session exists. The desktop always has one; a missing SDK never does; a tab
- * WanDesk opened has one once its token arrives, moments after loading.
- */
-export async function isSignedIn() {
-  try {
-    if (isApp()) return true;
-    const p = sdk();
-    await wandeskLaunchSettled();
-    return !!(await p.auth.isSignedIn());
-  } catch {
-    return false;
   }
 }
 /**
@@ -95,33 +81,12 @@ const overNetwork = (call, done, subject) =>
   Promise.resolve().then(call).catch(overConnection(done, subject));
 /** Whether an error means the person closed Wandesk's sign-in dialog rather than a failure. */
 export const isSignInCancelled = (error) => error?.code === 'sign-in-cancelled';
-export async function signIn() {
-  try {
-    await sdk().auth.signIn();
-  } catch (error) {
-    // The SDK rejects with a plain object, {error, msg}, not an Error: a closed dialog is a
-    // cancel, which callers pass over quietly; anything else needs a readable message.
-    if (error instanceof Error) throw error;
-    const normalized = new Error(
-      error?.error === 'auth_window_closed'
-        ? 'The sign-in was cancelled.'
-        : error?.msg || error?.message || 'WanDesk could not sign you in. Please try again.',
-    );
-    if (error?.error === 'auth_window_closed') normalized.code = 'sign-in-cancelled';
-    throw normalized;
-  }
-  return sdk().auth.getUser();
-}
 /**
  * Learn about sign-ins the SDK performs on its own: on the open web it opens Wandesk's dialog
  * before a cloud call made without a session and then calls this with the user.
  */
 export function onAuth(handler) {
   if (globalThis.wandesk) globalThis.wandesk.onAuth = handler;
-}
-export async function signOut() {
-  if (isApp()) return;
-  await sdk().auth.signOut();
 }
 export async function listFiles() {
   try {

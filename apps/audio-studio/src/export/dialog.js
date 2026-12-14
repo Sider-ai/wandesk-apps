@@ -112,7 +112,7 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
   // Signed out, a file that did not come from Wandesk starts on This device (WanDesk would ask
   // to sign in first) until a WanDesk save makes that the remembered choice.
   const lastLocation = app.prefs.get('exportLocation');
-  const wandeskFirst = lastLocation === 'wandesk' || (lastLocation !== 'download' && (wandesk.isSignedIn() || doc.source?.type === 'wandesk'));
+  const wandeskFirst = lastLocation === 'wandesk' || (lastLocation !== 'download' && (wandesk.sdk()?.fs || doc.source?.type === 'wandesk'));
   let locationType = mode === 'download' || !sdk ? 'download' : wandeskFirst ? 'wandesk' : 'download';
   if (initial && sdk && mode !== 'download') locationType = initial.location.type;
   // Save As, Save a Copy and a mixdown start in the folder of the document's (session's) own WanDesk file.
@@ -302,7 +302,6 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
   browse.addEventListener('click', async () => {
     error.textContent = '';
     try {
-      if (!wandesk.isSignedIn() && !(await wandesk.signIn())) return;
       const item = await wandesk.pickDirectory();
       if (item?.path) {
         dir = item.path;
@@ -449,7 +448,7 @@ export async function exportFileDialog(app, doc, { mode = 'export', frames = doc
 
   refresh();
   // Resolve the default WanDesk folder in the background.
-  if (!dir && sdk && wandesk.isSignedIn()) wandesk.appDir().then((d) => {
+  if (!dir && sdk) wandesk.appDir().then((d) => {
     if (!dir) {
       dir = d;
       showDir();

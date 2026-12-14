@@ -28,40 +28,6 @@ function loading(text = 'Opening your notebooks...') {
   root.replaceChildren(h('div.splash', { role: 'status' }, h('img.splash-logo', { src: './favicon.svg', alt: '' }), h('div.spinner'), h('p', text)));
 }
 
-function signInScreen(onSignedIn) {
-  const btn = h('button.btn.primary.splash-cta', { type: 'button' }, 'Sign in');
-  const error = h('p.field-error', { role: 'alert' });
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    btn.textContent = 'Waiting for Wandesk...';
-    error.textContent = '';
-    try {
-      await wandesk.auth.signIn();
-      onSignedIn();
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = 'Sign in';
-      if (err?.error === 'popup_blocked') error.textContent = 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.';
-      else if (err?.error !== 'auth_window_closed') error.textContent = "Couldn't sign in. Try again.";
-    }
-  });
-  const feature = (ic, text) => h('li', icon(ic, 18, undefined, { plain: true }), h('span', text));
-  screen(
-    h('img.splash-logo', { src: './favicon.svg', alt: '' }),
-    h('h1.splash-title', 'Notes'),
-    h('p.splash-sub', 'A free-form digital notebook for everything you want to remember.'),
-    h('ul.splash-features',
-      feature('container', 'Write anywhere on the page, with notebooks, sections and pages'),
-      feature('todo', 'Tag to-dos and ideas, then find them all in one place'),
-      feature('pen', 'Draw and handwrite with pens and highlighters'),
-      feature('cloud', 'Saved as files in your own Wandesk cloud'),
-    ),
-    btn,
-    error,
-  );
-  btn.focus();
-}
-
 function errorScreen(title, message, retry) {
   screen(
     h('div.splash-icon', icon('cloudOff', 32)),
@@ -90,10 +56,6 @@ async function startApp(backend, user, env) {
     store,
     user,
     env,
-    onSignOut: env === 'app' ? null : async () => {
-      await wandesk.auth.signOut();
-      reloadForAccount();
-    },
     // <wandesk-user-menu> signed in or out by itself: the notebooks are the new account's.
     onSessionChange: reloadForAccount,
   });
@@ -204,19 +166,7 @@ async function boot() {
     errorScreen("Couldn't reach Wandesk", 'Notes needs Wandesk to store your notebooks. Check your connection and try again.', () => location.reload());
     return;
   }
-  const env = wandesk.env;
-  const begin = async () => {
-    loading();
-    let user = null;
-    try {
-      user = await wandesk.auth.getUser();
-    } catch {
-      /* the store still works; the avatar falls back to an icon */
-    }
-    startApp(wandeskBackend(wandesk), user, env);
-  };
-  if (env === 'app' || wandesk.auth.isSignedIn()) begin();
-  else signInScreen(begin);
+  startApp(wandeskBackend(wandesk), null, wandesk.env);
 }
 
 // A shared link pasted into a tab that already shows the app (or a link to

@@ -12,14 +12,13 @@ import { getThemeMode, setThemeMode } from './theme.js';
 import { app, lookup, meId } from '../app.js';
 import { openSearch } from './search.js';
 import { createActions } from '../views/create.js';
-import { canSignOut, signOut } from '../platform.js';
 import { switchWorkspace } from '../team.js';
 import { getTimer, onTimerChange, elapsedMs, toggleTimer, updateTimer, resetTimer } from './timer.js';
 import { formatClock } from '../core/duration.js';
 import { matterLabel } from '../core/format.js';
 import { formatDate, diffDays, formatTime } from '../core/dates.js';
 import { billStatus, trustBalance } from '../core/finance.js';
-import { APP_NAME, allowUnload, hasUnsavedEdits } from './viewhost.js';
+import { APP_NAME } from './viewhost.js';
 
 export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/legal';
 const RAIL_KEY = 'legal.rail';
@@ -47,7 +46,7 @@ function sectionFor(route) {
   return NAV.find((n) => n.id === first)?.id || (first === 'settings' ? 'settings' : 'dashboard');
 }
 
-export function buildShell({ onSignIn } = {}) {
+export function buildShell() {
   const store = app.store;
   let railMode = 'expanded';
   try {
@@ -126,7 +125,7 @@ export function buildShell({ onSignIn } = {}) {
     bellBtn,
     accountBtn,
   );
-  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn, onSignIn));
+  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn));
 
   const banner = app.demo
     ? h(
@@ -134,7 +133,6 @@ export function buildShell({ onSignIn } = {}) {
         { 'aria-label': 'Demo mode' },
         icon('info', 16),
         h('span.grow', h('span.long', 'You are exploring a sample law firm. Changes stay in this tab and disappear when you leave.'), h('span.short', 'Sample firm. Changes are not saved.')),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own firm'), h('span.short', 'Sign in')),
       )
     : null;
 
@@ -419,7 +417,7 @@ export function openCreateMenu(anchor) {
   );
 }
 
-function openAccountMenu(anchor, onSignIn) {
+function openAccountMenu(anchor) {
   // A small dialog rather than role=menu: it mixes a theme control with links.
   openPopover(
     anchor,
@@ -431,31 +429,6 @@ function openAccountMenu(anchor, onSignIn) {
         link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
         link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
-      let footer = null;
-      if (app.demo) footer = link('Sign in with Wandesk', 'log-in', { onClick: () => (close(), onSignIn?.()) });
-      else if (canSignOut())
-        footer = link('Sign out', 'log-out', {
-          onClick: async () => {
-            close();
-            const unsent = app.store.pendingCount();
-            if (unsent || hasUnsavedEdits()) {
-              const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: unsent ? 'Some changes have not reached the cloud yet. Signing out now discards them.' : 'This page has changes you have not saved. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
-                danger: true,
-              });
-              if (!ok) return;
-            }
-            // Client data must not stay on a shared computer after signing out.
-            await app.store.clearCache().catch(() => {});
-            // Already confirmed above; the reload must not ask again.
-            allowUnload();
-            signOut();
-            location.hash = '';
-            location.reload();
-          },
-        });
       return h(
         'div.account-pop',
         h(
@@ -485,7 +458,6 @@ function openAccountMenu(anchor, onSignIn) {
         firmSwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
-        footer ? [h('div.menu-sep'), footer] : null,
       );
     },
     { align: 'end', label: 'Account and appearance', role: 'dialog', width: 300 },

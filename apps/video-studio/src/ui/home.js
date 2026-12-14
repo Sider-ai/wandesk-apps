@@ -204,15 +204,12 @@ export class Home {
         ? [icon('drive', 16), 'Saved in this browser only']
         : [icon('alert', 16), 'Not saved: temporary storage'];
     const user = this.account?.user;
-    const signIn = !user && this.account?.onSignIn
-      ? h('button.btn.small.primary.block', { type: 'button', onclick: () => this.account.onSignIn() }, icon('cloud', 14), 'Sign in to save to Wandesk')
-      : null;
     // Where wandesk.js has <wandesk-user-menu>, it holds the account at the top of the page, after Settings
     // for the theme; the sidebar's account row stands down.
     const sdkMenu = userMenu(this.account || {});
     const accountBar = sdkMenu ? h('div.home-account', settingsButton(themeMenuItems), sdkMenu) : null;
     const accountRow = sdkMenu ? null : h('div.side-account', accountButton(this.account || {}), h('span.side-user', user?.username || 'Guest'));
-    const storage = h('div.side-storage', h('p.storage-where', ...where), this.usageEl, signIn);
+    const storage = h('div.side-storage', h('p.storage-where', ...where), this.usageEl);
     this.side = h('aside.home-side',
       h('div.side-brand', appIcon(26), h('span.brand-name', 'Video Studio')),
       this.nav,
@@ -720,8 +717,7 @@ export class Home {
         let item;
         if (wandesk.ui?.showSaveFilePicker) item = await wandesk.ui.showSaveFilePicker(blob, fileName);
         else {
-          const user = this.account?.user || (await wandesk.auth.getUser());
-          item = await wandesk.fs.write(`/${user.username}/Documents/${fileName}`, blob, { dedupeName: true, createMissingParents: true, overwrite: false });
+          item = await wandesk.fs.write(`/Documents/${fileName}`, blob, { dedupeName: true, createMissingParents: true, overwrite: false });
         }
         toast(`Saved to ${item?.path || item?.name || 'WanDesk'}`, { kind: 'success' });
         d.close();

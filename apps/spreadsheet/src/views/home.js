@@ -388,7 +388,6 @@ export function homeView({ openPath, openFile, newDoc, sampleDoc, templateDoc, i
   }
 
   async function openFromWandesk() {
-    if (session.signedOut && (!await session.signIn() || destroyed)) return;
     const picked = await P.pickFile();
     if (picked && !destroyed) openPath(picked.path);
   }
@@ -398,17 +397,6 @@ export function homeView({ openPath, openFile, newDoc, sampleDoc, templateDoc, i
     const requestId = ++loadId;
     loading = true;
     error = null;
-    if (session.signedOut) {
-      // Nothing to list without a session; the list area offers the sign-in.
-      files = [];
-      shared = [];
-      loading = false;
-      renderList();
-      renderDrafts();
-      renderShared();
-      renderRecent();
-      return;
-    }
     renderList();
     loadShared(requestId);
     refreshRecent().then(() => { if (!destroyed && requestId === loadId) renderRecent(); }, () => {}); // files moved or renamed since are listed where they are now
@@ -552,18 +540,6 @@ export function homeView({ openPath, openFile, newDoc, sampleDoc, templateDoc, i
     // Only rows of files make a list; a notice or a loading skeleton is not a list item.
     list.setAttribute('role', 'list');
     if (loading) list.setAttribute('aria-busy', 'true'); else list.removeAttribute('aria-busy');
-    if (session.signedOut) {
-      say('');
-      list.removeAttribute('role');
-      list.append(el('div.empty', {},
-        el('div.empty-icon', { html: icon('cloud', 26) }),
-        el('h3', {}, t('home.signedOut.title')),
-        el('p', {}, t('home.signedOut.about')),
-        el('div.row', { style: { justifyContent: 'center', marginTop: '18px', flexWrap: 'wrap' } },
-          el('button.btn.btn-primary', { type: 'button', html: icon('login', 16, 2.2), onclick: () => session.signIn() }, el('span', {}, t('home.signedOut.signIn'))),
-          el('button.btn.btn-outline', { type: 'button', html: icon('plus', 16, 2.2), onclick: newDoc }, el('span', {}, t('home.newSpreadsheet'))))));
-      return;
-    }
     if (loading) {
       say(t('home.loading'));
       list.removeAttribute('role');
@@ -640,14 +616,8 @@ export function homeView({ openPath, openFile, newDoc, sampleDoc, templateDoc, i
   renderDrafts();
   load();
 
-  let hadSession = !session.signedOut;
-  let wasSignedIn = session.signedIn;
   const onSession = () => {
     account.refresh();
-    // Signing in brings the list; the sign-in state is replaced by the files. Signing out takes them away.
-    if ((!hadSession && !session.signedOut) || (wasSignedIn && session.signedOut)) load();
-    hadSession = !session.signedOut;
-    wasSignedIn = session.signedIn;
   };
   session.addEventListener?.('change', onSession);
 

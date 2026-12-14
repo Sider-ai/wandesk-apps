@@ -29,19 +29,14 @@ export const LAYOUTS = [
 ];
 
 /** Avatar button with the user's WanDesk profile picture when available. */
-export function accountButton({ user, picture, env, onSignOut, onSignIn, extraItems = [] }) {
+export function accountButton({ user, picture, extraItems = [] }) {
   const img = picture ? h('img.avatar-img', { src: picture, alt: '' }) : null;
   const initial = user?.username ? user.username[0].toUpperCase() : null;
   const btn = h('button.avatar-btn', { type: 'button', 'aria-label': user ? `Account: ${user.username}` : 'Account', 'data-tip': user ? user.username : 'Account' }, img || (initial ? h('span.avatar-initial', initial) : icon('user', 16)));
   menuButton(btn, () => [
-    user ? { heading: user.username } : { heading: 'Not signed in' },
+    user ? { heading: user.username } : { heading: 'Wandesk' },
     ...extraItems,
     { label: 'Theme', icon: 'sun', submenu: themeMenuItems },
-    // Inside the Wandesk desktop the session belongs to Wandesk, so there is no sign out here.
-    user && env !== 'app' && onSignOut ? 'separator' : null,
-    user && env !== 'app' && onSignOut ? { label: 'Sign out', icon: 'logout', onSelect: onSignOut } : null,
-    !user && onSignIn ? 'separator' : null,
-    !user && onSignIn ? { label: 'Sign in to save to Wandesk', icon: 'cloud', onSelect: onSignIn } : null,
   ].filter(Boolean), { align: 'end', label: 'Account' });
   return btn;
 }

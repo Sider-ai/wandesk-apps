@@ -12,14 +12,10 @@
  * outside the app folder (the WanDesk file picker, "Open with") save back to
  * where they came from.
  *
- * Without a WanDesk session there is nowhere to write: autosaves wait, and an
- * explicit save fails with SIGN_IN_TO_SAVE so the view can ask for a sign-in.
- *
  * status: 'saved' | 'unsaved' | 'saving' | 'error' | 'offline'
  */
 
 import * as P from './cloud.js';
-import { session } from './session.js';
 import { snapshotIfDue, saveVersion, renameVersions, deleteVersions, clearStaleVersions } from './versions.js';
 import { movePublication, unpublishAt } from './publish.js';
 import { moveStar } from './starred.js';
@@ -34,7 +30,6 @@ export const RETRY_MS = 8000;
 /** The longest pause between retries of an autosave that keeps failing: they double from RETRY_MS up to this. */
 export const MAX_RETRY_MS = 5 * 60_000;
 export const UNTITLED = 'Untitled document';
-export const SIGN_IN_TO_SAVE = 'Sign in to Wandesk to save this document';
 /** Save pressed without a connection: what happens to the changes, rather than the browser's "Failed to fetch". */
 export const OFFLINE_SAVE = 'You are offline. Your changes will save when you reconnect';
 export const OFFLINE_SAVE_MANUAL = 'You are offline. Save again when you reconnect';
@@ -235,7 +230,7 @@ export class Doc extends EventTarget {
 
   _schedule(ms) {
     // Signing in later saves the pending edits; the view asks for it.
-    if (this._closed || session.signedOut) return;
+    if (this._closed) return;
     clearTimeout(this._timer);
     this._timer = setTimeout(() => this.save({ auto: true }).catch(() => {}), ms);
   }
@@ -345,10 +340,6 @@ export class Doc extends EventTarget {
     if (!this.exporter) return false;
     // A pause inside an IME composition is not a failed save: try again after the usual pause.
     if (auto && this._busy?.()) { this._schedule(AUTOSAVE_MS); return false; }
-    if (session.signedOut) {
-      if (auto) return false;
-      throw new Error(SIGN_IN_TO_SAVE);
-    }
     // A new file inside the Wandesk desktop goes where the user puts it. Only Save asks; an autosave or a retry
     // writes nothing until then, since a dialog nobody asked for would come up in the middle of the typing.
     if (this._needsPlace()) return auto ? false : !!await this._placeFile(this.fileName, { copy: !!this.path, first: true });
@@ -669,7 +660,7 @@ export class Doc extends EventTarget {
       // The first save would quietly become "Taken 2" if that name is in use;
       // say so now instead. Without a session there is nothing to check yet,
       // and a Save dialog asks about the name in the folder the user chose.
-      if (!session.signedOut && !P.asksWhereToSave()) {
+      if (!P.asksWhereToSave()) {
         try { if (await P.fileExists(`${P.FOLDER}/${clean}.docx`)) return 'A file with that name already exists'; }
         catch { /* the save will pick a free name if the folder cannot be read */ }
       }

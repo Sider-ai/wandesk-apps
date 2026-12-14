@@ -339,7 +339,7 @@ class Store extends EventTarget {
   async init() {
     const gen = ++this.#loadGen;
     const current = () => gen === this.#loadGen;
-    const user = await wandesk.auth.getUser().catch(() => null);
+    const user = await Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null);
     const [settings, clients, items, recurring, years] = await Promise.all([
       this.#kvGet(KV.settings, null),
       this.#kvGet(KV.clients, []),

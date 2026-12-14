@@ -31,22 +31,6 @@ import { pageHead, section, stageBadge, stageRampStyle } from '../ui/bits.js';
 import { sampleDataset } from '../lib/sample.js';
 import { todayISO, clamp, formatMoney, timeAgo, formatDate } from '../lib/util.js';
 
-export async function confirmSignOut() {
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your data stays safe in your Wandesk account and will be here when you sign back in.',
-    confirmLabel: 'Sign out',
-    danger: false,
-  });
-  if (!ok) return;
-  // Let the SDK finish clearing the session before the reload re-runs the
-  // auth check, or a raced reload can boot back into a half-signed-out state.
-  try {
-    await wandesk.auth.signOut();
-  } catch {}
-  location.reload();
-}
-
 const THEMES = [
   { value: 'light', label: 'Light', icon: 'sun' },
   { value: 'system', label: 'System', icon: 'monitor' },
@@ -1366,8 +1350,6 @@ export function settingsView() {
         el('div.sub', {}, 'Signed in with Wandesk')
       )
     ),
-    // Inside Wandesk's desktop the platform owns the session - no sign-out.
-    wandesk.env !== 'app' && dataRow('logout', 'Sign out', 'Your data stays in your Wandesk account', confirmSignOut)
   );
 
   renderBackup();

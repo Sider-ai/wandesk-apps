@@ -86,7 +86,6 @@ export async function exportSettingsDialog(app, s, { title = 'Batch Export Setti
   suffix.addEventListener('input', sync);
   browse.addEventListener('click', async () => {
     try {
-      if (!wandesk.isSignedIn() && !(await wandesk.signIn())) return;
       const item = await wandesk.pickDirectory();
       if (item?.path) {
         dir = item.path;
@@ -151,7 +150,6 @@ export async function outputWriter(app, s) {
       app.notify('WanDesk is not available. Choose Download in Export Settings.', { error: true });
       return null;
     }
-    if (!wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) return null;
     dir = s.dir || (await wandesk.appDir());
   }
   const zip = [];

@@ -287,7 +287,6 @@ export function createAI({
   fileInput,
   refresh = () => {},
   wandesk = () => window.wandesk,
-  signIn = () => wandesk().auth.signIn(),
   // Objects whose comment threads this person cannot see, and the results
   // of completed votes and polls as they see them in History.
   concealed = () => new Set(),
@@ -392,11 +391,6 @@ export function createAI({
       ).text;
     const p = wandesk();
     if (!p?.ai?.chat) throw Error(t("Wandesk AI is not available."));
-    if (!p.auth.isSignedIn()) {
-      await signIn();
-      // Signing in can reveal an organization, whose policy then applies.
-      if (org.info?.role) return request(task, prompt, image);
-    }
     if (image) {
       const blob = await (await fetch(image)).blob();
       const file = new File([blob], "notes.jpg", { type: blob.type });

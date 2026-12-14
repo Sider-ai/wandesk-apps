@@ -799,8 +799,8 @@ export class RackView {
       let blob = file;
       if (!blob && path) {
         const wandesk = window.wandesk;
-        if (!wandesk?.auth?.isSignedIn?.() || !wandesk.fs?.read) {
-          app.notify('Sign in to use files from your Wandesk cloud.', { error: true });
+        if (!wandesk?.fs?.read) {
+          app.notify('Wandesk Drive is unavailable.', { error: true });
           return false;
         }
         blob = await wandesk.fs.read(path);

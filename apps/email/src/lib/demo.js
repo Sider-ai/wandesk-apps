@@ -51,7 +51,7 @@ export function createSampleDataPopulator(getSession) {
   return function populateSampleData() {
     if (!pending) pending = Promise.resolve().then(async () => {
       const session = getSession();
-      if (!session) throw new Error('Sign in and wait for Email to finish loading before populating sample data.');
+      if (!session) throw new Error('Wait for Email to finish loading before populating sample data.');
       const { fs, mailPath, app } = session;
       const paths = [];
       try {

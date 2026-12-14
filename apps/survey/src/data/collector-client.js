@@ -188,7 +188,7 @@ export function createCollectorClient({
     const sourcePath = `collector-worker-${hash.slice(0, 12)}.js`;
     await fs.write(sourcePath, code, { createMissingParents: true });
     const discard = () => (fs.delete ? fs.delete(sourcePath).catch(() => {}) : null);
-    const user = getUser ? await getUser() : null;
+    const user = getUser ? await Promise.resolve().then(() => getUser()).catch(() => null) : null;
     let lastErr = null;
     for (const name of workerNameCandidates(user && user.username)) {
       // Another tab or device may have deployed meanwhile: adopt theirs.

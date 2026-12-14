@@ -31,12 +31,11 @@ export function responseCharset(r) {
 }
 
 export class ResponseView {
-  constructor(app, tab, { onRetry, onRelay, onSignInSend, onSaveExample } = {}) {
+  constructor(app, tab, { onRetry, onRelay, onSaveExample } = {}) {
     this.app = app;
     this.tab = tab;
     this.onRetry = onRetry;
     this.onRelay = onRelay;
-    this.onSignInSend = onSignInSend;
     this.onSaveExample = onSaveExample;
     this.result = null;
     this.section = 'body';
@@ -113,16 +112,10 @@ export class ResponseView {
 
   #renderError(result) {
     const err = result.error || { message: 'Something went wrong.' };
-    const signedIn = this.app.session.signedIn;
     const actions = [];
     if (err.code !== 'aborted') actions.push(h('button.btn.sm', { type: 'button', onclick: () => this.onRetry?.() }, icon('refresh', 14), 'Try again'));
-    const signInSend = (transport) => h('button.btn.sm.primary', { type: 'button', onclick: () => this.onSignInSend?.(transport) }, icon('logIn', 14), 'Sign in and send');
-    if (err.code === 'signed-out') {
-      // Signed out, or the WanDesk session expired: the relay needs an account.
-      if (this.app.session.wandesk) actions.push(signInSend(err.transport === 'relay' ? 'relay' : null));
-    } else if (['cors', 'network', 'mixed-content'].includes(err.code) && err.transport !== 'relay') {
-      if (signedIn) actions.push(h('button.btn.sm.primary', { type: 'button', onclick: () => this.onRelay?.() }, icon('server', 14), 'Send through WanDesk relay'));
-      else if (this.app.session.wandesk) actions.push(signInSend('relay'));
+    if (['cors', 'network', 'mixed-content'].includes(err.code) && err.transport !== 'relay') {
+      if (this.app.session.wandesk?.net) actions.push(h('button.btn.sm.primary', { type: 'button', onclick: () => this.onRelay?.() }, icon('server', 14), 'Send through WanDesk relay'));
     }
     if (err.code === 'script') actions.push(h('button.btn.sm', { type: 'button', onclick: () => this.app.console.setOpen(true) }, icon('terminal', 14), 'Open console'));
     const title = err.code === 'aborted' ? 'Request cancelled' : err.code === 'script' ? 'Script error' : err.code === 'timeout' ? 'Request timed out' : 'Could not send request';

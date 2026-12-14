@@ -8,7 +8,6 @@ import { logoDataUrl } from '../ui/image.js';
 import { validPin, makePinRecord } from '../lib/pin.js';
 import { requirePin, pinUnlocked, grantPinGrace, relockPin } from '../ui/pin-gate.js';
 import { applyTheme, currentTheme } from '../ui/theme.js';
-import { isWandeskApp } from '../lib/env.js';
 import { todayISO, formatMonth, formatDay, formatDayFull, formatTime } from '../lib/dates.js';
 import { readBackupFile, BackupError, summarizeBackup } from '../lib/backup.js';
 import {
@@ -23,30 +22,6 @@ import {
 import { downloadBlob } from '../ui/download.js';
 import { openCsvExport } from '../ui/csv-export.js';
 import { openProductImport, exportCatalogCsv } from '../ui/product-import.js';
-
-export async function confirmSignOut() {
-  // "Your data is safe in your account" is not yet true of sales still in
-  // the offline outbox - those exist only on this device until they sync.
-  const pending = store.pendingSync;
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: pending
-      ? `${plural(pending, 'sale hasn’t', 'sales haven’t')} reached your cloud yet. `
-        + 'They stay saved on this device and finish syncing after you sign back in with this account here; '
-        + 'you can also wait for the sync bar to clear before signing out.'
-      : 'Your data stays safe in your Wandesk account and is here when you sign back in.',
-    confirmLabel: 'Sign out',
-    danger: pending > 0,
-  });
-  if (!ok) return;
-  // The offline-boot snapshot holds the whole store - catalog, customers,
-  // the PIN record - and must not outlive the account that wrote it. (The
-  // outbox stays: it is account-scoped, and queued sales finish syncing
-  // when this account signs back in.)
-  store.clearBootCache();
-  wandesk.auth.signOut();
-  location.reload();
-}
 
 /**
  * Settings itself sits behind the PIN when one is set: it's where the PIN,
@@ -605,7 +580,7 @@ function buildSettings() {
             html: icon('lock', 16, 2), onclick: () => openPinForm(false),
           }, ' Set a manager PIN')),
       has && el('p.small.muted', { style: { marginTop: '12px' } },
-        'Forgot it? Signing out and back in with your Wandesk account removes the PIN. The account is the real authority; this is a counter-height barrier, not a vault.'),
+        'Keep the manager PIN in a safe place.'),
     ]);
   }
   renderPinCard();
@@ -1337,11 +1312,6 @@ function buildSettings() {
         html: icon('fileSheet', 16, 2),
         onclick: () => openCsvExport({ from: `${todayISO().slice(0, 7)}-01`, to: todayISO() }),
       }, ' Export CSV')
-    ),
-    // Inside a WanDesk app window the platform owns the session - no sign-out.
-    !isWandeskApp() && el('div.card-divider'),
-    !isWandeskApp() && el('div.row.wrap', {},
-      el('button.btn.btn-ghost', { html: icon('logout', 16, 2), onclick: confirmSignOut }, ' Sign out')
     ),
     el('p.small.muted', { style: { marginTop: '14px' } },
       'Point of Sale · Powered by ',

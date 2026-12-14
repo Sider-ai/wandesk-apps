@@ -5,7 +5,6 @@ import { store } from '../store.js'
 import { toast, progressToast } from '../toast.js'
 import { icons } from '../icons.js'
 import { track } from '../analytics.js'
-import { isWandeskApp } from '../env.js'
 import { renderList, listCount, listLoading } from './list.js'
 import { renderDetail, detailLoading } from './detail.js'
 import { openEditor } from './editor.js'
@@ -345,21 +344,7 @@ function openAccountMenu(btn) {
     label: 'Theme',
     items: [themeItem('System', 'system'), themeItem('Light', 'light'), themeItem('Dark', 'dark')],
   })
-  if (account && !isWandeskApp()) {
-    items.push('-', { label: 'Sign out', danger: true, action: signOut })
-  }
   showAnchoredMenu(btn, items)
-}
-
-async function signOut() {
-  // Let go of the calendar first: it holds a service window open in this
-  // user's session, and nothing of theirs should outlive the sign-out.
-  disposeCalendar()
-  try {
-    await window.wandesk.auth.signOut()
-  } finally {
-    location.reload()
-  }
 }
 
 // A sign-in or sign-out <wandesk-user-menu> did by itself (usermenu.js): the
@@ -1051,7 +1036,7 @@ export function mountApp(root, { email = '' } = {}) {
   userEmail = email
   root.innerHTML = shellHtml()
   root.removeAttribute('aria-busy')
-  const accountMenu = userMenu({ onSignOut: signOut, onSessionChanged: sessionChanged })
+  const accountMenu = userMenu({ onSessionChanged: sessionChanged })
   if (accountMenu) root.querySelector('.topbar__actions').append(accountMenu)
 
   els = {

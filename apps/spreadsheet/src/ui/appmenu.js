@@ -12,17 +12,13 @@ import { el } from './dom.js';
 import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import { appsButton, closeAppsPanel } from './apps-panel.js';
-import { userMenu } from './user-menu.js';
-import { openModal, confirmDialog } from './modal.js';
+import { openModal } from './modal.js';
 import { openShortcuts } from './shortcuts.js';
 import { openOptionsDialog } from './options-dialog.js';
 import { currentTheme } from './theme.js';
 import { session } from '../lib/session.js';
-import { toast } from './toast.js';
 import * as P from '../lib/cloud.js';
 import { LOCALES, getLocale, formatValue, formatGeneral, formatDate, setLocale } from '../core/format.js';
-import { clearAccountStorage } from '../lib/account-storage.js';
-import { clearOutbox } from '../collab/outbox.js';
 // Emit the full licenses as readable files alongside the production assets.
 import sheetjsLicenseUrl from '../vendor/SHEETJS-LICENSE.txt?url&no-inline';
 // Keep this copy of lucide/LICENSE in sync when updating Lucide.
@@ -61,7 +57,7 @@ export function openAppMenu(anchor, { onOptions = null, account = true } = {}) {
   // than a parenthesis nested in one; the spoken name carries both.
   const localeName = LOCALES.find(([c]) => c === getLocale())?.[1] || getLocale();
   const items = [
-    ...(account ? [{ header: session.signedOut ? t('appmenu.notSignedIn') : session.username }] : []),
+    ...(account ? [{ header: session.username }] : []),
     { custom: themeRow },
     { separator: true },
     { label: t('appmenu.regionalFormatMenu'), icon: 'monitor', shortcut: localeName, ariaLabel: t('appmenu.regionalFormatAria', { locale: localeName }), onSelect: openLocaleDialog },
@@ -70,28 +66,10 @@ export function openAppMenu(anchor, { onOptions = null, account = true } = {}) {
     { label: t('appmenu.keyboardShortcuts'), icon: 'keyboard', onSelect: openShortcuts },
     { label: t('appmenu.about'), icon: 'info', onSelect: openAbout },
   ];
-  if (account && !P.isApp()) {
-    items.push({ separator: true });
-    if (session.signedOut) items.push({ label: t('appmenu.signIn'), icon: 'login', hint: t('appmenu.signInHint'), onSelect: () => session.signIn() });
-    else items.push({ label: t('appmenu.signOut'), icon: 'logout', onSelect: confirmSignOut });
-  }
   openMenu({ anchor, items, align: 'end', label: account ? t('appmenu.account') : t('appmenu.settings'), minWidth: 240 });
 }
 
-/**
- * A header's account corner, shared by the home screen and the editor: the Apps button and the account button,
- * or, where wandesk.js has it, a Settings button and <wandesk-user-menu>, which holds both. `label` names the account
- * button until its face is drawn; `refresh` redraws that face after the session changed.
- */
 export function accountControls({ onOptions = null, label = '' } = {}) {
-  const sdkMenu = userMenu({ onSignOut: confirmSignOut });
-  if (sdkMenu) {
-    const settings = el('button.icon-btn.settings-btn', {
-      type: 'button', html: icon('settings', 20), title: t('appmenu.settings'), 'aria-label': t('appmenu.settings'), 'aria-haspopup': 'menu',
-      onclick: (e) => openAppMenu(e.currentTarget, { onOptions, account: false }),
-    });
-    return { nodes: [settings, sdkMenu], refresh() {} };
-  }
   const avatar = el('button.icon-btn.user-btn', {
     type: 'button', 'aria-label': label, 'aria-haspopup': 'menu',
     onclick: (e) => openAppMenu(e.currentTarget, { onOptions }),
@@ -101,17 +79,17 @@ export function accountControls({ onOptions = null, label = '' } = {}) {
 }
 
 const accountButtons = new WeakMap();
-const accountFaceKey = () => `${session.state}:${session.user?.uuid || ''}:${session.username}`;
+const accountFaceKey = () => `${session.user?.uuid || ''}:${session.username}`;
 
 /** The account button's face: a picture when available, otherwise an initial or plain figure. */
 export function renderAccountButton(button) {
-  const signedOut = session.signedOut;
-  button.title = signedOut ? t('appmenu.notSignedIn') : session.username;
-  button.setAttribute('aria-label', signedOut ? t('appmenu.accountMenuSignedOut') : t('appmenu.accountMenuFor', { name: session.username }));
+  const anonymous = !session.user;
+  button.title = anonymous ? t('appmenu.notSignedIn') : session.username;
+  button.setAttribute('aria-label', anonymous ? t('appmenu.accountMenuSignedOut') : t('appmenu.accountMenuFor', { name: session.username }));
   const key = accountFaceKey();
   let face = accountButtons.get(button);
   if (face?.key !== key) {
-    const avatar = signedOut
+    const avatar = anonymous
       ? el('span.user-avatar.user-avatar-anon', { html: icon('user', 17, 2) })
       : el('span.user-avatar', {}, session.username.charAt(0));
     face = { key, avatar, initial: session.username.charAt(0), picture: null, request: null };
@@ -119,7 +97,7 @@ export function renderAccountButton(button) {
     button.replaceChildren(avatar);
   }
   // The header renders immediately. Only a known account asks for its own picture.
-  if (!session.signedIn || !session.user) return;
+  if (!session.user) return;
   const request = P.getProfilePicture(session.user);
   if (face.request === request) return;
   face.request = request;
@@ -137,32 +115,6 @@ export function renderAccountButton(button) {
     });
     image.src = picture;
   });
-}
-
-export async function confirmSignOut() {
-  const ok = await confirmDialog({
-    title: t('appmenu.signOutConfirm.title'),
-    message: t('appmenu.signOutConfirm.message'),
-    confirmLabel: t('appmenu.signOut'), danger: false,
-  });
-  if (!ok) return;
-  const pending = [];
-  window.dispatchEvent(new CustomEvent('app:before-signout', {
-    detail: { waitUntil: (operation) => pending.push(Promise.resolve(operation)) },
-  }));
-  const saved = await Promise.all(pending).then((results) => results.every((result) => result !== false), () => false);
-  if (!saved) {
-    toast(t('appmenu.signOutNotSaved'), { icon: 'alert', duration: 5000 });
-    return;
-  }
-  // After the save, so a draft written by it goes too, and before the sign-out, while the account's scope
-  // is still the one its records are filed under.
-  clearAccountStorage();
-  // And the account's changes to shared workbooks that never reached their rooms (closed while offline).
-  await clearOutbox(session.user?.uuid).catch(() => {});
-  await P.signOut();
-  location.hash = '';
-  location.reload();
 }
 
 /** Pick how numbers and dates are written and read; a sample line shows the effect. */

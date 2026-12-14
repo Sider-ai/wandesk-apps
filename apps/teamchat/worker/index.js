@@ -2595,7 +2595,7 @@ router.get('/api/ws/:ws', route(async ({ params, request, user, defer }) => {
       // restored: the admins' list to restore from.
       removed: isAdmin(me) && Object.keys(ws.removed || {}).length ? ws.removed : undefined,
     },
-    me: { ...doc, peers: undefined, role: me.role },
+    me: { ...doc, uuid: id.uuid, peers: undefined, role: me.role },
     activity,
   };
 }));

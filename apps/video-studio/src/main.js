@@ -243,7 +243,7 @@ async function profilePicture() {
   }
 }
 
-async function startSignedIn(env) {
+async function openLibrary(env) {
   loading('Loading your projects...');
   let user = null;
   try {
@@ -256,12 +256,6 @@ async function startSignedIn(env) {
     user,
     env,
     picture: await profilePicture(),
-    onSignOut: env === 'app' ? null : async () => {
-      if (!(await leavePage())) return;
-      await wandesk.auth.signOut();
-      location.hash = '';
-      location.reload();
-    },
     onSessionChange: sessionChanged,
   };
   watchWindowClose();
@@ -274,11 +268,6 @@ async function startSignedIn(env) {
   }, 15_000);
 }
 
-/**
- * wandesk.js's <wandesk-user-menu> signed in or out by itself (its Sign out is
- * normally taken over by onSignOut, see ui/user-menu.js). Either changes which
- * library and account the app uses, so start over.
- */
 function sessionChanged(kind) {
   if (kind === 'signout') location.hash = '';
   location.reload();
@@ -316,14 +305,6 @@ function startLocal(env) {
     user: null,
     env,
     picture: null,
-    onSignIn: typeof wandesk !== 'undefined' ? async () => {
-      try {
-        await wandesk.auth.signIn();
-        location.reload();
-      } catch {
-        /* closed */
-      }
-    } : null,
     onSessionChange: sessionChanged,
   };
   watchWindowClose();
@@ -417,8 +398,7 @@ async function boot() {
     await Promise.race([Promise.resolve(wandesk.openerLaunch_).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
   }
   const env = wandesk.env;
-  if (env === 'app' || wandesk.auth.isSignedIn()) startSignedIn(env);
-  else startLocal(env);
+  await openLibrary(env);
 }
 
 // A review link pasted into an open tab only changes the hash.

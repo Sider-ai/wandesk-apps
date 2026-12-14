@@ -241,7 +241,6 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
   }
 
   async function openFromWandesk() {
-    if (session.signedOut && (!await session.signIn() || destroyed)) return;
     const picked = await P.pickFile({ accept: P.OPEN_EXTENSIONS });
     if (!destroyed && picked) openPath(picked.path);
   }
@@ -251,13 +250,6 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
     const request = ++loadRequest;
     loading = true;
     error = null;
-    if (session.signedOut) {
-      // Nothing to list without a session; the list area offers the sign-in.
-      files = [];
-      loading = false;
-      renderList();
-      return;
-    }
     renderList();
     try {
       // With the app folder's files, the documents Wandesk's Save dialog put elsewhere on the drive.
@@ -436,20 +428,8 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
     const focusedControl = pending?.control ?? ['file-main', 'file-star-btn', 'file-menu-btn'].find((name) => active?.classList.contains(name));
     const focusedIndex = pending?.index ?? null;
     clear(list);
-    listTools.hidden = session.signedOut;
     // Loading, errors, and empty states are messages, not document list items.
     list.setAttribute('role', 'region');
-    if (session.signedOut) {
-      listStatus.textContent = '';
-      list.append(el('div.empty', {},
-        el('div.empty-icon', { html: icon('cloud', 28) }),
-        el('h3.empty-title', {}, 'Sign in to see your documents'),
-        el('p.empty-sub', {}, 'Documents are saved as .docx files in your own Wandesk cloud. Sign in to open them here, or start writing without an account.'),
-        el('div.row', { style: { justifyContent: 'center', marginTop: '6px' } },
-          el('button.btn.btn-primary', { type: 'button', html: icon('login', 16, 2.2), onclick: () => session.signIn() }, el('span', {}, 'Sign in to Wandesk')),
-          el('button.btn.btn-outline', { type: 'button', html: icon('plus', 16, 2.2), onclick: newDoc }, el('span', {}, 'New document')))));
-      return;
-    }
     if (loading) {
       // Announced: the list emptied and nothing has taken its place yet.
       listStatus.textContent = 'Loading your documents';
@@ -533,14 +513,8 @@ export function homeView({ openPath, newDoc, newFromTemplate, importFile }) {
   document.addEventListener('keydown', onKey);
 
   load();
-  let hadSession = !session.signedOut;
-  let wasSignedIn = session.signedIn;
   const onSession = () => {
     account.refresh();
-    // Signing in brings the list; the sign-in state is replaced by the files. Signing out takes them away.
-    if ((!hadSession && !session.signedOut) || (wasSignedIn && session.signedOut)) load();
-    hadSession = !session.signedOut;
-    wasSignedIn = session.signedIn;
   };
   session.addEventListener('change', onSession);
   // A list that could not load (offline, say) loads by itself once the connection is back; Retry is for the rest.

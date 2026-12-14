@@ -68,7 +68,7 @@ import {
 import * as account from './net/cloud.js';
 import { createBoardView } from './ui/boardView.js';
 import { createKeypad } from './ui/keypad.js';
-import { inUserMenu, mountUserMenu, setUserMenuTheme } from './ui/userMenu.js';
+import { inUserMenu } from './ui/userMenu.js';
 
 // Every icon index.html and this module reference. Named imports rather than
 // the whole set, so the bundle carries twenty glyphs instead of sixteen hundred.
@@ -176,13 +176,11 @@ const state = {
   interacted: false,
   nextDifficulty: 'medium',
   accountName: null,
-  signedIn: false,
 };
 
 let boardView;
 let keypad;
 /** wandesk.js's <wandesk-user-menu>, where it stands in for the account button. */
-let userMenu = null;
 
 /** True while the board is behind the veil: paused, or a puzzle is being built. */
 const isVeiled = () => state.paused || state.generating;
@@ -210,7 +208,6 @@ function applyTheme() {
       button.dataset.themeChoice === state.settings.theme ? 'true' : 'false',
     );
   }
-  setUserMenuTheme(userMenu, state.settings.theme);
 }
 
 darkQuery.addEventListener('change', () => {
@@ -407,7 +404,7 @@ function scheduleSave() {
   }, 350);
 
   cloudSaveTimer = setTimeout(() => {
-    if (state.game && !state.solved && state.signedIn) pushSavedGame(state.game);
+    if (state.game && !state.solved && account.isAvailable()) pushSavedGame(state.game);
   }, 4000);
 }
 
@@ -538,7 +535,7 @@ function adoptGame(game, { fresh = false } = {}) {
   if (fresh) {
     state.stats = recordStart(state.stats, game.difficulty);
     saveStats(state.stats);
-    if (state.signedIn) pushStats(state.stats);
+    if (account.isAvailable()) pushStats(state.stats);
     saveGame(game);
   }
   render();
@@ -824,7 +821,7 @@ function finishGame() {
   // finished board straight back and it would be restored as an unfinished game.
   cancelScheduledSaves();
   clearSaveEverywhere();
-  if (state.signedIn) pushStats(state.stats);
+  if (account.isAvailable()) pushStats(state.stats);
 
   const isRecord = previousBest === null || game.elapsedMs < previousBest;
   render();
@@ -975,111 +972,15 @@ function openSettings() {
 /* ------------------------------------------------------------------ */
 
 function renderAccount() {
-  // With wandesk.js's <wandesk-user-menu> in the top bar, that is the account
-  // button, and this one stands down.
-  if (!account.isAvailable() || userMenu) {
-    el.accountBtn.hidden = true;
-    return;
-  }
-  el.accountBtn.hidden = false;
-  const hosted = account.isHostedSession();
-
-  if (!state.signedIn) {
-    el.accountName.textContent = 'Sign in';
-    el.accountBtn.disabled = false;
-    el.accountBtn.title = 'Sign in to carry your puzzles and times between devices';
-    el.accountBtn.setAttribute('aria-label', 'Sign in with Wandesk');
-    return;
-  }
-
-  el.accountName.textContent = state.accountName ?? 'Signed in';
-  // Inside a WanDesk app the session belongs to the shell around us, so there is
-  // no sign-out to offer: the button becomes a label saying who is signed in.
-  // https://next.wandesk.ai
-  el.accountBtn.disabled = hosted;
-  el.accountBtn.title = hosted
-    ? `Signed in as ${state.accountName ?? 'your Wandesk account'}`
-    : 'Sign out';
-  el.accountBtn.setAttribute(
-    'aria-label',
-    hosted ? `Signed in as ${state.accountName ?? 'your Wandesk account'}` : 'Sign out',
-  );
+  el.accountBtn.hidden = !account.isAvailable();
+  el.accountName.textContent = state.accountName || 'Wandesk';
+  el.accountBtn.disabled = true;
+  el.accountBtn.title = el.accountName.textContent;
 }
 
-async function onAccountClick() {
-  if (!account.isAvailable() || account.isHostedSession()) return;
-
-  if (!state.signedIn) {
-    const ok = await account.signIn();
-    if (!ok) return;
-    await followSignIn();
-    return;
-  }
-
-  await requestSignOut();
-}
-
-/**
- * A session has just begun, from this app's button or from <wandesk-user-menu>:
- * reconcile with the account and say what happened.
- */
-async function followSignIn() {
-  await refreshAccount();
-  if (!state.signedIn) return;
-  const adopted = await syncEverything({ adoptCloudGame: !state.interacted });
-  toast(
-    adopted
-      ? 'Signed in, and picked up the puzzle you left on another device.'
-      : 'Signed in. Your times and puzzles now follow you.',
-  );
-}
-
-/**
- * Sign out, once the player has confirmed it. Also what a click on Sign out in
- * <wandesk-user-menu> runs, in place of the element's own immediate sign-out.
- */
-async function requestSignOut() {
-  const ok = await confirmAction({
-    title: 'Sign out?',
-    body: 'Your records stay in your account. This device keeps its own copy.',
-    confirmLabel: 'Sign out',
-  });
-  if (!ok) return;
-  // The account's copy of the puzzle trails the board by a few seconds (see
-  // scheduleSave), and after this there is no writing to it. Bring it up to
-  // date first, so the puzzle picked up on another device is this one.
-  if (state.signedIn && state.game && !state.solved) {
-    state.game.elapsedMs = state.timer.elapsedMs;
-    await pushSavedGame(state.game);
-  }
-  await account.signOut();
-  followSignOut();
-}
-
-/** The session has ended, here or in <wandesk-user-menu>. */
-function followSignOut() {
-  state.signedIn = false;
-  state.accountName = null;
-  renderAccount();
-  toast('Signed out.');
-}
-
-/**
- * Where the loaded wandesk.js has <wandesk-user-menu>, it takes the account
- * button's place at the end of the top bar (see ui/userMenu.js).
- */
-function mountAccountMenu() {
-  userMenu = mountUserMenu(el.topbarRight, {
-    theme: state.settings.theme,
-    signOutGuard: () => requestSignOut,
-    onSignIn: followSignIn,
-    onSignOut: followSignOut,
-  });
-}
 
 async function refreshAccount() {
-  state.signedIn = await account.isSignedIn();
-  const user = state.signedIn ? await account.getUser() : null;
+  const user = await account.getUser();
   state.accountName = user?.username ?? null;
   renderAccount();
 }
@@ -1094,7 +995,7 @@ async function refreshAccount() {
  *   message to show and only one of the two can be the one that is read.
  */
 async function syncEverything({ adoptCloudGame = false } = {}) {
-  if (!state.signedIn) return false;
+  if (!account.isAvailable()) return false;
 
   const { stats, synced } = await syncStats(state.stats);
   if (synced) {
@@ -1305,7 +1206,7 @@ function wire() {
     if (ok) {
       state.stats = emptyStats();
       saveStats(state.stats);
-      if (state.signedIn) await pushStats(state.stats);
+      if (account.isAvailable()) await pushStats(state.stats);
       announce('Records reset.');
     }
     // Either way, back to the records: cancelling should not cost the player the
@@ -1323,7 +1224,6 @@ function wire() {
   });
   el.solvedClose.addEventListener('click', () => el.solvedDialog.close());
 
-  el.accountBtn.addEventListener('click', onAccountClick);
 }
 
 function buildDifficultySelect() {
@@ -1350,7 +1250,6 @@ async function main() {
 
   buildDifficultySelect();
   wire();
-  mountAccountMenu();
   renderAccount();
 
   const saved = loadSavedGame();

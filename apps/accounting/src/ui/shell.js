@@ -10,7 +10,6 @@ import { applyTheme, currentTheme } from './theme.js';
 import { initials } from './format.js';
 import { mountSearch } from './search-box.js';
 import { store } from '../lib/store.js';
-import { isWandeskApp } from '../lib/sdk.js';
 import { reportMeta } from '../lib/reports.js';
 import { shortcutLabel } from './shortcuts.js';
 
@@ -65,7 +64,7 @@ export function openCreateMenu(anchor) {
   openPopover(anchor, content, { label: 'Create', className: 'create-pop' });
 }
 
-export function mountShell(root, { user, picture, onSignOut }) {
+export function mountShell(root, { user, picture }) {
   let collapsed = false;
   try { collapsed = localStorage.getItem(LS_PANEL) === 'collapsed'; } catch {}
   if (window.matchMedia('(max-width: 1100px)').matches) collapsed = true;
@@ -133,7 +132,6 @@ export function mountShell(root, { user, picture, onSignOut }) {
       'sep',
       { label: 'Company settings', icon: 'settings', onClick: () => navigate('settings') },
       { label: 'Keyboard shortcuts', icon: 'keyboard', onClick: () => document.dispatchEvent(new CustomEvent('shortcuts:help')) },
-      ...(isWandeskApp() ? [] : ['sep', { label: 'Sign out', icon: 'logout', onClick: onSignOut }]),
     ], { align: 'end', label: 'Account' });
   });
   const topbar = el('header.topbar', {},

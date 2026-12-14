@@ -3,7 +3,7 @@
 // their saves update the same file.
 
 import { EXT, type FileEntry, isPartFile } from '../platform/files';
-import { cloudAvailable, wandesk, signIn, storageError, toMs } from '../platform/sdk';
+import { cloudAvailable, wandesk, storageError, toMs } from '../platform/sdk';
 import { h, clear } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { showDialog, toast } from '../ui/overlay';
@@ -59,8 +59,7 @@ export async function shareDialog(app: App, files: FileOps) {
   if (!cloudAvailable()) {
     toast({
       title: 'Share',
-      message: 'Sign in to Wandesk to save this part to your cloud and share it with others.',
-      actions: [{ label: 'Sign in', primary: true, run: () => void signIn().then(() => { if (!signal.aborted) return shareDialog(app, files); }).catch((e) => toast({ kind: 'error', message: (e as Error).message })) }],
+      message: 'Wandesk Drive is unavailable.',
       timeout: 9000,
     });
     return;

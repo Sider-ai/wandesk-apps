@@ -12,16 +12,16 @@ import { toast } from './ui/toast.js';
 import { mountShell, onCreate } from './ui/shell.js';
 import { route, overlay, startRouter, navigate, rerender, currentRoute } from './ui/router.js';
 import { installShortcuts, onShortcut } from './ui/shortcuts.js';
-import { topLayer, confirmDialog } from './ui/dialog.js';
+import { topLayer } from './ui/dialog.js';
 import { store, COLLECTIONS } from './lib/store.js';
 import { Sync } from './lib/sync.js';
 import { openCache } from './lib/idb.js';
-import { whenReady, currentUser, profilePicture, isWandeskApp } from './lib/sdk.js';
+import { whenReady, currentUser, profilePicture } from './lib/sdk.js';
 import { setMoneyDefaults } from './lib/money.js';
 import { setDateStyle } from './lib/dates.js';
 import { loadSample } from './lib/sample.js';
 import { runRecurring } from './lib/recurring-run.js';
-import { authView, errorView, bootView, onboarding } from './views/auth.js';
+import { errorView, bootView, onboarding } from './views/startup.js';
 import { renderHome } from './views/home.js';
 import { emptyState } from './views/page.js';
 import { openTxn, openNew, openContactForm, openItemForm, openAccountForm } from './forms/lazy.js';
@@ -211,32 +211,6 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('
 
 // ------------------------------------------------------------------ boot
 
-async function signOut() {
-  if (isWandeskApp()) return;
-  if (sync?.pending) {
-    toast('Saving your last changes first');
-    try { await sync.flush(); } catch {}
-  }
-  // Signing out clears this device's copy, outbox included: anything still
-  // unsent would be gone for good.
-  const unsent = sync?.pending || 0;
-  if (unsent) {
-    const ok = await confirmDialog({
-      title: 'Some changes are not saved yet',
-      message: `${unsent === 1 ? '1 change' : `${unsent} changes`} could not be saved to your Wandesk account, perhaps because you are offline. Signing out now deletes ${unsent === 1 ? 'it' : 'them'} from this device. Stay signed in and ${unsent === 1 ? 'it is' : 'they are'} saved when the connection returns.`,
-      confirmLabel: 'Sign out and discard',
-      cancelLabel: 'Stay signed in',
-      danger: true,
-    });
-    if (!ok) return;
-  }
-  try { await sync?.reset(); } catch {}
-  window.wandesk?.auth.signOut();
-  try { localStorage.removeItem(LAST_USER); } catch {}
-  location.hash = '';
-  location.reload();
-}
-
 async function boot() {
   try {
     const t = localStorage.getItem('bookkeeping:theme');
@@ -252,22 +226,7 @@ async function boot() {
     if (!(await bootOffline())) root.replaceChildren(errorView({ title: 'Could not reach WanDesk', message: err.message, onRetry: () => location.reload() }));
     return;
   }
-  if (!wandesk.auth.isSignedIn()) {
-    if (!navigator.onLine && (await bootOffline())) return;
-    root.replaceChildren(authView({
-      onSignIn: async () => {
-        try {
-          await wandesk.auth.signIn();
-          boot();
-        } catch {
-          root.replaceChildren(authView({ onSignIn: () => location.reload(), error: 'Sign-in did not finish. Try again.' }));
-        }
-      },
-    }));
-    return;
-  }
   user = await currentUser();
-  if (!user && (await bootOffline())) return;
   try { localStorage.setItem(LAST_USER, JSON.stringify({ username: user?.username, uuid: user?.uuid })); } catch {}
   await openBooks(wandesk.kv);
 }
@@ -313,7 +272,7 @@ async function openBooks(kv, { offline = false } = {}) {
   if (store.settings.theme) applyTheme(store.settings.theme);
 
   const picture = offline ? null : await profilePicture();
-  shell = mountShell(root, { user, picture, onSignOut: signOut });
+  shell = mountShell(root, { user, picture });
   sync.on((event, detail) => {
     if (event === 'status') shell.setSync(detail);
     if (event === 'stale') pull(true);

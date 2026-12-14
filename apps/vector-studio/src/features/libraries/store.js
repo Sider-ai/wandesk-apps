@@ -197,7 +197,7 @@ export class LibraryStore {
   get backend() {
     if (this.fixed) return this.fixed;
     const wandesk = this.app.wandesk;
-    const cloud = Boolean(wandesk?.fs && (this.app.env === 'app' || this.app.user));
+    const cloud = Boolean(wandesk?.fs);
     const key = cloud ? 'cloud' : opfsAvailable() ? 'local' : 'memory';
     if (key !== this.backendKey) {
       this.backendKey = key;

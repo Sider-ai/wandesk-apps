@@ -438,7 +438,6 @@ export const COMMANDS = {
   about: { label: 'About', icon: 'info', run: (app) => app.aboutDialog() },
   search: { label: 'Search Commands', icon: 'search', accel: 'Ctrl+K', run: (app) => app.commandPalette() },
   theme: { label: 'Theme', icon: 'monitor', run: (app, args) => app.setTheme(args?.value) },
-  signIn: { label: 'Sign In', icon: 'log-in', run: (app) => app.signIn() },
 
   // Actions used by property buttons
   'topo-points': { label: 'Toposurface Points', icon: 'topo', run: (app) => manage.topoPointsDialog(app) },

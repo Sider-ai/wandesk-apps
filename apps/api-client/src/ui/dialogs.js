@@ -784,7 +784,7 @@ const TRANSPORTS = [
 
 export function openSettingsDialog(app, section = 'general') {
   let dlg;
-  const signedIn = !!app.session?.signedIn;
+  const relayAvailable = !!app.session?.wandesk?.net;
 
   const general = () => {
     const themeLabel = domId('lbl');
@@ -829,7 +829,7 @@ export function openSettingsDialog(app, section = 'general') {
     const cards = TRANSPORTS.map((t) => {
       const id = domId('tr');
       const descId = domId('tr-desc');
-      const disabled = t.value === 'relay' && !signedIn;
+      const disabled = t.value === 'relay' && !relayAvailable;
       const radio = h('input', {
         type: 'radio',
         name,
@@ -851,9 +851,6 @@ export function openSettingsDialog(app, section = 'general') {
           'span.st-card-body',
           h('span.st-card-title', icon(t.icon, 15), t.label, t.value === 'auto' ? h('span.badge', 'Default') : null),
           h('span.st-card-text', { id: descId }, t.text),
-          disabled && app.session?.wandesk
-            ? h('span.st-card-text', h('button.link-btn', { type: 'button', onclick: (e) => { e.preventDefault(); app.signIn(); } }, 'Sign in'), ' to use the relay.')
-            : null,
         ),
       );
     });
@@ -900,7 +897,7 @@ export function openSettingsDialog(app, section = 'general') {
     };
     counts();
     const user = app.session?.user?.username;
-    const storage = signedIn
+    const storage = app.sync
       ? h('div.callout', { dataset: { kind: 'info' } }, icon('cloud', 16), h('div', h('strong', 'Synced to your Wandesk account'), h('div', `Collections, environments and history are saved on this device and synced to ${user ? `${user}'s` : 'your'} Wandesk account. Cookies and saved responses stay on this device.`)))
       : h(
           'div.callout',
@@ -909,7 +906,6 @@ export function openSettingsDialog(app, section = 'general') {
             'div',
             h('strong', 'Saved in this browser only'),
             h('div', 'Your work is stored on this device. Clearing site data removes it.'),
-            app.session?.wandesk ? h('div.st-callout-action', h('button.link-btn', { type: 'button', onclick: () => app.signIn() }, 'Sign in'), ' to sync across devices.') : null,
           ),
         );
     const action = (title, text, btn) => h('div.st-row', h('div.st-row-text', h('span.st-row-label', title), h('p.field-hint', text)), btn);

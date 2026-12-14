@@ -27,7 +27,7 @@ export function createSampleDataPopulator(getStore) {
   return function populateSampleData() {
     if (!pending) pending = Promise.resolve().then(async () => {
       const store = getStore()
-      if (!store?.isFresh()) throw new Error('Sign in and wait for Contacts to finish loading before populating sample data.')
+      if (!store?.isFresh()) throw new Error('Wait for Contacts to finish loading before populating sample data.')
       const ids = []
       try {
         for (const [i, [firstName, lastName, jobTitle, company, tag, city]] of PEOPLE.entries()) {

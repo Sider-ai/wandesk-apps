@@ -8,7 +8,6 @@ import { showMenu, closeMenus } from './ui/menu.js';
 import { toast, unsavedDialog, confirmDialog, promptDialog, openDialog } from './ui/dialog.js';
 import { installTooltips } from './ui/tooltip.js';
 import { buildShell, renderDocTabs, PHONE_GROUPS, REPO_URL } from './ui/shell.js';
-import { mountUserMenu } from './ui/user-menu.js';
 import { Ribbon } from './ui/ribbon.js';
 import { CommandLine } from './ui/commandline.js';
 import { StatusBar } from './ui/statusbar.js';
@@ -68,7 +67,6 @@ export class App {
     this.themePref = loadTheme();
     this.clipboard = null;
     this.user = null;
-    this.signedIn = false;
     this._autosaveTimers = new Map();
     this._autosaving = new Set();
   }
@@ -782,7 +780,6 @@ export class App {
       const blob = await this.encode(doc, kind);
       let downloaded = false;
       if (doc.file.source === 'cloud') {
-        if (!(await this.ensureSignedIn('save to your Wandesk Drive'))) return false;
         await this.cloudWrite(doc.file.path, blob, true, doc.file.name || doc.name);
       } else {
         const r = await storage.deviceSave(blob, doc.file.name || `${doc.name}${kindExt(kind)}`, doc.file.handle);
@@ -842,7 +839,6 @@ export class App {
       const fileName = `${target.name}${kindExt(target.kind)}`;
       let downloaded = false;
       if (target.source === 'cloud') {
-        if (!(await this.ensureSignedIn('save to your Wandesk Drive'))) return false;
         const path = `${storage.CLOUD_DIR}/${fileName}`;
         const same = !!doc.file?.path && (doc.file.path === path || doc.file.path.endsWith(`/${path}`));
         let item;
@@ -880,21 +876,8 @@ export class App {
     }
   }
 
-  /**
-   * Write to the Wandesk Drive. When the session has expired, offer to sign in
-   * again and retry once; declining rejects with an AbortError.
-   */
-  async cloudWrite(path, blob, overwrite, name) {
-    try {
-      return await storage.cloudWrite(path, blob, overwrite);
-    } catch (err) {
-      if (!storage.isAuthError(err)) throw err;
-      this.signedIn = false;
-      this.renderAccount();
-      const ok = await confirmDialog('Sign in again', `Your WanDesk session has expired. Sign in again to save "${name}" to your Wandesk Drive.`, { confirm: 'Sign in' });
-      if (!ok || !(await this.signIn())) throw new DOMException('Sign-in declined', 'AbortError');
-      return storage.cloudWrite(path, blob, overwrite);
-    }
+  cloudWrite(path, blob, overwrite) {
+    return storage.cloudWrite(path, blob, overwrite);
   }
 
   async exportDxf() {
@@ -1054,18 +1037,10 @@ export class App {
   // Account -------------------------------------------------------------------------
 
   async initAccount() {
-    this.mountUserMenu();
     this.renderAccount();
     if (!(await platform.whenWandesk())) return;
-    this.mountUserMenu();
-    this.signedIn = await platform.isSignedIn();
-    if (this.signedIn) await this.onSignedIn();
-    this.renderAccount();
-  }
-
-  async onSignedIn() {
+    this.syncSettingsFromCloud();
     this.user = await platform.getUser();
-    this.signedIn = !!this.user;
     this.renderAccount();
     if (this.user) {
       const pic = await platform.fetchProfilePicture(this.user.username);
@@ -1073,47 +1048,12 @@ export class App {
         this.profilePic = pic;
         this.renderAccount();
       }
-      this.syncSettingsFromCloud();
     }
-  }
-
-  /**
-   * Once the SDK has loaded: where it has <wandesk-user-menu>, the element takes
-   * the account's place in the title bar (see ui/user-menu.js).
-   */
-  mountUserMenu() {
-    if (this.userMenu) return;
-    this.userMenu = mountUserMenu(this.shell.userMenu, {
-      signOut: () => this.signOut(),
-      signedIn: () => this.afterSignIn(),
-      signedOut: () => this.signedOut(),
-    });
-    if (this.userMenu) this.shell.userMenu = this.userMenu;
   }
 
   renderAccount() {
     const el = this.shell.account;
     clear(el);
-    // wandesk.js's user menu holds the account where it renders.
-    el.hidden = !!this.userMenu;
-    if (this.userMenu) return;
-    if (!this.signedIn) {
-      el.append(
-        h(
-          'button.btn.sm.signin',
-          {
-            type: 'button',
-            'aria-label': 'Sign in with Wandesk',
-            'data-tip': 'Sign in with Wandesk',
-            'data-tip-desc': 'Save drawings to your Wandesk Drive and sync settings. Drawing works without an account.',
-            onClick: () => this.signIn(),
-          },
-          icon('log-in', 15),
-          h('span', 'Sign in'),
-        ),
-      );
-      return;
-    }
     const name = this.user?.username || 'Account';
     const pic = this.profilePic || platform.cachedProfilePicture(name);
     el.append(
@@ -1126,64 +1066,8 @@ export class App {
   }
 
   accountMenu(anchor) {
-    const items = [{ header: `Signed in as ${this.user?.username ?? ''}` }];
-    if (platform.canSignOut()) items.push({ label: 'Sign out', icon: 'log-out', action: () => this.signOut() });
-    else items.push({ label: 'Signed in through WanDesk', disabled: true });
+    const items = [{ header: this.user?.username || 'Wandesk' }];
     showMenu(anchor, items, { alignRight: true, label: 'Account' });
-  }
-
-  async signIn() {
-    // Offline, or the SDK is blocked or still loading: there is nothing to sign in with yet.
-    if (!platform.wandeskAvailable()) {
-      toast('WanDesk could not be reached, so signing in is not possible right now. Check your connection and try again.', { kind: 'error', timeout: 7000 });
-      return false;
-    }
-    try {
-      await platform.signIn();
-      await this.afterSignIn();
-    } catch (err) {
-      // Closing the sign-in window is a choice, not an error.
-      const code = err?.error ?? err?.code ?? '';
-      if (code !== 'auth_window_closed') {
-        console.warn(err);
-        toast(code === 'popup_blocked' ? 'The sign-in window was blocked. Allow pop-ups for this site and try again.' : 'Could not sign in. Please try again.', { kind: 'error', timeout: 7000 });
-      }
-    }
-    this.renderAccount();
-    return this.signedIn;
-  }
-
-  /** After signing in here, or after wandesk.js's user menu signed in. */
-  async afterSignIn() {
-    this.signedIn = await platform.isSignedIn();
-    if (!this.signedIn) return;
-    await this.onSignedIn();
-    toast('Signed in. You can now save drawings to your Wandesk Drive.', { kind: 'success' });
-  }
-
-  async signOut() {
-    if (!platform.canSignOut()) return;
-    clearTimeout(this._kvTimer);
-    platform.signOut();
-    this.signedOut();
-  }
-
-  /** After signing out here, or after wandesk.js's user menu signed out by itself. */
-  signedOut() {
-    clearTimeout(this._kvTimer);
-    platform.clearProfilePicture();
-    this.signedIn = false;
-    this.user = null;
-    this.profilePic = null;
-    this.renderAccount();
-    toast('Signed out. Open drawings stay on this device.');
-  }
-
-  async ensureSignedIn(reason) {
-    if (this.signedIn) return true;
-    const ok = await confirmDialog('Sign in to continue', `Sign in with Wandesk to ${reason}. Your drawings stay private to your account.`, { confirm: 'Sign in' });
-    if (!ok) return false;
-    return this.signIn();
   }
 
   // Settings ---------------------------------------------------------------------------
@@ -1230,7 +1114,7 @@ export class App {
   }
 
   pushSettingsToCloud() {
-    if (!this.signedIn) return;
+    if (!globalThis.wandesk?.kv) return;
     clearTimeout(this._kvTimer);
     // One small record, written at most every few seconds.
     this._kvTimer = setTimeout(() => this.flushSettings(), 4000);
@@ -1241,7 +1125,7 @@ export class App {
     if (!this._kvTimer) return;
     clearTimeout(this._kvTimer);
     this._kvTimer = null;
-    if (!this.signedIn) return;
+    if (!globalThis.wandesk?.kv) return;
     // Only what differs from the defaults, so new defaults still reach users.
     const changed = { theme: this.themePref };
     for (const k of SYNCED_SETTINGS) {
@@ -1809,7 +1693,6 @@ export class App {
 
   async openRecent(r) {
     if (r.source === 'cloud') {
-      if (!(await this.ensureSignedIn('open files from your Wandesk Drive'))) return;
       try {
         await this.openBuffer(await storage.cloudRead(r.path), r.name, { source: 'cloud', path: r.path });
       } catch (err) {

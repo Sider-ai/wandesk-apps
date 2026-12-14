@@ -1,4 +1,3 @@
-/** Entry point: authentication gate, backend selection, app boot. */
 import './styles/main.css';
 import { el, mount } from './lib/dom.js';
 import { icon } from './lib/icons.js';
@@ -11,82 +10,10 @@ import {
   watchForDailySnapshot,
 } from './core/snapshots.js';
 import { startApp } from './ui/app.js';
-import { confirmDialog } from './ui/modal.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { toast } from './ui/toast.js';
 
-function authScreen({ wandeskAvailable }) {
-  const signInButton = el(
-    'button',
-    {
-      class: 'btn btn-primary',
-      disabled: !wandeskAvailable,
-      onClick: async (e) => {
-        const button = e.currentTarget;
-        button.disabled = true;
-        button.textContent = 'Waiting for Wandesk…';
-        try {
-          await wandesk.auth.signIn();
-        } catch {
-          // Only a rejected sign-in lands here; boot failures below get
-          // the real error screen instead of a misleading "cancelled".
-          button.disabled = false;
-          button.textContent = 'Sign in';
-          toast('Sign-in was cancelled.', 'error');
-          return;
-        }
-        bootSignedIn().catch(showFatalError);
-      },
-    },
-    'Sign in'
-  );
-
-  const feature = (iconName, text) =>
-    el('div', { class: 'feature-item' }, icon(iconName, 19), el('span', {}, text));
-
-  mount(
-    document.body,
-    el(
-      'div',
-      { class: 'auth-screen' },
-      el(
-        'div',
-        { class: 'auth-card' },
-        el('img', { class: 'auth-logo', src: './icons/icon-192.png', width: 76, height: 76, alt: 'Shifts logo' }),
-        el('h1', {}, 'Shifts'),
-        el(
-          'p',
-          { class: 'tagline' },
-          'Schedules, swaps, and attendance. Beautifully simple, on every device.'
-        ),
-        el(
-          'div',
-          { class: 'feature-list' },
-          feature('cloud', 'Your data lives in your own Wandesk cloud, not on our servers'),
-          feature('calendar-check', 'Availability-aware scheduling that catches conflicts as you assign'),
-          feature('arrow-left-right', 'Shift swaps and attendance reviewed and resolved in one place')
-        ),
-        signInButton,
-        !wandeskAvailable
-          ? el(
-              'div',
-              { class: 'form-error', style: { marginTop: '10px' } },
-              icon('circle-alert', 15),
-              'WanDesk SDK could not be loaded. Check your connection and reload the page.'
-            )
-          : null
-      ),
-      el(
-        'p',
-        { class: 'auth-footer' },
-        'Free • No ads • Powered by ',
-        el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noreferrer' }, 'Wandesk')
-      )
-    )
-  );
-}
-
-async function bootSignedIn() {
+async function openWorkspace() {
   // Show the splash only when loading is actually slow; rendering it
   // unconditionally makes fast loads flash it for a frame or two.
   const splashTimer = setTimeout(() => splashScreen('Loading your schedule…'), 250);
@@ -105,7 +32,7 @@ async function bootSignedIn() {
     // stale cache from another account must be cleared before any load
     // populates it. A failed profile fetch falls back to the cached
     // identity (offline) and is otherwise non-fatal.
-    user = await wandesk.auth.getUser().catch(() => null);
+    user = await Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null);
     if (user?.uuid) {
       if (!offline.matches(user)) offline.clearAll();
       offline.setUser(user);
@@ -137,26 +64,6 @@ async function bootSignedIn() {
     store,
     snapshots,
     user,
-    onSignOut: async () => {
-      // Writes queued while offline exist only in this device's mirror,
-      // which sign-out wipes; don't discard them without explicit consent.
-      const pending = backend.pendingWrites();
-      if (pending > 0) {
-        const ok = await confirmDialog({
-          title: 'Discard unsynced changes?',
-          message: `${pending} change${pending === 1 ? '' : 's'} saved on this device ${
-            pending === 1 ? 'hasn’t' : 'haven’t'
-          } reached your cloud yet. Signing out deletes ${pending === 1 ? 'it' : 'them'} permanently.`,
-          confirmLabel: 'Sign out anyway',
-          danger: true,
-        });
-        if (!ok) return;
-      }
-      offline.clearAll();
-      wandesk.auth.signOut();
-      location.hash = '';
-      location.reload();
-    },
   });
   // First run on an empty dataset: guided start (or sample data).
   if (shouldOnboard(store)) openOnboarding(store);
@@ -254,7 +161,7 @@ async function devPreview(mode) {
   const store = createStore(createMemoryBackend());
   await store.init();
   if (mode === 'sample') await store.loadSampleData(buildSeedData());
-  startApp({ store, user: { username: 'dev' }, onSignOut: () => location.reload() });
+  startApp({ store, user: { username: 'dev' } });
   if (shouldOnboard(store)) openOnboarding(store);
 }
 
@@ -275,29 +182,11 @@ async function boot() {
   if (!wandeskAvailable && offline.hasCache() && !navigator.onLine) {
     offline.installStub();
     window.addEventListener('online', () => location.reload(), { once: true });
-    await bootSignedIn();
+    await openWorkspace();
     return;
   }
 
-  let signedIn = false;
-  if (wandeskAvailable) {
-    try {
-      // Defensive await: depending on SDK state this can be a promise,
-      // and a bare truthy check would treat signed-out users as signed in.
-      signedIn = (await Promise.resolve(wandesk.auth.isSignedIn())) === true;
-    } catch {
-      signedIn = false;
-    }
-  }
-  // Offline, the auth check can fail even though this device has a
-  // signed-in user's data: their local mirror is the session.
-  if (!signedIn && !navigator.onLine && offline.hasCache()) signedIn = true;
-
-  if (signedIn) {
-    await bootSignedIn();
-  } else {
-    authScreen({ wandeskAvailable });
-  }
+  await openWorkspace();
 }
 
 function showFatalError(err) {

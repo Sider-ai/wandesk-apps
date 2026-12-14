@@ -37,10 +37,7 @@
         window.wandesk = {
           env: 'web',
           auth: {
-            isSignedIn: () => true,
             getUser: async () => ({ uuid: 'demo-uuid', username: 'alex', email: 'alex@northwind.co' }),
-            signIn: async () => true,
-            signOut: async () => {},
           },
           perms: { request: async () => true },
           kv: {

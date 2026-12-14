@@ -10,7 +10,7 @@ import { field, flagInvalid } from './bits.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { store } from '../lib/store.js';
-import { LOGO_HTML } from '../views/auth.js';
+import { LOGO_HTML } from './logo.js';
 import { sampleDataset } from '../lib/sample.js';
 import { parseNum, todayISO } from '../lib/util.js';
 

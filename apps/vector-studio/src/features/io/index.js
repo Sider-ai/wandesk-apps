@@ -59,7 +59,7 @@ export function install(app) {
   };
 
   const hasDoc = (a) => Boolean(a.editor);
-  const signedInWandesk = (a) => Boolean(a.wandesk?.ui?.showOpenFilePicker && a.user);
+  const canPickFiles = (a) => Boolean(a.wandesk?.ui?.showOpenFilePicker);
   app.commands.register([
     {
       id: 'file.place',
@@ -67,7 +67,7 @@ export function install(app) {
       shortcut: 'Shift+Mod+P',
       enabled: hasDoc,
       run: async (a) => {
-        if (signedInWandesk(a)) return (await loadIO()).placeCommand(a);
+        if (canPickFiles(a)) return (await loadIO()).placeCommand(a);
         // Open the file picker while the click or key press is still being handled.
         const editor = a.editor;
         const picked = pickDeviceFiles();

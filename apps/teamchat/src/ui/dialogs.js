@@ -31,7 +31,6 @@ import { canInstall, promptInstall, isIos, isStandalone } from '../lib/pwa.js';
 import { pushProblem } from './pushnotice.js';
 import { emailAvailable, parseEmails, sendInviteEmails } from '../lib/email.js';
 import { copyToClipboard } from './clipboard.js';
-import { userMenuShown } from './usermenu.js';
 
 /* ---- helpers ------------------------------------------------------------- */
 
@@ -3951,26 +3950,7 @@ export function settingsDialog({ section = null } = {}) {
     }
   }
 
-  /* Account: not while wandesk.js's own account menu ends the top bar (usermenu.js), where Sign out is. */
-  if (typeof wandesk !== 'undefined' && wandesk.env !== 'app' && !userMenuShown()) {
-    content.append(el('div.modal-actions', { style: { justifyContent: 'space-between', marginTop: '24px' } },
-      el('button.btn.btn-ghost', {
-        type: 'button', html: icon('logout', 16),
-        onclick: async () => {
-          const ok = await confirmDialog({ title: 'Sign out?', message: 'You can sign back in with your Wandesk account anytime.', confirmLabel: 'Sign out', danger: false });
-          if (!ok) return;
-          try {
-            await store.signOut();
-          } finally {
-            location.hash = '';
-            location.reload();
-          }
-        },
-      }, ' Sign out'),
-      el('button.btn', { type: 'button', onclick: () => modal.close() }, 'Done')));
-  } else {
     content.append(el('div.modal-actions', {}, el('button.btn', { type: 'button', onclick: () => modal.close() }, 'Done')));
-  }
   content.append(el('p.small.muted', { style: { textAlign: 'center', marginTop: '14px' } }, 'Powered by ',
     el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk')));
   const modal = openModal({ title: 'You', content });

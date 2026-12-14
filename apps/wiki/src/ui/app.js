@@ -36,12 +36,11 @@ const STATUS = {
 };
 
 export class App {
-  constructor(root, { ws, user, env, onSignOut = null, picture = null, wandesk = null }) {
+  constructor(root, { ws, user, env, picture = null, wandesk = null }) {
     this.root = root;
     this.ws = ws;
     this.user = user;
     this.env = env;
-    this.onSignOut = onSignOut;
     this.picture = picture;
     this.wandesk = wandesk;
     this.route = null;
@@ -703,7 +702,7 @@ export class App {
   openAccountMenu(anchor) {
     const theme = getTheme();
     const items = [
-      { type: 'header', label: this.user?.username || 'Signed in' },
+      { type: 'header', label: this.user?.username || 'Wandesk' },
       { label: 'Theme', icon: theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'monitor', submenu: () => [
           { label: 'System', icon: 'monitor', checked: getTheme() === 'system', radio: true, run: () => setTheme('system') },
           { label: 'Light', icon: 'sun', checked: getTheme() === 'light', radio: true, run: () => setTheme('light') },
@@ -713,14 +712,9 @@ export class App {
       { label: 'Keyboard shortcuts', icon: 'keyboard', hint: `${modLabel}/`, run: () => openShortcuts() },
     ];
     // Inside the Wandesk desktop the session belongs to Wandesk, so there is no sign-out here.
-    if (this.env !== 'app' && this.onSignOut) items.push({ type: 'sep' }, { label: 'Sign out', icon: 'logOut', run: () => this.signOut() });
     openMenu(anchor, items, { label: 'Account' });
   }
 
-  async signOut() {
-    await this.ws.flushAll().catch(() => {});
-    this.onSignOut?.();
-  }
 
   /** Opens a shared space from an invitation or a link. */
   async join(link) {

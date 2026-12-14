@@ -4,7 +4,6 @@
  */
 import { h, clear, uid } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { toastError } from '../ui/toast.js';
 import { REPO_URL } from './shell.js';
 
 function frame(root, ...content) {
@@ -20,31 +19,6 @@ function frame(root, ...content) {
         h('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk'))),
   );
   return card;
-}
-
-export function signInScreen(root, { onSignIn }) {
-  const btn = h('button.btn.btn-primary.btn-lg.btn-block', {
-    type: 'button',
-    onclick: async () => {
-      btn.disabled = true;
-      try {
-        await onSignIn();
-      } catch (e) {
-        toastError(e, 'Sign in did not finish. Try again.');
-      } finally {
-        btn.disabled = false;
-      }
-    },
-  }, 'Sign in');
-  frame(root,
-    h('h1', 'Help Desk'),
-    h('p.start-lead', 'Answer customer requests as a team, with a shared inbox, a help center and reports. Your data stays in your own Wandesk account.'),
-    h('ul.start-points',
-      h('li', icon('inbox', { size: 16 }), 'Tickets with public replies and internal notes'),
-      h('li', icon('book-open', { size: 16 }), 'A help center where customers find answers'),
-      h('li', icon('chart-column', { size: 16 }), 'Views, macros, automations and reports')),
-    btn);
-  btn.focus();
 }
 
 export function createDeskScreen(root, { user, onCreate, onCancel = null }) {

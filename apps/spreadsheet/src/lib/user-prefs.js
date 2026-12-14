@@ -8,11 +8,7 @@
 import { accountStorageKey } from './account-storage.js';
 import { kvGet, kvSet } from './cloud.js';
 
-/** The account's store is there: the SDK is loaded with its key-value store, and someone is signed in. */
-const canUseKv = () => {
-  const p = globalThis.wandesk;
-  try { return typeof p?.kv?.get === 'function' && p?.auth?.isSignedIn?.() !== false; } catch { return false; }
-};
+const canUseKv = () => typeof globalThis.wandesk?.kv?.get === 'function';
 
 const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 const localKey = (name) => `${accountStorageKey(`spreadsheet:pref-${name}`)}value`;

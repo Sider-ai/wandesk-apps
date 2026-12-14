@@ -2,16 +2,15 @@
 
 import { UNIT_SYSTEMS } from '../model/units';
 import type { UnitSystem } from '../model/types';
-import { accountPartsChanged, locationLabel, recentParts, sameLocation } from '../platform/files';
-import { accountChanged, canSignOut, cloudAvailable, env, getProfilePicture, getUser, isSignedIn, wandesk, signIn, signOut } from '../platform/sdk';
+import { locationLabel, recentParts, sameLocation } from '../platform/files';
+import { cloudAvailable, getProfilePicture, getUser } from '../platform/sdk';
 import { getThemeChoice, setThemeChoice } from '../platform/theme';
 import { h, nextDomId } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { dropdown, type MenuItem } from '../ui/menu';
-import { toast } from '../ui/overlay';
 import type { App } from './app';
 import { closeAppsPanel, syncAppsLauncher } from './apps-panel';
-import { syncUserMenu, syncUserMenuTheme } from './user-menu';
+import { syncUserMenu } from './user-menu';
 import { EXAMPLES } from './examples';
 import type { FileOps } from './fileops';
 import { REPO_URL } from './shell';
@@ -76,7 +75,6 @@ export class StartScreen {
       }))) : null,
       h('div', { class: 'start-section' }, h('h2', {}, 'Examples'), examples),
       h('div', { class: 'start-foot' },
-        !isSignedIn() && env() !== 'app' && wandesk() ? h('button', { class: 'btn small', type: 'button', onclick: () => void doSignIn(app) }, icon('signIn', 14), 'Sign in to save to the cloud') : null,
         h('span', {}, 'You can use Parametric without an account; parts are then saved in this browser.'),
         h('a', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Open source on GitHub')),
     );
@@ -105,32 +103,6 @@ export class StartScreen {
   }
 }
 
-/** Signs in with Wandesk and updates the account button; resolves to whether it worked. */
-export async function doSignIn(app: App): Promise<boolean> {
-  try {
-    const ok = await signIn();
-    if (ok) await signedIn(app);
-    return ok;
-  } catch (e) {
-    toast({ kind: 'error', title: 'Sign-in failed', message: (e as Error).message });
-    return false;
-  }
-}
-
-async function signedIn(app: App) {
-  // Save keeps a part where it is: one kept in this browser reaches the cloud with Save As.
-  const local = app.location?.type === 'local';
-  toast({
-    kind: 'success',
-    message: local ? `Signed in. New parts will be saved to your Wandesk cloud. "${app.store.doc.name}" stays in this browser until you save it to the cloud with Save As.` : 'Signed in. Your parts will now be saved to your Wandesk cloud.',
-    actions: local ? [{ label: 'Save As...', run: () => app.commands.run('saveAs') }] : undefined,
-    timeout: local ? 9000 : undefined,
-  });
-  await refreshAccount(app);
-  app.loadRemoteSettings();
-  accountPartsChanged();
-}
-
 /** Updates the account button (profile picture or initial). */
 export async function refreshAccount(app: App) {
   const btn = app.shell.account;
@@ -141,15 +113,10 @@ export async function refreshAccount(app: App) {
   btn.hidden = sdkMenu;
   if (sdkMenu) return;
   btn.textContent = '';
-  if (!isSignedIn() && env() !== 'app') {
-    btn.append(icon('signIn', 16));
-    btn.setAttribute('aria-label', 'Account: not signed in');
-    return;
-  }
   const [user, pic] = await Promise.all([getUser(), getProfilePicture()]);
   if (pic) btn.append(h('img', { src: pic, alt: '' }));
   else btn.append((user?.username?.[0] ?? '?').toUpperCase());
-  btn.setAttribute('aria-label', `Account: ${user?.username ?? 'signed in'}`);
+  btn.setAttribute('aria-label', `Account: ${user?.username ?? 'Wandesk'}`);
   btn.title = user?.username ?? '';
 }
 
@@ -158,13 +125,10 @@ export function bindAccountMenu(app: App) {
   btn.addEventListener('click', async () => {
     // The Apps panel hangs from the same corner: never both at once.
     closeAppsPanel();
-    const signedIn = isSignedIn() || env() === 'app';
-    const user = signedIn ? await getUser() : null;
+    const user = await getUser();
     const theme = getThemeChoice();
     const items: MenuItem[] = [];
-    if (signedIn) items.push({ group: user?.username ? `Signed in as ${user.username}` : 'Signed in' });
-    else if (wandesk()) items.push({ label: 'Sign in with Wandesk', icon: 'signIn', run: () => void doSignIn(app) });
-    else items.push({ group: 'Cloud storage is unavailable offline' });
+    items.push({ group: user?.username || 'Wandesk' });
     items.push(
       { separator: true },
       { group: 'Theme' },
@@ -176,36 +140,6 @@ export function bindAccountMenu(app: App) {
       { label: 'Keyboard Shortcuts', icon: 'keyboard', run: () => app.commands.run('shortcuts') },
       { label: 'Source code on GitHub', icon: 'github', run: () => window.open(REPO_URL, '_blank', 'noopener') },
     );
-    if (canSignOut()) {
-      items.push({ separator: true }, {
-        label: 'Sign out', icon: 'signOut', run: async () => {
-          await signOut();
-          await refreshAccount(app);
-          accountPartsChanged();
-          toast({ message: 'Signed out. New parts will be saved in this browser.' });
-        },
-      });
-    }
     dropdown(btn, items, { label: 'Account' });
-  });
-}
-
-/**
- * wandesk.js's <wandesk-user-menu> signs in and out by itself, then says so: the
- * app follows as it does for its own Sign in and Sign out.
- */
-export function bindUserMenu(app: App) {
-  const el = app.shell.userMenu;
-  if (!el) return;
-  window.addEventListener('themechange', () => syncUserMenuTheme(el));
-  el.addEventListener('signin', () => {
-    accountChanged();
-    if (isSignedIn()) void signedIn(app);
-  });
-  el.addEventListener('signout', () => {
-    accountChanged();
-    void refreshAccount(app);
-    accountPartsChanged();
-    toast({ message: 'Signed out. New parts will be saved in this browser.' });
   });
 }

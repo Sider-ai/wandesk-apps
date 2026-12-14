@@ -134,7 +134,6 @@ export function batchPanel(app) {
   }
   async function addWandesk() {
     try {
-      if (!wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) return;
       const picked = await wandesk.pickFiles({ multiple: true, accept: openAccept() });
       add(picked.filter((f) => !wandesk.isDir(f) && !/\.asesx$/i.test(f.name || '')).map((item) => ({ type: 'wandesk', path: item.path, item })));
     } catch (err) {
@@ -455,4 +454,3 @@ export function batchPanel(app) {
     api: { add, run, get items() { return items; }, cancel: () => running?.abort() },
   };
 }
-

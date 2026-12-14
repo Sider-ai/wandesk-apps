@@ -160,10 +160,7 @@ export const offline = {
     const meta = getMeta();
     globalThis.wandesk = {
       auth: {
-        isSignedIn: () => true,
         getUser: () => Promise.resolve(meta ? { uuid: meta.uuid, username: meta.username } : null),
-        signIn: fail,
-        signOut: () => {},
       },
       kv: { get: fail, set: fail, del: fail },
       fs: { read: fail, write: fail, mkdir: fail, readdir: fail, delete: fail },

@@ -11,14 +11,12 @@ import { bind, label as keyLabel } from '../ui/shortcuts.js';
 import { applyTheme, savedTheme } from '../ui/theme.js';
 import { onRoute, go, current, confirmLeave } from '../ui/router.js';
 import { app } from '../app.js';
-import { canSignOut, signOut } from '../client/sdk.js';
 import { LOCAL } from '../client/api.js';
 import { showShortcuts } from './shortcuts-dialog.js';
 import { notifications } from './notifications.js';
 import { STATUS_LABEL } from '../shared/model.js';
 import { watchMailbox } from '../client/mailbox.js';
 import { toast } from '../ui/toast.js';
-import { forgetLocalData } from '../client/cache.js';
 
 export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps/help-desk';
 
@@ -226,21 +224,6 @@ export function mountShell(root) {
       { label: 'Keyboard shortcuts', icon: 'keyboard', shortcut: '?', run: showShortcuts },
       { label: 'Source code on GitHub', icon: 'github', run: () => window.open(REPO_URL, '_blank', 'noopener') },
     ];
-    if (canSignOut()) {
-      items.push({ separator: true }, {
-        label: 'Sign out', icon: 'log-out',
-        run: async () => {
-          if (!await confirmLeave()) return;
-          // Nothing of the desk stays behind in this browser for the next
-          // person to use it.
-          app.replica?.close({ save: false });
-          await forgetLocalData();
-          await signOut();
-          location.hash = '';
-          location.reload();
-        },
-      });
-    }
     return items;
   }
 

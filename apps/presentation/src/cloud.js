@@ -32,10 +32,9 @@ export function onLateSdk(handler) {
   });
 }
 export const isApp = () => globalThis.wandesk?.env === "app";
-export const canSignOut = () => !isApp();
 export async function user() {
   try {
-    if (await sdk().auth.isSignedIn()) return await sdk().auth.getUser();
+    return await sdk().auth.getUser();
   } catch {}
   return null;
 }
@@ -49,31 +48,6 @@ export async function profilePicture() {
 // The SDK rejects with plain `{ error, msg }` objects rather than Errors. A
 // sign-in window the person closed is a decision, not a failure, and a
 // blocked pop-up needs advice they can act on.
-export async function signIn() {
-  try {
-    await sdk().auth.signIn();
-  } catch (error) {
-    if (error?.error === "auth_window_closed")
-      throw Object.assign(new Error("Sign-in was cancelled."), {
-        code: "cancelled",
-      });
-    if (error?.error === "popup_blocked")
-      throw new Error(
-        "The browser blocked the WanDesk sign-in window. Allow pop-ups for this site and try again.",
-        { cause: error },
-      );
-    if (error instanceof Error) throw error;
-    throw new Error(
-      error?.msg || error?.message || "WanDesk sign-in failed. Please try again.",
-      { cause: error },
-    );
-  }
-  return sdk().auth.getUser();
-}
-export async function signOut() {
-  if (!canSignOut()) return;
-  await sdk().auth.signOut();
-}
 // On the open web the SDK opens Wandesk's sign-in before any cloud call made
 // without a session, then reports the user here.
 export function onAuth(handler) {

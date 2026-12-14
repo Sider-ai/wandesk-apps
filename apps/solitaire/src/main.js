@@ -29,7 +29,7 @@ import {
 } from './services/stats.js';
 import * as cloud from './services/cloud-sync.js';
 import { shouldAdoptRemote } from './services/save-arbitration.js';
-import { inUserMenu, mountUserMenu } from './ui/user-menu.js';
+import { inUserMenu } from './ui/user-menu.js';
 
 // Start the cardmeister download immediately rather than waiting for the
 // first rich-face build mid-render, so the opening deal doesn't paint as
@@ -55,7 +55,6 @@ let stats = loadLocalStats();
 let countedThisGame = false;
 // This browser's share of the Vegas bank (see stats.js mergeVegas).
 const DEVICE_ID = deviceId();
-let signedIn = false;
 // True only once a load-time cloud pull of the save has actually succeeded.
 // A failed (or never-attempted) pull leaves this false, so we never push our
 // local board on top of a remote game we failed to read — see writeSave/dropSave.
@@ -153,7 +152,7 @@ function writeSave() {
   // Only push remotely once the load-time pull actually succeeded — pushing
   // on top of a remote we failed to read could clobber a newer game left on
   // another device (same anti-clobber discipline as stats sync).
-  if (remoteSaveTrusted && signedIn) cloud.pushSave(save);
+  if (remoteSaveTrusted && cloud.wandeskAvailable()) cloud.pushSave(save);
 }
 
 function scheduleSave() {
@@ -180,7 +179,7 @@ function dropSave() {
   // already stops the stale remote from ever being adopted in the
   // meantime, which was the actual data-loss risk — this is just a
   // several-second window where an orphaned remote value sits unread.
-  if (remoteSaveTrusted && signedIn) cloud.clearSave();
+  if (remoteSaveTrusted && cloud.wandeskAvailable()) cloud.clearSave();
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -227,7 +226,7 @@ function showWin() {
       + (best === game.moves ? ' New best.' : ` Best: ${best}.`);
   }
   winEl.classList.add('show');
-  if (signedIn) syncStats(); // pull, merge, push — same guard as everywhere else; fire-and-forget
+  if (cloud.wandeskAvailable()) syncStats(); // pull, merge, push — same guard as everywhere else; fire-and-forget
   dropSave(); // a won board is not resumable — clear it so a reload deals fresh
 }
 
@@ -305,7 +304,7 @@ function newGame(key = modeOf(game)) {
   winEl.classList.remove('show');
   updateModeLabel();
   requestRender();
-  if (settled && signedIn) syncStats(); // the bank changed
+  if (settled && cloud.wandeskAvailable()) syncStats(); // the bank changed
   dropSave(); // a fresh deal replaces whatever was saved, so drop the old save
 }
 
@@ -442,7 +441,7 @@ function adoptSave(save) {
   if (!restored) return false;
   // Replacing a different Vegas game in progress abandons it, which settles
   // it (a no-op at boot, where `game` is an untouched fresh deal).
-  if (restored.id !== game.id && settleVegas() && signedIn) syncStats();
+  if (restored.id !== game.id && settleVegas() && cloud.wandeskAvailable()) syncStats();
   game = restored;
   countedThisGame = true;
   saveModePref(modeOf(game));
@@ -458,7 +457,7 @@ function restoreLocal() {
 // Sets remoteSaveTrusted as a side effect: true only when this pull actually
 // succeeds, so a failed read never licenses a later push over an unseen save.
 async function restoreFromCloud() {
-  if (!signedIn) return null;
+  if (!cloud.wandeskAvailable()) return null;
   const epoch = cloudEpoch;
   const pulled = await cloud.pullSave();
   if (epoch !== cloudEpoch) return null; // an answer for an account since left
@@ -477,28 +476,16 @@ if (bootSave) adoptSave(bootSave.save);
 
 requestRender();
 
-// Load-time cloud path: only touch the cloud if already signed in, so opening
-// the game never throws a login dialog at anyone. Wandesk's docs state that an
-// app published on Wandesk.com has the user automatically signed in there, so
-// isSignedIn() alone already gives silent auto-sync in the one place this
-// game expects to run; loaded as a plain website instead, it stays silent
-// too, because isSignedIn() itself never prompts (see wandesk-sync.js).
-//
-// The same path runs again when the player signs in from the header (see
-// the account block below).
 async function startCloudSync() {
   const epoch = ++cloudEpoch;
-  const now = await cloud.isSignedIn();
-  if (epoch !== cloudEpoch) return;
-  signedIn = now;
-  if (!signedIn) return;
+  if (!cloud.wandeskAvailable()) return;
 
   await syncStats(); // pull, merge, push — fire-and-forget beyond its local effect
   if (epoch !== cloudEpoch) return;
 
   // Last-write-wins on timestamp, no merge, and compared against `bootSave`
   // (captured above) rather than a fresh restoreLocal() call — the several
-  // round-trips above (isSignedIn, pullStats, pushStats, and the pullSave
+  // round-trips above (pullStats, pushStats, and the pullSave
   // inside restoreFromCloud) leave plenty of time for the player to already
   // be a few moves into the game the boot restore handed them, or to have
   // pressed New for a fresh deal. Re-reading localStorage here would pick
@@ -517,34 +504,6 @@ async function startCloudSync() {
   if (adopt && adoptSave(remote.save)) requestRender();
 }
 startCloudSync();
-
-// ---- Account ----
-// wandesk.js's <wandesk-user-menu> (ui/user-menu.js) at the end of the header:
-// Sign in, or the player's picture and account menu, and the Apps launcher
-// on wandesk.ai. It signs in and out by itself and says so afterwards; the
-// game only has to start or stop syncing. Mounted here, at startup: the SDK's
-// script tag comes before this module, so the element is either defined by
-// now or (offline, or an older SDK) isn't going to be.
-mountUserMenu(document.querySelector('header .actions'), {
-  theme: 'dark', // the table is dark whatever the OS says
-  // Signed in: the same pull-and-merge as a load that finds the player
-  // already signed in. A board the player has touched stays theirs, and is
-  // saved to the account from the next move on.
-  onSignIn: () => {
-    remoteSaveTrusted = false;
-    startCloudSync();
-    toast('Signed in. Your game and records now sync to your account.');
-  },
-  // Signed out: nothing more goes to the account that was left, and whatever
-  // was still on its way back from it is dropped. The game on the table and
-  // the records stay on this device, as for anyone playing signed out.
-  onSignOut: () => {
-    cloudEpoch++;
-    signedIn = false;
-    remoteSaveTrusted = false;
-    toast('Signed out. Your game stays on this device.');
-  },
-});
 
 window.wandesk?.app?.expose?.({
   status: () => ({mode:modeOf(game),moves:game.moves,score:game.score}),

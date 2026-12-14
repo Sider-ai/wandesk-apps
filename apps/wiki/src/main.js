@@ -35,43 +35,6 @@ function errorScreen(title, message, retry) {
   screen(h('div.splash-icon', icon('cloudOff', 28)), h('h1.splash-title', title), h('p.splash-sub', message), retry ? h('button.btn.primary.splash-cta', { type: 'button', onclick: retry }, 'Try again') : null);
 }
 
-function signInScreen(onSignedIn, inviting) {
-  const btn = h('button.btn.primary.splash-cta', { type: 'button' }, 'Sign in');
-  const error = h('p.field-error', { role: 'alert' });
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    btn.textContent = 'Waiting for Wandesk...';
-    error.textContent = '';
-    try {
-      await wandesk.auth.signIn();
-      onSignedIn();
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = 'Sign in';
-      if (err?.error === 'popup_blocked') error.textContent = 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.';
-      else if (err?.error !== 'auth_window_closed') error.textContent = 'Could not sign in. Try again.';
-    }
-  });
-  const feature = (ic, text) => h('li', icon(ic, 18), h('span', text));
-  screen(
-    logo(),
-    h('h1.splash-title', inviting ? 'You are invited to a shared space' : 'Wiki'),
-    h('p.splash-sub', inviting ? 'Sign in with Wandesk to open it.' : 'Docs, notes and databases for you and your team.'),
-    inviting
-      ? null
-      : h(
-          'ul.splash-features',
-          feature('pencil', 'Write with blocks: headings, lists, to-dos, tables, code and images'),
-          feature('database', 'Track anything with tables, boards, lists and calendars'),
-          feature('users', 'Share pages and edit together in real time'),
-          feature('cloud', 'Stored as files in your own Wandesk cloud'),
-        ),
-    btn,
-    error,
-  );
-  btn.focus();
-}
-
 async function profilePicture() {
   try {
     return (await wandesk.auth.getProfilePicture?.()) || null;
@@ -80,7 +43,7 @@ async function profilePicture() {
   }
 }
 
-async function start({ backend, kv, cache, user, env, collab, onSignOut, picture, link }) {
+async function start({ backend, kv, cache, user, env, collab, picture, link }) {
   loading();
   const ws = new Workspace({ backend, kv, cache, user, collab });
   try {
@@ -90,7 +53,7 @@ async function start({ backend, kv, cache, user, env, collab, onSignOut, picture
     errorScreen('Could not open your wiki', 'Check your connection and try again.', () => location.reload());
     return;
   }
-  const app = new App(root, { ws, user, env, onSignOut, picture: null, wandesk: typeof wandesk === 'undefined' ? null : wandesk });
+  const app = new App(root, { ws, user, env, picture: null, wandesk: typeof wandesk === 'undefined' ? null : wandesk });
   window.wikiApp = app;
   await app.start();
   window.wandesk?.app?.expose?.({
@@ -127,7 +90,7 @@ async function boot() {
     const user = { ...devUser(params.get('as')), sandbox: true };
     const ns = user.username === 'you' ? '' : `-${user.username}`;
     const backend = await indexedDbBackend(`wiki-local${ns}`);
-    start({ backend, kv: localKv(`wiki-local${ns}:`), cache: memoryCache(), user, env: 'web', collab: localCollab(user), onSignOut: null, picture: null, link });
+    start({ backend, kv: localKv(`wiki-local${ns}:`), cache: memoryCache(), user, env: 'web', collab: localCollab(user), picture: null, link });
     return;
   }
   if (typeof wandesk === 'undefined') {
@@ -135,43 +98,30 @@ async function boot() {
     return;
   }
   const env = wandesk.env;
-  const begin = async () => {
-    loading();
-    let user = null;
-    try {
-      user = await wandesk.auth.getUser();
-    } catch {
-      /* pages still load; the avatar falls back to initials */
-    }
-    const collab = {
-      request: (server, op, data) => call(wandesk, server, { op, ...data }),
-      deploy: (progress) => deploy(wandesk, progress),
-      refresh: (server) => refreshDeployment(wandesk, server),
-      events: wandesk.events || null,
-      grantEvents: (space) => grantEvents(wandesk, space),
-    };
-    start({
-      backend: wandeskBackend(wandesk),
-      kv: wandeskKv(wandesk),
-      cache: await indexedDbCache(),
-      user,
-      env,
-      collab,
-      // Inside the Wandesk desktop the session is Wandesk's, so no sign-out is offered.
-      onSignOut:
-        env === 'app'
-          ? null
-          : async () => {
-              await wandesk.auth.signOut();
-              location.hash = '';
-              location.reload();
-            },
-      picture: profilePicture(),
-      link,
-    });
+  loading();
+  let user = null;
+  try {
+    user = await wandesk.auth.getUser();
+  } catch {
+    /* pages still load; the avatar falls back to initials */
+  }
+  const collab = {
+    request: (server, op, data) => call(wandesk, server, { op, ...data }),
+    deploy: (progress) => deploy(wandesk, progress),
+    refresh: (server) => refreshDeployment(wandesk, server),
+    events: wandesk.events || null,
+    grantEvents: (space) => grantEvents(wandesk, space),
   };
-  if (env === 'app' || wandesk.auth.isSignedIn()) begin();
-  else signInScreen(begin, !!link);
+  start({
+    backend: wandeskBackend(wandesk),
+    kv: wandeskKv(wandesk),
+    cache: await indexedDbCache(),
+    user,
+    env,
+    collab,
+    picture: profilePicture(),
+    link,
+  });
 }
 
 boot();

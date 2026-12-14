@@ -28,13 +28,11 @@ let wandeskName = '';
 onSignOut(() => (wandeskName = ''));
 /** The name local comments are signed with: the Wandesk account when signed in. */
 export function localAuthor(): CommentAuthor {
-  const p = (globalThis as { wandesk?: { auth?: { isSignedIn?: () => boolean; getUser?: () => Promise<{ username?: string }> } } }).wandesk;
+  const p = (globalThis as { wandesk?: { auth?: { getUser?: () => Promise<{ username?: string }> } } }).wandesk;
   try {
-    // Signed out (here or in another app): the account's name no longer applies.
-    if (!p?.auth?.isSignedIn?.()) wandeskName = '';
-    else if (!wandeskName)
-      void p.auth.getUser?.().then(
-        (u) => (wandeskName = p.auth?.isSignedIn?.() ? (u?.username ?? '') : ''),
+    if (!wandeskName)
+      void p?.auth?.getUser?.().then(
+        (u) => (wandeskName = u?.username ?? ''),
         () => {},
       );
   } catch {

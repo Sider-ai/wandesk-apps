@@ -36,15 +36,13 @@ export function aiReady(env) {
   return aiAvailable(env) || Boolean(import.meta.env.DEV && globalThis.__vsAiStub);
 }
 
-/** Explain that a tool needs a Wandesk account, with a sign-in button when possible. */
-export function needAiDialog(account, what, { signal } = {}) {
+export function needAiDialog(what, { signal } = {}) {
   if (signal?.aborted) return null;
   const close = h('button.btn', { type: 'button' }, 'Close');
-  const signIn = account?.onSignIn ? h('button.btn.primary', { type: 'button' }, icon('cloud', 16), 'Sign in to Wandesk') : null;
   const d = openDialog({
-    title: 'Sign in to use AI',
-    body: h('p.dialog-text', `${what} uses Wandesk AI, so it needs a Wandesk account. Sign in, then try again.`),
-    actions: [close, signIn].filter(Boolean),
+    title: 'Wandesk AI is unavailable',
+    body: h('p.dialog-text', `${what} requires Wandesk AI.`),
+    actions: [close],
     className: 'small',
     labelledBody: true,
     onClose: () => signal?.removeEventListener('abort', onAbort),
@@ -52,10 +50,6 @@ export function needAiDialog(account, what, { signal } = {}) {
   const onAbort = () => d.close();
   signal?.addEventListener('abort', onAbort, { once: true });
   close.addEventListener('click', () => d.close());
-  signIn?.addEventListener('click', () => {
-    d.close();
-    account.onSignIn();
-  });
   return d;
 }
 
@@ -450,7 +444,7 @@ export function openScriptVideo(ctx, extra = {}) {
   if (signal.aborted) return null;
   const d = aiReady(ctx)
     ? openScriptDialog({ library: ctx.library, account: ctx.account, store: ctx.store, signal }, extra)
-    : needAiDialog(ctx.account, 'Script to video', { signal });
+    : needAiDialog('Script to video', { signal });
   owner._scriptDialog = d;
   d.result.then(() => { if (owner._scriptDialog === d) owner._scriptDialog = null; });
   return d;

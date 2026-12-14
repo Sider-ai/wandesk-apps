@@ -34,14 +34,20 @@ async function copyText(text, input = null) {
 export async function sharingNeeds(app, purpose) {
   const reason = app.collab.unavailable();
   if (!reason) return true;
-  const canSignIn = !app.collab.identity() && app.onSignIn;
+  const canAuthorize = !app.collab.identity() && app.wandesk?.auth?.signIn;
   const res = await openDialog({
     title: purpose,
     body: h('div.collab-explain', h('p.dialog-message', reason), h('p.muted', 'Your own documents keep working without it: you can still save to this computer and export.')),
-    buttons: canSignIn ? [{ label: 'Cancel', value: false }, { label: 'Sign In', value: 'signin', primary: true }] : [{ label: 'OK', value: false, primary: true }],
+    buttons: canAuthorize ? [{ label: 'Cancel', value: false }, { label: 'Authorize sharing', value: 'authorize', primary: true }] : [{ label: 'OK', value: false, primary: true }],
   });
-  if (res !== 'signin') return false;
-  await app.onSignIn();
+  if (res !== 'authorize') return false;
+  try {
+    await app.wandesk.auth.signIn();
+    await app.onSessionChange();
+  } catch {
+    app.notify('Sharing was not authorized.');
+    return false;
+  }
   return !app.collab.unavailable();
 }
 

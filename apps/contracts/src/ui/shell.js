@@ -15,7 +15,7 @@ import { contractDetailView } from '../views/contract-detail.js';
 import { contactsView } from '../views/contacts.js';
 import { renewalsView } from '../views/renewals.js';
 import { obligationsView } from '../views/obligations.js';
-import { settingsView, confirmSignOut } from '../views/settings.js';
+import { settingsView } from '../views/settings.js';
 
 const ROUTES = [
   { path: '/', label: 'Home', icon: 'dashboard', view: dashboardView },
@@ -117,7 +117,6 @@ export function mountShell(appRoot) {
   }
 
   /* Sidebar (desktop) */
-  const isApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
   const username = store.user?.username || 'WanDesk user';
   const sidebarNav = el('div', { style: { display: 'contents' } });
   const sidebar = el('nav.sidebar', { 'aria-label': 'Main navigation' },
@@ -135,12 +134,6 @@ export function mountShell(appRoot) {
       el('span.avatar', { 'aria-hidden': 'true' }, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
       // Inside a WanDesk app the platform owns the session — no sign-out.
-      !isApp && el('button.icon-btn', {
-        html: icon('logout', 18, 2),
-        'aria-label': 'Sign out',
-        title: 'Sign out',
-        onclick: confirmSignOut,
-      })
     )
   );
 

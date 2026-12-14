@@ -14,7 +14,6 @@ import {
   projectGroups, matchesProjectQuery, FIND_PROJECTS_FROM,
 } from '../lib/projects.js';
 import { agendaDueCount } from '../views/today.js';
-import { confirmSignOut } from '../views/settings.js';
 
 /**
  * The app's navigation, built once and shown two ways: as the desktop
@@ -129,12 +128,6 @@ export function createNav({ className = 'sidebar', brand = true, onActivate } = 
     el('div.sidebar-user', {},
       accentAvatar(username, 26, { decorative: true }),
       el('span.name', { title: username }, username),
-      wandesk.env !== 'app' && el('button.icon-btn', {
-        html: icon('logout', 17, 2),
-        'aria-label': 'Sign out',
-        title: 'Sign out',
-        onclick: () => { confirmSignOut(); activated(); },
-      })
     )
   );
 

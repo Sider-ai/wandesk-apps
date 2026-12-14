@@ -7,13 +7,12 @@ import { initialOf } from '../lib/util.js';
 import { syncStatusBar } from './sync-status.js';
 import { wipeSampleData } from '../lib/sample.js';
 import { openOnboarding } from './onboarding.js';
-import { isWandeskApp } from '../lib/env.js';
 import { registerView } from '../views/register.js';
 import { productsView } from '../views/products.js';
 import { receiptsView } from '../views/receipts.js';
 import { customersView } from '../views/customers.js';
 import { reportsView } from '../views/reports.js';
-import { settingsView, confirmSignOut } from '../views/settings.js';
+import { settingsView } from '../views/settings.js';
 
 const ROUTES = [
   { hash: '#/', label: 'Register', icon: 'cart', view: registerView },
@@ -81,12 +80,6 @@ export function mountShell(appRoot) {
       el('span.user-avatar', {}, initialOf(username)),
       el('span.name', { title: username }, username),
       // Inside a WanDesk app window the platform owns the session - no sign-out.
-      !isWandeskApp() && el('button.icon-btn', {
-        html: icon('logout', 18, 2),
-        'aria-label': 'Sign out',
-        title: 'Sign out',
-        onclick: confirmSignOut,
-      })
     )
   );
   /**

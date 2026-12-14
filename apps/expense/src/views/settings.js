@@ -12,18 +12,6 @@ import { wipeSampleData } from '../lib/sample.js';
 import { openOnboarding } from '../ui/onboarding.js';
 import { openCapture } from '../ui/capture.js';
 
-/** Inside the Wandesk desktop the host owns the session, so no sign-out is offered. */
-export function canSignOut(sdk = globalThis.wandesk) {
-  return sdk?.env !== 'app';
-}
-
-export async function confirmSignOut() {
-  const ok = await confirmDialog({ title: 'Sign out?', message: 'Your data stays in your Wandesk account. Sign back in anytime.', confirmLabel: 'Sign out', danger: false });
-  if (!ok) return;
-  try { wandesk.auth.signOut(); } catch { /* ignore */ }
-  location.reload();
-}
-
 export function settingsView() {
   const root = el('section.view', { 'aria-labelledby': 'set-title' });
   root.append(el('div.page-head', {}, el('div', {}, el('h1.page-title', { id: 'set-title' }, 'Settings'))));
@@ -87,7 +75,7 @@ export function settingsView() {
       el('div.settings-list', {},
         el('div.settings-row', {}, el('span.user-avatar', { 'aria-hidden': 'true' }, (store.user?.username || 'P').charAt(0).toUpperCase()),
           el('div.grow', {}, el('div.title', {}, store.user?.username || 'WanDesk user'), el('div.sub', {}, store.user?.email || 'Signed in with Wandesk')),
-          canSignOut() && el('button.btn.btn-outline.btn-sm', { type: 'button', html: icon('logout', 14, 2.2), onclick: confirmSignOut }, 'Sign out'))),
+        )),
 
       el('p.small.muted', { style: { textAlign: 'center', margin: '8px 0 24px' } }, 'Expenses stores everything in your own Wandesk account. Powered by ',
         el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk'), '.')

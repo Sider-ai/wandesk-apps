@@ -3,7 +3,7 @@ import { icon } from '../ui/icons.js';
 import { toast } from '../ui/toast.js';
 import { confirmDialog } from '../ui/modal.js';
 import { applyTheme } from '../ui/theme.js';
-import { store, clearDeviceCache } from '../lib/store.js';
+import { store } from '../lib/store.js';
 import { remindersSupported, requestReminderPermission } from '../lib/reminders.js';
 import { todayISO } from '../lib/dates.js';
 import { uid } from '../lib/util.js';
@@ -165,39 +165,6 @@ export function settingsView() {
       )
     )
   );
-
-  /* ---------- account ---------- */
-
-  // Inside the Wandesk desktop the platform owns the session; the app must
-  // not offer its own sign-out there.
-  const showLogout = typeof wandesk !== 'undefined' && wandesk.env !== 'app';
-  if (showLogout) {
-    root.append(
-      el('div.section-label', {}, 'Account'),
-      el('div.card', {},
-        el('button.setting-row', {
-          onclick: async () => {
-            const ok = await confirmDialog({
-              title: 'Sign out?',
-              message: 'Your data stays in your Wandesk account and reappears when you sign back in.',
-              confirmLabel: 'Sign out',
-              danger: false,
-            });
-            if (!ok) return;
-            clearDeviceCache();
-            wandesk.auth.signOut();
-            location.reload();
-          },
-        },
-          el('span.s-icon', { html: icon('logout', 19) }),
-          el('div.grow', {},
-            el('div.s-label', {}, 'Sign out'),
-            el('div.s-sub', {}, store.user ? store.user.username : '')
-          )
-        )
-      )
-    );
-  }
 
   root.append(el('p.small.muted', { style: { margin: '22px 2px', textAlign: 'center' } },
     'Tasks stores everything in your own Wandesk cloud. Free, no ads.'));

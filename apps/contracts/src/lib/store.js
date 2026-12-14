@@ -616,6 +616,7 @@ function normalizeSettings(data) {
 
 /** fs rejections for missing paths, as opposed to transport failures. */
 export function isMissingFileError(err) {
+  if (err?.status === 404) return true;
   const code = err?.code ?? err?.error?.code;
   if (typeof code === 'string' && /does_not_exist|not_found/.test(code)) return true;
   const msg = String(err?.message ?? err?.error?.message ?? '');
@@ -675,7 +676,7 @@ export class Store extends EventTarget {
       wandesk.kv.get(KV_SETTINGS),
       readJSON(CONTRACTS_PATH, []),
       readJSON(CONTACTS_PATH, []),
-      Promise.resolve(wandesk.auth.getUser()).catch(() => null),
+      Promise.resolve().then(() => wandesk.auth.getUser()).catch(() => null),
     ]);
     this.settings = normalizeSettings(settings);
     this.#setContracts(Array.isArray(contractList) ? contractList : []);

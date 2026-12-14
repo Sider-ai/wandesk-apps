@@ -8,7 +8,6 @@ import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { maybeNotifyDue, catchUpMissedReminders, scheduleTaskReminders } from './lib/reminders.js';
 import { debounce } from './lib/util.js';
 import { toast } from './ui/toast.js';
-import { authView } from './views/auth.js';
 import { sharedView } from './views/shared.js';
 
 const appRoot = document.getElementById('app');
@@ -27,6 +26,7 @@ function registerServiceWorker() {
     } catch {
       return; // no worker, app works exactly as before
     }
+    if (!reg) return;
     const hadController = !!navigator.serviceWorker.controller;
     // hadController is false for the whole first-visit session, so it
     // alone can't authorize the reload — a deploy landing during that
@@ -70,7 +70,7 @@ function installOfflineShim() {
     offlineShim: true,
     kv: { get: offline, set: offline, del: offline },
     fs: { write: offline, read: offline, delete: offline, getReadURL: offline },
-    auth: { isSignedIn: async () => true, getUser: offline, signOut: () => {} },
+    auth: { getUser: offline },
   };
   store.cloud = window.wandesk;
   window.addEventListener('online', () => {
@@ -119,17 +119,6 @@ async function start() {
     installOfflineShim();
   }
 
-  let signedIn = false;
-  try {
-    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-  } catch {
-    signedIn = false;
-  }
-
-  if (!signedIn) {
-    appRoot.replaceChildren(authView({ onSignedIn: boot }));
-    return;
-  }
   await boot();
 }
 

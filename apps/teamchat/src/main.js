@@ -3,7 +3,6 @@ import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
-import { authView } from './views/auth.js';
 import { store } from './lib/store.js';
 import { parseHash } from './lib/router.js';
 import { loadEmoji } from './lib/emoji.js';
@@ -159,17 +158,6 @@ async function enter() {
     }
     listenForNotificationClicks();
     listenForPushes();
-    let signedIn = false;
-    try {
-      signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-    } catch {
-      signedIn = false;
-    }
-    if (!signedIn) {
-      const r = parseHash(location.hash);
-      appRoot.replaceChildren(authView({ onSignedIn: boot, pendingInvite: r.name === 'join' ? r.code : null }));
-      return;
-    }
   } finally {
     entering = false;
   }
@@ -190,22 +178,8 @@ async function boot() {
   } catch (e) {
     console.error(e);
     booting = false;
-    if (e?.status === 401) {
-      // The sign-in page is the one showing now, not the account error: the
-      // network's return must not start the account over under a sign-in in
-      // progress (a retry after an outage can end here when the session had
-      // lapsed meanwhile).
-      accountFailed = false;
-      try {
-        await wandesk.auth.signOut();
-      } catch {
-        /* ignore */
-      }
-      appRoot.replaceChildren(authView({ onSignedIn: boot }));
-    } else {
-      accountFailed = true;
-      showError('Could not load your account', e?.message || 'Something went wrong talking to Wandesk.', () => location.reload());
-    }
+    accountFailed = true;
+    showError('Could not load your account', e?.message || 'Something went wrong talking to Wandesk.', () => location.reload());
     return;
   }
   booting = false;

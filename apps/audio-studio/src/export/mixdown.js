@@ -75,11 +75,6 @@ export async function exportMixdown(app, session, { state, start, end, clipIds =
     const targets = mixdownTargets(r.fileName, r.options.format, r.mixdown.master, chosen);
     let dir = null;
     if (r.location.type === 'wandesk') {
-      if (!wandesk.isSignedIn() && !(await wandesk.signIn().catch(() => false))) {
-        app.notify('Sign in to Wandesk to save there, or choose This device.', { error: true });
-        initial = r;
-        continue;
-      }
       dir = r.location.dir || (await wandesk.appDir());
       const existing = [];
       for (const t of targets) if (await wandesk.exists(wandesk.joinPath(dir, t.fileName))) existing.push(t.fileName);

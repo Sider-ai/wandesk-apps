@@ -2,18 +2,7 @@ const KV_STATS_KEY = 'stats';
 const KV_SAVE_KEY = 'savedGame';
 
 export function wandeskAvailable() {
-  return typeof wandesk !== 'undefined' && !!wandesk?.auth && !!wandesk?.kv;
-}
-
-// Never throws and never triggers the sign-in dialog. Everything else in this
-// module is gated behind this returning true.
-export async function isSignedIn() {
-  if (!wandeskAvailable()) return false;
-  try {
-    return !!(await wandesk.auth.isSignedIn());
-  } catch {
-    return false;
-  }
+  return typeof wandesk !== 'undefined' && !!wandesk?.kv;
 }
 
 // Reports both whether the read succeeded and what it found, because a key
@@ -22,7 +11,7 @@ export async function isSignedIn() {
 // or a transient fetch failure can clobber better remote data with stale
 // local data that only looks newer because the remote was unreachable.
 async function kvGet(key) {
-  if (!await isSignedIn()) return { ok: false, value: null };
+  if (!wandeskAvailable()) return { ok: false, value: null };
   try {
     const raw = await wandesk.kv.get(key);
     return { ok: true, value: raw ? JSON.parse(raw) : null };
@@ -32,7 +21,7 @@ async function kvGet(key) {
 }
 
 async function kvSet(key, value) {
-  if (!await isSignedIn()) return false;
+  if (!wandeskAvailable()) return false;
   try {
     const payload = JSON.stringify(value);
     const limit = wandesk.kv.MAX_VALUE_SIZE;
@@ -46,7 +35,7 @@ async function kvSet(key, value) {
 }
 
 // pullStats/pullSave resolve to { ok, value }. ok is false when the fetch
-// itself failed or the caller is signed out — callers must treat that as
+// itself failed or KV is unavailable — callers must treat that as
 // "unknown", not "empty", and must not merge or push on top of it. ok is
 // true with value: null when the key legitimately has never been written.
 export const pullStats = () => kvGet(KV_STATS_KEY);
@@ -55,7 +44,7 @@ export const pullSave = () => kvGet(KV_SAVE_KEY);
 export const pushSave = save => kvSet(KV_SAVE_KEY, save);
 
 export async function clearSave() {
-  if (!await isSignedIn()) return;
+  if (!wandeskAvailable()) return;
   try {
     await wandesk.kv.del(KV_SAVE_KEY);
   } catch {

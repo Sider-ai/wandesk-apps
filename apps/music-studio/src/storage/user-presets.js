@@ -137,7 +137,7 @@ export class UserPresets extends Emitter {
 
   /** Writes the cloud file `delay` ms after the last change (signed in only). */
   schedule() {
-    if (!this.api.isSignedIn()) return;
+    if (!this.api.sdk()?.fs) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = null;
@@ -163,7 +163,7 @@ export class UserPresets extends Emitter {
    * never replaces presets saved on another device.
    */
   async sync() {
-    if (!this.api.isSignedIn()) return false;
+    if (!this.api.sdk()?.fs) return false;
     if (this.syncing) {
       this.again = true;
       return this.syncing;
@@ -173,7 +173,7 @@ export class UserPresets extends Emitter {
         do {
           this.again = false;
           await this.#syncOnce();
-        } while (this.again && this.api.isSignedIn());
+        } while (this.again && this.api.sdk()?.fs);
         this.lastError = null;
         return true;
       } catch (err) {
@@ -273,7 +273,7 @@ export function userPresets(app) {
   const store = new UserPresets({ storage: app.prefs?.storage });
   app.userPresets = store;
   const pull = () => {
-    if (wandesk.isSignedIn()) store.sync().catch((err) => console.warn('Music Studio: presets could not sync with Wandesk.', err));
+    if (wandesk.sdk()?.fs) store.sync().catch((err) => console.warn('Music Studio: presets could not sync with Wandesk.', err));
   };
   app.on?.('account', pull);
   if (typeof document !== 'undefined') {

@@ -20,7 +20,7 @@ export function withFileExtension(name, ext) {
  * (cancelled). `pref` names the preference that remembers the folder.
  */
 export async function saveSmallFile(app, blob, fileName, { title = 'Save', ext = '', pref = 'smallFileFolder' } = {}) {
-  if (!(wandesk.sdk() && wandesk.isSignedIn())) {
+  if (!(wandesk.sdk())) {
     downloadBlob(blob, fileName);
     return { type: 'download', name: fileName };
   }

@@ -22,7 +22,6 @@ import { sheetSize } from '../core/sheet.js';
 import { bboxUnion } from '../core/geom.js';
 import { createLevel, boundaryFromExterior, interiorPoint } from '../editor/draw.js';
 import * as exporters from '../io/exporters.js';
-import { isSignedIn, wandeskAvailable } from '../platform.js';
 
 const field = (label, control, hint) => h('label.field', h('span.field-label', label), control, hint ? h('span.field-hint', hint) : null);
 
@@ -1387,10 +1386,6 @@ export async function placeViewDialog(app, viewId) {
 // Sharing ------------------------------------------------------------------------------------------------
 
 export async function shareDialog(app) {
-  if (!wandeskAvailable() || !(await isSignedIn().catch(() => false))) {
-    const ok = await confirmDialog('Share Project', 'Sharing uses your Wandesk account: the project is saved to your WanDesk storage and shared with the people you choose. Sign in now?', { confirm: 'Sign in' });
-    if (!ok || !(await app.signIn())) return;
-  }
   if (app.file?.source !== 'cloud' || !app.file.path) {
     toast('Save the project to Wandesk first.');
     const saved = await app.saveAs();
@@ -1616,4 +1611,3 @@ export function toolsSheet(app) {
 export function modifySheet(app) {
   return toolGrid(app, ['modify', 'move', 'copy', 'rotate', 'mirrorPick', 'align', 'offset', 'trim', 'split', 'array', 'delete', 'flip', 'editType', 'tempIsolate', 'tempReset', 'zoomFit', 'save', 'export', 'redo'], 'Modify');
 }
-

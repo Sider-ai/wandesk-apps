@@ -92,8 +92,8 @@ export class ProjectFiles {
     return this.store.gesture ? this.store.gesture.start : this.store.project;
   }
 
-  signedIn() {
-    return wandesk.isSignedIn();
+  hasDrive() {
+    return wandesk.sdk()?.fs;
   }
 
   setFile(file) {
@@ -135,8 +135,7 @@ export class ProjectFiles {
     const r = await this.lib.loadSamples(project, this.app.samples, { isCurrent });
     if (r.missing.length && !quiet && isCurrent()) {
       const list = r.missing.slice(0, 3).join(', ') + (r.missing.length > 3 ? ` and ${r.missing.length - 3} more` : '');
-      const signIn = !this.signedIn() && Object.values(project.samples).some((s) => s.path);
-      this.app.notify(`${r.missing.length === 1 ? 'A sample was' : `${r.missing.length} samples were`} not found (${list}). Their channels are kept.${signIn ? ' Sign in to load samples from your Wandesk cloud.' : ''}`, { error: true, timeout: 9000 });
+      this.app.notify(`${r.missing.length === 1 ? 'A sample was' : `${r.missing.length} samples were`} not found (${list}). Their channels are kept.`, { error: true, timeout: 9000 });
     }
     if (!quiet && isCurrent() && this.lib.hasTemporarySamples?.(this.store.project)) this.temporarySampleNotice();
     return r;
@@ -171,7 +170,7 @@ export class ProjectFiles {
   }
 
   async open() {
-    if (this.signedIn()) return this.openFromWandesk();
+    if (this.hasDrive()) return this.openFromWandesk();
     return this.app.openLocalProjects?.();
   }
 
@@ -240,7 +239,7 @@ export class ProjectFiles {
   async save({ auto = false } = {}) {
     if (this.app.saving) return false;
     const file = this.app.file;
-    if (this.signedIn()) {
+    if (this.hasDrive()) {
       if (file?.path) return this.saveCloudTo(file.path, { auto });
       if (auto) return false;
       return this.saveAs();
@@ -254,7 +253,7 @@ export class ProjectFiles {
   /** File > Save as: asks for a name and saves a new copy. */
   async saveAs() {
     const loads = this.loads;
-    const cloud = this.signedIn();
+    const cloud = this.hasDrive();
     const name = await promptDialog({
       title: 'Save project as',
       label: cloud ? 'Name (saved to your Wandesk cloud)' : 'Name (saved in this browser)',
@@ -359,7 +358,6 @@ export class ProjectFiles {
       return;
     }
     prefs.set('dismissedNotices', [...seen, 'localSave']);
-    const canSignIn = Boolean(wandesk.sdk()) && wandesk.env() !== 'app';
     const r = await openDialog({
       store: this.store,
       title: persistent ? 'Saved in this browser' : 'Saved for this session only',
@@ -367,17 +365,15 @@ export class ProjectFiles {
       body: h(
         'div.save-notice-body',
         h('p', temporary ? 'Some audio could not be saved in this browser and is kept only for this session. Download a copy to keep it.' : persistent ? 'Your project is saved in this browser on this device. Find it again with File > Open.' : 'This browser blocks site storage, so the project is kept only until you close the tab. Download a copy to keep it.'),
-        h('p', 'To keep a copy elsewhere, save the project file to your device. ', canSignIn ? 'Or sign in to Wandesk to save projects to your cloud and open them anywhere.' : ''),
+        h('p', 'To keep a copy elsewhere, save the project file to your device.'),
       ),
       buttons: [
-        ...(canSignIn ? [{ label: 'Sign in to Wandesk', value: 'signin' }] : []),
         { label: 'Save to your device', value: 'download' },
         { label: 'OK', value: 'ok', primary: true },
       ],
     });
     if (this.loads !== loads) return;
     if (r === 'download') await download();
-    else if (r === 'signin') await this.app.signIn?.();
   }
 
   /** File > Save to your device: downloads a self-contained .msproj. */
@@ -400,13 +396,13 @@ export class ProjectFiles {
 
   recentMenuItems() {
     const list = this.app.prefs.get('recent') || [];
-    const signedIn = this.signedIn();
+    const hasDrive = this.hasDrive();
     const items = list.map((r) => ({
       type: 'cmd',
       label: r.name || baseName(r.path || '') || 'Project',
       icon: r.path ? 'cloud' : 'hard-drive',
-      keys: r.path && !signedIn ? 'Sign in' : '',
-      enabled: !r.path || signedIn,
+      keys: r.path && !hasDrive ? 'Unavailable' : '',
+      enabled: !r.path || hasDrive,
       run: () => this.openRecent(r),
     }));
     if (items.length) items.push({ type: 'sep' }, { type: 'cmd', label: 'Clear recent projects', run: () => this.app.prefs.set('recent', []) });
@@ -524,7 +520,7 @@ export class ProjectFiles {
   async importAudioCommand() {
     const check = this.importGuard();
     let source = 'device';
-    if (this.signedIn()) {
+    if (this.hasDrive()) {
       source = await openDialog({
         title: 'Import audio',
         body: h('p', 'Add audio files as sampler channels. Choose where the files are.'),

@@ -502,7 +502,7 @@ async function packageDocument(app) {
   const { entries, base } = await packageEntries(app, ed, { includeFonts: v.fonts, copyLinks: v.links, linksFolder: v.linksFolder, report: v.report, folder: v.folder });
   const [{ createZip }, { deliverFiles }] = await Promise.all([import('../io/zip.js'), import('../io/deliver.js')]);
   const blob = await createZip(entries);
-  const msg = await deliverFiles(app, [{ name: `${base}.zip`, blob }], { dest: app.user && app.wandesk?.ui ? 'wandesk' : 'device' });
+  const msg = await deliverFiles(app, [{ name: `${base}.zip`, blob }], { dest: app.wandesk?.ui ? 'wandesk' : 'device' });
   if (msg) app.notify(msg, { polite: true });
   return blob;
 }

@@ -7,7 +7,6 @@ import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { startReminders } from './lib/reminders.js';
 import { runBackupIfDue } from './lib/backups.js';
-import { authView } from './views/auth.js';
 import { startOfflineSync } from './ui/offline.js';
 
 const appRoot = document.getElementById('app');
@@ -22,35 +21,12 @@ function showError(title, message, onRetry) {
 }
 
 async function start() {
-  // Before the sign-in check, not after: the shell has to be cached whether
-  // or not this session gets as far as the app, or an install that first
-  // opened on the sign-in screen would never have a shell to launch.
   registerWorker();
   if (typeof wandesk === 'undefined') {
     showError('Couldn’t reach Wandesk', 'The Wandesk SDK failed to load. Check your connection and try again.', () => location.reload());
     return;
   }
 
-  let signedIn = false;
-  let asked = true;
-  try {
-    signedIn = await Promise.resolve(wandesk.auth.isSignedIn());
-  } catch {
-    // Offline: the platform can't answer. A sign-in screen would be the
-    // wrong answer - the user is signed in, they just have no network - so
-    // boot from the local copy if there is one to boot from.
-    asked = false;
-    signedIn = false;
-  }
-
-  if (!signedIn) {
-    if (!asked && await store.outbox().hasLocalData().catch(() => false)) {
-      await boot();
-      return;
-    }
-    appRoot.replaceChildren(authView({ onSignedIn: boot }));
-    return;
-  }
   await boot();
 }
 

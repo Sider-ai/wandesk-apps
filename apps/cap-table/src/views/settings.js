@@ -16,7 +16,6 @@ import { store, Store, CompanyChangedError, isRefusal } from '../lib/store.js';
    whole label lowercased read holder names and certificate labels as common
    words, and a screen reader stopped spelling "CS-3". */
 const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-import { isWandeskApp } from '../lib/env.js';
 import { fmvStatus, sharesOutstanding, fullyDiluted } from '../lib/captable.js';
 import {
   sharePrice, dateLong, CURRENCIES, currencyLabel, shares, timeAgo,
@@ -622,26 +621,10 @@ export function settingsView() {
     el('div.settings-section', {},
       el('h2', {}, 'Account'),
       el('div.settings-card', {},
-        row(username, 'Signed in with Wandesk',
-          // Inside WanDesk (env 'app') the platform owns the session - no sign-out.
-          isWandeskApp() ? null : el('button.btn.btn-ghost', {
-            html: icon('logout', 15, 2), onclick: confirmSignOut,
-          }, ' Sign out')))),
+        row(username, 'Wandesk'))),
 
     el('p.small.muted', { style: { textAlign: 'center', margin: '10px 0 20px' } },
       'Cap Table is a tool, not legal advice. Confirm anything that matters with your counsel.')
   );
   return root;
-}
-
-export async function confirmSignOut() {
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your data stays safe in your Wandesk cloud and reappears when you sign back in.',
-    confirmLabel: 'Sign out',
-    danger: false,
-  });
-  if (!ok) return;
-  wandesk.auth.signOut();
-  location.reload();
 }

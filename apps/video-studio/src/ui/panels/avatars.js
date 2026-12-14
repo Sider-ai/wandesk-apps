@@ -20,11 +20,6 @@ import { createAvatar, voiceChoices } from '../avatar-actions.js';
 import { characterGrid, framingControl, backgroundControl, positionControl, avatarPreview } from '../avatar-ui.js';
 import { tabLayout, emptyState } from './common.js';
 
-function signInHint(ctx) {
-  const btn = ctx.account?.onSignIn ? h('button.btn.small.primary', { type: 'button', onclick: () => ctx.account.onSignIn() }, icon('cloud', 14), 'Sign in to Wandesk') : null;
-  return h('div.avatar-signin', emptyState('user', 'Sign in for spoken scripts', 'Text to speech runs on Wandesk AI, so it needs a Wandesk account. You can still give an avatar the voice of an audio clip on the timeline.', btn));
-}
-
 export function avatarsTab(ctx) {
   const { store } = ctx;
   const saved = prefs().avatar || {};
@@ -114,7 +109,7 @@ export function avatarsTab(ctx) {
       renderClips();
       sourceBody.replaceChildren(h('div.field', h('label.field-label', { for: 'avatar-clip' }, 'Audio clip'), clipSel, clipHint));
     } else if (!aiAvailable(ctx)) {
-      sourceBody.replaceChildren(signInHint(ctx));
+      sourceBody.replaceChildren(emptyState('cloud', 'Wandesk AI is unavailable', 'Use an audio clip on the timeline for the voice.'));
     } else {
       sourceBody.replaceChildren(
         h('div.field', h('label.field-label', { for: 'avatar-script' }, 'Script'), script, count),

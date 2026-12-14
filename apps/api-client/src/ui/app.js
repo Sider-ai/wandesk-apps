@@ -57,19 +57,16 @@ export const REPO_URL = 'https://github.com/Sider-ai/wandesk-apps/tree/main/apps
 /** The sidebar never grows past what leaves the editor this much room. */
 const MIN_EDITOR_WIDTH = 480;
 /** The request to send once sign-in reloads the app: { tabId, transport, at }. */
-const SEND_AFTER_SIGN_IN = 'api-client:send-after-sign-in';
 
 
 
 export class App {
-  constructor(root, { ws, sync, shared = null, session, onSignIn, onSignOut }) {
+  constructor(root, { ws, sync, shared = null, session }) {
     this.root = root;
     this.ws = ws;
     this.sync = sync;
     this.shared = shared;
     this.session = session;
-    this.onSignIn = onSignIn;
-    this.onSignOut = onSignOut;
     this.tabs = [];
     this.activeId = null;
     this.views = new Map();
@@ -93,7 +90,6 @@ export class App {
     this.#build();
     await this.sidebar.load();
     await this.#restoreTabs();
-    this.#sendAfterSignIn();
     this.ws.on('change', (e) => this.#onWorkspaceChange(e));
     this.ws.on('storage-error', (err) => this.#onStorageError(err));
     this.sync?.on('status', () => this.#renderSync());
@@ -351,7 +347,7 @@ export class App {
   // Account, sync, theme ----------------------------------------------------
 
   async #loadPicture() {
-    if (!this.session.signedIn || !this.session.wandesk) return;
+    if (!this.session.wandesk) return;
     try {
       this.picture = await this.session.wandesk.auth.getProfilePicture?.();
     } catch {
@@ -366,10 +362,6 @@ export class App {
       fill(this.accountEl);
       return;
     }
-    if (!s.signedIn) {
-      fill(this.accountEl, h('button.btn.sm.primary', { type: 'button', onclick: () => this.signIn() }, icon('logIn', 15), h('span.signin-label', 'Sign in')));
-      return;
-    }
     const name = s.user?.username || 'Account';
     const avatar = h('span.avatar', this.picture ? h('img', { src: this.picture, alt: '' }) : name.slice(0, 1).toUpperCase());
     const btn = h('button.account-btn', { type: 'button', 'aria-label': `Account: ${name}` }, avatar);
@@ -377,63 +369,13 @@ export class App {
       { heading: name },
       { label: 'Sync now', icon: 'refresh', disabled: !this.sync, run: () => this.sync?.pull() },
       { label: 'Export everything', icon: 'download', run: () => openExportDialog(this) },
-      s.env === 'app' ? null : '-',
-      s.env === 'app' ? null : { label: 'Sign out', icon: 'logOut', run: () => this.signOut() },
     ], { align: 'end', label: 'Account' });
     fill(this.accountEl, btn);
   }
 
-  /** thenSend: { tabId, transport } to send once signed in (sign-in reloads the app). */
-  async signIn({ thenSend = null } = {}) {
-    if (thenSend) {
-      this.#flushEdits(); // the tab and its draft must be saved before the reload
-      try {
-        localStorage.setItem(SEND_AFTER_SIGN_IN, JSON.stringify({ ...thenSend, at: Date.now() }));
-      } catch {}
-    }
-    try {
-      await this.onSignIn();
-    } catch (err) {
-      try {
-        localStorage.removeItem(SEND_AFTER_SIGN_IN);
-      } catch {}
-      if (err?.error === 'popup_blocked') toast({ kind: 'error', title: 'Sign-in window blocked', text: 'Allow pop-ups for this site and try again.' });
-      else if (err?.error !== 'auth_window_closed') toast({ kind: 'error', title: 'Could not sign in', text: 'Please try again.' });
-    }
-  }
-
-  /** Signs in to Wandesk, then sends the tab's request through the WanDesk relay. */
-  signInAndSend(tab, transport = null) {
-    if (!tab) return this.signIn();
-    return this.signIn({ thenSend: { tabId: tab.id, transport } });
-  }
-
-  #sendAfterSignIn() {
-    let pending = null;
-    try {
-      pending = JSON.parse(localStorage.getItem(SEND_AFTER_SIGN_IN) || 'null');
-      localStorage.removeItem(SEND_AFTER_SIGN_IN);
-    } catch {}
-    // Stale when sign-in was abandoned and the app reopened much later.
-    if (!pending || !this.session.signedIn || !(Date.now() - pending.at < 10 * 60 * 1000)) return;
-    const tab = this.tabs.find((t) => t.id === pending.tabId && t.kind === 'request');
-    if (!tab) return;
-    this.activate(tab.id);
-    this.sendTab(tab, { transport: pending.transport || null });
-  }
-
-  async signOut() {
-    const ok = await confirmDialog({
-      title: 'Sign out?',
-      message: 'Your collections stay in your Wandesk account. This browser will show the signed-out workspace.',
-      confirmLabel: 'Sign out',
-    });
-    if (ok) await this.onSignOut();
-  }
-
   #renderSync() {
-    if (!this.session.signedIn) {
-      fill(this.syncEl, h('span.sync-local', { title: 'Saved in this browser only. Sign in to sync with your Wandesk account.' }, icon('cloudOff', 15), h('span.sr-only', 'Saved in this browser only')));
+    if (!this.sync) {
+      fill(this.syncEl, h('span.sync-local', { title: 'Saved in this browser only.' }, icon('cloudOff', 15), h('span.sr-only', 'Saved in this browser only')));
       return;
     }
     const status = this.sync?.status || 'idle';
@@ -465,18 +407,18 @@ export class App {
   // Transport -------------------------------------------------------------
 
   relay() {
-    if (!this.session.signedIn || !this.session.wandesk?.net) return null;
+    if (!this.session.wandesk?.net) return null;
     return { openSocket: wandeskSockets(this.session.wandesk), cookieJar: this.cookieJar };
   }
 
   #transportItems() {
     const t = prefs.get('transport');
-    const signed = this.session.signedIn;
+    const relayAvailable = !!this.session.wandesk?.net;
     return [
       { heading: 'Send requests through' },
       { label: 'Automatic', icon: 'zap', checked: t === 'auto', run: () => this.setTransport('auto') },
       { label: 'Browser only', icon: 'globe', checked: t === 'browser', run: () => this.setTransport('browser') },
-      { label: signed ? 'WanDesk relay' : 'WanDesk relay (sign in)', icon: 'server', checked: t === 'relay', disabled: !signed, run: () => this.setTransport('relay') },
+      { label: 'WanDesk relay', icon: 'server', checked: t === 'relay', disabled: !relayAvailable, run: () => this.setTransport('relay') },
       '-',
       { label: 'What is the difference?', icon: 'help', run: () => openSettingsDialog(this, 'requests') },
     ];
@@ -864,9 +806,6 @@ export class App {
           action('plug', 'New WebSocket', () => this.newWebSocket()),
           action('play', 'Run a collection', () => (this.ws.collections.length ? this.runCollection(this.ws.collections[0].id) : this.createCollection())),
         ),
-        this.session.signedIn || !this.session.wandesk
-          ? null
-          : h('p.launch-note', icon('info', 14), h('span', 'You are not signed in, so your work is saved in this browser. '), h('button.link-btn', { type: 'button', onclick: () => this.signIn() }, 'Sign in'), h('span', ' to sync it across devices.')),
       ),
     );
     this.#renderRightPanel();
@@ -1044,8 +983,8 @@ export class App {
   }
 
   async shareCollection(id) {
-    if (!this.session.signedIn || !this.shared) {
-      toast({ kind: 'info', title: 'Sign in to share', text: 'Sharing uses your Wandesk account.', actions: this.session.wandesk ? [{ label: 'Sign in', run: () => this.signIn() }] : [] });
+    if (!this.shared) {
+      toast({ kind: 'info', title: 'Sharing is unavailable' });
       return;
     }
     const { openShareDialog } = await import('./share-dialog.js');
@@ -1250,4 +1189,3 @@ function isPristine(draft) {
   const blank = newRequest({ name: 'Untitled Request' });
   return draft.url === '' && draft.method === 'GET' && draft.name === blank.name && draft.headers.length === 0 && draft.params.length === 0 && draft.body.mode === 'none' && !draft.scripts.pre && !draft.scripts.post && draft.auth.type === 'inherit';
 }
-

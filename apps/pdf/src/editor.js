@@ -232,8 +232,6 @@ export function createEditor({
   blank = false,
   settings,
   getUser,
-  signedOut = () => false,
-  signIn,
   goHome,
   onOpen,
   onOpenCloud,
@@ -440,10 +438,9 @@ export function createEditor({
       if (!nextName || nextName === name || destroyed) return;
       // A PDF in Wandesk belongs to the signed-in account; settle a pending account check first.
       // Its path is cleared if that account ended, and the PDF is then renamed here alone.
-      if (path && !getUser()) await signIn();
       if (destroyed) return;
       if (path) {
-        if (saving || busy || !getUser())
+        if (saving || busy)
           throw new Error('The file could not be renamed right now. Try again in a moment.');
         // A PDF saved in Wandesk is renamed where it is, as the file manager would: saving it
         // under a new name used to leave the old file behind beside a second copy.
@@ -2876,7 +2873,7 @@ export function createEditor({
     saveStatus.title = saveStatus.textContent;
     saveButton.disabled = saving || busy;
     // Without a session the button says what saving needs first.
-    const saveLabel = signedOut() ? 'Sign in to save' : path ? 'Save' : 'Save to Wandesk';
+    const saveLabel = path ? 'Save' : 'Save to Wandesk';
     setText(saveButton.querySelector('span'), saveLabel);
     saveButton.setAttribute('aria-label', saveLabel);
     saveButton.title = withShortcut(saveLabel, 'Mod+S');
@@ -7848,7 +7845,6 @@ export function createEditor({
         targetPath = asCopy ? null : path;
       const bytes = await waitFor(exportBytes, signal);
       if (destroyed || token !== saveGeneration) return;
-      if (!getUser()) await waitFor(() => signIn(signal), signal);
       if (destroyed || token !== saveGeneration) return;
       const current = () => !destroyed && token === saveGeneration && !signal.aborted;
       if (targetPath) {
@@ -7872,7 +7868,6 @@ export function createEditor({
           throw saveFailure(e);
         });
       }
-      if (!getUser()) await waitFor(() => signIn(signal), signal);
       if (!destroyed && token === saveGeneration) {
         const created = !targetPath;
         path = item?.path || targetPath || `${P.FOLDER}/${item?.name || targetName}`;
@@ -8007,7 +8002,6 @@ export function createEditor({
     if (saving || destroyed || token !== saveGeneration) return;
     await finishDrafts();
     if (destroyed || token !== saveGeneration) return;
-    if (!getUser()) await signIn();
     if (destroyed || token !== saveGeneration) return;
     const revision = session.revision,
       savedProtection = protection;
@@ -8018,14 +8012,12 @@ export function createEditor({
         // Encryption can finish after a rename, replacement, or newer save. Do not open
         // an obsolete picker (or suggest the newer working copy's name for older bytes).
         if (destroyed || token !== saveGeneration) return;
-        if (!getUser()) await signIn();
         if (destroyed || token !== saveGeneration) return;
         size = bytes.length;
         return P.saveAs(name, bytes);
       })
       .then(async (item) => {
         if (destroyed || token !== saveGeneration || !item) return;
-        if (!getUser()) await signIn();
         if (destroyed || token !== saveGeneration) return;
         path = item.path || path;
         name = item.name || name;
@@ -9121,7 +9113,7 @@ export function createEditor({
         : onOpenCloud && { label: 'Open from Wandesk…', icon: 'Cloud', onSelect: onOpenCloud },
       { separator: true },
       {
-        label: signedOut() ? 'Sign in to save' : path ? 'Save' : 'Save to Wandesk',
+        label: path ? 'Save' : 'Save to Wandesk',
         icon: 'CloudUpload',
         shortcut: 'Mod+S',
         disabled: cloud,

@@ -1,33 +1,9 @@
-/** Sign-in screen, error screen, and the first-run company setup. */
+/** Error screen and first-run company setup. */
 import { el, append } from '../ui/dom.js';
 import { icon, appMark } from '../ui/icons.js';
 import { openDialog } from '../ui/dialog.js';
 import { field, textInput, selectInput, checkbox } from '../ui/fields.js';
 import { monthName } from '../lib/dates.js';
-
-export function authView({ onSignIn, error = null }) {
-  const btn = el('button.btn.btn-primary.auth-cta', { type: 'button' }, 'Sign in');
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    btn.textContent = 'Signing in';
-    try {
-      await onSignIn();
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Sign in';
-    }
-  });
-  return el('main.auth', { id: 'main' },
-    el('div.auth-card', {},
-      el('div.auth-mark', { html: appMark(56) }),
-      el('h1.auth-title', {}, 'Accounting'),
-      el('p.auth-sub', {}, 'Invoices, bills, banking, reconciliation, and financial reports, in your own Wandesk cloud.'),
-      error ? el('p.field-error', { role: 'alert' }, error) : null,
-      btn,
-      el('ul.auth-points', {},
-        ['Double-entry books that always balance', 'Profit and loss, balance sheet, cash flow, and aging', 'Your data stays in your account'].map((t) => el('li', {}, el('span', { html: icon('check', 16) }), t))),
-      el('p.auth-foot', {}, 'Powered by ', el('a', { href: 'https://next.wandesk.ai', target: '_blank', rel: 'noopener' }, 'Wandesk'))));
-}
 
 export function errorView({ title, message, onRetry }) {
   return el('main.auth', { id: 'main' },

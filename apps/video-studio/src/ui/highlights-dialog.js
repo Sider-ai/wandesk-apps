@@ -389,7 +389,7 @@ export function openHighlights(ctx, extra = {}) {
   if (signal.aborted) return null;
   const d = aiReady(ctx) || extra.chat
     ? openHighlightsDialog(ctx, { ...extra, signal })
-    : needAiDialog(ctx.account, 'Find highlights', { signal });
+    : needAiDialog('Find highlights', { signal });
   if (!d) return null;
   owner._highlightsDialog = d;
   d.result.then(() => { if (owner._highlightsDialog === d) owner._highlightsDialog = null; });

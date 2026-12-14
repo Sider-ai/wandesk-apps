@@ -11,12 +11,11 @@ import { initShortcuts } from './shortcuts.js';
 import { store } from '../lib/store.js';
 import { wipeSampleData } from '../lib/sample.js';
 import { fmtTimer, todayISO } from '../lib/time.js';
-import { isWandeskApp } from '../lib/env.js';
 import { timerView } from '../views/timer.js';
 import { timesheetView } from '../views/timesheet.js';
 import { reportsView } from '../views/reports.js';
 import { projectsView } from '../views/projects.js';
-import { settingsView, confirmSignOut } from '../views/settings.js';
+import { settingsView } from '../views/settings.js';
 
 const ROUTES = [
   { hash: '#/', label: 'Timer', icon: 'timer', view: timerView },
@@ -147,12 +146,6 @@ export function mountShell(appRoot) {
       el('span.user-avatar', {}, username.charAt(0).toUpperCase()),
       el('span.name', { title: username }, username),
       // Inside WanDesk, the platform owns the session; no sign-out here.
-      !isWandeskApp() && el('button.icon-btn', {
-        html: icon('logout', 18, 2),
-        'aria-label': 'Sign out',
-        title: 'Sign out',
-        onclick: confirmSignOut,
-      })
     )
   );
 

@@ -6,7 +6,6 @@ import { applyTheme } from './ui/theme.js';
 import { mountShell } from './ui/shell.js';
 import { shouldOnboard, openOnboarding } from './ui/onboarding.js';
 import { openCapture } from './ui/capture.js';
-import { authView } from './views/auth.js';
 
 const appRoot = document.getElementById('app');
 
@@ -23,12 +22,6 @@ function showError(title, message, onRetry) {
 async function start() {
   if (typeof wandesk === 'undefined') {
     showError('Couldn’t reach Wandesk', 'The Wandesk SDK failed to load. Check your connection and try again.', () => location.reload());
-    return;
-  }
-  let signedIn = false;
-  try { signedIn = await Promise.resolve(wandesk.auth.isSignedIn()); } catch { signedIn = false; }
-  if (!signedIn) {
-    appRoot.replaceChildren(authView({ onSignedIn: boot }));
     return;
   }
   await boot();

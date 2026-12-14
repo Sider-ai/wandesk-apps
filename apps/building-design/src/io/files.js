@@ -25,7 +25,7 @@ import {
   wandeskSavePicker,
   CLOUD_DIR,
 } from './storage.js';
-import { isSignedIn, wandeskAvailable, whenWandesk } from '../platform.js';
+import { wandeskAvailable, whenWandesk } from '../platform.js';
 import { scheduleRows, scheduleColumns, toCSV } from '../core/schedule.js';
 import { PLAN_VIEW_KINDS } from '../core/doc.js';
 
@@ -181,10 +181,6 @@ export async function openDialog(app, tab = null) {
       status.append(h('p', 'WanDesk could not be reached. Check your connection.'));
       return;
     }
-    if (!(await isSignedIn())) {
-      status.append(h('p', which === 'shared' ? 'Sign in to see projects other people shared with you.' : 'Sign in with Wandesk to keep projects in your cloud storage.'), h('button.btn.primary', { type: 'button', onClick: async () => (await app.signIn()) && show(which) }, icon('log-in', 16), 'Sign in'));
-      return;
-    }
     status.append(h('p', 'Loading...'));
     try {
       let items;
@@ -213,8 +209,7 @@ export async function openDialog(app, tab = null) {
   const body = h('div', tabs, panel);
   const p = modal({ title: 'Open Project', body, size: 'md', actions: [{ label: 'Cancel', value: null }], onClose: () => (close = null) });
   close = () => document.querySelector('dialog[open]')?._close?.(null);
-  const signed = wandeskAvailable() && (await isSignedIn().catch(() => false));
-  show(tab || (signed ? 'cloud' : 'device'));
+  show(tab || (globalThis.wandesk?.fs ? 'cloud' : 'device'));
   return p;
 }
 
@@ -304,20 +299,18 @@ export async function saveAs(app) {
       return false;
     }
   }
-  const signed = wandeskAvailable() && (await isSignedIn().catch(() => false));
   const choice = await modal({
     title: 'Save Project',
     size: 'sm',
     body: h(
       'div.open-sources',
-      h('button.btn.big', { type: 'button', onClick: () => document.querySelector('dialog[open]')._close('cloud') }, icon('cloud', 22), h('span', h('strong', 'Wandesk cloud'), h('small', signed ? 'Keep it in your WanDesk storage, open it anywhere and share it.' : 'Sign in to keep it in your WanDesk storage and share it.'))),
+      h('button.btn.big', { type: 'button', onClick: () => document.querySelector('dialog[open]')._close('cloud') }, icon('cloud', 22), h('span', h('strong', 'Wandesk cloud'), h('small', 'Save to your WanDesk storage.'))),
       h('button.btn.big', { type: 'button', onClick: () => document.querySelector('dialog[open]')._close('device') }, icon('device', 22), h('span', h('strong', 'This device'), h('small', 'Save a .bdp file on this computer or phone.'))),
     ),
     actions: [{ label: 'Cancel', value: null }],
   });
   if (choice === 'device') return writeDevice(app, name0, null);
   if (choice !== 'cloud') return false;
-  if (!signed && !(await app.signIn())) return false;
   const name = await promptDialog('Save to Wandesk', 'Project name', name0, { okLabel: 'Save', validate: (v) => (!v ? 'Enter a name.' : null) });
   if (!name) return false;
   const path = `${CLOUD_DIR}/${safeFileName(name)}${NATIVE_EXT}`;
@@ -388,4 +381,3 @@ export function exportScheduleCSV(app, id) {
   const csv = toCSV(cols, rows, app.doc.units);
   download(new Blob([csv], { type: 'text/csv' }), `${safeFileName(view.name)}.csv`);
 }
-

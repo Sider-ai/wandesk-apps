@@ -6,14 +6,13 @@ import { h, isTypingTarget } from './dom.js';
 import { icon } from './icons.js';
 import { openMenu, openPopover } from './menu.js';
 import { toast } from './toast.js';
-import { openDialog, confirmDialog } from './dialog.js';
+import { openDialog } from './dialog.js';
 import { navigate, onRoute, currentRoute } from './router.js';
 import { segmented, avatar } from './components.js';
 import { getThemeMode, setThemeMode } from './theme.js';
 import { app } from '../app.js';
 import { openSearch } from './search.js';
 import { createActions } from '../views/create.js';
-import { canSignOut, signOut } from '../platform.js';
 import { switchWorkspace } from '../team.js';
 import { role, isFamily, isManager, myStudents, myName } from '../app.js';
 import { unreadCount } from '../core/messages.js';
@@ -70,7 +69,7 @@ function sectionFor(route) {
   return allNav().find((n) => n.id === id)?.id || (first === 'settings' ? 'settings' : 'home');
 }
 
-export function buildShell({ onSignIn } = {}) {
+export function buildShell() {
   const store = app.store;
   let railMode = 'expanded';
   try {
@@ -170,7 +169,7 @@ export function buildShell({ onSignIn } = {}) {
     accountBtn,
   );
 
-  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn, onSignIn));
+  accountBtn.addEventListener('click', () => openAccountMenu(accountBtn));
 
   // ---- Demo banner ----------------------------------------------------------
 
@@ -189,7 +188,6 @@ export function buildShell({ onSignIn } = {}) {
           { href: app.demoRole === 'family' ? '?demo=1' : '?demo=family' },
           app.demoRole === 'family' ? 'Switch to director view' : 'Preview family app',
         ),
-        h('button.btn.sm.primary', { type: 'button', onClick: () => onSignIn?.() }, h('span.long', 'Sign in to start your own'), h('span.short', 'Sign in')),
       )
     : null;
 
@@ -330,7 +328,7 @@ export function openCreateMenu(anchor) {
   openMenu(anchor, items, { label: 'Log or add' });
 }
 
-function openAccountMenu(anchor, onSignIn) {
+function openAccountMenu(anchor) {
   // A small dialog rather than a role=menu: it mixes a theme control with
   // links, which a menu may not contain.
   openPopover(
@@ -342,26 +340,6 @@ function openAccountMenu(anchor, onSignIn) {
         link('Keyboard shortcuts', 'keyboard', { onClick: () => (close(), showShortcuts()) }),
         link('Source code on GitHub', 'github', { href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', onClick: () => close() }),
       ];
-      let footer = null;
-      if (app.demo) footer = link('Sign in with Wandesk', 'log-in', { onClick: () => (close(), onSignIn?.()) });
-      else if (canSignOut())
-        footer = link('Sign out', 'log-out', {
-          onClick: async () => {
-            close();
-            if (app.store.pendingCount()) {
-              const ok = await confirmDialog({
-                title: 'Sign out with unsaved changes?',
-                message: 'Some changes have not reached the cloud yet. Signing out now discards them.',
-                confirmLabel: 'Sign out anyway',
-                danger: true,
-              });
-              if (!ok) return;
-            }
-            await signOut(app.user?.uuid);
-            location.hash = '';
-            location.reload();
-          },
-        });
       return h(
         'div.account-pop',
         h(
@@ -393,7 +371,6 @@ function openAccountMenu(anchor, onSignIn) {
         schoolSwitcher(close),
         h('div.menu-sep'),
         h('nav', { 'aria-label': 'Account' }, items),
-        footer ? [h('div.menu-sep'), footer] : null,
       );
     },
     { align: 'end', label: 'Account and appearance', role: 'dialog' },

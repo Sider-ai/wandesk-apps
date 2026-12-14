@@ -40,7 +40,7 @@ describe('console sample contacts', () => {
 
   it('rejects before loading and reports partial failure without claiming success', async () => {
     const notReady = createSampleDataPopulator(() => null)
-    await expect(notReady()).rejects.toThrow('Sign in')
+    await expect(notReady()).rejects.toThrow('Wait for Contacts')
     expect(window.wandesk.kv.set).not.toHaveBeenCalled()
     window.wandesk.kv.set.mockImplementationOnce(async (key, value) => kv.set(key, value))
       .mockRejectedValueOnce(new Error('offline'))

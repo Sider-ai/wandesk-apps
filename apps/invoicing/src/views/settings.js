@@ -20,28 +20,10 @@ import { paymentLink } from '../lib/paylink.js';
 import { paymentRows, paymentsCsv } from '../lib/acct-csv.js';
 import { todayISO } from '../lib/dates.js';
 import {
-  offlineEnabled, setOfflineEnabled, readSnapshot, clearSnapshot,
+  offlineEnabled, setOfflineEnabled, readSnapshot,
   serializeSnapshot, writeSnapshot,
 } from '../lib/snapshot.js';
 import { fileSize } from '../lib/util.js';
-
-export async function confirmSignOut() {
-  const ok = await confirmDialog({
-    title: 'Sign out?',
-    message: 'Your data stays safe in your Wandesk account and is here when you sign back in.',
-    confirmLabel: 'Sign out',
-    danger: false,
-  });
-  if (!ok) return;
-  // The offline copy is the one place this app puts billing data on a device
-  // rather than in the cloud; signing out is exactly when it must go.
-  clearSnapshot();
-  try {
-    await wandesk.auth.signOut();
-  } finally {
-    location.reload();
-  }
-}
 
 export function settingsView({ navigate }) {
   const root = el('div.view');
@@ -860,7 +842,6 @@ export function settingsView({ navigate }) {
       }, ' Export payments as CSV')));
 
   /* ----- Data ----- */
-  const isWandeskApp = typeof wandesk !== 'undefined' && wandesk.env === 'app';
 
   const restoreFile = el('input', {
     type: 'file', accept: 'application/json,.json', hidden: true,
@@ -1023,7 +1004,7 @@ export function settingsView({ navigate }) {
     el('div.field', {},
       el('label.check-row', {}, offlineBox,
         el('span', {}, 'Keep a copy on this device for offline use',
-          el('span.field-hint', {}, ' (removed when you switch this off, and when you sign out)')))),
+          el('span.field-hint', {}, ' (removed when you switch this off)')))),
     offlineNote);
 
   const dataCard = el('section.card.settings-card', {},
@@ -1040,10 +1021,7 @@ export function settingsView({ navigate }) {
       }, ' Download backup'),
       restoreBtn,
       restoreFile,
-      !isWandeskApp && el('button.btn.btn-danger', {
-        html: icon('logout', 15, 1.6),
-        onclick: confirmSignOut,
-      }, ' Sign out')));
+    ));
 
   root.append(
     el('div.page-head', {}, el('div', {},

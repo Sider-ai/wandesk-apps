@@ -5,7 +5,7 @@
  */
 import { h } from './dom.js';
 import { openDialog, toast } from './dialog.js';
-import { wandeskAvailable, isSignedIn, whenWandesk } from '../platform.js';
+import { wandeskAvailable, whenWandesk } from '../platform.js';
 import { isView } from '../core/doc.js';
 
 /** The pieces of text in the project worth checking: [{ id, field, text, where }]. */
@@ -40,7 +40,6 @@ export async function checkSpelling(app) {
   const items = spellableTexts(doc);
   if (!items.length) return toast('There is no text to check.');
   if (!wandeskAvailable() || !(await whenWandesk(4000))) return toast('Checking spelling needs WanDesk, which could not be reached.', { kind: 'error' });
-  if (!(await isSignedIn()) && !(await app.signIn())) return;
   app.setPrompt(`Checking the spelling of ${items.length} pieces of text...`);
   let fixes = [];
   try {

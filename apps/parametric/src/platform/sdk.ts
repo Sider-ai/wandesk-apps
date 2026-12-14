@@ -19,9 +19,6 @@ export interface WandeskSDK {
   /** Closes the app's window (inside the Wandesk desktop). */
   exit?(): void;
   auth: {
-    isSignedIn(): boolean;
-    signIn(opts?: Record<string, unknown>): Promise<unknown>;
-    signOut(): Promise<void> | void;
     getUser(): Promise<{ username: string; uuid: string }>;
     getProfilePicture?(): Promise<string | null>;
   };
@@ -104,19 +101,7 @@ export function setWindowTitle(title: string) {
   }
 }
 
-/** Inside the Wandesk desktop the session belongs to the desktop: no sign-out. */
-export const canSignOut = () => env() !== 'app' && isSignedIn();
-
-export function isSignedIn(): boolean {
-  try {
-    return !!sdk?.auth?.isSignedIn?.();
-  } catch {
-    return false;
-  }
-}
-
-/** Cloud storage is usable without triggering a sign-in prompt. */
-export const cloudAvailable = () => !!sdk?.fs && (env() === 'app' || isSignedIn());
+export const cloudAvailable = () => !!sdk?.fs;
 
 let pictureCache: { value: string | null; at: number } | null = null;
 
@@ -142,34 +127,6 @@ export async function getProfilePicture(): Promise<string | null> {
   }
   pictureCache = { value, at: Date.now() };
   return value;
-}
-
-export async function signIn(): Promise<boolean> {
-  if (!sdk) throw new Error('WanDesk is not available right now. Check your connection and try again.');
-  invalidateQueuedKVWrites();
-  pictureCache = null;
-  try {
-    await sdk.auth.signIn();
-  } catch (e) {
-    const code = (e as { error?: string })?.error;
-    if (code === 'auth_window_closed') return false;
-    if (code === 'popup_blocked') throw new Error('The sign-in window was blocked. Allow pop-ups for this site and try again.');
-    throw e;
-  }
-  return isSignedIn();
-}
-
-/** The account changed without signIn or signOut (wandesk.js's <wandesk-user-menu>): drops what belonged to the previous one. */
-export function accountChanged() {
-  invalidateQueuedKVWrites();
-  pictureCache = null;
-}
-
-export async function signOut(): Promise<void> {
-  if (!sdk) return;
-  invalidateQueuedKVWrites();
-  pictureCache = null;
-  await sdk.auth.signOut();
 }
 
 /** True when an error from wandesk.fs means the path does not exist. */
