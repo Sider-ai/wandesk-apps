@@ -242,7 +242,7 @@ export async function verify({ req, cookie, db, tools, r2 }) {
     console.log('accounting PASS');
     globalThis.window = new EventTarget();
     globalThis.BroadcastChannel = undefined;
-    await storeContacts();
+    const contacts = await storeContacts();
     async function storeContacts() {
       await connect('contacts');
       const { store } = await app('contacts/src/store.js');
@@ -257,13 +257,30 @@ export async function verify({ req, cookie, db, tools, r2 }) {
       assert.equal(store.get('c1').emails[0].value, 'test@example.test');
       return store;
     }
-    assert.deepEqual(
-      await sql(
-        'SELECT sum(d.value) FROM crm__deals d JOIN crm__contacts c ON d.contactId=c.recordId JOIN contacts__emails e ON e.value=c.email WHERE e.value=?',
-        ['test@example.test'],
-      ),
-      [[800]],
-    );
+    // Only a confirmed, unambiguous address can identify one person across apps.
+    const dealValueByBilling = (email) =>
+      sql(
+        `WITH matched AS (
+          SELECT c.recordId
+          FROM crm__contacts c
+          WHERE c.email = ?1
+            AND (SELECT COUNT(*) FROM crm__contacts WHERE email = ?1) = 1
+            AND (SELECT COUNT(DISTINCT parentRecordId) FROM contacts__emails WHERE value = ?1) = 1
+        )
+        SELECT d.billing, SUM(d.value)
+        FROM crm__deals d JOIN matched m ON m.recordId = d.contactId
+        GROUP BY d.billing`,
+        [email],
+      );
+    const confirmed = await dealValueByBilling('test@example.test');
+    assert.equal(confirmed.length, 1);
+    assert.equal(confirmed[0][1], 800);
+    await contacts.save({
+      id: 'c2',
+      firstName: 'Another',
+      emails: [{ label: 'Work', value: 'test@example.test' }],
+    });
+    assert.deepEqual(await dealValueByBilling('test@example.test'), []);
     const cal = await connect('calendar');
     const directory = await cal.send({ action: 'contactDirectory' });
     assert.equal(directory.contacts[0].emails[0].value, 'test@example.test');
