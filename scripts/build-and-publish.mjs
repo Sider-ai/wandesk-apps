@@ -14,8 +14,19 @@ const EVERYTHING_SRC = process.env.EVERYTHING_SRC || path.resolve(ROOT, "../ever
 const BUCKET = process.env.R2_BUCKET || "wandesk";
 const R2_PREFIX = "desktop-apps";
 const CF_CLI = path.join(WANDESK_ONLINE, "node_modules/.bin/cf");
-const R2_ACCOUNT_ID = process.env.CF_R2_ACCOUNT_ID;
-const R2_API_TOKEN = process.env.CF_R2_API_TOKEN;
+function loadLocalR2Creds() {
+  const credFile = process.env.CF_R2_KEY_FILE || path.resolve(ROOT, "../dev/keys/cloudflare-r2.json");
+  if (!fs.existsSync(credFile)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(credFile, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+const LOCAL_R2 = !process.env.CF_R2_ACCOUNT_ID && !process.env.CF_R2_API_TOKEN ? loadLocalR2Creds() : {};
+const R2_ACCOUNT_ID = process.env.CF_R2_ACCOUNT_ID || LOCAL_R2.account_id;
+const R2_API_TOKEN = process.env.CF_R2_API_TOKEN || LOCAL_R2.api_token;
 const USE_R2_API = Boolean(R2_ACCOUNT_ID && R2_API_TOKEN);
 
 const ALL_APPS = fs
@@ -334,7 +345,7 @@ async function uploadApp(appId, files) {
       return !matches || object.http_metadata?.contentType !== mimeOf(file.rel);
     });
     console.log(`[${appId}] Publishing ${pending.length}/${assets.length} files (${release})`);
-    const concurrency = Math.max(1, Math.min(16, Number(process.env.UPLOAD_CONCURRENCY) || 6));
+    const concurrency = Math.max(1, Math.min(32, Number(process.env.UPLOAD_CONCURRENCY) || (USE_R2_API ? 16 : 6)));
     const results = await Promise.allSettled(Array.from({length:concurrency},uploadAssets));
     for (const result of results) if (result.status === "rejected") throw result.reason;
     const pointer = path.join(staged,".current");
