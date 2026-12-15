@@ -1,0 +1,33 @@
+{
+  "id": "property-management",
+  "database": true,
+  "iconUrl": "/icons/property-management.webp",
+  "name": {
+    "zh": "物业管理",
+    "en": "Property Management",
+    "de": "Immobilien",
+    "es": "Propiedades",
+    "fr": "Immobilier",
+    "ja": "物件管理",
+    "ko": "부동산",
+    "pt": "Propriedades",
+    "ru": "Недвижимость",
+    "zh-TW": "物業管理"
+  },
+  "sub": {
+    "zh": "单元、租约与租赁管理",
+    "en": "Units, leases & rentals",
+    "de": "Einheiten, Mietverträge und Vermietung",
+    "es": "Unidades, contratos y alquileres",
+    "fr": "Lots, baux et locations",
+    "ja": "住戸・賃貸借・賃貸管理",
+    "ko": "호실, 임대차 및 임대 관리",
+    "pt": "Frações, contratos e arrendamentos",
+    "ru": "Объекты, договоры и аренда",
+    "zh-TW": "單位、租約與出租"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

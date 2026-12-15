@@ -1,0 +1,33 @@
+{
+  "id": "invoicing",
+  "database": true,
+  "iconUrl": "/icons/invoicing.webp",
+  "name": {
+    "zh": "发票管理",
+    "en": "Invoicing",
+    "de": "Fakturierung",
+    "es": "Facturación",
+    "fr": "Facturation",
+    "ja": "請求管理",
+    "ko": "인보이스",
+    "pt": "Faturação",
+    "ru": "Счета",
+    "zh-TW": "發票管理"
+  },
+  "sub": {
+    "zh": "发票、报价与账单",
+    "en": "Invoices, quotes & billing",
+    "de": "Rechnungen, Angebote und Abrechnung",
+    "es": "Facturas, presupuestos y cobros",
+    "fr": "Factures, devis et facturation",
+    "ja": "請求書・見積書・請求業務",
+    "ko": "인보이스, 견적 및 청구",
+    "pt": "Faturas, orçamentos e cobrança",
+    "ru": "Счета, коммерческие предложения и расчёты",
+    "zh-TW": "發票、報價與帳務"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

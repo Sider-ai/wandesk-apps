@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // 构建独立应用，打包 APP.md、help/、许可证和 locales/*.json，并发布到 Cloudflare R2。
+import {readCatalog} from "./catalog.mjs";
 import os from "node:os";
 import crypto from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
@@ -9,11 +10,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const APPS_DIR = path.join(ROOT, "apps");
-const WANDESK_ONLINE = process.env.WANDESK_ONLINE || path.resolve(ROOT, "../wandesk-online");
-const EVERYTHING_SRC = process.env.EVERYTHING_SRC || path.resolve(ROOT, "../everything/src");
 const BUCKET = process.env.R2_BUCKET || "wandesk";
 const R2_PREFIX = "desktop-apps";
-const CF_CLI = path.join(WANDESK_ONLINE, "node_modules/.bin/cf");
+const CF_CLI = process.env.CF_CLI || "cf";
 function loadLocalR2Creds() {
   const credFile = process.env.CF_R2_KEY_FILE || path.resolve(ROOT, "../dev/keys/cloudflare-r2.json");
   if (!fs.existsSync(credFile)) return {};
@@ -111,11 +110,6 @@ function rewriteCss(css, appId) {
 function ensureNodeModules(appId, appDir) {
   const localNm = path.join(appDir, "node_modules");
   if (fs.existsSync(localNm)) return;
-  const donorNm = path.join(EVERYTHING_SRC, appId, "node_modules");
-  if (fs.existsSync(donorNm)) {
-    fs.symlinkSync(donorNm, localNm, "dir");
-    return;
-  }
   const hasLock = fs.existsSync(path.join(appDir, "package-lock.json"));
   execFileSync("npm", [hasLock ? "ci" : "install", "--no-audit", "--no-fund"], {
     cwd: appDir,
@@ -143,7 +137,7 @@ function packageHelp(appDir, outDir) {
   fs.writeFileSync(path.join(dest, "index.json"), JSON.stringify({ topics }, null, 2) + "\n");
 }
 
-function buildApp(appId, runtime) {
+function buildApp(appId) {
   const appDir = path.join(APPS_DIR, appId);
   if (!fs.existsSync(appDir)) throw new Error(`Missing app dir: ${appDir}`);
   console.log(`\n=== [${appId}] Building ===`);
@@ -152,7 +146,11 @@ function buildApp(appId, runtime) {
   if (appId === "pdf") {
     execFileSync("npx", ["vite", "build"], { cwd: appDir, stdio: "inherit" });
   } else {
-    execFileSync("npm", ["run", "build"], { cwd: appDir, stdio: "inherit" });
+    // Vitest's happy-dom must own localStorage, including on Node 26.
+    const env = appId==="contacts" && process.allowedNodeEnvironmentFlags.has("--no-experimental-webstorage")
+      ? {...process.env, NODE_OPTIONS:[process.env.NODE_OPTIONS,"--no-experimental-webstorage"].filter(Boolean).join(" ")}
+      : process.env;
+    execFileSync("npm", ["run", "build"], { cwd: appDir, stdio: "inherit",env });
   }
 
   const distDir = path.join(appDir, "dist");
@@ -195,17 +193,11 @@ function buildApp(appId, runtime) {
     fs.cpSync(localesSrc, path.join(outDir, "locales"), { recursive: true });
   }
 
-  const runtimeDir=path.join(outDir,"runtime");
-  fs.mkdirSync(runtimeDir,{recursive:true});
-  for(const {rel,bytes} of runtime) {
-    const file=path.join(runtimeDir,rel);
-    fs.mkdirSync(path.dirname(file),{recursive:true});
-    fs.writeFileSync(file,bytes);
-  }
+  fs.copyFileSync(path.join(appDir,"wandesk.app.json"),path.join(outDir,"wandesk.app.json"));
   const finalFiles = walkFiles(outDir).filter(f=>!f.rel.startsWith(".")).sort((a,b)=>a.rel.localeCompare(b.rel,"en"));
   const release=crypto.createHash("sha256").update(JSON.stringify(finalFiles.map(f=>[f.rel,sha256(f.full)]))).digest("hex");
   for(const file of finalFiles) {
-    if (/\.(html?|css|m?js|json|webmanifest|svg)$/i.test(file.rel) && !file.rel.startsWith("runtime/")) {
+    if (/\.(html?|css|m?js|json|webmanifest|svg)$/i.test(file.rel)) {
       const source=fs.readFileSync(file.full,"utf8");
       fs.writeFileSync(file.full,source.replaceAll(`/apps/${appId}/`,`/apps/${appId}/r/${release}/`));
     }
@@ -288,7 +280,7 @@ function uploadViaCli(key, filePath, contentType) {
         "--content-type",
         contentType,
       ],
-      { cwd: path.join(WANDESK_ONLINE, "workers/wandesk"), stdio: ["ignore", "pipe", "pipe"] },
+      { cwd: process.env.CF_WORKDIR || ROOT, stdio: ["ignore", "pipe", "pipe"] },
     );
     let err = "";
     let settled = false;
@@ -455,25 +447,23 @@ async function main() {
     throw new Error("Set both CF_R2_ACCOUNT_ID and CF_R2_API_TOKEN to upload through the R2 API");
   }
 
-  const runtimeDir=path.join(WANDESK_ONLINE,"workers/wandesk/ui/dist/apps");
-  const runtime = uploadOnly ? [] : walkFiles(runtimeDir)
-    .filter(f=>["wandesk-sdk.js","wandesk-run.js"].includes(f.rel) || f.rel.startsWith("locales/"))
-    .map(f=>({rel:f.rel,bytes:fs.readFileSync(f.full)}));
-  if(!uploadOnly && (!runtime.some(f=>f.rel==="wandesk-sdk.js") || !runtime.some(f=>f.rel==="wandesk-run.js") || !runtime.some(f=>f.rel.startsWith("locales/"))))
-    throw new Error("Build the Wandesk UI and SDK before packaging applications");
+  const catalog = readCatalog(APPS_DIR, ALL_APPS);
+  if (args.includes("--catalog-only")) return;
   const targetApps = args.filter((a) => !a.startsWith("--"));
   const apps = targetApps.length > 0 ? targetApps : ALL_APPS;
   const failed = [];
 
   for (const appId of apps) {
     try {
+      if(!catalog.has(appId)) throw new Error("Unknown application");
       let outDir = path.join(APPS_DIR, appId, "dist-wandesk");
       let files;
       if (uploadOnly) {
         if (!fs.existsSync(outDir)) throw new Error(`Missing ${outDir}`);
         files = walkFiles(outDir);
+        if(JSON.stringify(JSON.parse(fs.readFileSync(path.join(outDir,"wandesk.app.json"))))!==JSON.stringify(catalog.get(appId))) throw new Error("Stale release manifest");
       } else {
-        ({ outDir, files } = buildApp(appId,runtime));
+        ({ outDir, files } = buildApp(appId));
       }
       if (!skipUpload) {
         await uploadApp(appId, files);

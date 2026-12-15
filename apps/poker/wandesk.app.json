@@ -1,0 +1,16 @@
+{
+  "id": "poker",
+  "name": {
+    "zh": "炸金花",
+    "en": "Three-Card Poker"
+  },
+  "sub": {
+    "zh": "双人扑克",
+    "en": "Heads-up poker"
+  },
+  "category": "games",
+  "source": "wandesk",
+  "license": "MIT",
+  "extensions": [],
+  "database": false
+}

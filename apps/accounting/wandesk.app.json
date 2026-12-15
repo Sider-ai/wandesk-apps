@@ -1,0 +1,33 @@
+{
+  "id": "accounting",
+  "database": true,
+  "iconUrl": "/icons/accounting.webp",
+  "name": {
+    "zh": "会计",
+    "en": "Accounting",
+    "de": "Buchhaltung",
+    "es": "Contabilidad",
+    "fr": "Comptabilité",
+    "ja": "会計",
+    "ko": "회계",
+    "pt": "Contabilidade",
+    "ru": "Бухгалтерия",
+    "zh-TW": "會計"
+  },
+  "sub": {
+    "zh": "记账与总分类账",
+    "en": "Bookkeeping & general ledger",
+    "de": "Buchführung und Hauptbuch",
+    "es": "Contabilidad y libro mayor",
+    "fr": "Tenue comptable et grand livre",
+    "ja": "簿記と総勘定元帳",
+    "ko": "부기 및 총계정원장",
+    "pt": "Escrituração e livro-razão",
+    "ru": "Бухучёт и главная книга",
+    "zh-TW": "記帳與總分類帳"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

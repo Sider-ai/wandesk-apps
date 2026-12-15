@@ -166,7 +166,7 @@ async function main() {
 
   const CORE_APPS = new Set([
     "documents", "presentation", "whiteboard", "pdf", "notes", "records",
-    "photo-studio", "vector-studio", "video-studio", "3d", "tasks", "calendar",
+    "photo-studio", "vector-studio", "video-studio", "3d", "tasks",
   ]);
   for (const app of apps) {
     const bag = new Set();

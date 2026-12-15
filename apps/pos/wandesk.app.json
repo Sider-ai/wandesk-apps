@@ -1,0 +1,33 @@
+{
+  "id": "pos",
+  "database": true,
+  "iconUrl": "/icons/pos.webp",
+  "name": {
+    "zh": "POS",
+    "en": "POS",
+    "de": "POS",
+    "es": "POS",
+    "fr": "POS",
+    "ja": "POS",
+    "ko": "POS",
+    "pt": "POS",
+    "ru": "POS",
+    "zh-TW": "POS"
+  },
+  "sub": {
+    "zh": "收银与订单管理",
+    "en": "Point of sale & orders",
+    "de": "Kasse und Bestellungen",
+    "es": "Punto de venta y pedidos",
+    "fr": "Point de vente et commandes",
+    "ja": "POSレジ・注文管理",
+    "ko": "매장 결제 및 주문 관리",
+    "pt": "Ponto de venda e pedidos",
+    "ru": "Касса и заказы",
+    "zh-TW": "銷售點與訂單"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

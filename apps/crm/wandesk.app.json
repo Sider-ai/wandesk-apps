@@ -1,0 +1,33 @@
+{
+  "id": "crm",
+  "database": true,
+  "iconUrl": "/icons/crm.webp",
+  "name": {
+    "zh": "CRM",
+    "en": "CRM",
+    "de": "CRM",
+    "es": "CRM",
+    "fr": "CRM",
+    "ja": "CRM",
+    "ko": "CRM",
+    "pt": "CRM",
+    "ru": "CRM",
+    "zh-TW": "CRM"
+  },
+  "sub": {
+    "zh": "客户、商机与销售管道",
+    "en": "Customers, deals & pipeline",
+    "de": "Kunden, Verkaufschancen und Pipeline",
+    "es": "Clientes, oportunidades y pipeline",
+    "fr": "Clients, opportunités et pipeline",
+    "ja": "顧客・商談・パイプライン",
+    "ko": "고객, 거래 및 영업 파이프라인",
+    "pt": "Clientes, negócios e pipeline",
+    "ru": "Клиенты, сделки и воронка продаж",
+    "zh-TW": "客戶、商機與銷售管道"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

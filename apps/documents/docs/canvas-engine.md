@@ -619,7 +619,6 @@ Open `public/fixtures/paragraph-formatting.docx`, independently generated with p
 
 Select both paragraphs: different values appear as **Mixed**. Set center alignment and double line spacing; text moves onto additional pages. Undo the spacing change to restore two pages, then redo. Set before/after spacing to 12pt/18pt, download, and reopen. Confirm the text, formatting, page count, click placement, and selection are retained. Paragraph changes are one undo transaction and keep the original text selection.
 
-`/mock.html` runs the full app with its existing local WanDesk mock. The ordinary app entry uses the new editor with the existing WanDesk document/save/navigation model.
 
 ## Modules and contracts
 

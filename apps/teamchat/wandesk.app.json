@@ -1,0 +1,16 @@
+{
+  "id": "teamchat",
+  "name": {
+    "zh": "团队聊天",
+    "en": "Team Chat"
+  },
+  "sub": {
+    "zh": "团队沟通",
+    "en": "Team messaging"
+  },
+  "category": "office",
+  "source": "puter",
+  "license": "MIT",
+  "extensions": [],
+  "database": true
+}

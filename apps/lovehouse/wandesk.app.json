@@ -1,0 +1,16 @@
+{
+  "id": "lovehouse",
+  "name": {
+    "zh": "恋爱小屋",
+    "en": "Love House"
+  },
+  "sub": {
+    "zh": "虚拟陪伴",
+    "en": "Virtual companion"
+  },
+  "category": "games",
+  "source": "wandesk",
+  "license": "MIT",
+  "extensions": [],
+  "database": false
+}

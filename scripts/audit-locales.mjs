@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../apps/", import.meta.url));
-const apps = "documents spreadsheet presentation whiteboard pdf calendar notes tasks".split(" ");
+const apps = "documents spreadsheet presentation whiteboard pdf notes tasks".split(" ");
 const languages = "ar de es fr ja ko pt ru zh-CN zh-TW".split(" ");
 const fields =
   /^(label|menuLabel|title|placeholder|aria-label|ariaLabel|data-tip|data-tooltip|data-placeholder|tooltip|tip|hint|heading|subtitle|emptyText|buttonText|confirmText|cancelText|okText|caption|textContent|innerText|message|description|statusText)$/;

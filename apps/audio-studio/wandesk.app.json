@@ -1,0 +1,38 @@
+{
+  "id": "audio-studio",
+  "iconUrl": "/icons/audio-studio.webp",
+  "name": {
+    "zh": "音频工作室",
+    "en": "Audio Studio",
+    "de": "Audiostudio",
+    "es": "Estudio de audio",
+    "fr": "Studio audio",
+    "ja": "オーディオスタジオ",
+    "ko": "오디오 스튜디오",
+    "pt": "Estúdio de Áudio",
+    "ru": "Аудиостудия",
+    "zh-TW": "音訊工作室"
+  },
+  "sub": {
+    "zh": "多轨音频编辑器与 DAW",
+    "en": "Multitrack audio editor & DAW",
+    "de": "Mehrspur-Audioeditor und DAW",
+    "es": "Editor de audio multipista y DAW",
+    "fr": "Montage audio multipiste et DAW",
+    "ja": "マルチトラック音声エディター・DAW",
+    "ko": "멀티트랙 오디오 편집기 및 DAW",
+    "pt": "Editor de áudio multipista e DAW",
+    "ru": "Многодорожечный аудиоредактор и DAW",
+    "zh-TW": "多軌音訊編輯器與 DAW"
+  },
+  "category": "creative",
+  "extensions": [
+    ".mp3",
+    ".wav",
+    ".ogg",
+    ".flac"
+  ],
+  "source": "puter",
+  "license": "AGPL-3.0",
+  "database": false
+}

@@ -4,7 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const manifest = JSON.parse(fs.readFileSync(path.join(here, "app.json"), "utf8"));
+const manifest = JSON.parse(fs.readFileSync(path.join(here, "wandesk.app.json"), "utf8"));
 const dist = path.join(here, "dist");
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
@@ -25,7 +25,7 @@ await esbuild.build({
 fs.writeFileSync(path.join(dist, "index.html"), `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${manifest.name || manifest.id}</title>
+<title>${manifest.name.en}</title>
 <link rel="stylesheet" href="/app.css" />
 <div id="root"></div>
 <script type="module" src="/app.js"></script>

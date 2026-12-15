@@ -1,0 +1,33 @@
+{
+  "id": "pool",
+  "iconUrl": "/icons/pool.webp",
+  "name": {
+    "zh": "台球",
+    "en": "Pool",
+    "de": "Poolbillard",
+    "es": "Billar",
+    "fr": "Billard",
+    "ja": "ビリヤード",
+    "ko": "포켓볼",
+    "pt": "Bilhar",
+    "ru": "Пул",
+    "zh-TW": "檯球"
+  },
+  "sub": {
+    "zh": "美式八球",
+    "en": "8-ball pool",
+    "de": "8-Ball-Poolbillard",
+    "es": "Billar de ocho bolas",
+    "fr": "Billard à huit boules",
+    "ja": "エイトボール・ビリヤード",
+    "ko": "8볼 포켓볼",
+    "pt": "Bilhar de oito bolas",
+    "ru": "Пул «Восьмёрка»",
+    "zh-TW": "美式八號球"
+  },
+  "category": "games",
+  "extensions": [],
+  "source": "wandesk",
+  "license": "MIT",
+  "database": false
+}

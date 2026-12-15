@@ -1,0 +1,33 @@
+{
+  "id": "help-desk",
+  "database": true,
+  "iconUrl": "/icons/help-desk.webp",
+  "name": {
+    "zh": "服务台",
+    "en": "Help Desk",
+    "de": "Helpdesk",
+    "es": "Soporte",
+    "fr": "Centre d’assistance",
+    "ja": "ヘルプデスク",
+    "ko": "헬프 데스크",
+    "pt": "Help Desk",
+    "ru": "Поддержка",
+    "zh-TW": "客服中心"
+  },
+  "sub": {
+    "zh": "支持工单与 SLA",
+    "en": "Support tickets & SLA",
+    "de": "Supporttickets und SLA",
+    "es": "Tickets de soporte y SLA",
+    "fr": "Tickets de support et SLA",
+    "ja": "サポートチケットとSLA",
+    "ko": "지원 티켓 및 SLA",
+    "pt": "Tickets de suporte e SLA",
+    "ru": "Заявки в поддержку и SLA",
+    "zh-TW": "支援工單與 SLA"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

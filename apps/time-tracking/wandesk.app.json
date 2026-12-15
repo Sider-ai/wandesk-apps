@@ -1,0 +1,33 @@
+{
+  "id": "time-tracking",
+  "database": true,
+  "iconUrl": "/icons/time-tracking.webp",
+  "name": {
+    "zh": "工时跟踪",
+    "en": "Time Tracking",
+    "de": "Zeiterfassung",
+    "es": "Control horario",
+    "fr": "Suivi du temps",
+    "ja": "時間記録",
+    "ko": "시간 추적",
+    "pt": "Registo de Tempo",
+    "ru": "Учёт времени",
+    "zh-TW": "工時追蹤"
+  },
+  "sub": {
+    "zh": "计时器与工时表",
+    "en": "Timers & timesheets",
+    "de": "Timer und Stundenzettel",
+    "es": "Temporizadores y partes de horas",
+    "fr": "Minuteurs et feuilles de temps",
+    "ja": "タイマーとタイムシート",
+    "ko": "타이머 및 타임시트",
+    "pt": "Temporizadores e folhas de ponto",
+    "ru": "Таймеры и табели",
+    "zh-TW": "計時器與工時表"
+  },
+  "category": "productivity",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

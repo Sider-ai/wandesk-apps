@@ -1,0 +1,33 @@
+{
+  "id": "solitaire",
+  "iconUrl": "/icons/solitaire.webp",
+  "name": {
+    "zh": "纸牌接龙",
+    "en": "Solitaire",
+    "de": "Solitär",
+    "es": "Solitario",
+    "fr": "Solitaire",
+    "ja": "ソリティア",
+    "ko": "솔리테어",
+    "pt": "Paciência",
+    "ru": "Пасьянс",
+    "zh-TW": "接龍"
+  },
+  "sub": {
+    "zh": "经典克朗代克接龙",
+    "en": "Klondike solitaire",
+    "de": "Klondike-Solitär",
+    "es": "Solitario Klondike",
+    "fr": "Solitaire Klondike",
+    "ja": "クロンダイクソリティア",
+    "ko": "클론다이크 솔리테어",
+    "pt": "Paciência Klondike",
+    "ru": "Пасьянс «Косынка»",
+    "zh-TW": "克朗代克接龍"
+  },
+  "category": "games",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT",
+  "database": false
+}

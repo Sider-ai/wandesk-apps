@@ -1,0 +1,16 @@
+{
+  "id": "meetings",
+  "name": {
+    "zh": "会议",
+    "en": "Meetings"
+  },
+  "sub": {
+    "zh": "视频会议",
+    "en": "Video meetings"
+  },
+  "category": "office",
+  "source": "puter",
+  "license": "MIT",
+  "extensions": [],
+  "database": false
+}

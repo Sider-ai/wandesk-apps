@@ -1,0 +1,33 @@
+{
+  "id": "checkers",
+  "iconUrl": "/icons/checkers.webp",
+  "name": {
+    "zh": "西洋跳棋",
+    "en": "Checkers",
+    "de": "Dame",
+    "es": "Damas",
+    "fr": "Dames",
+    "ja": "チェッカー",
+    "ko": "체커",
+    "pt": "Damas",
+    "ru": "Шашки",
+    "zh-TW": "跳棋"
+  },
+  "sub": {
+    "zh": "经典西洋跳棋",
+    "en": "Classic checkers game",
+    "de": "Klassisches Dame-Spiel",
+    "es": "Juego clásico de damas",
+    "fr": "Jeu de dames classique",
+    "ja": "クラシックチェッカー",
+    "ko": "클리식 체커 게임",
+    "pt": "Jogo de damas clássico",
+    "ru": "Классические шашки",
+    "zh-TW": "經典跳棋遊戲"
+  },
+  "category": "games",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT",
+  "database": false
+}

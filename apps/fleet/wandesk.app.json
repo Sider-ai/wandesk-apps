@@ -1,0 +1,33 @@
+{
+  "id": "fleet",
+  "database": true,
+  "iconUrl": "/icons/fleet.webp",
+  "name": {
+    "zh": "车队",
+    "en": "Fleet",
+    "de": "Fuhrpark",
+    "es": "Flota",
+    "fr": "Flotte",
+    "ja": "車両管理",
+    "ko": "차량 관리",
+    "pt": "Frota",
+    "ru": "Автопарк",
+    "zh-TW": "車隊"
+  },
+  "sub": {
+    "zh": "车辆与维护",
+    "en": "Vehicles & maintenance",
+    "de": "Fahrzeuge und Wartung",
+    "es": "Vehículos y mantenimiento",
+    "fr": "Véhicules et maintenance",
+    "ja": "車両とメンテナンス",
+    "ko": "차량 및 정비 관리",
+    "pt": "Veículos e manutenção",
+    "ru": "Транспорт и обслуживание",
+    "zh-TW": "車輛與維護"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

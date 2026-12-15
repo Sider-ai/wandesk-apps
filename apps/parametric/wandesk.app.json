@@ -1,0 +1,36 @@
+{
+  "id": "parametric",
+  "iconUrl": "/icons/parametric.webp?v=d62da6bd3e76",
+  "name": {
+    "zh": "参数化 CAD",
+    "en": "Parametric CAD",
+    "de": "Parametrisches CAD",
+    "es": "CAD paramétrico",
+    "fr": "CAO paramétrique",
+    "ja": "パラメトリックCAD",
+    "ko": "파라메트릭 CAD",
+    "pt": "CAD Paramétrico",
+    "ru": "Параметрический CAD",
+    "zh-TW": "參數式 CAD"
+  },
+  "sub": {
+    "zh": "参数化实体 3D CAD",
+    "en": "Parametric solid 3D CAD",
+    "de": "Parametrisches 3D-Volumen-CAD",
+    "es": "CAD 3D de sólidos paramétricos",
+    "fr": "Modélisation 3D paramétrique de solides",
+    "ja": "パラメトリックソリッド3D CAD",
+    "ko": "파라메트릭 솔리드 3D CAD",
+    "pt": "CAD 3D paramétrico de sólidos",
+    "ru": "Параметрическое твёрдотельное 3D-моделирование",
+    "zh-TW": "參數式實體 3D CAD"
+  },
+  "category": "creative",
+  "extensions": [
+    ".step",
+    ".stp"
+  ],
+  "source": "puter",
+  "license": "MIT",
+  "database": false
+}

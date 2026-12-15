@@ -1,0 +1,37 @@
+{
+  "id": "video-studio",
+  "iconUrl": "/icons/video-studio.webp",
+  "name": {
+    "zh": "视频工作室",
+    "en": "Video Studio",
+    "de": "Videostudio",
+    "es": "Estudio de vídeo",
+    "fr": "Studio vidéo",
+    "ja": "ビデオスタジオ",
+    "ko": "비디오 스튜디오",
+    "pt": "Estúdio de Vídeo",
+    "ru": "Видеостудия",
+    "zh-TW": "影片工作室"
+  },
+  "sub": {
+    "zh": "时间线视频编辑器",
+    "en": "Timeline video editor",
+    "de": "Videoeditor mit Timeline",
+    "es": "Editor de vídeo con línea de tiempo",
+    "fr": "Montage vidéo sur timeline",
+    "ja": "タイムライン動画エディター",
+    "ko": "타임라인 비디오 편집기",
+    "pt": "Editor de vídeo com linha temporal",
+    "ru": "Видеоредактор с таймлайном",
+    "zh-TW": "時間軸影片編輯器"
+  },
+  "category": "creative",
+  "extensions": [
+    ".mp4",
+    ".webm",
+    ".mov"
+  ],
+  "source": "puter",
+  "license": "AGPL-3.0",
+  "database": false
+}

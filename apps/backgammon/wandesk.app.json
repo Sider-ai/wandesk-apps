@@ -1,0 +1,33 @@
+{
+  "id": "backgammon",
+  "iconUrl": "/icons/backgammon.webp",
+  "name": {
+    "zh": "双陆棋",
+    "en": "Backgammon",
+    "de": "Backgammon",
+    "es": "Backgammon",
+    "fr": "Backgammon",
+    "ja": "バックギャモン",
+    "ko": "백개먼",
+    "pt": "Gamão",
+    "ru": "Нарды",
+    "zh-TW": "雙陸棋"
+  },
+  "sub": {
+    "zh": "经典西洋双陆棋",
+    "en": "Classic backgammon",
+    "de": "Klassisches Backgammon",
+    "es": "Backgammon clásico",
+    "fr": "Backgammon classique",
+    "ja": "クラシックバックギャモン",
+    "ko": "클리식 백개먼",
+    "pt": "Gamão clássico",
+    "ru": "Классические нарды",
+    "zh-TW": "經典雙陸棋"
+  },
+  "category": "games",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT",
+  "database": false
+}

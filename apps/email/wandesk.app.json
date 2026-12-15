@@ -1,0 +1,16 @@
+{
+  "id": "email",
+  "name": {
+    "zh": "邮件",
+    "en": "Email"
+  },
+  "sub": {
+    "zh": "电子邮件",
+    "en": "Email client"
+  },
+  "category": "office",
+  "source": "puter",
+  "license": "AGPL-3.0",
+  "extensions": [],
+  "database": true
+}

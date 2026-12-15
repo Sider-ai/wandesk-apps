@@ -1,0 +1,33 @@
+{
+  "id": "inventory",
+  "database": true,
+  "iconUrl": "/icons/inventory.webp",
+  "name": {
+    "zh": "库存",
+    "en": "Inventory",
+    "de": "Lagerbestand",
+    "es": "Inventario",
+    "fr": "Inventaire",
+    "ja": "在庫管理",
+    "ko": "재고",
+    "pt": "Inventário",
+    "ru": "Склад",
+    "zh-TW": "庫存"
+  },
+  "sub": {
+    "zh": "SKU、库存与仓库管理",
+    "en": "SKUs, stock & warehouse",
+    "de": "Artikel, Bestände und Lager",
+    "es": "SKU, existencias y almacén",
+    "fr": "Références, stocks et entrepôts",
+    "ja": "SKU・在庫・倉庫",
+    "ko": "SKU, 재고 및 창고 관리",
+    "pt": "SKUs, stock e armazém",
+    "ru": "Артикулы, остатки и склад",
+    "zh-TW": "SKU、庫存與倉儲"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

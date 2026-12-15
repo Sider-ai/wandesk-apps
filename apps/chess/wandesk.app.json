@@ -1,0 +1,33 @@
+{
+  "id": "chess",
+  "iconUrl": "/icons/chess.webp",
+  "name": {
+    "zh": "国际象棋",
+    "en": "Chess",
+    "de": "Schach",
+    "es": "Ajedrez",
+    "fr": "Échecs",
+    "ja": "チェス",
+    "ko": "체스",
+    "pt": "Xadrez",
+    "ru": "Шахматы",
+    "zh-TW": "西洋棋"
+  },
+  "sub": {
+    "zh": "经典国际象棋",
+    "en": "Classic chess board",
+    "de": "Klassisches Schach",
+    "es": "Tablero de ajedrez clásico",
+    "fr": "Jeu d’échecs classique",
+    "ja": "クラシックチェス",
+    "ko": "클리식 체스 보드",
+    "pt": "Tabuleiro de xadrez clássico",
+    "ru": "Классические шахматы",
+    "zh-TW": "經典西洋棋盤"
+  },
+  "category": "games",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT",
+  "database": false
+}

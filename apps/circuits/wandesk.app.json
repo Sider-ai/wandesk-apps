@@ -1,0 +1,33 @@
+{
+  "id": "circuits",
+  "iconUrl": "/icons/circuits.webp",
+  "name": {
+    "zh": "电路",
+    "en": "Circuits",
+    "de": "Schaltungen",
+    "es": "Circuitos",
+    "fr": "Circuits",
+    "ja": "回路",
+    "ko": "회로",
+    "pt": "Circuitos",
+    "ru": "Схемы",
+    "zh-TW": "電路"
+  },
+  "sub": {
+    "zh": "电子电路模拟器",
+    "en": "Electronic circuit simulator",
+    "de": "Simulator für elektronische Schaltungen",
+    "es": "Simulador de circuitos electrónicos",
+    "fr": "Simulateur de circuits électroniques",
+    "ja": "電子回路シミュレーター",
+    "ko": "전자 회로 시뮬레이터",
+    "pt": "Simulador de circuitos eletrónicos",
+    "ru": "Симулятор электронных схем",
+    "zh-TW": "電子電路模擬器"
+  },
+  "category": "creative",
+  "extensions": [],
+  "source": "puter",
+  "license": "AGPL-3.0",
+  "database": false
+}

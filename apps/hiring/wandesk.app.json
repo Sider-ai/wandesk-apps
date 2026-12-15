@@ -1,0 +1,33 @@
+{
+  "id": "hiring",
+  "database": true,
+  "iconUrl": "/icons/hiring.webp",
+  "name": {
+    "zh": "招聘",
+    "en": "Hiring",
+    "de": "Recruiting",
+    "es": "Contratación",
+    "fr": "Recrutement",
+    "ja": "採用",
+    "ko": "채용",
+    "pt": "Recrutamento",
+    "ru": "Найм",
+    "zh-TW": "招聘"
+  },
+  "sub": {
+    "zh": "职位、简历与 ATS",
+    "en": "Jobs, resumes & ATS",
+    "de": "Stellen, Lebensläufe und ATS",
+    "es": "Empleos, currículums y ATS",
+    "fr": "Offres, CV et ATS",
+    "ja": "求人・履歴書・ATS",
+    "ko": "채용 공고, 이력서 및 ATS",
+    "pt": "Vagas, currículos e ATS",
+    "ru": "Вакансии, резюме и ATS",
+    "zh-TW": "職缺、履歷與 ATS"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

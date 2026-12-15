@@ -20,7 +20,8 @@ The 29 apps with a `help/database.md` topic document their tables, relationships
 ## Scripts
 
 - `node scripts/generate-locales.mjs` — Generate 10-language UI dictionaries for apps using Kimi CLI.
-- Build the shell and SDK in the sibling `wandesk-online` checkout with `npm run build`. Run `node scripts/build-and-publish.mjs --skip-upload [appIds...]` here to generate app packages locally. Each package includes its runtime, `APP.md`, locale dictionaries and a release manifest.
+- Run `node scripts/build-and-publish.mjs --skip-upload [appIds...]` with Node 22+ to build independently. The platform serves the SDK, runner and shared dictionaries under the release's virtual `runtime/` URL and injects content hashes into HTML. The package contains no private runtime files.
+- Each `apps/<id>/wandesk.app.json` declares the application. The initial store selection and ordering live in `scripts/catalog.json`. Use `node scripts/build-and-publish.mjs --catalog-only` to generate `dist/manifests.json` and `dist/store-apps.sql`. Copy the generated SQL to the platform's deploy directory. Sync preserves existing store decisions.
 - `node scripts/build-and-publish.mjs --upload-only [appIds...]` verifies the packaged files, uploads them under their immutable release prefix and updates the app's `current` pointer after every upload succeeds.
 - An editor can expose a function with `wandesk.app.expose(fs => ({ ... }))` to use the filesystem supplied for each invocation. Explicit saves through this object carry the initiating task identity. The global `window.app` continues to operate on behalf of the editor user.
 

@@ -1,0 +1,33 @@
+{
+  "id": "legal",
+  "database": true,
+  "iconUrl": "/icons/legal.webp",
+  "name": {
+    "zh": "法务",
+    "en": "Legal",
+    "de": "Recht",
+    "es": "Legal",
+    "fr": "Juridique",
+    "ja": "法務",
+    "ko": "법무",
+    "pt": "Jurídico",
+    "ru": "Юристы",
+    "zh-TW": "法律"
+  },
+  "sub": {
+    "zh": "案件档案与法律实务",
+    "en": "Case files & legal practice",
+    "de": "Fallakten und Kanzleiverwaltung",
+    "es": "Casos y gestión jurídica",
+    "fr": "Dossiers et activité juridique",
+    "ja": "事件管理と法務実務",
+    "ko": "사건 기록 및 법무 업무",
+    "pt": "Processos e gestão jurídica",
+    "ru": "Дела и юридическая практика",
+    "zh-TW": "案件檔案與法律實務"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

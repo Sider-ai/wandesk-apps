@@ -1,0 +1,33 @@
+{
+  "id": "signatures",
+  "database": true,
+  "iconUrl": "/icons/signatures.webp",
+  "name": {
+    "zh": "电子签名",
+    "en": "Signatures",
+    "de": "Signaturen",
+    "es": "Firmas",
+    "fr": "Signatures",
+    "ja": "署名",
+    "ko": "전자 서명",
+    "pt": "Assinaturas",
+    "ru": "Подписи",
+    "zh-TW": "簽名"
+  },
+  "sub": {
+    "zh": "文档电子签名",
+    "en": "Document eSignatures",
+    "de": "Elektronische Dokumentsignaturen",
+    "es": "Firmas electrónicas de documentos",
+    "fr": "Signatures électroniques de documents",
+    "ja": "文書の電子署名",
+    "ko": "문서 전자 서명",
+    "pt": "Assinaturas eletrónicas de documentos",
+    "ru": "Электронные подписи документов",
+    "zh-TW": "文件電子簽名"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

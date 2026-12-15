@@ -1,0 +1,36 @@
+{
+  "id": "records",
+  "database": true,
+  "iconUrl": "/icons/records.webp?v=49bd0bdca39a",
+  "name": {
+    "zh": "多维表格",
+    "en": "Records",
+    "de": "Datensätze",
+    "es": "Registros",
+    "fr": "Enregistrements",
+    "ja": "レコード",
+    "ko": "레코드",
+    "pt": "Registos",
+    "ru": "Записи",
+    "zh-TW": "多維表格"
+  },
+  "sub": {
+    "zh": "多视图、关联记录与自定义字段",
+    "en": "Structured database tables",
+    "de": "Strukturierte Datenbanktabellen",
+    "es": "Tablas de bases de datos estructuradas",
+    "fr": "Tables de données structurées",
+    "ja": "構造化されたデータベーステーブル",
+    "ko": "구조화된 데이터베이스 테이블",
+    "pt": "Tabelas de bases de dados estruturadas",
+    "ru": "Структурированные таблицы баз данных",
+    "zh-TW": "多種檢視、關聯記錄與自訂欄位"
+  },
+  "category": "office",
+  "extensions": [
+    ".db",
+    ".sqlite"
+  ],
+  "source": "puter",
+  "license": "MIT"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "sudoku",
+  "iconUrl": "/icons/sudoku.webp?v=ac3fa34e990d",
+  "name": {
+    "zh": "数独",
+    "en": "Sudoku",
+    "de": "Sudoku",
+    "es": "Sudoku",
+    "fr": "Sudoku",
+    "ja": "数独",
+    "ko": "스도쿠",
+    "pt": "Sudoku",
+    "ru": "Судоку",
+    "zh-TW": "數獨"
+  },
+  "sub": {
+    "zh": "逻辑数字谜题",
+    "en": "Logic number puzzle",
+    "de": "Logisches Zahlenrätsel",
+    "es": "Puzle lógico de números",
+    "fr": "Grille logique de chiffres",
+    "ja": "数字ロジックパズル",
+    "ko": "논리 숫자 퍼즐",
+    "pt": "Puzzle de lógica numérica",
+    "ru": "Числовая логическая головоломка",
+    "zh-TW": "邏輯數字謎題"
+  },
+  "category": "games",
+  "extensions": [],
+  "personal": true,
+  "source": "puter",
+  "license": "MIT",
+  "database": false
+}

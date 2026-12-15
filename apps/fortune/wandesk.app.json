@@ -1,0 +1,16 @@
+{
+  "id": "fortune",
+  "name": {
+    "zh": "易经",
+    "en": "I Ching"
+  },
+  "sub": {
+    "zh": "六爻解读",
+    "en": "Hexagram readings"
+  },
+  "category": "productivity",
+  "source": "wandesk",
+  "license": "MIT",
+  "extensions": [],
+  "database": false
+}

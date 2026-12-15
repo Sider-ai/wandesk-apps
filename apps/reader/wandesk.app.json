@@ -1,0 +1,16 @@
+{
+  "id": "reader",
+  "name": {
+    "zh": "阅读器",
+    "en": "Reader"
+  },
+  "sub": {
+    "zh": "互动小说",
+    "en": "Interactive fiction"
+  },
+  "category": "productivity",
+  "source": "wandesk",
+  "license": "MIT",
+  "extensions": [],
+  "database": false
+}

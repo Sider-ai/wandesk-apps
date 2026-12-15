@@ -1,0 +1,33 @@
+{
+  "id": "shifts",
+  "database": true,
+  "iconUrl": "/icons/shifts.webp",
+  "name": {
+    "zh": "排班",
+    "en": "Shifts",
+    "de": "Schichten",
+    "es": "Turnos",
+    "fr": "Plannings",
+    "ja": "シフト",
+    "ko": "교대 근무",
+    "pt": "Turnos",
+    "ru": "Смены",
+    "zh-TW": "排班"
+  },
+  "sub": {
+    "zh": "员工班次安排",
+    "en": "Staff shift scheduling",
+    "de": "Schichtplanung für Mitarbeitende",
+    "es": "Planificación de turnos del personal",
+    "fr": "Planification des horaires du personnel",
+    "ja": "スタッフのシフト管理",
+    "ko": "직원 교대 근무 일정",
+    "pt": "Gestão de turnos de pessoal",
+    "ru": "Планирование смен сотрудников",
+    "zh-TW": "員工班次排程"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

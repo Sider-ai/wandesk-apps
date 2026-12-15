@@ -1,0 +1,16 @@
+{
+  "id": "aircraft",
+  "name": {
+    "zh": "飞机大战",
+    "en": "Aircraft"
+  },
+  "sub": {
+    "zh": "街机飞行游戏",
+    "en": "Arcade flight game"
+  },
+  "category": "games",
+  "source": "wandesk",
+  "license": "MIT",
+  "extensions": [],
+  "database": false
+}

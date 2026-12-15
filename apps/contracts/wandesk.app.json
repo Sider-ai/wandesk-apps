@@ -1,0 +1,33 @@
+{
+  "id": "contracts",
+  "database": true,
+  "iconUrl": "/icons/contracts.webp",
+  "name": {
+    "zh": "合同",
+    "en": "Contracts",
+    "de": "Verträge",
+    "es": "Contratos",
+    "fr": "Contrats",
+    "ja": "契約",
+    "ko": "계약",
+    "pt": "Contratos",
+    "ru": "Договоры",
+    "zh-TW": "合約"
+  },
+  "sub": {
+    "zh": "合同起草与生命周期管理",
+    "en": "Contract drafting & lifecycle",
+    "de": "Vertragserstellung und -verwaltung",
+    "es": "Redacción y ciclo de vida de contratos",
+    "fr": "Rédaction et cycle de vie des contrats",
+    "ja": "契約書の作成とライフサイクル管理",
+    "ko": "계약서 작성 및 수명 주기",
+    "pt": "Redação e ciclo de vida de contratos",
+    "ru": "Создание и сопровождение договоров",
+    "zh-TW": "合約起草與生命週期"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

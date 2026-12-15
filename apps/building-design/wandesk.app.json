@@ -1,0 +1,33 @@
+{
+  "id": "building-design",
+  "iconUrl": "/icons/building-design.webp",
+  "name": {
+    "zh": "建筑设计",
+    "en": "Building Design",
+    "de": "Gebäudedesign",
+    "es": "Diseño de edificios",
+    "fr": "Conception bâtiment",
+    "ja": "建築設計",
+    "ko": "건축 설계",
+    "pt": "Projeto de Edifícios",
+    "ru": "Архитектурное проектирование",
+    "zh-TW": "建築設計"
+  },
+  "sub": {
+    "zh": "建筑与 BIM 平面图",
+    "en": "Architecture & BIM floorplans",
+    "de": "Architektur- und BIM-Grundrisse",
+    "es": "Arquitectura y planos BIM",
+    "fr": "Architecture et plans BIM",
+    "ja": "建築・BIM平面図",
+    "ko": "건축 및 BIM 평멸도",
+    "pt": "Arquitetura e plantas BIM",
+    "ru": "Архитектура и планы этажей BIM",
+    "zh-TW": "建築與 BIM 平面圖"
+  },
+  "category": "creative",
+  "extensions": [],
+  "source": "puter",
+  "license": "AGPL-3.0",
+  "database": false
+}

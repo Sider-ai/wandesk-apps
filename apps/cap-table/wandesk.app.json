@@ -1,0 +1,33 @@
+{
+  "id": "cap-table",
+  "database": true,
+  "iconUrl": "/icons/cap-table.webp",
+  "name": {
+    "zh": "股权结构表",
+    "en": "Cap Table",
+    "de": "Kapitaltabelle",
+    "es": "Cap Table",
+    "fr": "Table de capitalisation",
+    "ja": "資本政策表",
+    "ko": "지분 구조표",
+    "pt": "Cap Table",
+    "ru": "Структура капитала",
+    "zh-TW": "股權表"
+  },
+  "sub": {
+    "zh": "股权与稀释建模",
+    "en": "Equity & dilution modeling",
+    "de": "Eigenkapital- und Verwässerungsmodelle",
+    "es": "Modelado de capital y dilución",
+    "fr": "Modélisation du capital et de la dilution",
+    "ja": "株式と希薄化のモデリング",
+    "ko": "지분 및 지분 희석 모델링",
+    "pt": "Modelação de capital e diluição",
+    "ru": "Доли участников и размытие капитала",
+    "zh-TW": "股權與稀釋模型"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

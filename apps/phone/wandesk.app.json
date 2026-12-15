@@ -1,0 +1,16 @@
+{
+  "id": "phone",
+  "name": {
+    "zh": "手机",
+    "en": "Phone"
+  },
+  "sub": {
+    "zh": "复古手机模拟器",
+    "en": "Retro phone simulator"
+  },
+  "category": "productivity",
+  "source": "wandesk",
+  "license": "MIT",
+  "extensions": [],
+  "database": false
+}

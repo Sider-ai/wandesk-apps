@@ -1,0 +1,33 @@
+{
+  "id": "racing",
+  "iconUrl": "/icons/racing.webp",
+  "name": {
+    "zh": "极速赛车",
+    "en": "Racing",
+    "de": "Rennspiel",
+    "es": "Carreras",
+    "fr": "Course automobile",
+    "ja": "レース",
+    "ko": "레이싱",
+    "pt": "Corrida",
+    "ru": "Гонки",
+    "zh-TW": "極速賽車"
+  },
+  "sub": {
+    "zh": "复古公路竞速",
+    "en": "Retro highway racer",
+    "de": "Retro-Rennen auf der Autobahn",
+    "es": "Carreras retro en autopista",
+    "fr": "Course rétro sur autoroute",
+    "ja": "レトロなハイウェイレース",
+    "ko": "레트로 고속도로 레이싱",
+    "pt": "Corrida retrô em rodovia",
+    "ru": "Ретро-гонки по шоссе",
+    "zh-TW": "復古公路競速"
+  },
+  "category": "games",
+  "extensions": [],
+  "source": "wandesk",
+  "license": "MIT",
+  "database": false
+}

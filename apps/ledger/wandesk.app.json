@@ -1,0 +1,33 @@
+{
+  "id": "ledger",
+  "database": true,
+  "iconUrl": "/icons/ledger.webp",
+  "name": {
+    "zh": "账簿",
+    "en": "Ledger",
+    "de": "Haushaltsbuch",
+    "es": "Libro de cuentas",
+    "fr": "Livre de comptes",
+    "ja": "家計簿",
+    "ko": "가계부",
+    "pt": "Livro de contas",
+    "ru": "Книга учёта",
+    "zh-TW": "帳簿"
+  },
+  "sub": {
+    "zh": "按月记录个人收支",
+    "en": "Track monthly income and expenses",
+    "de": "Monatliche Einnahmen und Ausgaben erfassen",
+    "es": "Registra ingresos y gastos mensuales",
+    "fr": "Suivre les recettes et dépenses mensuelles",
+    "ja": "毎月の収支を記録",
+    "ko": "월별 수입과 지출 기록",
+    "pt": "Registre receitas e despesas mensais",
+    "ru": "Учёт доходов и расходов по месяцам",
+    "zh-TW": "按月記錄個人收支"
+  },
+  "category": "productivity",
+  "extensions": [],
+  "source": "wandesk",
+  "license": "MIT"
+}

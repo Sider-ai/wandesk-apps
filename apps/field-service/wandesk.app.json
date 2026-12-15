@@ -1,0 +1,33 @@
+{
+  "id": "field-service",
+  "database": true,
+  "iconUrl": "/icons/field-service.webp",
+  "name": {
+    "zh": "现场服务",
+    "en": "Field Service",
+    "de": "Außendienst",
+    "es": "Servicio de campo",
+    "fr": "Interventions",
+    "ja": "フィールドサービス",
+    "ko": "현장 서비스",
+    "pt": "Serviço de Campo",
+    "ru": "Выездной сервис",
+    "zh-TW": "現場服務"
+  },
+  "sub": {
+    "zh": "调度与工单",
+    "en": "Dispatch & work orders",
+    "de": "Einsatzplanung und Arbeitsaufträge",
+    "es": "Asignación y órdenes de trabajo",
+    "fr": "Affectation et ordres de travail",
+    "ja": "作業員派遣と作業指示",
+    "ko": "파견 및 작업 지시",
+    "pt": "Despacho e ordens de trabalho",
+    "ru": "Диспетчеризация и наряды на работы",
+    "zh-TW": "派遣與工單"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}

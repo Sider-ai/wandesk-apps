@@ -1,0 +1,33 @@
+{
+  "id": "api-client",
+  "iconUrl": "/icons/api-client.webp",
+  "name": {
+    "zh": "API 客户端",
+    "en": "API Client",
+    "de": "API-Client",
+    "es": "Cliente API",
+    "fr": "Client API",
+    "ja": "APIクライアント",
+    "ko": "API 클라이언트",
+    "pt": "Cliente de API",
+    "ru": "API-клиент",
+    "zh-TW": "API 用戶端"
+  },
+  "sub": {
+    "zh": "REST / GraphQL HTTP 测试工具",
+    "en": "REST / GraphQL HTTP tester",
+    "de": "REST-/GraphQL-HTTP-Tester",
+    "es": "Pruebas HTTP REST / GraphQL",
+    "fr": "Testeur HTTP REST / GraphQL",
+    "ja": "REST / GraphQL HTTPテスター",
+    "ko": "REST / GraphQL HTTP 테스터",
+    "pt": "Testes HTTP REST / GraphQL",
+    "ru": "Тестирование HTTP API: REST / GraphQL",
+    "zh-TW": "REST / GraphQL HTTP 測試工具"
+  },
+  "category": "creative",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT",
+  "database": false
+}

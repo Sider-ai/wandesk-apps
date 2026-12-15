@@ -1,0 +1,33 @@
+{
+  "id": "hackernews",
+  "iconUrl": "/icons/hackernews.webp",
+  "name": {
+    "zh": "Hacker News",
+    "en": "Hacker News",
+    "de": "Hacker News",
+    "es": "Hacker News",
+    "fr": "Hacker News",
+    "ja": "Hacker News",
+    "ko": "Hacker News",
+    "pt": "Hacker News",
+    "ru": "Hacker News",
+    "zh-TW": "Hacker News"
+  },
+  "sub": {
+    "zh": "极客头条与 AI 解读",
+    "en": "Tech headlines & AI insights",
+    "de": "Technikschlagzeilen und KI-Analysen",
+    "es": "Titulares tecnológicos y análisis con IA",
+    "fr": "Actualités tech et analyses par IA",
+    "ja": "テックニュースとAIによる解説",
+    "ko": "기술 뉴스와 AI 분석",
+    "pt": "Notícias de tecnologia e análises com IA",
+    "ru": "Новости технологий и анализ с помощью ИИ",
+    "zh-TW": "科技頭條與 AI 解讀"
+  },
+  "category": "productivity",
+  "extensions": [],
+  "source": "wandesk",
+  "license": "MIT",
+  "database": false
+}

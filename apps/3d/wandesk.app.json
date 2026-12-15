@@ -1,0 +1,38 @@
+{
+  "id": "3d",
+  "iconUrl": "/icons/3d.webp?v=46a96d40e1a0",
+  "name": {
+    "zh": "3D 工作室",
+    "en": "3D Studio",
+    "de": "3D-Studio",
+    "es": "Estudio 3D",
+    "fr": "Studio 3D",
+    "ja": "3Dスタジオ",
+    "ko": "3D 스튜디오",
+    "pt": "Estúdio 3D",
+    "ru": "3D-студия",
+    "zh-TW": "3D 工作室"
+  },
+  "sub": {
+    "zh": "3D 场景与程序化建模",
+    "en": "3D scenes & procedural modeling",
+    "de": "3D-Szenen und prozedurale Modellierung",
+    "es": "Escenas 3D y modelado procedural",
+    "fr": "Scènes 3D et modélisation procédurale",
+    "ja": "3Dシーンとプロシージャルモデリング",
+    "ko": "3D 씬 및 프로시저럴 모델링",
+    "pt": "Cenas 3D e modelação procedural",
+    "ru": "3D-сцены и процедурное моделирование",
+    "zh-TW": "3D 場景與程序化建模"
+  },
+  "category": "creative",
+  "extensions": [
+    ".glb",
+    ".gltf",
+    ".obj",
+    ".blend"
+  ],
+  "source": "puter",
+  "license": "AGPL-3.0",
+  "database": false
+}

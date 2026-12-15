@@ -1,0 +1,16 @@
+{
+  "id": "survey",
+  "name": {
+    "zh": "调查问卷",
+    "en": "Survey"
+  },
+  "sub": {
+    "zh": "创建和管理问卷",
+    "en": "Create and manage surveys"
+  },
+  "category": "office",
+  "source": "puter",
+  "license": "MIT",
+  "extensions": [],
+  "database": true
+}

@@ -1,0 +1,33 @@
+{
+  "id": "childcare",
+  "database": true,
+  "iconUrl": "/icons/childcare.webp",
+  "name": {
+    "zh": "托育",
+    "en": "Childcare",
+    "de": "Kinderbetreuung",
+    "es": "Guardería",
+    "fr": "Garde d’enfants",
+    "ja": "保育",
+    "ko": "보육",
+    "pt": "Infantário",
+    "ru": "Детский сад",
+    "zh-TW": "托育"
+  },
+  "sub": {
+    "zh": "日托与考勤",
+    "en": "Daycare & attendance",
+    "de": "Kindertagesstätte und Anwesenheit",
+    "es": "Cuidado infantil y asistencia",
+    "fr": "Crèches et suivi des présences",
+    "ja": "保育園と出席管理",
+    "ko": "어린이집 및 출석 관리",
+    "pt": "Creche e presenças",
+    "ru": "Группы и посещаемость",
+    "zh-TW": "托兒與出席記錄"
+  },
+  "category": "business",
+  "extensions": [],
+  "source": "puter",
+  "license": "MIT"
+}
