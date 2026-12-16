@@ -16,7 +16,7 @@
   "Humidity": "溼度",
   "Wind": "風速",
   "Search a city, e.g. \"Austin\" or \"Tokyo\"": "輸入城市名稱，例如“奧斯汀”或“東京”",
-  "No results for \"": "未找到“",
+  "No results for \"": "未找到 \"",
   "Type a city name to search": "輸入城市名稱進行搜尋",
   "Couldn't get the weather": "無法獲取天氣",
   "⚠ Refresh failed:": "⚠ 重新整理失敗：",

@@ -74,14 +74,27 @@ export function useWeather(appId: string, lang: string) {
     setSearching(true);
     setSearchErr('');
     try {
-      const res = await fetch(GEO_URL(term, lang));
+      const searchLang = /[\u4e00-\u9fff]/.test(term)
+        ? 'zh'
+        : /[\u3040-\u30ff]/.test(term)
+          ? 'ja'
+          : /[\uac00-\ud7af]/.test(term)
+            ? 'ko'
+            : lang;
+      const res = await fetch(GEO_URL(term, searchLang));
       if (seq !== searchSeq.current) return;
       if (!res.ok) {
         setSearchErr('Search failed, try again later');
         setResults([]);
         return;
       }
-      setResults(parseGeo(await res.text()));
+      let items = parseGeo(await res.text());
+      if (items.length === 0 && searchLang.split('-')[0] !== 'en') {
+        const fb = await fetch(GEO_URL(term, 'en'));
+        if (seq !== searchSeq.current) return;
+        if (fb.ok) items = parseGeo(await fb.text());
+      }
+      setResults(items);
     } catch {
       if (seq === searchSeq.current) {
         setSearchErr("Couldn't understand the search results");
