@@ -672,6 +672,10 @@
   outline-color: var(--danger);
 }
 
+.field-error[hidden] {
+  display: none;
+}
+
 .field-error {
   display: flex;
   align-items: center;
