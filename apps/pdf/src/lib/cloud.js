@@ -1,5 +1,5 @@
 import { safeName } from '../core/file-limits.js';
-export const FOLDER = 'PDF Editor';
+export const FOLDER = '/Documents';
 const sdk = () => {
   if (globalThis.wandesk) return globalThis.wandesk;
   // The SDK script is async, and the page has its load event once it has arrived or failed.

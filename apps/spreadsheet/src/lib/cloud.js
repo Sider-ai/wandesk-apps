@@ -19,7 +19,7 @@ import { IMPORT_EXTENSIONS } from '../core/filetypes.js';
 import { trackEvent, trackExport } from './analytics.js';
 import { t, compareText } from '../i18n/index.js';
 
-export const FOLDER = 'Spreadsheets';
+export const FOLDER = '/Spreadsheets';
 export const SETTINGS_KEY = 'spreadsheet:settings:v1';
 
 const sdk = () => (typeof wandesk !== 'undefined' ? wandesk : null);

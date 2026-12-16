@@ -1,5 +1,5 @@
 import { cleanName, fileStem, MIME, validateImportSize } from "./model.js";
-export const FOLDER = "Presentations";
+export const FOLDER = "/Presentations";
 const sdk = () => {
   if (!globalThis.wandesk)
     throw new Error(

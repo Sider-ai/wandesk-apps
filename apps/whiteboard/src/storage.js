@@ -844,10 +844,10 @@ export class CloudStore {
   async readCatalog() {
     let text;
     try {
-      const entries = await this.wandesk.fs.readdir("whiteboard").catch(() => []);
+      const entries = await this.wandesk.fs.readdir("/Whiteboards").catch(() => []);
       const hasCatalog = Array.isArray(entries) && entries.some((f) => !f.is_dir && f.name === "catalog.json");
       if (!hasCatalog) return (this.catalog = await this.recoverCatalog());
-      text = await (await this.wandesk.fs.read("whiteboard/catalog.json")).text();
+      text = await (await this.wandesk.fs.read("/Whiteboards/catalog.json")).text();
     } catch (e) {
       if (!missing(e)) throw e;
       // Recover older files if the index was never written or its first write failed.
@@ -874,7 +874,7 @@ export class CloudStore {
   async recoverCatalog(rows = []) {
     let files;
     try {
-      files = await this.wandesk.fs.readdir("whiteboard");
+      files = await this.wandesk.fs.readdir("/Whiteboards");
     } catch (error) {
       if (!missing(error)) throw error;
       files = [];
@@ -897,7 +897,7 @@ export class CloudStore {
     return (await this.loadCatalog()).map((b) => ({
       name: b.id + ".json",
       title: b.title,
-      path: "whiteboard/" + b.id + ".json",
+      path: "/Whiteboards/" + b.id + ".json",
     }));
   }
   async read(path) {
@@ -927,7 +927,7 @@ export class CloudStore {
         // be read or written leaves the board saved, and a later save adds
         // the entry.
         const version = fileVersion(
-          await this.wandesk.fs.write(`whiteboard/${id}.json`, snapshot, {
+          await this.wandesk.fs.write(`/Whiteboards/${id}.json`, snapshot, {
             createMissingParents: true,
             overwrite: true,
           }),
@@ -951,7 +951,7 @@ export class CloudStore {
             { id, title },
           ];
           await this.wandesk.fs.write(
-            "whiteboard/catalog.json",
+            "/Whiteboards/catalog.json",
             JSON.stringify(next),
             { createMissingParents: true, overwrite: true },
           );

@@ -1086,7 +1086,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
       return recentFiles(withMade(folder, made), { exclude: doc.path }).map(f => ({ name: Doc.nameFor(f.path), path: f.path, when: relativeTime(f.modified) }));
     } : null,
     openRecent: path => openPath?.(path),
-    documentLocation: () => ({ location: local ? 'This device' : doc.path ? `WanDesk › ${doc.path.replace(/^(?:\/[^/]+|~)\//, '')}` : 'WanDesk (not saved yet)' }),
+    documentLocation: () => ({ location: local ? 'This device' : doc.path ? `Wandesk › ${doc.path.replace(/^\/+/, '')}` : 'Wandesk (not saved yet)' }),
     preferences: section => openPreferencesDialog(section),
     customizeKeyboard: () => openCustomizeKeyboard({ entries: () => chrome.entries(), keymap, onClose: () => queueMicrotask(() => engine?.focus()) }),
     shortcutFor: id => keymap?.shortcutFor(id) ?? null,
