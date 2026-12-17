@@ -15,6 +15,17 @@ Commands use `group.action` across seven groups — `file`, `edit`, `slide`, `in
 
 Use 1-based slide numbers, inches for placement, points for font sizes, and six-digit hex colors. Run `edit.select` with `{ slide, ids }` before aligning or grouping objects.
 
+## Canvas & Theme Constants (Zero-Probe Reference)
+
+- **Default slide size**: 16:9 widescreen **`13.333 × 7.5 in`** (safe content area: `x: 0.6..12.7`, `y: 0.5..7.0`; `1 in = 914400 EMU`).
+- **Built-in themes** (`await app.exec("format.theme", { theme })`):
+  - `studio`: bg `#f5f3ee`, ink `#202420`, accent `#315c48`, muted `#62685e`, panel `#dce5da`
+  - `cobalt`: bg `#f0f4fc`, ink `#15284b`, accent `#245ce0`, muted `#506581`, panel `#dbe5fa`
+  - `clay`: bg `#fcf1eb`, ink `#44251f`, accent `#ad4930`, muted `#76594e`, panel `#efd8cc`
+  - `midnight` (dark): bg `#18222b`, ink `#f1f5ee`, accent `#b9d8a0`, muted `#bcc8ca`, panel `#2c3b45`
+- **Slide layouts** (`await app.exec("slide.add", { layout, position?, title?, body?, columns?, kicker?, footer?, notes? })`): `"title"`, `"content"`, `"section"`, `"columns"` (1–3 `{ heading, body? }`), `"blank"`.
+- **Direct build workflow**: Pick a theme, build all slides + shapes/tables/charts in ONE `app_run` script, delete the initial blank slide if unused, call `await app.saveToCloud("/Documents/Deck.pptx")`, and verify once with `app_screenshot`. Do not build throwaway test slides to probe geometry.
+
 ## Fast-Lane L1 Shortcuts
 
 - `app.overview()` reports the file path, save state, slide count, zero-based slide index, theme, snapshot, `canUndo`, and `canRedo`.
@@ -22,7 +33,7 @@ Use 1-based slide numbers, inches for placement, points for font sizes, and six-
 - `await app.addImage("/Pictures/photo.png", { slide, x, y, w, h, fit: "contain" })` reads a cloud image. Both media shortcuts default to the current slide, return `shapeId`, and record one undo step each.
 - `await app.undo(steps?)` and `await app.redo(steps?)` return the actual step count and updated history flags.
 - `await app.saveToCloud(nameOrPath?)` saves the PPTX and returns its cloud path.
-- `app.tool(name, args)`, `app.P`, `app.pres`, and the zero-based `app.slides` array remain available for native operations.
+- `app.P`, `app.pres`, and the zero-based `app.slides` array remain available for low-level operations.
 
 ## Example (Append a Chart Slide and Save)
 

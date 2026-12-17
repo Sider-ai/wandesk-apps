@@ -6,7 +6,7 @@ Choose a supported theme and select the appropriate cloud PPTX, PDF, or image ou
 
 - `app.THEMES` is an object keyed by theme ID.
 - `app.overview().theme` returns the current theme.
-- `await app.tool("apply_theme", {theme})` accepts studio, cobalt, clay, or midnight.
+- `await app.exec("format.theme", { theme })` accepts `studio`, `cobalt`, `clay`, or `midnight`.
 - Pass the key with matching case. Read the display name from the corresponding entry's name.
 - Themes apply to the whole presentation. Check existing backgrounds and brand colors before applying one across multiple slides.
 - Reapplying the same theme may return changed as false.
@@ -17,7 +17,7 @@ Choose a supported theme and select the appropriate cloud PPTX, PDF, or image ou
 - If the argument is omitted, the current name and bound path are used.
 - If only a filename is supplied, the name is cleaned and the cloud file service determines the path.
 - For a path containing a slash, the .pptx extension is appended if missing.
-- `await app.tool("save_cloud", {path, name})` prefers a nonempty path.
+- `await app.exec("file.save", { path, name })` prefers a nonempty path.
 - On success, it returns ok, path, and name, and writes the path back to the current file.
 - Autosave is normally attempted after 1400 ms without edits; it may be delayed when offline or during conflicts.
 
@@ -41,10 +41,10 @@ return {current,themes};
 ## Apply a theme and save the current file
 
 ```js
-const r = await app.tool("apply_theme",{theme:"cobalt"});
+const r = await app.exec("format.theme", { theme: "cobalt" });
 if (!r.ok) throw Error(r.content);
 const file = await app.saveToCloud();
-return {file,saved:app.overview().saved};
+return { file, saved: app.overview().saved };
 ```
 
 ## Check the result

@@ -14,7 +14,7 @@ Apply headings, character styles, and multilevel lists using the document's actu
 ## Apply styles
 
 - `app.engine.setParagraphStyle(id)` applies to selected paragraphs.
-- Common IDs for first- and second-level headings are Heading1 and Heading2; confirm they exist first.
+- New writing documents include `Normal` and `Heading1` through `Heading6`. For imported documents with custom IDs, request `app.exec("format.style", {listAvailable: true})`.
 - Pass an empty string to restore the default paragraph style.
 - `app.engine.setCharacterStyle(id)` applies to the character selection.
 - `app.engine.createParagraphStyle(name, basedOn)` creates a style based on an existing paragraph style.

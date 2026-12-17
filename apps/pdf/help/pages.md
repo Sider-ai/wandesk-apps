@@ -18,7 +18,7 @@ Open a cloud-drive PDF, check editor status, and rotate, duplicate, and extract 
 - `app.editor.name` returns the filename; the displayed title may come from document metadata.
 - `app.editor.dirty` includes uncommitted drafts and saving status.
 - The return value of an open request does not replace checking the actual filename and pages.
-- The current public object provides neither a page count nor a page array; read page numbers from the interface.
+- Read `app.overview().pageCount` and `app.overview().page` after loading. Navigate with `await app.exec("page.goto", {page: 2})`.
 
 ## Organize pages
 
@@ -28,7 +28,7 @@ Open a cloud-drive PDF, check editor status, and rotate, duplicate, and extract 
 - Delete pages requires at least one page to remain; check the selection before deleting.
 - Extract pages removes duplicates and extracts pages in their original order; check the downloaded file separately.
 - Page assembly and content copying are subject to separate permissions.
-- Rotation, deletion, and extraction are internal operations and cannot be called directly from app.editor.
+- Use `await app.exec("page.rotate", {page: 1, degrees: 90})` for clockwise rotation. Supported angles are 90 (default), -90, 180 and 270. Use the interface for deletion and extraction.
 
 ## Open and confirm the target file
 

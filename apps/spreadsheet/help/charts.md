@@ -4,7 +4,7 @@ Create charts from data ranges, then use chart IDs to change legends, dimensions
 
 ## Create a chart
 
-- `await app.tool("create_chart", args)` uses data_range and type.
+- `await app.exec("chart.create", args)` uses data_range and type.
 - data_range is an A1 address and must contain valid data.
 - anchor_cell specifies the chart's upper-left corner and must be on the same worksheet as the data.
 - If the anchor is omitted, the engine positions the chart to the right of the used data.
@@ -22,8 +22,8 @@ Create charts from data ranges, then use chart IDs to change legends, dimensions
 
 ## Update a chart
 
-- Pass a chart ID or unique title as chart to `await app.tool("update_chart", args)`.
-- Use `get_sheet_details` or `get_workbook_info` to find the ID.
+- Pass a chart ID or unique title as chart to `await app.exec("chart.update", args)`.
+- Use `sheet.details` or `file.workbook_info` to find the ID.
 - width and height are in pixels, with minimums of 160 and 120, respectively.
 - legend accepts bottom, top, right, or none.
 - In each entry of the series_styles array, series is a name or a 1-based index.
@@ -33,18 +33,16 @@ Create charts from data ranges, then use chart IDs to change legends, dimensions
 ## Create a line chart from existing data
 
 ```js
-const r = await app.tool("create_chart",{data_range:"A1:C13",type:"line",
+await app.exec("chart.create",{data_range:"A1:C13",type:"line",
   title:"Monthly Trend",anchor_cell:"E2",series_in:"columns",first_column:"categories"});
-if (!r.ok) throw Error(r.content);
-return await app.tool("get_sheet_details",{sheet:app.overview().activeSheet});
+return await app.exec("sheet.details",{sheet:app.overview().activeSheet});
 ```
 
 ## Adjust a chart by its unique title
 
 ```js
 const series_styles = [{series:1,color:"#2563EB",line_width:2,marker_size:5}];
-const r = await app.tool("update_chart",{chart:"Monthly Trend",legend:"bottom",width:640,height:360,series_styles});
-if (!r.ok) throw Error(r.content);
+const r = await app.exec("chart.update",{chart:"Monthly Trend",legend:"bottom",width:640,height:360,series_styles});
 return r.content;
 ```
 
@@ -57,6 +55,7 @@ return r.content;
 
 ## Source files
 
+- `src/commands.js`
 - `src/lib/wandesk-app.js`
 - `src/core/aitools.js`
 - `src/core/charts.js`

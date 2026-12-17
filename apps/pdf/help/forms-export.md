@@ -4,7 +4,7 @@ Distinguish filling, design, flattening, and image export; wait for drafts and s
 
 ## Filling and design
 
-- `app.editor` exposes no field array or bulk assignment method.
+- Use `await app.exec("form.list")` for unknown field names. Fill known fields together with `await app.exec("form.fill", {values: {Name: "Alex", City: "Paris"}})`.
 - After opening a file, await `app.editor.ready`, then fill in the form controls on the page.
 - Filling and field design permissions are separate; being able to enter values does not imply permission to change field structure.
 - The design panel can add Text field, Check box, and Radio button.

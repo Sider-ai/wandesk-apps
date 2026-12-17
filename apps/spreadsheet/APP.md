@@ -1,42 +1,46 @@
 # Spreadsheets (`spreadsheet`)
 
-Edit workbooks, calculate formulas, format cells, and build tables and charts. Use `cells.read` to check calculated values and `app_screenshot` to verify charts and column widths.
+Use `await app.exec(id, args)` inside asynchronous `app_run` code. Commands throw on failure. Read `content` for values and formula results.
 
-Use `app` directly in asynchronous `app_run` code.
+## Constants & Direct-Build Reference (Zero-Probe)
 
-## Unified Command Registry (Discover Any Feature)
+- A new workbook starts with `Sheet1`. A1 addresses span columns A through XFD (16,384) and rows 1 through 1,048,576. Use `'May Sales'!B2` for names with spaces.
+- `cells.write` accepts up to 10,000 cells per rectangular batch. `cells.read` accepts 2,500. Use numeric values for amounts and fractions for percentages.
+- `format.cells` accepts `number_format` values `general`, `number`, `currency`, `percent`, `date`, `time`, `datetime`, `text`, `scientific`, or a custom code such as `#,##0.00`. Use `decimals` (0 to 10) and ISO `currency` codes.
+- Set `bold`, `italic`, `underline`, `strikethrough`, and `wrap` with booleans. Use `font_size` (6 to 72 pt) and `#RRGGBB` or `none` for `font_color` and `fill_color`.
+- `chart.create` types are `column`, `bar`, `line`, `area`, `pie`, `donut`, `scatter`, `combo`, `histogram`, `waterfall`, `radar`, `bubble`, `treemap`, `sunburst`, `boxWhisker`, `funnel`, `stock`, and `surface`.
 
-Commands follow `group.action` across eight groups — `file`, `edit`, `sheet`, `cells`, `format`, `table`, `chart`, and `view`.
+In one `app_run`, rename the blank sheet, add any other final sheets with `sheet.manage` and `{action:"add", sheet:"Data"}`, write data, fill formulas, format, chart, and call `saveToCloud`. Skip test sheets. For existing workbooks, target the intended sheet by name.
 
-- `app.commands()` lists groups, counts, and command IDs.
-- `app.commands("cells,format")` returns argument schemas for those groups. Use `"all"` or `"*"` for every command.
-- `app.commands("new_name")` searches IDs, groups, descriptions, and argument names. Native tool names such as `read_range` work too.
-- `await app.exec(id, args)` returns `{ ok: true, id, ...result }` or throws with a correction hint. Native tool results include `changed` and `content`.
-
-Search with `app.commands("<keyword>")` before concluding a feature is unavailable.
-
-## Fast-Lane L1 Shortcuts
-
-- `app.overview()` returns name, path, status, activeSheet, sheets, canUndo, and canRedo.
-- `await app.undo(steps?)` and `await app.redo(steps?)` use the editor history. Both default to one step and report the actual count.
-- `await app.exec("sheet.manage", { action: "rename", sheet: "Sheet1", new_name: "Sales" })` renames a sheet. For add, duplicate, activate, or delete, pass only `action` and `sheet`.
-- `await app.saveToCloud(nameOrPath)` or `await app.exec("file.save", { path })` saves an XLSX. Omit the target to use the current XLSX path or the app directory.
-- `await app.tool(name, args)` still runs native tools. Check `ok` before continuing. Use `app.wb.sheet(app.aiEnv.sheetId())` for direct worksheet access.
-
-## Example (One-Script Edit, Format & Save)
+## Monthly profit report in a new workbook
 
 ```js
-await app.exec("sheet.manage", { action: "add", sheet: "Monthly Report" });
-await app.exec("sheet.manage", { action: "activate", sheet: "Monthly Report" });
+await app.exec("sheet.manage", { action: "rename", sheet: "Sheet1", new_name: "Sales" });
 await app.exec("cells.write", {
-  start_cell: "A1",
-  values: [["Revenue", "Cost", "Profit"], [800, 300], [950, 400]]
+  start_cell: "Sales!A1",
+  values: [["Month", "Revenue", "Cost", "Profit"], ["Jan", 800, 300],
+           ["Feb", 950, 400], ["Mar", 1100, 420]]
 });
-await app.exec("cells.fill_formula", { range: "C2:C3", formula: "=A2-B2" });
-await app.exec("format.cells", { range: "A1:C1", bold: true });
-const { content } = await app.exec("cells.read", { range: "A1:C3" });
-return { content, saved: await app.saveToCloud() };
+await app.exec("cells.fill_formula", { range: "Sales!D2:D4", formula: "=B2-C2" });
+await app.exec("format.cells", {
+  range: "Sales!A1:D1", bold: true, fill_color: "#17365D", font_color: "#FFFFFF"
+});
+await app.exec("format.cells", {
+  range: "Sales!B2:D4", number_format: "currency", currency: "USD", decimals: 2
+});
+await app.exec("format.column_width", { sheet: "Sales", columns: "A:D", width: 120 });
+await app.exec("chart.create", {
+  data_range: "Sales!A1:D4", type: "column", title: "Monthly sales and profit",
+  anchor_cell: "Sales!F2", series_in: "columns", first_column: "categories"
+});
+return await app.saveToCloud("Sales.xlsx");
 ```
+
+## Editing an existing workbook
+
+- `app.overview()` gives the path, activeSheet, sheets, and history status. Use `await app.exec("cells.read", {range:"Sales!D2:D4"})` to verify calculated profit.
+- `await app.saveToCloud()` uses the current XLSX path when available. `await app.exec("file.save", {path})` targets a specific path.
+- `app.commands("cells,format")` lists schemas for those groups. Use `app.commands("all")` for the full registry. History shortcuts are `await app.undo()` and `await app.redo()`.
 
 ## Deep-Dive Topics (`app_help("spreadsheet", topic)`)
 

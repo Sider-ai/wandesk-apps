@@ -9,7 +9,7 @@ Highlight, underline, strike through, or add notes; save and exchange annotation
 - The Add comments panel offers Sticky note, Highlight text, Add text comment, and other actions.
 - Text markup requires selectable text. Use a sticky note to mark a location on a scanned page without a text layer.
 - Tools are subject to annotation permissions; check file permissions if the file is read-only.
-- The current editor exposes only a few operations, such as status and saving; it has no scripting entry point for adding annotations.
+- Use `await app.exec("annotate.note", {page: 1, x: 72, y: 144, text: "Review"})` for sticky notes. Coordinates are PDF points from the bottom left. Use the interface for text markup.
 
 ## Markup modes
 

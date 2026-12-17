@@ -4,6 +4,14 @@ Organize notebooks, groups, sections and pages. Edit rich text and ink, search a
 
 Use `app` directly in asynchronous `app_run` code.
 
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- Notebook → optional nested groups → section → page. Create sections with `notebookId` and optional group `parentId`. Pages require an unlocked `sectionId` and accept indentation `level` 0, 1 or 2.
+- `note.list`, `search.find` and `search.tags` accept `scope` values `"all"`, `"notebook:<id>"`, `"section:<id>"` or `"page:<id>"`. Use `folder.list` for unknown container IDs.
+- Supply at most one body field to `note.create` or `note.update` — escaped plain `text` (newlines become breaks), sanitized `html` or `outlines: [{html, x?, y?, w?}]`. Updates replace all text blocks when supplied and preserve them when omitted.
+- Outline defaults are `x = 48`, `y = 140 + 160 * i` for zero-based block index `i`, and `w = 640`. Use finite numbers and positive widths.
+- In one `app_run`, reuse known IDs or chain `folder.create_notebook` → `folder.create_section` → `note.create` with the full body. Open by `note.id` and await `note.flush`.
+
 ## Unified Command Registry (Discover Any Feature)
 
 Notes exposes a 2-layer Command Registry (`group.action`) across `note`, `folder`, `search`, `view`, `editor`, and `trash`.
@@ -13,8 +21,6 @@ Notes exposes a 2-layer Command Registry (`group.action`) across `note`, `folder
 - `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Use `result.note.id` to target a page. Invalid requests throw errors.
 
 **Rule** — Call `app.commands("<keyword>")` before reporting that a capability is unsupported.
-
-Use `folder.list` to locate sections. Scope searches with `"all"`, `"notebook:<id>"`, `"section:<id>"` or `"page:<id>"`. Supplying `text`, `html` or `outlines` to `note.update` replaces the page's text blocks. Omit all three to keep them.
 
 Editor commands act on the current page or selection. Some open interactive dialogs. Menu-only commands such as `editor.export` list options when called without arguments. Pass the chosen label as `option`.
 

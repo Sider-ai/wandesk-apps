@@ -7,13 +7,13 @@ Confirm cloud sync status and export images, PDFs, and editable files by board, 
 - `app.save({outlined = false} = {})` triggers a save but does not confirm that it was written to the cloud.
 - `await app.saveToCloud(title)` optionally accepts a new title; confirm the current board first.
 - A nonempty title is trimmed and truncated to 120 string code units.
-- `await app.tool("save_cloud", {title})` calls the same save entry point.
-- It returns ok, id, title, cloudSynced, and itemCount.
+- `await app.exec("file.save", {title})` calls the same save entry point.
+- `file.save` returns the board ID in `boardId`, while `app.saveToCloud()` returns it in `id`. Both report title, cloudSynced, and itemCount.
 - saveToCloud throws if no board is open; cloudSynced may be false if cloud drive is not connected.
 
 ## Export scope
 
-- `app.tools` lists callable actions; use Export board in the interface to export files.
+- Use Export board in the interface to export files.
 - board includes the entire board; distant objects may expand its bounds.
 - selection requires objects to be selected first; region requires an export region to be defined first.
 - frames exports by frame; check the order and scope.
@@ -33,10 +33,10 @@ Confirm cloud sync status and export images, PDFs, and editable files by board, 
 ## Confirm board scope before export
 
 ```js
-const b = await app.tool("get_board");
+const b = await app.exec("file.overview");
 if (!b.open) throw Error("Please open a board first");
-if (b.itemCount) app.fit();
-return {id:b.id,title:b.title,count:b.itemCount};
+if (b.itemCount) await app.exec("view.fit");
+return {boardId:b.boardId,title:b.title,count:b.itemCount};
 ```
 
 ## Keep the original title and check sync
@@ -58,6 +58,7 @@ return saved;
 
 ## Source files
 
+- `src/commands.js`
 - `src/main.js`
 - `src/features.js`
 - `src/export.js`
