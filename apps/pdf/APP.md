@@ -1,31 +1,39 @@
 # PDF Editor (`pdf`)
 
-Open PDFs from cloud drive to organize pages, annotate, and fill out forms. Page content is displayed by the rendering layer; use screenshots to check the layout.
+Open cloud PDFs, navigate and rotate pages, add notes, and fill forms. Use `app_screenshot` to verify rendered pages.
 
 Use `app` directly in asynchronous `app_run` code.
 
-## Common operations
+## Unified Command Registry (Discover Any Feature)
 
-- `await app.openPath(path)` opens a file by its absolute cloud-drive path and returns ok, path, and name.
-- `app.editor` is the current editor object, or null when no file is open.
-- `await app.editor.ready` waits for loading and initial view processing to finish.
-- `app.editor.name` reads the filename; `app.editor.dirty` indicates whether changes remain pending.
-- `await app.editor.save()` waits for saving to finish; then check dirty again.
+PDF Editor exposes a 2-layer Command Registry (`group.action`) across six groups — `file`, `edit`, `page`, `view`, `annotate`, and `form`.
 
-Use the editor interface for page operations, annotations, forms, and downloads. The current public object has no general-purpose tool dispatch method.
+- `app.commands()` lists groups and command IDs.
+- `app.commands(query)` returns parameter schemas for a group, several groups (`"page,view"`), a keyword (`"note"`), or `"all"`.
+- `await app.exec(id, args)` runs a command. Page numbers start at 1. Zoom accepts factors from 0.25 to 4, `"fit"` for width, or `"page"` for the entire page.
 
-## Example
+**Rule** — Search `app.commands("<keyword>")` before claiming a feature is unsupported.
+
+## Fast-Lane L1 Shortcuts
+
+- `app.overview()` returns open status, path, name, page, pageCount, zoom, dirty, canUndo, and canRedo.
+- `await app.openPath(path)` opens an absolute cloud path. `app.editor` is the live editor or null. Wait for `app.editor.ready` before inspecting a newly opened file.
+- `await app.undo(steps?)` and `await app.redo(steps?)` use the editor's history.
+- `await app.exec("form.list")` lists fields for `form.fill`. The PDF's permissions govern edits.
+- `await app.editor.save()` waits for saving. Check `app.editor.dirty` afterward.
+
+## Example (Open, Annotate & Save)
 
 ```js
-if (app.editor?.dirty) throw Error("Please resolve changes to the current file first");
-const opened = await app.openPath("/Documents/Report.pdf");
-const e = app.editor;
-if (!e) throw Error("No PDF is open");
-await e.ready;
-return {path:opened.path,name:e.name,dirty:e.dirty};
+if (app.overview().dirty) throw Error("Resolve pending changes first.");
+await app.exec("file.open", { path: "/Documents/Report.pdf" });
+await app.exec("page.goto", { page: 1 });
+await app.exec("view.zoom", { zoom: "page" });
+await app.exec("annotate.note", { x: 72, y: 144, text: "Verify this figure." });
+return await app.exec("file.save");
 ```
 
-## Guides
+## Deep-Dive Topics (`app_help("pdf", topic)`)
 
 - [Opening and organizing pages](help/pages.md) (`pages`) Open a cloud-drive PDF, check editor status, and rotate, duplicate, and extract pages in the page grid.
 - [Text markup and annotations](help/annotations.md) (`annotations`) Highlight, underline, strike through, or add notes; save and exchange annotations.

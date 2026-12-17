@@ -1,3 +1,4 @@
+import { createNotesCommands } from './commands.js';
 import './styles/tokens.css';
 import './styles/icons.css';
 import './styles/components.css';
@@ -69,7 +70,9 @@ async function startApp(backend, user, env) {
       await window.wandesk.exit();
     } catch (error) { app.reportError(error); }
   });
+  const { commands, exec } = createNotesCommands(store, app);
   window.wandesk?.app?.expose?.({
+    commands, exec,
     store,
     ui: app,
     listNotebooks: () => store.notebooks || [],

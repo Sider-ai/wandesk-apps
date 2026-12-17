@@ -7690,6 +7690,44 @@ function wandeskEnv() {
     selectionIds: () => (doc ? [...selectionIds()] : []),
     theme: () => theme,
     edit: wandeskEdit,
+    historyState: () => ({
+      canUndo: Boolean(history.past.length),
+      canRedo: Boolean(history.future.length),
+    }),
+    undo: (steps) => restoreHistory("undo", steps),
+    redo: (steps) => restoreHistory("redo", steps),
+    setView,
+    present,
+    setColorMode,
+    setVisible: (item, visible) => {
+      if (item === "selectionPane") {
+        if (selectionPaneOpen() !== visible) toggleSelectionPane();
+        return selectionPaneOpen();
+      }
+      show(item, visible);
+      return showing(item);
+    },
+    zoom: (level) => {
+      if (level === "in" || level === "out") stepZoom(level === "in" ? 1 : -1);
+      else setZoom(level);
+      return { zoom: zoomFactor(), fit: viewZoom() ? viewZoom().isFit() : zoom === "fit" };
+    },
+    setAlignToSlide: (on) => formatTools.setAlignToSlide(on),
+    arrange: (action, value) => {
+      if (action === "regroup") return formatTools.regroup();
+      const obj = currentShape();
+      if (!obj) return;
+      switch (action) {
+        case "align": return alignSelection(value);
+        case "distribute": return distributeSelection(value);
+        case "group": return groupSelection();
+        case "ungroup": return ungroupSelection();
+        case "rotate": return formatTools.rotate(value === "right" ? 90 : -90);
+        case "flip":
+          if (["shape", "picture"].includes(P.getShapeKind(obj)))
+            return flipObject(obj, value);
+      }
+    },
     withTextBody,
     setText: (obj, value) => setText(obj, value),
     textColor: (target) =>
@@ -7705,7 +7743,7 @@ function wandeskEnv() {
       replaceInShape(shape, regex, replacement),
     replaceInCell: (cell, regex, replacement) =>
       replaceInCell(cell, regex, replacement),
-    select: (part, ids) => showObjects(part, ids).catch(fail),
+    select: showObjects,
     goToSlide: (n) => {
       const target = P.getSlides(doc.pres)[n - 1];
       if (target) chooseSlide(target).catch(fail);
@@ -8461,8 +8499,9 @@ function restoreHistory(direction, steps = 1) {
   const active = doc;
   const action = mutationTail
     .then(async () => {
-      if (!active || doc !== active || readOnlyDocument()) return;
+      if (!active || doc !== active || readOnlyDocument()) return 0;
       const part = P.getSlidePartName(slide());
+      let count = 0;
       let pres = null,
         place = null;
       // Several steps go back as one: the slide shows only where they end.
@@ -8470,6 +8509,7 @@ function restoreHistory(direction, steps = 1) {
         const undone = editPlaces.get(history.step)?.before;
         const next = await history[direction]();
         if (!next) break;
+        count++;
         pres = next;
         place =
           (direction === "undo"
@@ -8507,6 +8547,7 @@ function restoreHistory(direction, steps = 1) {
         theme = history.state;
         await afterHistory(place);
       }
+      return count;
     })
     .catch(fail)
     .finally(() => pendingMutations--);
@@ -14184,7 +14225,7 @@ function flipObject(obj, axis) {
       ? selectedApart().filter(flippable)
       : [obj]
   ).map(P.getShapeId);
-  mutateSlide(P.getShapeSlide(obj), (targetSlide) => {
+  return mutateSlide(P.getShapeSlide(obj), (targetSlide) => {
     const parents = groupParents(targetSlide);
     const list = ids
       .map((id) => P.findShapeById(targetSlide, id))
@@ -15847,7 +15888,7 @@ function alignSelection(edge) {
   const items = selectedApart();
   if (!items.length) return;
   const ids = items.map(P.getShapeId);
-  mutateSlide(slide(), (target) => {
+  return mutateSlide(slide(), (target) => {
     const size = currentSize();
     const parents = groupParents(target);
     const list = ids.map((id) => P.findShapeById(target, id)).filter(Boolean);
@@ -15895,7 +15936,7 @@ function distributeSelection(axis) {
   const toSlide = formatTools.alignToSlide();
   if (items.length < distributeMinimum()) return;
   const ids = items.map(P.getShapeId);
-  mutateSlide(slide(), (target) => {
+  return mutateSlide(slide(), (target) => {
     const parents = groupParents(target);
     // A turned object takes the room the slide shows it in.
     const list = ids
@@ -15941,7 +15982,7 @@ function groupSelection() {
   const items = selectedShapes();
   if (items.length < 2) return;
   const ids = items.map(P.getShapeId);
-  mutateSlide(slide(), (target) => {
+  return mutateSlide(slide(), (target) => {
     const parents = groupParents(target);
     const list = ids.map((id) => P.findShapeById(target, id)).filter(Boolean);
     if (list.length < 2) return SKIP_MUTATION;
@@ -15974,7 +16015,7 @@ function ungroupSelection() {
   const primaryId = P.getShapeId(currentShape());
   // Regroup puts back the group that had the handles, or else the last.
   const remembered = ids.includes(primaryId) ? primaryId : ids.at(-1);
-  mutateSlide(slide(), (targetSlide) => {
+  return mutateSlide(slide(), (targetSlide) => {
     const released = [];
     let regroupIds = null;
     for (const id of ids) {

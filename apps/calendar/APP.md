@@ -1,26 +1,41 @@
 # Calendar (`calendar`)
 
-Read `help/database.md` with `app_help(app_id="calendar", topic="database")` before using `db_sql` with `database="calendar"`. Check relationships and revision fields before writing. No open window is required.
+Schedule events and tasks, manage recurring meetings, import or export iCalendar data, and navigate the calendar.
 
+Use `app` directly in asynchronous `app_run` code.
 
-Cloud calendar and task scheduler supporting batch event CRUD and day/week/month/agenda view switching. Control via `app_run(app_id="calendar", code)`.
+## Unified Command Registry (Discover Any Feature)
 
-## Exposed `app` API
-- `app.listEvents(from?, to?)`: List all events or events within a date range (ISO string or `Date`).
-- `await app.saveEvent(input)`: Create or update an event and refresh the UI.
-  - Fields: `{ title, start, end, allDay?: false, location?, description?, color?, id? }` (`start`/`end` accept ISO strings like `'2026-12-14T10:00:00'` or ms timestamps).
-- `await app.deleteEvent(id)`: Delete an event.
-- `app.listTasks()` / `await app.saveTask(input)`: Read or create calendar tasks.
-- `app.showDate(date, view = 'week')`: Navigate to a date (`'2026-12-14'`) and view (`'day' | 'week' | 'month' | 'agenda'`).
+Calendar exposes a 2-layer Command Registry (`group.action`) across `event`, `task`, and `view`.
 
-## Golden Pattern
+- `app.commands()` lists groups and command IDs.
+- `app.commands(query)` returns parameter schemas for `"all"`, a group, comma-separated groups such as `"event,view"`, or a keyword such as `"reminders"`.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Use `result.event.id` or `result.task.id` for subsequent edits. Invalid requests throw errors.
+
+**Rule** — Call `app.commands("<keyword>")` before reporting that a capability is unsupported.
+
+Use ISO dates, ISO date-times or epoch milliseconds in commands. Date-only values start at local midnight. Without dates, `event.list` returns series masters. With both `from` and `to`, it expands occurrences up to the exclusive end. Use an occurrence ID for one instance or add `future: true` to change the remaining series.
+
+## Fast-Lane L1 Shortcuts
+
+- `app.listEvents(from?, to?)` reads events. Use Date objects or ISO strings for ranges.
+- `await app.saveEvent({ id?, title, start, end, allDay?, location?, description?, color? })` saves an event. Pass epoch milliseconds to this shortcut.
+- `await app.deleteEvent(id)` deletes a stored event.
+- `app.listTasks()` and `await app.saveTask({ id?, title, due?, done?, notes? })` read and save calendar tasks. Pass milliseconds for due dates.
+- `app.showDate(date, view?)` displays a day, 4day, week, month, year or agenda view. The default is week.
+- `app.store` and `app.ui` expose the live store and controller.
+
+## Example (Schedule a Meeting and Show Its Week)
+
 ```js
-const meetings = [
-  { title: 'Product Sync', start: '2026-12-14T10:00:00', end: '2026-12-14T11:00:00', location: 'Room A' },
-  { title: 'Design Review', start: '2026-12-15T14:00:00', end: '2026-12-15T15:30:00' },
-];
-const saved = [];
-for (const m of meetings) saved.push(await app.saveEvent(m));
-app.showDate('2026-12-14', 'week');
-return { count: saved.length, ids: saved.map((e) => e.id) };
+const { event } = await app.exec("event.create", {
+  title: "Product sync", start: "2026-12-14T10:00:00",
+  end: "2026-12-14T11:00:00", reminders: [15]
+});
+await app.exec("view.show", { date: event.start, view: "week" });
+return event.id;
 ```
+
+## Deep-Dive Topics (`app_help("calendar", topic)`)
+
+- [Database](help/database.md) (`database`) Read before using `db_sql` with `database="calendar"`. Check relationships and revisions before writing. No open window is required.

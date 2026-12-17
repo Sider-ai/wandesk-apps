@@ -104,7 +104,7 @@ import {
 } from "./text-blocks.js";
 import { createTextEditor } from "./text-editor.js";
 import { TEXT_STYLE_KEYS, equalTextRuns, formatTextRuns, textSegments, textDifference } from "./rich-text.js";
-import { commandEntries, addCommands } from "./commands.js";
+import { commandEntries, addCommands, createWhiteboardCommands } from "./commands.js";
 import { createCommandPalette } from "./command-palette.js";
 import { createContextMenu, ALIGN_MENU } from "./context-menu.js";
 import { installTooltips } from "./tooltips.js";
@@ -10980,7 +10980,7 @@ async function action(a) {
       return changeView(a);
   }
 }
-function changeView(a) {
+function changeView(a, zoom) {
   if (a === "fit") return fit();
   if (a === "zoom-selection") {
     if (selection.size)
@@ -10991,7 +10991,7 @@ function changeView(a) {
   view = zoomAt(
     view,
     { x: r.width / 2, y: r.height / 2 },
-    a === "reset-zoom" ? 1 : zoomStep(view.z, a === "zoom-in"),
+    zoom ?? (a === "reset-zoom" ? 1 : zoomStep(view.z, a === "zoom-in")),
   );
   draw();
 }
@@ -11868,12 +11868,36 @@ try {
       ok: true,
       id: current.id,
       title: current.title,
-      cloudSynced: Boolean(window.wandesk?.fs && cloudIds.has(current.id)),
+      cloudSynced: Boolean(window.wandesk?.fs && cloudStamps.has(current.id) && cloudStamps.get(current.id) === current.updated && !pendingCloud.has(current.id)),
       itemCount: current.items.length,
     };
   };
 
+  const overview = () => ({
+    boardId: current?.id ?? null,
+    title: current?.title ?? null,
+    itemCount: current?.items.length ?? 0,
+    zoom: current ? view.z : null,
+    canUndo: Boolean(current && history.past.length),
+    canRedo: Boolean(current && history.future.length),
+  });
+  const { commands, exec } = createWhiteboardCommands({
+    current: () => current,
+    readOnly: isSharedReadOnly,
+    overview,
+    tool: runWhiteboardTool,
+    action,
+    fit,
+    mutate,
+    selectionOptions,
+    zoom: (zoom) => changeView("zoom", zoom),
+  });
   window.wandesk?.app?.expose?.({
+    commands,
+    exec,
+    overview,
+    undo: (steps) => exec("edit.undo", { steps }),
+    redo: (steps) => exec("edit.redo", { steps }),
     get current() {
       return current;
     },

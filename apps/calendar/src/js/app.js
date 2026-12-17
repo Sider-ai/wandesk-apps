@@ -1119,6 +1119,11 @@ export function createApp(root, { store, user, contacts = null, meetings = null 
 
   return {
     render,
+    currentView: () => ({ date: state.cursor.toISOString(), view: state.view }),
+    shiftCursor,
+    goToday,
+    openAtItem,
+    openSearch: () => search.open(),
     /** Navigate without changing the user's saved default view. */
     showDate(date, view = 'week') {
       state.cursor = startOfDay(date);

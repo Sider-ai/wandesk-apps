@@ -1,30 +1,46 @@
 # Presentations (`presentation`)
 
-Edit PPTX files, layouts, and themes. Use slide snapshots to check structure and screenshots to check for text overflow and overlapping objects.
+Edit PowerPoint (`.pptx`) decks, arrange slide objects, and insert native charts and cloud images. Use `slide.read` to inspect object IDs and `app_screenshot` to check for overlap or text overflow.
 
 Use `app` directly in asynchronous `app_run` code.
 
-## Common operations
+## Unified Command Registry (Discover Any Feature)
 
-- `app.overview()` returns slideCount, slideIndex, theme, snapshot, name, path, and saved.
-- `app.slides` is equivalent to `app.P.getSlides(app.pres)`. Array indices start at 0; tool slide numbers start at 1.
-- `await app.tool("read_slide", {slide:1})` shows object IDs, positions, and text.
-- `await app.tool("add_slide", {layout:"title",title:"Quarterly Review"})` inserts a slide after the current one.
-- `await app.tool("set_text", {slide,id,text})` changes a text object.
-- `await app.saveToCloud(nameOrPath)` explicitly saves the PPTX; check the returned path.
+Commands use `group.action` across seven groups — `file`, `edit`, `slide`, `insert`, `format`, `arrange`, and `view`.
 
-## Example
+- `app.commands()` lists groups, counts, and command IDs.
+- `app.commands("insert")` or `app.commands("slide,arrange")` returns summaries and argument schemas. Use `"all"` or `"*"` for every command.
+- `app.commands("series")` searches IDs, groups, summaries, and argument names. Search before assuming a feature is unavailable.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Unknown IDs suggest nearby commands. Tool results include `content` and `changed`.
+
+Use 1-based slide numbers, inches for placement, points for font sizes, and six-digit hex colors. Run `edit.select` with `{ slide, ids }` before aligning or grouping objects.
+
+## Fast-Lane L1 Shortcuts
+
+- `app.overview()` reports the file path, save state, slide count, zero-based slide index, theme, snapshot, `canUndo`, and `canRedo`.
+- `await app.addChart({ slide, kind, categories, series, x, y, w, h })` inserts an editable chart. You can also pass a native `spec`.
+- `await app.addImage("/Pictures/photo.png", { slide, x, y, w, h, fit: "contain" })` reads a cloud image. Both media shortcuts default to the current slide, return `shapeId`, and record one undo step each.
+- `await app.undo(steps?)` and `await app.redo(steps?)` return the actual step count and updated history flags.
+- `await app.saveToCloud(nameOrPath?)` saves the PPTX and returns its cloud path.
+- `app.tool(name, args)`, `app.P`, `app.pres`, and the zero-based `app.slides` array remain available for native operations.
+
+## Example (Append a Chart Slide and Save)
 
 ```js
-const position = app.slides.length + 1;
-const r = await app.tool("add_slide",{layout:"content",position,title:"Plan",body:"Confirm budget\nSchedule delivery"});
-if (!r.ok) throw Error(r.content);
-return await app.tool("read_slide",{slide:position});
+const slide = app.slides.length + 1;
+await app.exec("slide.add", { position: slide, layout: "blank" });
+await app.addChart({
+  slide, kind: "column", title: "Revenue", categories: ["Q1", "Q2"],
+  series: [{ name: "Revenue", values: [12, 18] }],
+  x: 1, y: 1, w: 8, h: 5,
+});
+await app.exec("edit.select", { slide });
+return await app.saveToCloud();
 ```
 
-## Guides
+## Deep-Dive Topics (`app_help("presentation", topic)`)
 
-- [Slide order and layouts](help/slides-layout.md) (`slides-layout`) Choose title, content, column, or blank layouts; insert and move slides and check their order.
-- [Shapes, text, and tables](help/shapes-text.md) (`shapes-text`) Position objects in inches, set font sizes and outlines in points, and edit text by ID.
-- [Images and native charts](help/media-charts.md) (`media-charts`) Read image bytes and series data through the presentation engine and insert charts in an edit transaction.
-- [Themes, saving, and export](help/themes-export.md) (`themes-export`) Choose a supported theme and distinguish cloud PPTX, PDF, and image output.
+- [Slide order and layouts](help/slides-layout.md) (`slides-layout`) Choose layouts and move slides.
+- [Shapes, text, and tables](help/shapes-text.md) (`shapes-text`) Position objects and edit text by ID.
+- [Images and native charts](help/media-charts.md) (`media-charts`) Inspect image bytes and chart series.
+- [Themes, saving, and export](help/themes-export.md) (`themes-export`) Choose themes and export formats.

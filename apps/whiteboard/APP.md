@@ -1,30 +1,40 @@
 # Whiteboard (`whiteboard`)
 
-Create flowcharts and collaborative boards. Read canvas objects with get_board and use screenshots to check layout and overlaps.
+Create diagrams and collaborative boards. Inspect canvas objects with `file.overview` and use `app_screenshot` to check spacing and overlaps.
 
 Use `app` directly in asynchronous `app_run` code.
 
-## Common operations
+## Unified Command Registry (Discover Any Feature)
 
-- `await app.tool("list_boards")` lists boards and currentId.
-- `await app.tool("open_board", {id})` opens the specified board.
-- `await app.tool("get_board")` returns a summary of objects on the current board; see `app.current.items` for full properties.
-- `await app.tool("create_board", {title,items})` creates and opens a board.
-- `await app.tool("add_items", {items})` appends objects, creating a board if none is open.
-- `await app.saveToCloud(title)` can rename the board and attempt to sync it; check cloudSynced.
+Whiteboard exposes a 2-layer Command Registry (`group.action`) across six groups — `file`, `edit`, `insert`, `format`, `arrange`, and `view`.
 
-## Example
+- `app.commands()` lists groups and command IDs.
+- `app.commands(query)` returns parameter schemas for a group, several groups (`"insert,arrange"`), a keyword (`"connector"`), or `"all"`.
+- `await app.exec(id, args)` runs a command. Use canvas coordinates and signed arrow offsets. The result identifies the command in `id` and the board in `boardId`.
+
+**Rule** — Search `app.commands("<keyword>")` before claiming a feature is unsupported.
+
+## Fast-Lane L1 Shortcuts
+
+- `app.overview()` returns the board ID, title, item count, zoom, `canUndo`, and `canRedo`.
+- `await app.undo(steps?)` and `await app.redo(steps?)` use the board's edit history.
+- `await app.tool("list_boards")` and `await app.tool("open_board", { id })` list and open boards. All legacy tools remain available through `app.tools` and `app.tool`.
+- `await app.tool("get_board")` summarizes items. Inspect `app.current.items` for full properties.
+- `await app.saveToCloud(title?)` optionally renames the board and attempts to sync it. Check `cloudSynced` before reporting success.
+
+## Example (Create, Connect & Save)
 
 ```js
-const items = [
-  {type:"rect",x:80,y:80,w:160,h:80,text:"Submit"},
-  {type:"arrow",x:240,y:120,w:100,h:0,endCap:"arrow"},
-  {type:"diamond",x:340,y:60,w:180,h:120,text:"Approved?"}
-];
-return await app.tool("create_board",{title:"Approval workflow",items});
+await app.exec("file.create", { title: "Approval workflow", items: [
+  { type: "rect", x: 80, y: 80, w: 160, h: 80, text: "Submit" },
+  { type: "diamond", x: 340, y: 60, w: 180, h: 120, text: "Approved?" }
+] });
+await app.exec("insert.connector", { x: 240, y: 120, w: 100, h: 0 });
+await app.exec("view.fit");
+return await app.exec("file.save");
 ```
 
-## Guides
+## Deep-Dive Topics (`app_help("whiteboard", topic)`)
 
 - [Boards and objects](help/elements.md) (`elements`) Create, append, update, and delete objects; check IDs and the actual number written.
 - [Layout and connectors](help/layout-connectors.md) (`layout-connectors`) Place nodes using canvas coordinates and calculate horizontal, vertical, and reverse arrows.

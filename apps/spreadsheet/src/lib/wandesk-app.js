@@ -1,3 +1,4 @@
+import { createSpreadsheetCommands } from '../commands.js';
 import { runTool } from '../core/aitools.js';
 
 export function registerWandeskApp(wb, env) {
@@ -26,6 +27,8 @@ export function registerWandeskApp(wb, env) {
     name: env.doc?.name || '',
     path: env.doc?.path || null,
     status: env.doc?.status || '',
+    canUndo: wb.canUndo(),
+    canRedo: wb.canRedo(),
     activeSheet: wb.sheet(aiEnv.sheetId())?.name,
     sheets: wb.sheets.map((s) => ({ id: s.id, name: s.name })),
   });
@@ -36,7 +39,7 @@ export function registerWandeskApp(wb, env) {
       if (typeof env.saveToCloud !== 'function') throw new Error('Cloud save is unavailable.');
       return env.saveToCloud(nameOrPath, fs);
     };
-    return {
+    const app = {
       wb,
       doc: env.doc,
       env,
@@ -54,6 +57,21 @@ export function registerWandeskApp(wb, env) {
           content: typeof res?.content === 'string' ? res.content : String(res?.content ?? ''),
         };
       },
+    };
+    const move = (action, steps) => {
+      const count = env.moveHistory ? env.moveHistory(action, steps) : wb[action + 'Steps'](steps);
+      aiSheet = env.sheetId();
+      return count;
+    };
+    const { commands, exec } = createSpreadsheetCommands({
+      overview, saveToCloud, tool: app.tool,
+      undo: steps => move('undo', steps),
+      redo: steps => move('redo', steps),
+    });
+    return {
+      ...app, commands, exec,
+      undo: steps => exec('edit.undo', { steps }),
+      redo: steps => exec('edit.redo', { steps }),
     };
   });
 }

@@ -667,6 +667,10 @@ export class App {
   }
 
   /** Locks a protected section and closes its page if it is open. */
+  openSectionProtection(id) {
+    features.passwordDialog(this, this.store.section(id));
+  }
+
   async lockSection(id) {
     if (this.state.sectionId === id) {
       this.editor.flush();
@@ -1262,15 +1266,19 @@ export class App {
 
   // ------------------------------------------------------------ commands & keys
 
-  runCommand(id, arg) {
+  runCommand(id, arg, strict = false) {
     const c = this.commands.get(id);
     if (!c) return;
     this.updateFormatSoon?.cancel?.();
     this.format = this.editor.page ? queryFormat() : { editable: false };
     if (this.format.editable && !this.editor.scroller.contains(this.format.root)) this.format = { editable: false };
-    if (c.enabled && !c.enabled(this, arg)) return;
+    if (c.enabled && !c.enabled(this, arg)) {
+      if (strict) throw new Error('Action unavailable. Check the open page, caret or selection.');
+      return;
+    }
     hideTooltip();
     this.ribbon?.el.classList.remove('peek');
+    if (strict) return Promise.resolve(c.run(this, arg)).finally(() => this.updateFormatSoon?.());
     try {
       const result = c.run ? c.run(this, arg) : null;
       if (result?.catch) result.catch((err) => this.reportError(err));

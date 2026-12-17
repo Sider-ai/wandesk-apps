@@ -827,11 +827,11 @@ function findText(pres, args) {
   return `${plural(total, "match", "matches")} for ${quote(query)}${total > out.length ? ` (the first ${out.length} shown)` : ""}:\n${out.join("\n")}`;
 }
 
-function select(pres, args, env) {
+async function select(pres, args, env) {
   const slide = slideAt(pres, args.slide, env);
   const ids = Array.isArray(args.ids) ? args.ids.map(Number) : [];
   const found = ids.filter((id) => P.findShapeById(slide, id));
-  env.select(P.getSlidePartName(slide), found);
+  await env.select(P.getSlidePartName(slide), found);
   const missing = ids.filter((id) => !found.includes(id));
   return `Showing slide ${slideNumber(pres, slide)}${found.length ? ` with ${plural(found.length, "object")} selected` : ""}.${missing.length ? ` No objects with ids ${missing.join(", ")}.` : ""}`;
 }

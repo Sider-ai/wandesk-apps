@@ -1666,6 +1666,13 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
     }, { section });
   }
 
+  function moveHistory(action, steps) {
+    historyMove = action;
+    revealFrom = wb.version;
+    try { return action === 'undo' ? wb.undoSteps(steps) : wb.redoSteps(steps); }
+    finally { historyMove = 'push'; revealFrom = null; }
+  }
+
   function run(cmd, arg) {
     if (!ENTRY_FORMAT_COMMANDS.has(cmd) || !grid?.editing) return runCommand(cmd, arg);
     const mark = wb.historyTop;
@@ -3007,10 +3014,7 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
       case 'undoSteps': case 'redoSteps': {
         // As undo and redo: the sheet behind an open edit waits for the edit, which is neither thrown away nor committed.
         if (grid.editing) { keepFocus(); return; }
-        historyMove = cmd === 'undoSteps' ? 'undo' : 'redo';
-        revealFrom = wb.version;
-        let n;
-        try { n = wb[cmd](Number(arg) || 1); } finally { historyMove = 'push'; revealFrom = null; }
+        const n = moveHistory(cmd === 'undoSteps' ? 'undo' : 'redo', Number(arg) || 1);
         toast(cmd === 'undoSteps' ? t('editor.history.undid', { count: n }) : t('editor.history.redid', { count: n }), { icon: cmd === 'undoSteps' ? 'undo' : 'redo', duration: 1500 });
         keepFocus();
         return;
@@ -6419,6 +6423,11 @@ export function editorView({ doc, goHome, openPath, newDoc, templateDoc, importF
   // The Wandesk app hook acts on the workbook directly; what only the editor knows comes through this environment.
   if (P.hasAI()) registerWandeskApp(wb, {
     doc,
+    moveHistory(action, steps) {
+      if (grid.editing) throw new Error('Finish editing the current cell before changing history.');
+      if (automate?.running) throw new Error('Wait for the running script to finish before changing history.');
+      return moveHistory(action, steps);
+    },
     saveToCloud: (nameOrPath, fs) => doc.saveToCloud(nameOrPath, fs),
     sheetId: () => grid.sheetId,
     selection: () => ({ sheetId: grid.sheetId, range: { ...grid.range } }),

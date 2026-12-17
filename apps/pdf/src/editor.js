@@ -4121,13 +4121,14 @@ export function createEditor({
   let historyTail = Promise.resolve(),
     pendingHistory = 0;
   function history(action) {
+    if (action !== 'undo' && action !== 'redo') throw new Error('Use undo or redo.');
     // Keyboard commands can arrive while a previous edit or history step redraws the PDF.
     // Preserve their order, including mixed Undo/Redo, and let output wait for the queue.
     pendingHistory++;
     const task = historyTail
       .then(async () => {
         await idle(false);
-        if (!destroyed) await applyHistory(action);
+        if (!destroyed) return applyHistory(action);
       })
       .finally(() => pendingHistory--);
     // A failed step is reported by its caller, but must not poison later commands.
@@ -4137,7 +4138,7 @@ export function createEditor({
   async function applyHistory(action) {
     if (action === 'undo' && (pageImages.dirty || pageImages.active)) {
       pageImages.cancel();
-      return;
+      return true;
     }
     // The draft held the focus when undone from the keyboard; the page takes it then. A pressed
     // Undo button keeps it, also once it has nothing more to undo (see setStepOff).
@@ -4150,19 +4151,19 @@ export function createEditor({
     if (action === 'undo' && pendingTextEdit()) {
       await finishTextEdit(false);
       focusPage();
-      return;
+      return true;
     }
     // A note being typed is undone by discarding the draft, as text is; committing it first
     // would only put the unwanted note on the redo stack.
     if (action === 'undo' && pendingNoteEdit()) {
       closeNoteEditor();
       focusPage();
-      return;
+      return true;
     }
     // The Redo button is disabled while a draft is pending; the shortcut must match it
     // instead of committing the draft as a side effect.
     if (action === 'redo' && (pendingTextEdit() || pendingNoteEdit() || pageImages.dirty)) return;
-    if (pageForms[action]()) return;
+    if (pageForms[action]()) return true;
     if (pageForms.draft.dirty) return;
     await finishDrafts();
     const undone = session.revision;
@@ -4194,7 +4195,9 @@ export function createEditor({
         else if (onObject && !destroyed && document.activeElement === document.body)
           overlay.focus({ preventScroll: true });
       }
+      return true;
     }
+    return false;
   }
   async function setTool(next) {
     const permission = toolPermission(next);
@@ -14933,8 +14936,37 @@ export function createEditor({
       await showDestination({ page: view.page, left: view.left, top: view.top });
     updateStatus();
   }
+  // Use the same draft, permission, signed-document and history paths as the UI.
+  async function commandEdit(operation, permission, fields) {
+    await idle();
+    await finishDrafts();
+    if (destroyed || pageForms.draft.dirty) throw new Error('Could not finish the current edit.');
+    let committed = false;
+    await mutate(operation, null, permission, { fields, onCommit: () => { committed = true; } });
+    if (!committed) throw new Error('The PDF edit was cancelled or made no change.');
+  }
+
   return {
     ready,
+    get path() { return path; },
+    get pageCount() { return pageCount; },
+    get page() { return pageIndex + 1; },
+    get zoom() { return Number(scaleMode) || scaleMode; },
+    get canUndo() { return !stepOff(undoButton); },
+    get canRedo() { return !stepOff(redoButton); },
+    history,
+    navigate,
+    setZoom,
+    rotatePage: (index, degrees) => commandEdit(doc => rotatePages(doc, [index], degrees), 'assemble'),
+    addNote: (index, note) => commandEdit(doc => addNote(doc, index, note), 'annotate'),
+    async listFields() {
+      requireAccess('fill');
+      await idle();
+      const doc = await workingDocument();
+      if (!doc) throw new Error('The PDF changed while reading fields. Retry form.list.');
+      return listFields(doc).filter(field => !field.button);
+    },
+    fillFields: values => commandEdit(doc => fillFields(doc, values), 'fill', Object.keys(values)),
     get dirty() {
       return (
         session.dirty ||

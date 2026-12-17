@@ -1,3 +1,4 @@
+import { createPdfCommands } from './commands.js';
 import './style.css';
 import './shell/shell.css';
 import './glass-icons.css';
@@ -1240,14 +1241,24 @@ const initWandesk = async () => {
 };
 if (globalThis.wandesk) initWandesk();
 else window.addEventListener('load', initWandesk, { once: true });
+async function openPath(path) {
+  const name = String(path).split('/').pop() || 'document.pdf';
+  const previous = editor;
+  await openDesktopItems([{ path, name }]);
+  if (!editor || editor === previous || (isPdfName(name) && editor.path !== path))
+    throw new Error('Opening the file was cancelled or interrupted.');
+  return { ok: true, path, name };
+}
+
+const { commands, exec, overview } = createPdfCommands({ getEditor: () => editor, openPath });
 window.wandesk?.app?.expose?.({
   get editor() {
     return editor || null;
   },
-  openPath: async (path) => {
-    const blob = await window.wandesk.fs.read(path);
-    const name = String(path).split('/').pop() || 'document.pdf';
-    await openDesktopItems([{ path, name, read: async () => blob }]);
-    return { ok: true, path, name };
-  },
+  openPath,
+  commands,
+  exec,
+  overview,
+  undo: (steps) => exec('edit.undo', { steps }),
+  redo: (steps) => exec('edit.redo', { steps }),
 });

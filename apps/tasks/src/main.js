@@ -1,3 +1,4 @@
+import { createTasksCommands } from './commands.js';
 import './styles/index.css';
 import { el } from './lib/dom.js';
 import { icon } from './ui/icons.js';
@@ -94,7 +95,9 @@ async function boot() {
   // Settings win over the pre-paint localStorage value (they sync across devices).
   applyTheme(store.settings.theme || 'system');
   mountShell(appRoot);
+  const { commands, exec } = createTasksCommands(store, applyTheme);
   window.wandesk?.app?.expose?.({
+    commands, exec,
     store,
     listLists: () => store.lists || [],
     listTasks: () => store.tasks || [],

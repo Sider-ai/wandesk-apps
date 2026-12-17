@@ -1,3 +1,4 @@
+import { createCalendarCommands } from './commands.js';
 import { database } from './database.js';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -172,7 +173,9 @@ async function bootInner() {
     // works on the open web too.
     const meetings = createMeetings();
     const app = createApp(root, { store, user, contacts, meetings });
+    const { commands, exec } = createCalendarCommands(store, app);
     window.wandesk?.app?.expose?.({
+      commands, exec,
       store,
       ui: app,
       listEvents: (from, to) => (from && to ? store.getEventsInRange(new Date(from), new Date(to)) : store.getAllEvents()),

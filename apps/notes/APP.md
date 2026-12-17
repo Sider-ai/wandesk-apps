@@ -1,23 +1,45 @@
 # Notes (`notes`)
 
-Read `help/database.md` with `app_help(app_id="notes", topic="database")` before using `db_sql` with `database="notes"`. Check relationships and revision fields before writing. No open window is required.
+Organize notebooks, groups, sections and pages. Edit rich text and ink, search across unlocked sections, and recover deleted notes.
 
+Use `app` directly in asynchronous `app_run` code.
 
-Multi-notebook, multi-section rich-text cloud notes app. Control via `app_run(app_id="notes", code)`.
+## Unified Command Registry (Discover Any Feature)
 
-## Exposed `app` API
-- `app.listNotebooks()`: List all notebooks.
-- `app.createNotebook(name, opts?)`: Create a notebook.
-- `app.createSection(notebookId, { name, color? })`: Create a section inside a notebook.
-- `app.createPage(sectionId, { title, outlines? })`: Create a page inside a section.
-- `app.openPage(pageId)`: Open and focus a page.
-- `app.store` / `app.ui`: Underlying store and UI instances.
+Notes exposes a 2-layer Command Registry (`group.action`) across `note`, `folder`, `search`, `view`, `editor`, and `trash`.
 
-## Golden Pattern
+- `app.commands()` lists groups and command IDs.
+- `app.commands(query)` returns parameter schemas for `"all"`, a group, comma-separated groups such as `"folder,note"`, or a keyword such as `"table"`.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Use `result.note.id` to target a page. Invalid requests throw errors.
+
+**Rule** — Call `app.commands("<keyword>")` before reporting that a capability is unsupported.
+
+Use `folder.list` to locate sections. Scope searches with `"all"`, `"notebook:<id>"`, `"section:<id>"` or `"page:<id>"`. Supplying `text`, `html` or `outlines` to `note.update` replaces the page's text blocks. Omit all three to keep them.
+
+Editor commands act on the current page or selection. Some open interactive dialogs. Menu-only commands such as `editor.export` list options when called without arguments. Pass the chosen label as `option`.
+
+## Fast-Lane L1 Shortcuts
+
+- `app.listNotebooks()` and `app.createNotebook(name, opts?)` list and create notebooks.
+- `app.createSection(notebookId, { name, color? })` creates a section.
+- `app.createPage(sectionId, { title, outlines? })` creates a page.
+- `await app.openPage(pageId)` opens a page. `app.store` and `app.ui` expose the store and controller.
+
+## Example (Write, Open and Find a Page)
+
 ```js
-const nb = app.createNotebook('Work Notes');
-const sec = app.createSection(nb.id, { name: '2026 Q4' });
-const page = app.createPage(sec.id, { title: 'Weekly Sync Minutes' });
-app.openPage(page.id);
-return { notebookId: nb.id, sectionId: sec.id, pageId: page.id };
+const { notebook } = await app.exec("folder.create_notebook", { name: "Work" });
+const { section } = await app.exec("folder.create_section", {
+  notebookId: notebook.id, name: "Meetings"
+});
+const { note } = await app.exec("note.create", {
+  sectionId: section.id, title: "Weekly sync", text: "Review the release checklist."
+});
+await app.exec("note.open", { id: note.id });
+await app.exec("note.flush");
+return await app.exec("search.find", { scope: "section:" + section.id, query: "release" });
 ```
+
+## Deep-Dive Topics (`app_help("notes", topic)`)
+
+- [Database](help/database.md) (`database`) Read before using `db_sql` with `database="notes"`. Check relationships and revisions before writing. No open window is required.

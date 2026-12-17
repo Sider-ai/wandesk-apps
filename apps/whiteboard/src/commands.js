@@ -4,6 +4,10 @@ import {
   isConnector,
   isWholeGroup,
   layoutUnits,
+  layoutMoves,
+  applyLayout,
+  moveItems,
+  reorderItems,
   selectionGroupId,
 } from "./scene.js";
 import { resizeBounds, MAX_OBJECTS } from "./model.js";
@@ -996,4 +1000,372 @@ export function searchCommands(entries, query) {
         Number(!!a.disabled) - Number(!!b.disabled)
       );
     });
+}
+
+// Command IDs stay separate from board IDs returned by the legacy tools.
+export function createWhiteboardCommands(ctx) {
+  const defs = [];
+  function add(id, summary, args, run) {
+    defs.push({ id, group: id.split(".")[0], summary, args, run });
+  }
+
+  function board(write = false) {
+    const current = ctx.current();
+    if (!current)
+      throw new Error("Open a board with file.open or file.create first.");
+    if (write && ctx.readOnly()) throw new Error("This board is read-only.");
+    return current;
+  }
+
+  function targets(ids) {
+    const { items } = board(true);
+    if (!Array.isArray(ids) || !ids.length)
+      throw new Error("Provide a non-empty ids array.");
+    const byId = new Map(items.map((item) => [item.id, item]));
+    return [...new Set(ids)].map((id) => {
+      if (!byId.has(id))
+        throw new Error("Unknown item ID: " + id + ". Check file.overview.");
+      return byId.get(id);
+    });
+  }
+
+  function checkItems(items, existing = []) {
+    if (!Array.isArray(items) || items.length > 200)
+      throw new Error("Provide an array of up to 200 items.");
+    const ids = new Set(existing.map((item) => item.id));
+    for (const item of items) {
+      if (!item || typeof item !== "object" || Array.isArray(item))
+        throw new Error("Each item must be an object.");
+      if (item.id && ids.has(String(item.id)))
+        throw new Error("Duplicate item ID: " + item.id);
+      if (item.id) ids.add(String(item.id));
+    }
+  }
+
+  async function file(action, args) {
+    const { id: boardId, ...result } = await ctx.tool(action, args);
+    return { boardId, ...result };
+  }
+
+  const items =
+    "Array of up to 200 {id?, type: note|rect|ellipse|text|arrow|shape name, x?, y?, w?, h?, text?, color?: #RRGGBB, fontSize?}";
+  add(
+    "file.overview",
+    "Inspect the open board, item IDs, coordinates, zoom and history.",
+    {},
+    async () => ({
+      ...(await file("get_board")),
+      ...ctx.overview(),
+    }),
+  );
+  add("file.list_boards", "List boards and current ID.", {}, () =>
+    ctx.tool("list_boards"),
+  );
+  add(
+    "file.create",
+    "Create and open a board.",
+    { title: "string?", items: items + " (optional)" },
+    (args) => {
+      checkItems(args.items ?? []);
+      return file("create_board", args);
+    },
+  );
+  add(
+    "file.open",
+    "Open a board by ID.",
+    { id: "board ID from file.list_boards" },
+    (args) => {
+      if (!args.id) throw new Error("file.open requires a board id.");
+      return file("open_board", args);
+    },
+  );
+  add(
+    "file.save",
+    "Save to cloud and optionally rename. Check cloudSynced.",
+    { title: "string?" },
+    (args) => {
+      board(true);
+      return file("save_cloud", args);
+    },
+  );
+
+  for (const direction of ["undo", "redo"]) {
+    const undo = direction === "undo";
+    add(
+      "edit." + direction,
+      undo ? "Undo recent edits." : "Redo undone edits.",
+      { steps: "positive integer (default 1)" },
+      async ({ steps = 1 }) => {
+        const current = board(true);
+        if (!Number.isInteger(steps) || steps < 1)
+          throw new Error("steps must be a positive integer.");
+        let count = 0;
+        while (
+          count < steps &&
+          ctx.current() === current &&
+          ctx.overview()[undo ? "canUndo" : "canRedo"]
+        ) {
+          await ctx.action(direction);
+          count++;
+        }
+        const { canUndo, canRedo } = ctx.overview();
+        return { [undo ? "undone" : "redone"]: count, canUndo, canRedo };
+      },
+    );
+  }
+  const ids = "string[] of item or connector IDs";
+  add(
+    "edit.update_items",
+    "Update items or connectors by ID.",
+    {
+      updates:
+        "Array of {id, x?, y?, w?, h?, text?, color?, fontSize?, shape?, lineType?, startCap?, endCap?}",
+    },
+    ({ updates }) => {
+      if (!Array.isArray(updates)) throw new Error("Provide an updates array.");
+      targets(updates.map((u) => u?.id));
+      return ctx.tool("update_items", { updates });
+    },
+  );
+  add(
+    "edit.delete_items",
+    "Delete items or connectors.",
+    { ids },
+    ({ ids }) => {
+      targets(ids);
+      return ctx.tool("delete_items", { ids });
+    },
+  );
+
+  function insert(args) {
+    checkItems(args.items, ctx.current() ? board(true).items : []);
+    if (!args.items.length) throw new Error("Provide at least one item.");
+    return ctx.tool("add_items", args);
+  }
+  add(
+    "insert.items",
+    "Add shapes, text, notes or arrows. Create a board if necessary.",
+    { items, title: "string?" },
+    insert,
+  );
+  add(
+    "insert.connector",
+    "Draw an arrow from (x,y) to (x+w,y+h) with signed offsets.",
+    {
+      x: "number",
+      y: "number",
+      w: "number",
+      h: "number",
+      lineType: "straight|elbow|curved?",
+      startCap: "none|arrow?",
+      endCap: "none|arrow?",
+      color: "#RRGGBB?",
+      text: "string?",
+      id: "string?",
+    },
+    (args) => {
+      if (![args.x, args.y, args.w, args.h].every(Number.isFinite))
+        throw new Error("Provide numeric x, y, w and h.");
+      return insert({ items: [{ endCap: "arrow", ...args, type: "arrow" }] });
+    },
+  );
+  add(
+    "format.items",
+    "Set color or font size across items.",
+    { ids, color: "#RRGGBB?", fontSize: "10..72?" },
+    ({ ids, color, fontSize }) => {
+      if (color === undefined && fontSize === undefined)
+        throw new Error("Provide color or fontSize.");
+      if (color !== undefined && !/^#[\da-f]{6}$/i.test(color))
+        throw new Error("Use #RRGGBB for color.");
+      if (
+        fontSize !== undefined &&
+        (!Number.isFinite(fontSize) || fontSize < 10 || fontSize > 72)
+      )
+        throw new Error("Use fontSize 10..72.");
+      return ctx.tool("update_items", {
+        updates: targets(ids).map(({ id }) => ({ id, color, fontSize })),
+      });
+    },
+  );
+  add(
+    "arrange.move",
+    "Move items and connectors together by a canvas offset.",
+    { ids, dx: "number?", dy: "number?" },
+    ({ ids, dx = 0, dy = 0 }) => {
+      if (![dx, dy].every(Number.isFinite) || (!dx && !dy))
+        throw new Error("Provide a nonzero numeric dx or dy.");
+      targets(ids);
+      ctx.mutate(() =>
+        moveItems(board().items, new Set(ids), dx, dy, ctx.selectionOptions()),
+      );
+      return { ids, dx, dy };
+    },
+  );
+  const modes = [
+    "left",
+    "center",
+    "right",
+    "top",
+    "middle",
+    "bottom",
+    "horizontal",
+    "vertical",
+  ];
+  add(
+    "arrange.align",
+    "Align items or distribute three or more horizontally or vertically.",
+    { ids, mode: modes.join("|") },
+    ({ ids, mode }) => {
+      targets(ids);
+      if (!modes.includes(mode))
+        throw new Error("Use mode " + modes.join(", "));
+      const { items } = board();
+      const options = ctx.selectionOptions();
+      const moves = layoutMoves(items, new Set(ids), mode, options);
+      if (moves.length) ctx.mutate(() => applyLayout(items, moves, options));
+      return { changed: moves.length > 0 };
+    },
+  );
+  const directions = ["front", "back", "forward", "backward"];
+  add(
+    "arrange.order",
+    "Change the stacking order of items or connectors.",
+    { ids, direction: directions.join("|") },
+    ({ ids, direction }) => {
+      targets(ids);
+      if (!directions.includes(direction))
+        throw new Error("Use direction " + directions.join(", "));
+      const current = board();
+      const next = reorderItems(
+        current.items,
+        new Set(ids),
+        direction,
+        ctx.selectionOptions(),
+      );
+      if (next === current.items) return { changed: false };
+      ctx.mutate(() => {
+        current.items = next;
+      });
+      return { changed: true };
+    },
+  );
+  add("view.fit", "Fit the board to the viewport.", {}, () => {
+    board();
+    ctx.fit();
+    return { zoom: ctx.overview().zoom };
+  });
+  add(
+    "view.zoom",
+    "Zoom around the canvas center.",
+    { zoom: "0.01..3 (1 = 100%)" },
+    ({ zoom }) => {
+      board();
+      if (!Number.isFinite(zoom) || zoom < 0.01 || zoom > 3)
+        throw new Error("Use zoom between 0.01 and 3.");
+      ctx.zoom(zoom);
+      return { zoom: ctx.overview().zoom };
+    },
+  );
+
+  const byId = new Map(defs.map((d) => [d.id, d]));
+
+  function commands(query) {
+    const q = typeof query === "string" ? query.trim().toLowerCase() : "";
+    if (!q) {
+      const grouped = new Map();
+      for (const d of defs) {
+        if (!grouped.has(d.group)) grouped.set(d.group, []);
+        grouped.get(d.group).push(d.id);
+      }
+      return {
+        total: defs.length,
+        groups: [...grouped.entries()].map(([group, ids]) => ({
+          group,
+          count: ids.length,
+          commands: ids,
+        })),
+        hint: 'Call app.commands("all"), app.commands("file,edit,view"), or app.commands("<keyword>") for parameter schemas, then app.exec(id, args).',
+      };
+    }
+    if (q === "all" || q === "*") {
+      return {
+        query: q,
+        count: defs.length,
+        commands: defs.map(({ id, group, summary, args }) => ({
+          id,
+          group,
+          summary,
+          args,
+        })),
+      };
+    }
+    const multi = q.includes(",")
+      ? q
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : null;
+    if (multi && multi.every((g) => defs.some((d) => d.group === g))) {
+      const set = new Set(multi);
+      const list = defs.filter((d) => set.has(d.group));
+      return {
+        query: q,
+        count: list.length,
+        commands: list.map(({ id, group, summary, args }) => ({
+          id,
+          group,
+          summary,
+          args,
+        })),
+      };
+    }
+    const exactGroup = defs.filter((d) => d.group === q);
+    const matches = exactGroup.length
+      ? exactGroup
+      : defs.filter(
+          (d) =>
+            d.id.toLowerCase().includes(q) ||
+            d.group.toLowerCase().includes(q) ||
+            d.summary.toLowerCase().includes(q) ||
+            Object.keys(d.args).some((k) => k.toLowerCase().includes(q)),
+        );
+    return {
+      query: q,
+      count: matches.length,
+      commands: matches.map(({ id, group, summary, args }) => ({
+        id,
+        group,
+        summary,
+        args,
+      })),
+    };
+  }
+
+  async function exec(id, args = {}) {
+    const cmd = byId.get(id);
+    if (!cmd) {
+      const groups = [...new Set(defs.map((d) => d.group))].join(", ");
+      const suggestions = defs
+        .filter(
+          (d) =>
+            id &&
+            (d.id.includes(String(id).toLowerCase()) ||
+              d.group === String(id).split(".")[0]),
+        )
+        .slice(0, 6)
+        .map((d) => d.id);
+      throw new Error(
+        `Unknown command "${id}". ${suggestions.length ? `Did you mean: ${suggestions.join(", ")}? ` : ""}Available groups: ${groups}. Call app.commands("<keyword>") to search.`,
+      );
+    }
+    const result = await cmd.run(args || {});
+    return {
+      ok: true,
+      id,
+      ...(result && typeof result === "object" ? result : { value: result }),
+    };
+  }
+
+  return { commands, exec, defs };
 }

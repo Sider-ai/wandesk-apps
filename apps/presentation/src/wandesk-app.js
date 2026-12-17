@@ -1,3 +1,4 @@
+import { createPresentationCommands } from "./commands.js";
 import {
   P,
   THEMES,
@@ -68,6 +69,7 @@ function deckSnapshot(
 export function registerWandeskApp(env) {
   const overview = () => ({
     ...(typeof env.docMeta === "function" ? env.docMeta() : {}),
+    ...env.historyState(),
     slideCount: P.getSlides(env.pres()).length,
     slideIndex: env.slideIndex(),
     theme: env.theme(),
@@ -84,7 +86,7 @@ export function registerWandeskApp(env) {
       if (typeof env.saveToCloud !== "function") throw new Error("Cloud save is unavailable.");
       return env.saveToCloud(nameOrPath, fs);
     };
-    return {
+    const api = {
       env,
       get pres() {
         return env.pres();
@@ -108,5 +110,17 @@ export function registerWandeskApp(env) {
         };
       },
     };
+    const { commands, exec } = createPresentationCommands({
+      ...env, fs, overview, saveToCloud, tool: api.tool,
+    });
+    return Object.assign(api, {
+      commands,
+      exec,
+      undo: (steps) => exec("edit.undo", { steps }),
+      redo: (steps) => exec("edit.redo", { steps }),
+      addChart: (args) => exec("insert.chart", args),
+      addImage: (args, options) => exec("insert.image",
+        typeof args === "string" ? { ...options, path: args } : args),
+    });
   });
 }

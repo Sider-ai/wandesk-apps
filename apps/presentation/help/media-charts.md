@@ -9,7 +9,7 @@ Read image bytes and series data through the presentation engine, and insert cha
 - `await app.env.edit(work)` passes the current pres to the callback and returns applied, result, and step.
 - Retrieve the target slide again inside the callback and return simple data such as IDs instead of the full model.
 - `app.P.inches(value)` converts inches to EMU; 1 inch equals 914400 EMU.
-- The high-level tools do not include add_image or add_chart.
+- Use `app.addImage(path, { slide, x, y, w, h })` or `app.addChart({ slide, spec, x, y, w, h })` for automatic undo steps. These shortcuts use inches and 1-based slide numbers.
 
 ## Images
 
