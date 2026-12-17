@@ -137,7 +137,7 @@ export function placeTake(base, recorded, { at = 0, replace = null, overwrite = 
 }
 
 /** Default name for a new recording: "Recording 2026-10-10 14.05.09". */
-export function recordingName(date = new Date()) {
+export function recordingName(date = new Date(), prefix = 'Recording') {
   const p = (v) => String(v).padStart(2, '0');
-  return `Recording ${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())} ${p(date.getHours())}.${p(date.getMinutes())}.${p(date.getSeconds())}`;
+  return `${prefix} ${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())} ${p(date.getHours())}.${p(date.getMinutes())}.${p(date.getSeconds())}`;
 }

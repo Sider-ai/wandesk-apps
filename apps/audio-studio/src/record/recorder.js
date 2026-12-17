@@ -181,6 +181,8 @@ export function createRecorder(app) {
           const secs = frames / s.sampleRate;
           app.setStatus(frames ? `Recorded ${secs.toFixed(1)} seconds` : 'Recording stopped');
           announce(frames ? `Recording stopped, ${secs.toFixed(1)} seconds` : 'Recording stopped');
+          // Start saving the final take immediately, never a live preview.
+          if (s.doc?.dirty && !s.doc.practice && app.documents.includes(s.doc)) void app.flushDocument(s.doc);
           return { channels, sampleRate: s.sampleRate, frames, latencyFrames: s.latencyFrames, doc: s.doc };
         } finally {
           session = null;

@@ -79,7 +79,7 @@ export function visibleFiles(docs, { query = '', sort = { col: 'name', dir: 1 } 
  * Returns { id, label, icon, title } or null. Pure.
  */
 export function fileStatus(doc) {
-  if (doc.saving) return { id: 'saving', label: 'Saving', icon: 'loader', title: 'Saving this file' };
+  if (doc.saving || doc.writing) return { id: 'saving', label: 'Saving', icon: 'loader', title: 'Saving this file' };
   if (doc.kind === 'session') {
     const offline = [...(doc.pool?.values?.() || [])].filter((s) => s.offline).length;
     if (offline) return { id: 'offline', label: 'Media Offline', icon: 'triangle-alert', title: `${offline} media file${offline === 1 ? ' is' : 's are'} offline` };
@@ -213,7 +213,7 @@ export function filesPanel(app) {
 
   // ------------------------------------------------------------ actions
 
-  /** Closes the selected files one at a time; a cancelled save prompt stops there. */
+  /** Closes the selected files one at a time; stop if a write fails. */
   async function closeSelected(docs = selectedDocs()) {
     for (const doc of docs) {
       if (!app.documents.includes(doc)) continue;

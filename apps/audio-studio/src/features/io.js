@@ -1,7 +1,7 @@
 // Files, export and recording: Save As / Export File dialog and encoders,
 // recording into the Waveform editor (app.recorder), input metering and
 // device choice, the Media Browser and Metadata panels, marker import,
-// Open Recent, autosave with crash recovery and the WanDesk window-close prompt.
+// Open Recent, autosave with crash recovery and saving on window close.
 
 import '../styles/files.css';
 import { CornerLeftUp } from 'lucide';
@@ -201,7 +201,8 @@ export function installIo(app) {
 // ------------------------------------------------------------------ record
 
 async function newRecordingDialog(app) {
-  const name = h('input.input', { type: 'text', value: app.uniqueName(recordingName()), 'aria-label': 'File name', style: { width: '100%' } });
+  const defaultName = app.uniqueName(recordingName(new Date(), wandesk.sdk()?.i18n?.translate?.('Recording')));
+  const name = h('input.input', { type: 'text', value: defaultName, 'aria-label': 'File name', style: { width: '100%' } });
   const rate = h('select.select', { 'aria-label': 'Sample rate' }, [8000, 11025, 16000, 22050, 32000, 44100, 48000, 88200, 96000, 192000].map((r) => h('option', { value: r, selected: r === app.prefs.get('defaultRate') }, `${r} Hz`)));
   const channels = h('select.select', { 'aria-label': 'Channels' }, h('option', { value: '1', selected: app.prefs.get('defaultChannels') === 1 }, 'Mono'), h('option', { value: '2', selected: app.prefs.get('defaultChannels') !== 1 }, 'Stereo'));
   const bits = h('select.select', { 'aria-label': 'Bit depth' }, [16, 24, 32].map((b) => h('option', { value: b, selected: b === 32 }, b === 32 ? '32 (float)' : String(b))));
@@ -220,7 +221,7 @@ async function newRecordingDialog(app) {
   if (r !== 'ok') return null;
   app.prefs.set('defaultRate', Number(rate.value));
   app.prefs.set('defaultChannels', Number(channels.value));
-  return { name: name.value.trim() || recordingName(), sampleRate: Number(rate.value), channels: Number(channels.value), bitDepth: Number(bits.value) };
+  return { name: name.value.trim() || defaultName, sampleRate: Number(rate.value), channels: Number(channels.value), bitDepth: Number(bits.value) };
 }
 
 async function toggleRecord(app) {
@@ -480,16 +481,26 @@ function installWindowClose(app) {
   const p = wandesk.sdk();
   if (!p?.ui?.onWindowClose || wandesk.env() !== 'app') return;
   p.ui.onWindowClose(async () => {
-    if (app.recorder.active) await app.recorder.stop();
-    // Finalizing a session take can add unsaved audio files and edit the
-    // session. Finish it before taking the list of documents to prompt for.
-    if (app.multitrack?.recorder?.active) await app.multitrack.recorder.stop();
-    const dirty = app.documents.filter((d) => d.dirty);
-    const batch = { others: dirty.length - 1, answer: null };
-    for (const doc of dirty) {
-      if (!(await app.closeDocument(doc, { batch }))) return; // Cancel keeps the window open
+    if (app.engine.playing || app.playbackPending || app.scrubbing) app.stop();
+    const root = document.getElementById('app');
+    if (root) root.inert = true;
+    try {
+      // Finalizing a multitrack take can add audio files and edit the session.
+      if (app.recorder.active) await app.recorder.stop();
+      if (app.multitrack?.recorder?.active) await app.multitrack.recorder.stop();
+      // Keep the entire workspace intact until every write is confirmed.
+      for (const doc of app.documents) {
+        if (!await app.flushDocument(doc)) return;
+      }
+      if (app.documents.some((d) => !d.practice && (d.dirty || d.writing))) {
+        app.notify('Changes are still pending. Please close again.', { error: true });
+        return;
+      }
+      await p.exit();
+    } catch (err) {
+      app.notify(err.message || 'Save failed', { error: true });
+    } finally {
+      if (root) root.inert = false;
     }
-    await app.autosave?.run().catch(() => {});
-    p.exit();
-  });
+  }, { background: true });
 }

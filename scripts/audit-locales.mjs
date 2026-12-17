@@ -64,7 +64,13 @@ function collect(dir) {
           html(node.head.text + node.templateSpans.map((s) => "{}" + s.literal.text).join(""), line);
         } else {
           const s = node.text;
-          if (/<[a-z!/][^<>]*>/i.test(s)) html(s, line);
+          // Command argument schemas describe types and IDs, not visible labels.
+          if (file === "src/commands.js" && ts.isPropertyAssignment(node.parent)) {
+            const field = node.parent.name.getText(ast);
+            if (field === "title" && /^(?:string|text)\?$/.test(s)) return;
+          }
+          const markup = file === "src/commands.js" ? s.replaceAll(":<id>", ":{}") : s;
+          if (/<[a-z!/][^<>]*>/i.test(markup)) html(markup, line);
           let child = node,
             p = node.parent;
           while (

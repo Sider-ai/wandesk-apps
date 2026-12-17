@@ -96,14 +96,11 @@ export class App extends Emitter {
 
   async closeDocument(doc, { force = false } = {}) {
     if (!doc) return true;
-    // Include the final capture block in both the save prompt and the saved
-    // file; closing a not-yet-previewed take must not remove its destination.
+    // Finish the last capture block before saving its destination.
     if (this.recorder?.document === doc) await this.recorder.stop();
-    // Tutorial practice files (doc.practice) close without asking: there is nothing to keep.
     clearTimeout(doc.syncTimer);
-    while (!force && doc.dirty && !doc.practice) {
-      if (!await this.syncDocument(doc)) return false;
-    }
+    if (!force && !await this.flushDocument(doc)) return false;
+    if (!this.documents.includes(doc)) return true;
     if (this.active === doc && (engine.playing || this.playbackPending || this.scrubbing)) this.stop();
     const i = this.documents.indexOf(doc);
     if (i >= 0) this.documents.splice(i, 1);
@@ -149,8 +146,19 @@ export class App extends Emitter {
     }
   }
 
+  async flushDocument(doc) {
+    if (doc.practice) return true;
+    // An upload can complete after Undo, or after the user made another edit.
+    // Wait even when the document currently looks clean, then check again.
+    if (doc.writing && !await doc.writing) return false;
+    if (!doc.dirty) return true;
+    // A later edit schedules its own save. Never spin on an unchanged dirty flag.
+    return await this.syncDocument(doc) && !doc.dirty;
+  }
+
   async syncDocument(doc) {
     if (doc.writing) return doc.writing;
+    clearTimeout(doc.syncTimer);
     this.setStatus('Saving…');
     doc.writing = (async () => {
       if (doc.kind === 'session') {
@@ -160,9 +168,13 @@ export class App extends Emitter {
       const { saveDocument } = await import('./export/save.js');
       return saveDocument(this, doc);
     })().catch(error => {
-      this.notify(error.message);
+      this.notify(error.message, { error: true });
       return false;
-    }).finally(() => { doc.writing = null; });
+    }).finally(() => {
+      doc.writing = null;
+      this.emit('documents');
+    });
+    this.emit('documents');
     const ok = await doc.writing;
     this.setStatus(ok ? 'Saved' : 'Save failed');
     return ok;
@@ -172,7 +184,7 @@ export class App extends Emitter {
     if (doc.dirty && !doc.practice && !['selection', 'view'].includes(e.kind)) {
       clearTimeout(doc.syncTimer);
       doc.syncTimer = setTimeout(() => {
-        if (doc.dirty && this.documents.includes(doc)) void this.syncDocument(doc);
+        if (doc.dirty && this.documents.includes(doc) && this.recorder?.document !== doc) void this.flushDocument(doc);
       }, 1200);
     }
     this.emit('doc-change', doc, e);

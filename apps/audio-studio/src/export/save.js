@@ -239,7 +239,8 @@ export async function saveDocument(app, doc, { saveAs = false, copy = false } = 
   const chunks = wavChunksOf(doc);
   const options = optionsForSave(doc, 'wav');
   const blob = await encodeDoc(doc, options);
-  const name = doc.name.replace(/\.[^.]+$/, '') + '.wav';
+  // The final .ss in a recording timestamp is not a file extension.
+  const name = doc.name.replace(/\.[a-z][a-z0-9]*$/i, '') + '.wav';
   const item = await wandesk.writeFile('Audio/' + name, blob, { overwrite: false, dedupeName: true });
   doc.source = { type: 'wandesk', path: item.path, uid: item.uid };
   if (doc.name !== item.name) doc.rename(item.name);
