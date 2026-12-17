@@ -37,7 +37,6 @@ export class Sidebar {
       this.watched.set(space.id, space.tree);
       space.tree.getMap('pages').observeDeep(() => {
         this.renderSoon();
-        this.ws.syncRoomTitle(space);
       });
     }
   }
@@ -153,29 +152,6 @@ export class Sidebar {
       this.render();
     });
     return h(`section.side-section${collapsed ? '.collapsed' : ''}`, { 'aria-label': label }, h('div.section-head', toggle, extra), collapsed ? null : body());
-  }
-
-  pendingRoom(entry) {
-    const lost = !!entry.lost;
-    const row = h(
-      'div.tree-row.pending',
-      { role: 'treeitem', 'aria-level': 1, tabindex: '-1', 'data-key': `room-${entry.room}`, 'aria-disabled': 'true', title: lost ? entry.lost : 'Connecting...' },
-      h(
-        'div.row-inner',
-        { style: { '--depth': 0 } },
-        h('span.row-toggle.spacer'),
-        lost ? icon('triangleAlert', 16, { cls: 'warn' }) : h('span.spinner.small', { 'aria-hidden': 'true' }),
-        h('span.row-title', entry.title || 'Shared space'),
-        h('span.row-actions', h('button.icon-btn.row-btn', { type: 'button', tabindex: '-1', 'aria-label': 'Options', onclick: (e) => {
-            e.stopPropagation();
-            openMenu(e.currentTarget, [
-              { label: 'Try again', icon: 'refresh', run: () => this.ws.openRoom(entry).catch((err) => this.app.toast(err.message, { kind: 'error' })) },
-              { label: 'Remove from sidebar', icon: 'x', danger: true, run: () => this.ws.leaveRoom(entry.room) },
-            ], { label: 'Shared space' });
-          } }, icon('more', 16))),
-      ),
-    );
-    return row;
   }
 
   item(space, page, level, kind) {

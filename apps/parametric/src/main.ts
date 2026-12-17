@@ -67,7 +67,6 @@ async function boot() {
   // Development builds expose the app for debugging and browser tests.
   if (import.meta.env.DEV) (window as unknown as { __parametric: App }).__parametric = app;
   new TaskPane(app, files);
-  appHost(app);
   start = new StartScreen(app, files);
   bindAccountMenu(app);
   root.removeAttribute('aria-busy');
@@ -75,6 +74,7 @@ async function boot() {
   const startupDocument = app.documentSignal;
 
   await loadWandesk();
+  appHost(app, files);
     await recent.load();
   setWindowTitle(document.title);
   void refreshAccount(app);

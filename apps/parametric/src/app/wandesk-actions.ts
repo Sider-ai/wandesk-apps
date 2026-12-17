@@ -8,8 +8,10 @@ import type { Id } from '../model/types';
 import { type Vec3, dot, sub } from '../math/vec';
 import { VIEWS } from '../render/camera';
 import type { App } from './app';
+import type { FileOps } from './fileops';
+import { createCommands } from '../commands.js';
 
-export function appHost(app: App): AssistantHost {
+export function appHost(app: App, files: FileOps): AssistantHost {
   const ui: AssistantUI = {
     selection: () => [...app.selection.items],
     mode: () => ({ sketch: app.sketchEditor?.sketchId ?? null, panel: app.panel?.title ?? null, drawing: app.inDrawing }),
@@ -97,6 +99,7 @@ export function appHost(app: App): AssistantHost {
     app,
     host,
     ui,
+    ...createCommands(host, files),
     async tool(action: string, args: Record<string, unknown> = {}) {
       const res = await runTool(host, action, args);
       return { ok: res.ok, changed: Boolean(res.changed), content: res.content };

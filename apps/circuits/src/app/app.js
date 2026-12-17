@@ -1,3 +1,4 @@
+import { createCommands } from '../commands.js';
 import { recent } from './storage.js';
 import { closeAfterSync } from '../../../../shared/cloud.ts';
 // Application shell: layout, documents and tabs, panels, project files,
@@ -145,6 +146,7 @@ export class App extends Emitter {
 
   /** Sets up the account, the user's library and launch files for the SDK (or for none). */
   async _useSdk(sdk) {
+    sdk?.app?.expose?.({ app: this, ...createCommands(this) });
     this.env = P.env();
     if (sdk) await this._loadUser();
     this.renderAccount();

@@ -1,25 +1,33 @@
 # Building Design (`building-design`)
 
-Native BIM & architectural floor-plan modeling tool supporting levels, walls, doors/windows, room area calculations, element parameters, views, and schedules. Control via `app_run(app_id="building-design", code)`.
+Use `app_run(app_id="building-design", code)` to work in the live editor.
 
-## Exposed `app` API
-- `app.app` / `app.doc` / `app.activeView`: BIM core, active document, and view.
-- `app.tool(name, args)`: Invoke BIM modeling and query tools.
+## Unified Command Registry
 
-## Golden Pattern
+- L1 shortcuts include `app.overview()`, `await app.saveToCloud()`, `await app.undo()` and `await app.redo()`.
+- L2 discovery with `app.commands()` returns `{ total, groups }`, with command IDs grouped by name.
+- Pass one group, `"model,query"`, `"all"` or `"*"` for `{ commands: [{ id, group, summary, args }] }`.
+- Other keywords search IDs, groups, summaries and argument names.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Unknown IDs raise an error with suggestions.
+- Use `project.overview`, `project.save`, `history.undo` and `history.redo` for the same shortcuts through L2.
+- The original controller, document and view remain available as `app.app`, `app.doc` and `app.activeView`.
+
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- From home, `project.new` accepts `system` of `metric` (default) or `imperial`. Level 1 starts at 0 and Level 2 at 3000 mm (3048 mm imperial).
+- All model inputs use millimetres in both systems. Use plan points [x, y] and vertical level elevations along Z.
+- `model.create_walls` joins consecutive points on the first level by default. Set `closed: true` to close the chain. Walls use the centerline, zero offsets and room bounding.
+- Omit `height` to constrain the top to the next level when available, otherwise the default is 3000 mm. An explicit positive height creates an unconnected top.
+- `typeName` matches a wall type by substring and falls back to the current type. Metric choices include `Generic - 200 mm`, `Interior - 125 mm Partition` and `Exterior - Concrete 250 mm`.
+- Use `model.create_level` with `elevation`, and `model.set_parameters` with `ids` and `values`.
+- `query.find_elements` takes singular kinds such as `wall`, `door`, `window` or `room`. Read `query.get_element` via `element` and `query.room_areas` or `query.model_warnings` via `items`.
+- One-shot workflow — start a project if needed, draw a closed footprint and inspect the project summary.
+
 ```js
-const summary = await app.tool('project_summary');
-const areas = await app.tool('room_areas');
-return { summary, areas };
+if (!app.doc) await app.exec('project.new');
+await app.exec('model.create_walls', {
+  points: [[0, 0], [6000, 0], [6000, 4000], [0, 4000]],
+  closed: true, typeName: 'Generic', height: 3000
+});
+return await app.exec('project.project_summary');
 ```
-
-## Tool Reference (`await app.tool(name, args)`)
-- `project_summary`: `{}` — Project overview, levels, element counts, and views.
-- `find_elements`: `{ category?: "Walls" | "Doors" | "Windows" | "Rooms", level?: "..." }`
-- `room_areas`: `{}` — Calculate room areas and totals.
-- `get_element`: `{ id: "..." }` — Inspect detailed element parameters.
-- `create_level`: `{ name: "Level 2", elevation: 3.6 }`
-- `create_walls`: `{ walls: [{ start: [0, 0], end: [6, 0], height?: 3.0, thickness?: 0.2 }] }`
-- `set_parameters`: `{ id: "...", parameters: { ... } }`
-- `open_view`: `{ view: "..." }`
-- `create_schedule`: `{ category: "Walls" | "Doors" | "Windows" | "Rooms", ... }`

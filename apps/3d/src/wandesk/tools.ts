@@ -419,7 +419,7 @@ function apiHelp(topic: string, app: App): string {
 // ---------------------------------------------------------------------------
 // tools
 
-const TOOLS: ToolDef[] = [
+export const TOOLS: ToolDef[] = [
   {
     name: 'get_scene',
     description: 'The whole scene: every object with its type, transform, size, bounds, materials and modifiers, the collection tree, data-blocks (materials, meshes, actions, images…), render settings and markers. The snapshot with each message already lists up to 60 objects; use this when there are more or you need the data-blocks.',

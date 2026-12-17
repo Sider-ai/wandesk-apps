@@ -1,3 +1,4 @@
+import { studioCommands } from './commands.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/shell.css';
@@ -13,11 +14,7 @@ try {
   app.emit('ready');
   window.wandesk?.app?.expose?.({
     app,
-    overview: () => ({
-      title: app.project?.name || 'Untitled',
-      bpm: app.project?.bpm || app.transport?.bpm || 120,
-      tracks: app.project?.tracks?.length || 0,
-    }),
+    ...studioCommands(app),
   });
 } catch (err) {
   console.error(err);

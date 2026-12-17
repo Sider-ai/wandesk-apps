@@ -1,39 +1,29 @@
 # Photo Studio (`photo-studio`)
 
-Native raster & PSD layer editor supporting canvases, gradient fills, shapes, text layers, layer styles, filters, and PNG/PSD export. Control via `app_run(app_id="photo-studio", code)`.
+Use `app_run` to create layered raster artwork, edit text and export images. Read canvas state through the API.
 
-> **Important:** Canvas content is NOT in `document.body.innerText`. Never click menu dialogs to create documents or text; always use the atomic `app.tool(...)` API below.
+## Unified Command Registry
 
-## Exposed `app` API
-- `app.editor`: Live Photo Studio `Editor` instance.
-- `app.tool(name, args)`: Invoke atomic canvas/layer/command tools (`app.tools`).
-- `app.script(method, ...args)`: Direct access to `ScriptHost` APIs (e.g. `documents.list`, `layers.list`, `layers.setStyle`, `layers.setText`, `documents.export`).
+- **L1 shortcuts** — `await app.overview()` returns a text summary in `content`. Use `await app.undo()`, `await app.redo()` or `await app.saveToCloud(path?)` for a flattened PNG. Saving overwrites the target.
+- **L2 discovery** — `app.commands()` returns `{total, groups: {group: [ids]}}`. Pass a group, comma-separated groups, `all` or `*` for `{commands: [{id, group, summary, args}]}`. Keywords search IDs, groups, summaries and argument names.
+- **L2 execution** — `await app.exec(id, args?)` returns `{ok: true, id, ...result}`. Unknown IDs throw with nearby suggestions.
+- `file.new` returns `document`. Insert commands return `layer`. Use `layer.id` for `layer.set`, `format.text`, `arrange.move` and `layer.remove`. Read all IDs from `layer.list` in `result`.
+- `command.search` finds native editor commands. `command.run` accepts their ID and parameters and may open dialogs. `command.script` takes a ScriptHost method and positional argument array. The legacy editor, tool and script interfaces remain available.
 
-## Golden Pattern (One-Script Banner)
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- `file.new` defaults to Untitled, 1200 x 800 px, RGB, 72 ppi, white. Use integer sides from 1 to 8192 px and at most 24 million pixels. Background accepts `white`, `black`, `transparent` or `#rrggbb`.
+- Use top-left pixel coordinates, `#rrggbb` colors and opacity 0 to 100 (default 100). `layer.create` kinds are `pixel` (default), `group`, `fill` and `text`. Arrange with `top`, `bottom`, `up` or `down`.
+- `canvas.gradient` creates a pixel layer at 135 degrees from #0b1b3a to #1d4ed8. Custom stops use offsets from 0 to 1.
+- `insert.rect` draws a pixel rectangle at (0, 0), canvas width by 16 px, radius 0, fill #38bdf8. Set a positive radius for rounded corners.
+- `insert.text` defaults to 64 px, #ffffff and center alignment. Align with `left`, `center` or `right`. Each omitted coordinate centers the text bounds on that axis.
+- `view.tool` examples include `move`, `crop`, `hand` and `zoom`. Select a pixel layer for `filter.gaussian-blur`, `filter.box-blur` or `filter.median`. Pass a radius in pixels.
+- Build in one script by creating the canvas, drawing from background to foreground and saving once. For encoded bytes use `file.export` and read `result.data`.
+
 ```js
-await app.tool('new_document', { name: 'Launch Banner', width: 1200, height: 630, background: '#0b1b3a' });
-await app.tool('fill_gradient', {
-  name: 'Deep Blue Gradient',
-  angle: 135,
-  stops: [
-    { offset: 0, color: '#07142b' },
-    { offset: 0.55, color: '#0f2d5e' },
-    { offset: 1, color: '#1e4fa3' },
-  ],
-});
-await app.tool('add_text_layer', { name: 'Title', text: 'Wandesk 2.0 Launch', size: 72, color: '#ffffff', bold: true, align: 'center', y: 210 });
-await app.tool('add_text_layer', { name: 'Subtitle', text: 'Cloud AI Native Desktop OS', size: 30, color: '#cbd5e1', align: 'center', y: 315 });
-await app.tool('add_rect', { name: 'Bottom Accent', x: 0, y: 612, width: 1200, height: 18, fill: '#38bdf8' });
-return await app.tool('get_document');
+await app.exec('file.new', { name: 'Launch', width: 1200, height: 630 });
+await app.exec('canvas.gradient');
+await app.exec('insert.text', { text: 'Launch Day', bold: true });
+await app.exec('insert.rect', { y: 614 });
+return await app.exec('file.saveToCloud', { path: 'PhotoStudio/launch.png' });
 ```
-
-## Tool Reference (`await app.tool(name, args)`)
-- `new_document`: `{ name?, width, height, background?: "white"|"black"|"transparent"|"#hex", resolution? }` — Headless canvas creation (no dialog).
-- `fill_gradient`: `{ name?, angle?: 135, from?: "#hex", to?: "#hex", stops?: [{ offset: 0..1, color: "#hex" }], opacity?: 100 }`
-- `add_rect`: `{ name?, x, y, width, height, fill: "#hex", radius?: 0, opacity?: 100 }`
-- `add_text_layer`: `{ name?, text, size?: 64, color?: "#ffffff", font?, bold?, italic?, align?: "left"|"center"|"right", x?, y?, opacity?: 100 }` (omitting `x`/`y` centers automatically)
-- `set_layer`: `{ id, name?, visible?, opacity?, blendMode?, dx?, dy? }`
-- `remove_layer`: `{ id }`
-- `get_document`: `{}` — Returns dimensions, color mode, selection, and full layer tree.
-- `script`: `{ method, args?: [...] }` — Call underlying `ScriptHost` methods.
-- `search_commands` / `run_command`: Search and execute built-in filter/adjustment commands (do not use `file.new` dialog; use `new_document`).

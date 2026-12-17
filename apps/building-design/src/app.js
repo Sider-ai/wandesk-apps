@@ -11,12 +11,12 @@ import { PropertiesPanel, pluralLabel } from './ui/properties.js';
 import { ProjectBrowser } from './ui/browser.js';
 import { installTooltips, hideTooltip, setTooltipMode } from './ui/tooltip.js';
 import * as options from './ui/options.js';
-import { runTool } from './core/wandesk-tools.js';
+import { runTool, TOOLS } from './core/wandesk-tools.js';
 import { showMenu, closeMenus } from './ui/menu.js';
 import { toast, confirmDialog, promptDialog } from './ui/dialog.js';
 import { h, clear, MOD } from './ui/dom.js';
 import { icon, KIND_ICON } from './ui/icons.js';
-import { COMMANDS, applyShortcuts } from './commands.js';
+import { COMMANDS, applyShortcuts, buildingCommands } from './commands.js';
 import { Scene, MODEL_KINDS } from './core/scene.js';
 import { createProject, default3DView, upgradeDoc } from './core/template.js';
 import { createSampleProject } from './core/sample.js';
@@ -107,6 +107,7 @@ export class App {
     const self = this;
     window.wandesk?.app?.expose?.({
       app: self,
+      ...buildingCommands(self, TOOLS, files.save),
       get doc() {
         return self.doc;
       },

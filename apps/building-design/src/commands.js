@@ -1,3 +1,4 @@
+import { createRegistry } from '../../../shared/command-registry.js';
 /**
  * Command registry. Every ribbon button, menu item, keyboard shortcut and
  * command search entry runs a command by name.
@@ -470,4 +471,46 @@ export function applyShortcuts(overrides) {
     if (k) d.keys = k;
     else delete d.keys;
   }
+}
+
+// The BIM tools already own their schemas and the allowlist for UI commands.
+export function buildingCommands(app, tools, save) {
+  function requireProject() {
+    if (!app.doc) throw new Error('Open a project or run project.new');
+  }
+  const overview = () => app.doc ? tools.find(t => t.name === 'project_summary').run(app) : { name: null };
+  return createRegistry({
+    overview,
+    saveToCloud: () => { requireProject(); return save(app); },
+    undo: () => { requireProject(); app.undo(); },
+    redo: () => { requireProject(); app.redo(); },
+  }, add => {
+    add('project.new', 'Start a project from the home screen', { system: 'metric|imperial?' }, ({ system = 'metric' }) => {
+      if (app.doc) throw new Error('A project is already open');
+      if (!['metric', 'imperial'].includes(system)) throw new Error('Expected metric or imperial');
+      app.newProject(system);
+      return overview();
+    });
+    const groups = {
+      project_summary: 'project', find_elements: 'query', get_element: 'query',
+      room_areas: 'query', model_warnings: 'query', set_parameters: 'model',
+      create_level: 'model', create_walls: 'model', select_elements: 'view',
+      open_view: 'view', create_schedule: 'view', run_command: 'ui',
+    };
+    for (const { name, description, parameters, run } of tools) {
+      const args = Object.fromEntries(Object.entries(parameters.properties).map(([key, schema]) =>
+        [key, { ...schema, required: parameters.required?.includes(key) ?? false }]));
+      add(groups[name] + '.' + name, description, args, async input => {
+        requireProject();
+        for (const key of parameters.required ?? []) {
+          if (input[key] == null) throw new Error('Missing argument ' + key);
+        }
+        const result = await run(app, input);
+        if (result?.error) throw new Error(result.error);
+        // Keep element IDs distinct from the command ID.
+        if (name === 'get_element') return { element: structuredClone(result) };
+        return Array.isArray(result) ? { items: result } : result;
+      });
+    }
+  });
 }

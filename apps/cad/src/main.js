@@ -1,3 +1,4 @@
+import { cadCommands } from './commands.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/chrome.css';
@@ -13,11 +14,7 @@ app
   .then(() => {
     window.wandesk?.app?.expose?.({
       app,
-      overview: () => ({
-        docName: app.doc?.name || app.document?.name || 'Untitled',
-        layers: app.doc?.layers?.length || app.document?.layers?.length || 0,
-        entities: app.doc?.entities?.length || app.document?.entities?.length || 0,
-      }),
+      ...cadCommands(app),
     });
   })
   .catch((err) => {

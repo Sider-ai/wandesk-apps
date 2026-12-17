@@ -3,6 +3,7 @@
  * picture, launch items), build the app and register feature modules.
  */
 import './styles/index.css';
+import { createCommands } from './commands.js';
 import { Prefs } from './prefs.js';
 import { App } from './app.js';
 import { applyTheme } from './theme.js';
@@ -80,7 +81,7 @@ async function boot() {
   if (!app.editors.length && app.prefs.get('showStartScreen') !== false) app.showHome();
   if (import.meta.env.DEV) window.vs = app;
 
-  window.wandesk?.app?.expose?.({
+  const api = {
     app,
     overview() {
       const ed = app.editor;
@@ -88,16 +89,16 @@ async function boot() {
       return {
         openDocuments: app.editors.map((e) => ({
           name: e.doc?.name || 'Untitled',
-          width: e.doc?.artboards?.[0]?.width || 0,
-          height: e.doc?.artboards?.[0]?.height || 0,
-          layers: e.doc?.layers?.length || 0,
+          width: e.doc?.artboards?.[0]?.w || 0,
+          height: e.doc?.artboards?.[0]?.h || 0,
+          layers: e.doc?.layers().length || 0,
         })),
         active: ed
           ? {
               name: ed.doc?.name || 'Untitled',
-              width: ab?.width || 0,
-              height: ab?.height || 0,
-              layers: ed.doc?.layers?.length || 0,
+              width: ab?.w || 0,
+              height: ab?.h || 0,
+              layers: ed.doc?.layers().length || 0,
             }
           : null,
       };
@@ -105,17 +106,17 @@ async function boot() {
     newDocument(opts = {}) {
       const ed = app.newDocument(opts);
       const ab = ed?.doc?.artboards?.[0];
-      return { ok: true, name: ed?.doc?.name, width: ab?.width || 0, height: ab?.height || 0 };
+      return { ok: true, name: ed?.doc?.name, width: ab?.w || 0, height: ab?.h || 0 };
     },
     importSvg(svgText, { name = 'Untitled' } = {}) {
       if (typeof svgText !== 'string' || !svgText.trim()) throw new Error('svgText is required');
       const doc = svgToDocument(svgText, { name });
       const ed = app.addDocument(doc);
       const view = app.views.get(ed);
-      view?.fitArtboard?.();
+      ed.fitArtboard();
       view?.invalidate?.();
       const ab = ed?.doc?.artboards?.[0];
-      return { ok: true, name: ed?.doc?.name, width: ab?.width || 0, height: ab?.height || 0, layers: ed?.doc?.layers?.length || 0 };
+      return { ok: true, name: ed?.doc?.name, width: ab?.w || 0, height: ab?.h || 0, layers: ed?.doc?.layers().length || 0 };
     },
     addSvgNodes(svgText) {
       if (!app.editor) throw new Error('No active document');
@@ -135,7 +136,8 @@ async function boot() {
       const written = await window.wandesk.fs.write(target, new Blob([svg], { type: 'image/svg+xml' }), { overwrite: true, createMissingParents: true });
       return { ok: true, path: written?.path || target };
     },
-  });
+  };
+  window.wandesk?.app?.expose?.({ ...api, ...createCommands(api) });
 }
 
 boot();

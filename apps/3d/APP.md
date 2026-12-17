@@ -1,39 +1,30 @@
 # 3D Studio (`3d`)
 
-Native browser 3D modeling & rendering engine (Blender `bpy`-style API) supporting meshes, modifiers, PBR shader nodes, lighting, cameras, automatic script rollback on error, and `Ctrl+Z` undo. Control via `app_run(app_id="3d", code)`.
+Use `app_run` with app ID `3d` to build and inspect a scene with the Blender-style bpy API.
 
-## Exposed `app` API
-- `app.app` / `app.ui`: Core 3D Studio and viewport instances.
-- `app.tool(name, args)`: Invoke native 3D tools (`get_scene`, `get_object`, `get_material`, `api_help`, `run_script`, `set_view`).
+## Unified Command Registry
 
-## Golden Pattern
-**Never hand-write `.obj` / `.mtl` files.** Run a single `bpy` JS script and frame the camera:
+- L1 shortcuts are `await app.overview()`, `await app.saveToCloud()`, `await app.undo()` and `await app.redo()`.
+- L2 discovery via `app.commands()` returns `{ total, groups: { scene: [ids], ... } }`.
+- Pass a group, comma-separated groups such as `"scene,view"`, `"all"` or `"*"` for `{ commands: [{ id, group, summary, args }] }`. Keywords match IDs, groups, summaries and argument names.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Unknown IDs raise an error with nearby IDs.
+- Native access remains available through `app.app`, `app.ui`, `app.tools` and the legacy tool dispatcher.
+
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- Coordinates are right-handed XYZ with Z up. One scene unit defaults to one meter. Use radians for bpy rotations. The UI displays degrees.
+- The default render is 1920 x 1080 at 100%, 24 fps, frames 1 through 250.
+- `get_scene` takes no arguments. `get_object` and `get_material` take `{ name }`. `api_help` takes `{ topic }`, for example `"bpy.ops.mesh"`.
+- `run_script` takes `{ code, description, language, dry_run }`. Languages are `javascript` (default) and `python`. Set `dry_run: true` to roll back a test. Errors roll back the script.
+- `set_view` and `capture_view` accept `CURRENT` (default), `FRONT`, `BACK`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, `ISOMETRIC` or `CAMERA` for `view`. Use `ALL`, `SELECTED`, `NONE` or an array of names for `frame`.
+- Shading options are `SOLID`, `MATERIAL` and `WIREFRAME`. Only `set_view` also advertises `RENDERED`.
+- Build the whole model in one script for a single undo step, then frame it. This example leaves the original objects in place.
+
 ```js
-const script = `
-const oldCube = D.objects['Cube'];
-if (oldCube) D.objects.remove(oldCube, { do_unlink: true });
-bpy.ops.mesh.primitive_torus_add({ location: [0, 0, 1], major_radius: 1.0, minor_radius: 0.35 });
-const donut = C.active_object;
-donut.name = 'Donut';
-const mat = D.materials.new({ name: 'OrangeMat' });
-mat.use_nodes = true;
-const bsdf = mat.node_tree.nodes.get('Principled BSDF');
-if (bsdf) {
-  bsdf.inputs['Base Color'].default_value = [1.0, 0.45, 0.1, 1.0];
-  bsdf.inputs['Roughness'].default_value = 0.25;
-}
-donut.data.materials.append(mat);
-print('Created Donut');
-`;
-const r = await app.tool('run_script', { code: script, description: 'Create glazed torus', language: 'javascript' });
-await app.tool('set_view', { view: 'ISOMETRIC', shading: 'MATERIAL', frame: 'ALL' });
-return r;
+const result = await app.exec("run_script", {
+  description: "Place a two-meter cube on the ground",
+  code: "bpy.ops.mesh.primitive_cube_add({ size: 2, location: [3, 0, 1] });"
+});
+await app.exec("set_view", { view: "ISOMETRIC", shading: "SOLID", frame: "ALL" });
+return result;
 ```
-
-## Tool Reference (`await app.tool(name, args)`)
-- `get_scene`: `{}` — List objects, lights, and cameras.
-- `get_object`: `{ name: "Cube" }` — Inspect object transform and data.
-- `get_material`: `{ name: "Material" }` — Inspect material shader nodes.
-- `api_help`: `{ topic: "bpy.ops.mesh" | "modifiers" | "node ShaderNodeBsdfPrincipled" | "data" | "mesh" | "topics" }`
-- `run_script`: `{ code, description, language?: "javascript" | "python", dry_run?: false }` (prefer `javascript`).
-- `set_view`: `{ view?: "ISOMETRIC" | "FRONT" | "TOP" | "CAMERA", shading?: "SOLID" | "MATERIAL" | "WIREFRAME" | "RENDERED", frame?: "ALL" | "SELECTED" }`

@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
@@ -74,21 +75,9 @@ async function boot() {
     session: s,
   });
   window.apiClient = app;
-  window.wandesk?.app?.expose?.({
-    app,
-    ws,
-    overview: () => ({
-      collections: (ws.collections || []).map((c) => ({ id: c.id, name: c.name, items: c.items?.length || 0 })),
-      environments: (ws.environments || []).map((e) => ({ id: e.id, name: e.name })),
-      activeEnvId: ws.activeEnvId || null,
-      historyCount: ws.history?.length || 0,
-    }),
-    listCollections: () => ws.collections || [],
-    listEnvironments: () => ws.environments || [],
-    listHistory: () => (ws.history || []).slice(0, 50),
-  });
   root.removeAttribute('aria-busy');
   await app.start();
+  wandesk?.app?.expose?.({ app, ws, ...createCommands(app) });
   sync
     ?.start()
     .catch((err) => console.warn('Sync failed to start', err))

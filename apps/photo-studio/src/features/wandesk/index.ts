@@ -1,3 +1,4 @@
+import { createCommands } from '../../commands.js';
 import type { Editor } from '../../editor';
 import type { ScriptUI } from '../scripting/host';
 
@@ -41,7 +42,18 @@ export function installWandesk(e: Editor) {
     }
   }
 
-  w.wandesk?.app?.expose?.({
+  const api = {
+    overview: () => api.tool('get_document'),
+    undo: () => api.script('documents.undo', null),
+    redo: () => api.script('documents.redo', null),
+    async saveToCloud(path?: string) {
+      const { cloudWrite } = await import('../files/cloud');
+      const image = await api.script('documents.export', null, { format: 'png' }) as { name: string; data: Uint8Array };
+      const raw = path?.trim().replace(/^\/+/, '') || `PhotoStudio/${image.name.replace(/\.[^.]+$/, '')}`;
+      const target = /\.png$/i.test(raw) ? raw : raw + '.png';
+      await cloudWrite(target, new Blob([new Uint8Array(image.data)], { type: 'image/png' }));
+      return { ok: true, path: target };
+    },
     editor: e,
     tools: [
       'get_document',
@@ -235,5 +247,6 @@ export function installWandesk(e: Editor) {
 
       throw new Error(`Unknown photo-studio action: ${action}`);
     },
-  });
+  };
+  w.wandesk?.app?.expose?.({ ...api, ...createCommands(api) });
 }

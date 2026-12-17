@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import './styles/fonts.js';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -59,8 +60,11 @@ function cantLoad(err, what) {
   });
 }
 
+function expose() {
+  window.wandesk?.app?.expose?.(createCommands({ library, createProject, openProject, getEditor: () => view?.ctx ? view : null }));
+}
+
 function showHome() {
-  window.wandesk?.app?.expose?.({ library, createProject, openProject });
   navigation++;
   view?.dispose?.();
   if (/#(project)=/.test(location.hash)) history.replaceState(null, '', `${location.pathname}${location.search}`);
@@ -71,6 +75,7 @@ function showHome() {
     onCreate: (opts) => createProject(opts),
     onImportFiles: (files) => createProject({ ratio: 'original' }, files),
   });
+  expose();
 }
 
 function openProject(id, files) {
@@ -140,6 +145,7 @@ async function openProjectNow(id, files, current, blank = null) {
       onNewProject: () => createProject({ ratio: 'original' }),
       onOpenProject: (other) => openProject(other),
     });
+    expose();
   } catch (err) {
     // The editor's code didn't load (offline, or the app was updated meanwhile) or couldn't start:
     // back to Home rather than "Opening project..." for good, and let another tab open it.
