@@ -1,32 +1,32 @@
-# invoicing · 业务数据
+# invoicing · Business data
 
-发票和报价单以 kind 区分。clientId 指向 clients，quoteId 和 invoiceId 关联报价与发票。payments 是实际收款，逐行汇总前需区分退款。
+kind distinguishes invoices from quotes. clientId points to clients; quoteId and invoiceId link quotes and invoices. payments records actual receipts; distinguish refunds before summing individual lines.
 
-金额为币种主单位。 日历日期按应用当地日期读取，数值型 createdAt、updatedAt 为 Unix 毫秒，布尔值为 1 或 0。
+Amounts are in the currency’s major unit. Read calendar dates in the application’s local date; numeric createdAt and updatedAt are Unix milliseconds, and booleans are 1 or 0.
 
-使用 db_sql 访问此应用的独立数据库，参数 database="invoicing"，无需打开窗口。首次使用前可能尚未建表。先核对 sqlite_master 和 PRAGMA table_info。所有表名用双引号引用。
+Use db_sql with database="invoicing" to access this application’s separate database without opening a window. Tables may not exist before first use. Check sqlite_master and PRAGMA table_info first. Quote all table names with double quotes.
 
-| 表 | 业务列（名称后为 SQLite 类型） |
+| Table | Business columns (SQLite types follow names) |
 |---|---|
 | clients | name TEXT, company TEXT, email TEXT, phone TEXT, address TEXT |
 | items | name TEXT, description TEXT, qty REAL, rate REAL, price REAL |
 | recurring | clientId TEXT, freq TEXT, anchorDay REAL, nextDue TEXT, paused REAL |
-| years | scalar（单值）或 attributes（扩展属性） |
+| years | scalar (single value) or attributes (extended attributes) |
 | documents | kind TEXT, number TEXT, clientId TEXT, issueDate TEXT, dueDate TEXT, status TEXT, currency TEXT, quoteId TEXT, invoiceId TEXT, total REAL, subtotal REAL, discount REAL, tax REAL, createdAt REAL, updatedAt REAL |
 | lines | name TEXT, description TEXT, qty REAL, quantity REAL, rate REAL, price REAL, amount REAL, taxRate REAL |
 | payments | date TEXT, amount REAL, method TEXT, reference TEXT |
 | attachments | name TEXT, path TEXT, type TEXT, size REAL, addedAt REAL |
 
-recordId 为业务标识，有独立 id 的记录沿用原值。无独立编号的子项按父记录和 positionIndex 排序定位。id 和 revision 只用于数据库行和并发控制。scopeKey 区分集合或分区，子项以相同 scopeKey 和 parentKey = 父行.rowKey 精确关联，parentRecordId 是父记录标识。
+recordId is the business identifier; records with their own id retain its original value. Locate child items without independent identifiers by parent record and positionIndex order. id and revision are used only for database rows and concurrency control. scopeKey distinguishes collections or partitions. Match children precisely using the same scopeKey and parentKey = parent row.rowKey; parentRecordId identifies the parent record.
 
 - documents.items → lines
 - documents.payments → payments
 - documents.attachments → attachments
 
-details 保存其余嵌套项，relationKey 指明所属字段，scalar 为单值，attributes 为扩展标量。shape 描述字段类型和顺序。partitions 记录分区版本，不计入业务统计。
+details stores other nested items; relationKey identifies the owning field, scalar holds a single value, and attributes holds extended scalar values. shape describes field types and order. partitions tracks partition versions and is excluded from business statistics.
 
 ~~~sql
 SELECT d.number,d.currency,SUM(p.amount) FROM documents d JOIN payments p ON d.rowKey=p.parentKey AND d.scopeKey=p.scopeKey GROUP BY d.recordId,d.currency
 ~~~
 
-跨应用分析需有明确外部标识或用户核实的唯一映射，不能按同名、相同本地编号推断。金额按币种分别统计。写入前核对关联记录、分区版本和业务规则。跨应用查询需分别读取各库。
+Cross-app analysis requires an explicit external identifier or a unique mapping verified by the user; do not infer links from matching names or local IDs. Aggregate amounts separately by currency. Before writing, verify related records, partition versions, and business rules. Query each database separately for cross-app analysis.

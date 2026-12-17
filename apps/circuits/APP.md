@@ -1,6 +1,6 @@
 # Circuits (`circuits`)
 
-Interactive schematic capture and PCB design application. Control via `desktop_app_run(app_id="circuits", code)`.
+Interactive schematic capture and PCB design application. Control via `app_run(app_id="circuits", code)`.
 
 ## Exposed `app` API
 - `app.overview()`: Circuit title, component count, and wire count.

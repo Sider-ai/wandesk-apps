@@ -1,6 +1,6 @@
 # Parametric CAD (`parametric`)
 
-Native parametric 3D solid CAD engine (SolidWorks / FreeCAD style) with sketches, geometric constraints, extrude/cut/fillet/pattern features, measurement, and mass properties. Control via `desktop_app_run(app_id="parametric", code)`.
+Native parametric 3D solid CAD engine (SolidWorks / FreeCAD style) with sketches, geometric constraints, extrude/cut/fillet/pattern features, measurement, and mass properties. Control via `app_run(app_id="parametric", code)`.
 
 ## Exposed `app` API
 - `app.app` / `app.host` / `app.ui`: CAD core, feature host, and viewport controller.

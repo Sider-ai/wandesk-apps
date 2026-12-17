@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="records", topic="database")` before using `db_sql` with `database="records"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Cloud multi-view relational database (Airtable-style) supporting bases, tables, typed fields (text, number, select, multiselect, date, checkbox, currency, percent, email, url), and batch record writes. Control via `desktop_app_run(app_id="records", code)`.
+Cloud multi-view relational database (Airtable-style) supporting bases, tables, typed fields (text, number, select, multiselect, date, checkbox, currency, percent, email, url), and batch record writes. Control via `app_run(app_id="records", code)`.
 
 ## Exposed `app` API
 - `app.listBases()`: List existing bases.

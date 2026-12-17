@@ -1,12 +1,12 @@
-# accounting · 业务数据
+# accounting · Business data
 
-复式账簿。transactions.contactId 对应 contacts，lines.accountId 对应 accounts，lines.itemId 对应 items。发票、收款、分录由 type 区分，估价单不入账。总账借贷由业务规则计算。
+Double-entry bookkeeping. transactions.contactId refers to contacts, lines.accountId to accounts, and lines.itemId to items. The type distinguishes invoices, receipts, and journal entries; estimates are not posted. General ledger debits and credits are calculated by business rules.
 
-金额以分计，借方为正、贷方为负。 日历日期按应用当地日期读取，数值型 createdAt、updatedAt 为 Unix 毫秒，布尔值为 1 或 0。
+Amounts are in cents; debits are positive and credits negative. Read calendar dates in the application’s local date; numeric createdAt and updatedAt are Unix milliseconds, and booleans are 1 or 0.
 
-使用 db_sql 访问此应用的独立数据库，参数 database="accounting"，无需打开窗口。首次使用前可能尚未建表。先核对 sqlite_master 和 PRAGMA table_info。所有表名用双引号引用。
+Use db_sql with database="accounting" to access this application’s separate database without opening a window. Tables may not exist before first use. Check sqlite_master and PRAGMA table_info first. Quote all table names with double quotes.
 
-| 表 | 业务列（名称后为 SQLite 类型） |
+| Table | Business columns (SQLite types follow names) |
 |---|---|
 | accounts | name TEXT, number TEXT, type TEXT, subtype TEXT, parentId TEXT, role TEXT, active REAL |
 | contacts | name TEXT, email TEXT, phone TEXT, type TEXT |
@@ -19,16 +19,16 @@
 | reconciliations | date TEXT, accountId TEXT, balance REAL |
 | lines | itemId TEXT, accountId TEXT, description TEXT, memo TEXT, qty REAL, rate REAL, amount REAL, debit REAL, credit REAL, contactId TEXT, taxRateId TEXT |
 | logs | client TEXT, at REAL |
-| sequence | scalar（单值）或 attributes（扩展属性） |
+| sequence | scalar (single value) or attributes (extended attributes) |
 
-recordId 为业务标识，有独立 id 的记录沿用原值。无独立编号的子项按父记录和 positionIndex 排序定位。id 和 revision 只用于数据库行和并发控制。scopeKey 区分集合或分区，子项以相同 scopeKey 和 parentKey = 父行.rowKey 精确关联，parentRecordId 是父记录标识。
+recordId is the business identifier; records with their own id retain its original value. Locate child items without independent identifiers by parent record and positionIndex order. id and revision are used only for database rows and concurrency control. scopeKey distinguishes collections or partitions. Match children precisely using the same scopeKey and parentKey = parent row.rowKey; parentRecordId identifies the parent record.
 
 - transactions.lines → lines
 
-details 保存其余嵌套项，relationKey 指明所属字段，scalar 为单值，attributes 为扩展标量。shape 描述字段类型和顺序。partitions 记录分区版本，不计入业务统计。
+details stores other nested items; relationKey identifies the owning field, scalar holds a single value, and attributes holds extended scalar values. shape describes field types and order. partitions tracks partition versions and is excluded from business statistics.
 
 ~~~sql
 SELECT type, count(*) FROM transactions GROUP BY type
 ~~~
 
-跨应用分析需有明确外部标识或用户核实的唯一映射，不能按同名、相同本地编号推断。金额按币种分别统计。写入前核对关联记录、分区版本和业务规则。跨应用查询需分别读取各库。
+Cross-app analysis requires an explicit external identifier or a unique mapping verified by the user; do not infer links from matching names or local IDs. Aggregate amounts separately by currency. Before writing, verify related records, partition versions, and business rules. Query each database separately for cross-app analysis.

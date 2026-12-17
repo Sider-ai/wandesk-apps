@@ -1,64 +1,64 @@
-# 文字标记与批注
+# Text markup and annotations
 
-选择高亮、下划线、删除线或便签，保存并交换批注。
+Highlight, underline, strike through, or add notes; save and exchange annotations.
 
-## 确认批注目标
+## Confirm the annotation target
 
-- `app.editor.name` 读取当前文件名，先与待审文件核对。
-- `await app.editor.ready` 等待页面加载后再选择文本。
-- Add comments 面板提供 Sticky note、Highlight text、Add text comment 等操作。
-- 文字标记依赖可选文字。扫描页没有文字层时，可使用便签定位。
-- 工具受批注权限限制，遇到只读状态先核对文件权限。
-- 当前编辑器仅公开状态和保存等少量操作，没有添加批注的脚本入口。
+- Check `app.editor.name` against the file to be reviewed.
+- Wait for pages to load with `await app.editor.ready` before selecting text.
+- The Add comments panel offers Sticky note, Highlight text, Add text comment, and other actions.
+- Text markup requires selectable text. Use a sticky note to mark a location on a scanned page without a text layer.
+- Tools are subject to annotation permissions; check file permissions if the file is read-only.
+- The current editor exposes only a few operations, such as status and saving; it has no scripting entry point for adding annotations.
 
-## 标记模式
+## Markup modes
 
-- Highlight 对应 highlight，写入 Highlight 子类型，默认不透明度为 0.32。
-- Underline 对应 underline，写入 Underline 子类型，不透明度为 1。
-- Strikethrough 对应 strikeout，写入 StrikeOut 子类型，不透明度为 1。
-- 这些是界面模式与内部标记的对应关系，不作为 save 的参数。
-- 选中文字后确认标记覆盖范围，多栏页面检查有没有跨列。
-- 删除线只改变标记外观，原始文字仍在。
-- 便签输入完毕后结束编辑，再核对批注面板。
+- Highlight maps to highlight, writes the Highlight subtype, and defaults to an opacity of 0.32.
+- Underline maps to underline, writes the Underline subtype, and has an opacity of 1.
+- Strikethrough maps to strikeout, writes the StrikeOut subtype, and has an opacity of 1.
+- These are mappings between interface modes and internal markup, not parameters for save.
+- After selecting text, check the marked range; on multi-column pages, check for unintended selection across columns.
+- Strikethrough changes only the markup appearance; the original text remains.
+- Finish editing a sticky note after entering it, then check the comments panel.
 
-## 交换批注
+## Exchange annotations
 
-- Share comments 中的 Export comments (XFDF) 下载 .xfdf 文件。
-- Comment summary 导出纯文本，文件名以 comments.txt 结尾。
-- Import comments… 的文件选择器接受 .xfdf、.xml 和 .fdf。
-- 导入文件大小上限为 50 MiB，导入前核对原 PDF 版本和页序。
-- 没有可导出批注时界面给出提示。
-- 导出前编辑器会等待当前任务结束并提交草稿。
-- `await app.editor.save()` 保存 PDF 文件本身。
+- Export comments (XFDF) under Share comments downloads an .xfdf file.
+- Comment summary exports plain text with a filename ending in comments.txt.
+- The Import comments… file picker accepts .xfdf, .xml, and .fdf files.
+- The import size limit is 50 MiB. Check the original PDF version and page order before importing.
+- The interface displays a message when there are no annotations to export.
+- Before exporting, the editor waits for the current task to finish and commits drafts.
+- `await app.editor.save()` saves the PDF file itself.
 
-## 开始审阅前记录状态
+## Record status before reviewing
 
 ```js
 const e = app.editor;
-if (!e) throw Error("请先打开待审文件");
+if (!e) throw Error("Please open the file to review first");
 await e.ready;
 return {name:e.name,dirty:e.dirty};
 ```
 
-## 写完批注后等待保存
+## Wait for saving after annotating
 
 ```js
 const e = app.editor;
-if (!e) throw Error("没有打开文件");
+if (!e) throw Error("No file is open");
 await e.ready;
-if (e !== app.editor) throw Error("文件已切换");
+if (e !== app.editor) throw Error("The file has changed");
 await e.save();
 return {name:e.name,pending:e.dirty};
 ```
 
-## 核对结果
+## Check the result
 
-1. 回到批注所在页检查文字位置。
-2. dirty 包括待提交的便签和保存状态，无法据此计算批注数量。
-3. 检查批注面板中的条目和导出文件。
-4. 再次打开文件前确认没有未保存内容。
+1. Return to the annotated pages and check the text positions.
+2. dirty includes pending sticky notes and save status; it cannot be used to count annotations.
+3. Check the entries in the comments panel and the exported file.
+4. Make sure there are no unsaved changes before reopening the file.
 
-## 源码位置
+## Source files
 
 - `src/main.js`
 - `src/editor.js`

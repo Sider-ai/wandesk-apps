@@ -1,6 +1,6 @@
 # Video Studio (`video-studio`)
 
-Native timeline video editor supporting multitrack clips, media library, captions, transitions, voiceover, and export. Control via `desktop_app_run(app_id="video-studio", code)`.
+Native timeline video editor supporting multitrack clips, media library, captions, transitions, voiceover, and export. Control via `app_run(app_id="video-studio", code)`.
 
 ## Exposed `app` API
 - `app.editor` / `app.ctx` / `app.store` / `app.library`: Editor and media library instances.

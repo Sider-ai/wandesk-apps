@@ -1,66 +1,66 @@
-# 表单、保存与导出
+# Forms, saving, and export
 
-区分填写、设计、扁平化与图片导出，等待草稿和保存操作完成。
+Distinguish filling, design, flattening, and image export; wait for drafts and saves to finish.
 
-## 填写与设计
+## Filling and design
 
-- `app.editor` 对外没有字段数组或批量赋值方法。
-- 打开文件后 `await app.editor.ready`，在页面表单控件中填写。
-- 填写权限和字段设计权限分开，能填值不代表能修改字段结构。
-- 设计面板可添加 Text field、Check box、Radio button。
-- 其他选择有 Dropdown、List box、Date field、Button 和 Signature field。
-- 按钮与签名栏不能作为普通文字输入框使用。
-- 自动检测后复核字段类型、位置、名称和 Tab 顺序。
+- `app.editor` exposes no field array or bulk assignment method.
+- After opening a file, await `app.editor.ready`, then fill in the form controls on the page.
+- Filling and field design permissions are separate; being able to enter values does not imply permission to change field structure.
+- The design panel can add Text field, Check box, and Radio button.
+- Other options include Dropdown, List box, Date field, Button, and Signature field.
+- Buttons and signature fields cannot be used as ordinary text inputs.
+- After automatic detection, check field types, positions, names, and Tab order.
 
-## 保存流程
+## Saving
 
-- `app.editor.dirty` 涵盖表单草稿、图片调整、文字与便签编辑等。
-- `await app.editor.save()` 无参数，正在保存时先等待当前操作。
-- 仍有修改时进入保存流程，等待页面操作并完成草稿。
-- 常规自动保存等待 1300 毫秒，初始化、忙碌、正在保存等状态会阻止调度。
-- 同一修订保存失败时检查提示并手动重试。
-- 保存可能需要确认目标或改存副本，处理弹窗后重新检查 dirty。
-- 调用时保留编辑器对象作为接收者，避免解构 save 丢失 this。
+- `app.editor.dirty` covers form drafts, image adjustments, text and sticky note edits, and more.
+- `await app.editor.save()` takes no arguments; if a save is in progress, it first waits for that operation.
+- If changes remain, the save process waits for page operations and completes drafts.
+- Normal autosave waits 1300 milliseconds; initialization, busy, saving, and similar states prevent scheduling.
+- If saving the same revision fails, check the message and retry manually.
+- Saving may require confirming a destination or saving a copy. After handling the dialog, check dirty again.
+- Keep the editor object as the receiver when calling save; destructuring it would lose this.
 
-## 输出选择
+## Output options
 
-- 保留可填写版本时先保存原 PDF，再对副本进行扁平化。
-- Flatten 将选中的表单域或批注变成固定页面内容。
-- 扁平化后相应字段不能继续填写，检查状态和勾选范围。
-- 导出页面图片可选 PNG 或 JPEG。
-- 分辨率可选 72、144、300 dpi，默认 144 dpi。
-- 图片输出用于查看，无法继续操作表单。
-- 公开 save 方法不接收文件类型或另存路径。
+- To keep a fillable version, save the original PDF first, then flatten a copy.
+- Flatten turns selected form fields or annotations into fixed page content.
+- Flattened fields can no longer be filled in; check the state and selection.
+- Page images can be exported as PNG or JPEG.
+- Resolution options are 72, 144, and 300 dpi; the default is 144 dpi.
+- Image output is for viewing; forms cannot be edited in it.
+- The public save method accepts neither a file type nor a save-as path.
 
-## 核对填写文件
+## Check the completed file
 
 ```js
 const e = app.editor;
-if (!e) throw Error("请打开表单");
+if (!e) throw Error("Please open the form");
 await e.ready;
 return {file:e.name,pending:e.dirty};
 ```
 
-## 保存并检查是否仍有修改
+## Save and check for remaining changes
 
 ```js
 const e = app.editor;
-if (!e) throw Error("请先打开 PDF");
+if (!e) throw Error("Please open a PDF first");
 await e.ready;
-if (app.editor !== e) throw Error("当前文件已改变");
+if (app.editor !== e) throw Error("The current file has changed");
 await e.save();
-if (e.dirty) throw Error("请检查保存提示");
+if (e.dirty) throw Error("Please check the save prompt");
 return e.name;
 ```
 
-## 核对结果
+## Check the result
 
-1. 检查输入值、复选状态和日期显示。
-2. 确认保存到预期文件，特别是原文件不可写时。
-3. 在副本上确认扁平化效果，保留原表单。
-4. 导出图片后核对分辨率、页数和清晰度。
+1. Check entered values, checkbox states, and displayed dates.
+2. Confirm the intended file was saved, especially if the original is not writable.
+3. Check the flattening result on the copy and retain the original form.
+4. Check the resolution, page count, and clarity of exported images.
 
-## 源码位置
+## Source files
 
 - `src/main.js`
 - `src/editor.js`

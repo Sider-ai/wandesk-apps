@@ -1,46 +1,46 @@
-# 单元格与公式
+# Cells and Formulas
 
-按 A1 地址读写二维数据，保留编号并按相对引用填充公式。
+Read and write two-dimensional data using A1 addresses, preserve identifiers, and fill formulas with relative references.
 
-## 地址和范围
+## Addresses and Ranges
 
-- `await app.tool(name, args = {})` 执行一次工具调用。
-- `read_range` 接收 range、include_formulas 和 include_formats。
-- range 可用 A1、B2:D12 或带工作表名的 Sales!A1:C5。
-- 工作表名含空格时加单引号，例如 `'May Sales'!B2`。
-- 省略表名时使用 `app.aiEnv.sheetId()` 所指工作表。
-- include_formulas 默认 true，include_formats 默认 false。
-- 单次读取最多 2500 个单元格，大表分块读取。
+- `await app.tool(name, args = {})` makes a tool call.
+- `read_range` accepts range, include_formulas, and include_formats.
+- range can be A1, B2:D12, or a range with a sheet name, such as Sales!A1:C5.
+- Enclose sheet names containing spaces in single quotes, for example, `'May Sales'!B2`.
+- If the sheet name is omitted, the sheet identified by `app.aiEnv.sheetId()` is used.
+- include_formulas defaults to true; include_formats defaults to false.
+- Each read is limited to 2,500 cells. Read large tables in chunks.
 
-## 写值
+## Writing Values
 
-- `write_cells` 要求 start_cell 和 values，前者指定左上角。
-- values 为非空二维数组，每个内层数组是一行。
-- 单次按行数乘最大行宽计算，最多 10000 格。
-- 数值使用 number，布尔值使用 true 或 false，日期用 YYYY-MM-DD 字符串。
-- null 保留单元格，空字符串清空内容，已有格式保留。
-- 字符串按录入规则解析。编号带前导零时写成 `"'00123"`。
-- 先读取目标区域，确认允许覆盖。
+- `write_cells` requires start_cell and values; start_cell specifies the top-left cell.
+- values must be a nonempty two-dimensional array, with each inner array representing a row.
+- Each write is limited to 10,000 cells, calculated as the number of rows multiplied by the maximum row width.
+- Use number for numeric values, true or false for Boolean values, and YYYY-MM-DD strings for dates.
+- null leaves a cell unchanged; an empty string clears its contents. Existing formatting is preserved.
+- Strings are parsed according to entry rules. Write identifiers with leading zeros as `"'00123"`.
+- Read the target range first to confirm it can be overwritten.
 
-## 公式
+## Formulas
 
-- 以等号开始的字符串会作为公式录入。
-- `fill_formula` 接收 range 和 formula，按左上角公式向其余位置填充。
-- 相对引用会随行列变化，固定引用用 $A$1。
-- 写入合并区域时只在左上角放值。
-- 避免覆盖数组公式的部分结果，受保护区域可能拒绝修改。
-- 工具返回的 content 是说明文字，检查其中的公式错误。
+- Strings beginning with an equals sign are entered as formulas.
+- `fill_formula` accepts range and formula, filling the range from the formula at the top-left cell.
+- Relative references change with the row and column; use $A$1 for an absolute reference.
+- When writing to a merged range, place the value only in the top-left cell.
+- Avoid overwriting part of an array formula's results. Protected ranges may reject changes.
+- The tool's content field contains a descriptive message; check it for formula errors.
 
-## 写入已确认可用的空白区域
+## Write to a Verified Blank Range
 
 ```js
-const values = [["编号","数量","单价"],["'00123",2,30],["'00124",3,18]];
+const values = [["ID","Quantity","Unit Price"],["'00123",2,30],["'00124",3,18]];
 const r = await app.tool("write_cells",{start_cell:"A1",values});
 if (!r.ok) throw Error(r.content);
 return await app.tool("read_range",{range:"A1:C3"});
 ```
 
-## 计算两行金额
+## Calculate Amounts for Two Rows
 
 ```js
 const r = await app.tool("fill_formula",{range:"D2:D3",formula:"=B2*C2"});
@@ -48,14 +48,14 @@ if (!r.ok) throw Error(r.content);
 return await app.tool("read_range",{range:"D2:D3",include_formulas:true});
 ```
 
-## 核对结果
+## Verify the Result
 
-1. 确认 activeSheet 与预期一致。
-2. 核对首尾公式的相对引用。
-3. 检查编号有没有被转成数字。
-4. 需要云端文件时等待 `app.saveToCloud()` 并核对 path。
+1. Confirm that activeSheet is the expected sheet.
+2. Check the relative references in the first and last formulas.
+3. Check that identifiers have not been converted to numbers.
+4. If a cloud file is needed, wait for `app.saveToCloud()` and verify path.
 
-## 源码位置
+## Source Files
 
 - `src/lib/wandesk-app.js`
 - `src/core/aitools.js`

@@ -1,31 +1,45 @@
-# 文档（`documents`）
+# Documents (`documents`)
 
-编辑 Word 文档，导入 Markdown 并嵌入图片。正文绘制在 Canvas 上，用 `app.getText()` 查文字，用截图查版式。
+Edit Word (`.docx`) documents, import Markdown, format text and paragraphs, insert tables and images, and configure page layout. The document body is rendered on Canvas; use `app.getText()` to inspect text and `app_screenshot` to verify layout.
 
-在 `desktop_app_run` 的异步代码中直接使用 `app`。
+Use `app` directly in asynchronous `app_run` code.
 
-## 常用操作
+## Unified Command Registry (Discover Any Feature)
 
-- `app.overview()` 查看 kind、path、name、title 和 dirty。进入编辑器后才有 `app.doc` 和 `app.engine`。
-- `await app.openPath(path)` 打开云端文件。切换前先保存，换文件可能丢弃当前编辑。
-- `await app.writeMarkdown(markdown, path)` 整篇写入。指定 .docx 时导入后立即覆盖保存。
-- `await app.insertImage(source, opts)` 在光标处插图，常用 `{widthCm: 12, alt: "趋势图"}`。
-- `await app.doc.flush()` 等待自动保存完成。`await app.saveAs(path, {overwrite: false})` 另存并绑定新路径。
-- `await app.readFile(path)` 读取文本源文件。二进制 Word 文件请用编辑器打开。
+Documents exposes a 2-layer Command Registry (`group.action`) covering all editor capabilities across 7 groups: `file`, `edit`, `format`, `insert`, `table`, `layout`, `view`.
 
-## 示例
+- `app.commands()` — List all command groups and IDs (compact directory).
+- `app.commands(query)` — Pass a group name (e.g. `"format"`, `"table"`, `"layout"`) or keyword (e.g. `"indent"`, `"undo"`, `"margin"`, `"color"`) to get exact parameter schemas.
+- `await app.exec(id, args)` — Execute any command with human units (`cm`, `pt`, `#RRGGBB` or color names), automatic undo-stack recording, and clear error hints.
+
+**Rule:** Never claim a capability is unsupported without calling `app.commands("<keyword>")` first.
+
+## Fast-Lane L1 Shortcuts
+
+- `app.overview()` — Returns `kind`, `path`, `name`, `title`, `dirty`, `canUndo`, `canRedo`.
+- `await app.formatText({ match?, all?, paragraph?, font?, size?, bold?, italic?, underline?, strike?, color?, highlight?, clear? })` — Format text by match, paragraph index, or current selection (accepts `"#DC2626"`, `"DC2626"`, or `"red"`).
+- `await app.formatParagraph({ match?, paragraph?, all?, align?, lineSpacing?, spaceBeforePt?, spaceAfterPt?, indentLeftCm?, indentRightCm?, firstLineIndentCm?, clear? })` — Format paragraph alignment, spacing, and indents (positive `firstLineIndentCm` = first-line indent, negative = hanging indent).
+- `await app.replaceText({ query, text, all?: true })` — Find and replace while preserving formatting and undo history.
+- `await app.undo(steps?)` / `await app.redo(steps?)` — Undo or redo edits.
+- `await app.writeMarkdown(markdown, path)` — Replace the entire document from Markdown and save to `.docx` (always pass a cloud `path` like `"/Documents/report.docx"`).
+- `await app.exec("insert.table", { data: [[...]], match?, pageBreakBefore?, headerRows?, headerShading?, headerBold? })` — Insert and populate a formatted table in one call (use a placeholder token in Markdown + `match` to place rich tables cleanly).
+- `await app.insertImage(source, { widthCm?, heightCm?, alt? })` — Insert an image from cloud storage or URL.
+- `await app.saveToCloud(path?, { overwrite? })` — Flush autosave or save a copy to a new cloud path.
+
+## Example (One-Script Edit, Format & Save)
 
 ```js
-if (app.doc?.dirty) await app.doc.flush();
-const result = await app.writeMarkdown("# 月报\n\n本月已交付。", "/Documents/月报.docx");
-return {result, text: app.getText()};
+await app.formatText({ match: "Q1 Summary", bold: true, size: 16, color: "#1D4ED8" });
+await app.formatParagraph({ match: "Q1 Summary", align: "center", spaceAfterPt: 12 });
+await app.formatParagraph({ paragraph: 1, firstLineIndentCm: 0.74, lineSpacing: 1.5 });
+return await app.saveToCloud();
 ```
 
-## 专题目录
+## Deep-Dive Topics (`app_help("documents", topic)`)
 
-- [字符与段落排版](help/formatting.md)（`formatting`） 设置字体、磅值、颜色、对齐和行距，区分选区与后续输入。
-- [插图与尺寸](help/images.md)（`images`） 从云盘或网址插入图片，在 pt、厘米与 EMU 之间换算。
-- [命名样式与列表](help/styles.md)（`styles`） 按文档实际样式 ID 应用标题、字符样式和多级列表。
-- [表格与单元格](help/tables.md)（`tables`） 在光标处建表，控制列宽、重复表头和合并区域。
-- [纸张、页边距与分节](help/page-setup.md)（`page-setup`） 设置页面方向、分栏、页眉页脚距离，并定位页码选项。
-- [云端保存与导出](help/save-export.md)（`save-export`） 判断自动保存状态，区分另存 Word、整篇导入和文本替换。
+- [Character and paragraph formatting](help/formatting.md) (`formatting`) Low-level engine properties for fonts, colors, alignment, and line spacing.
+- [Images and dimensions](help/images.md) (`images`) Cloud/URL image insertion and pt/cm/EMU conversions.
+- [Named styles and lists](help/styles.md) (`styles`) Document style IDs, headings, and multilevel lists.
+- [Tables and cells](help/tables.md) (`tables`) Table creation, column widths, repeating headers, and cell merging.
+- [Paper, margins, and sections](help/page-setup.md) (`page-setup`) Orientation, columns, margins, and headers/footers.
+- [Cloud saving and export](help/save-export.md) (`save-export`) Autosave state, Save As, Markdown import, and text replacement.

@@ -1,6 +1,6 @@
 # 3D Studio (`3d`)
 
-Native browser 3D modeling & rendering engine (Blender `bpy`-style API) supporting meshes, modifiers, PBR shader nodes, lighting, cameras, automatic script rollback on error, and `Ctrl+Z` undo. Control via `desktop_app_run(app_id="3d", code)`.
+Native browser 3D modeling & rendering engine (Blender `bpy`-style API) supporting meshes, modifiers, PBR shader nodes, lighting, cameras, automatic script rollback on error, and `Ctrl+Z` undo. Control via `app_run(app_id="3d", code)`.
 
 ## Exposed `app` API
 - `app.app` / `app.ui`: Core 3D Studio and viewport instances.

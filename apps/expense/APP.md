@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="expense", topic="database")` before using `db_sql` with `database="expense"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Travel & business expense tracker supporting multi-currency line items, categories, expense reports, and approval workflows. Control via `desktop_app_run(app_id="expense", code)`.
+Travel & business expense tracker supporting multi-currency line items, categories, expense reports, and approval workflows. Control via `app_run(app_id="expense", code)`.
 
 ## Exposed `app` API
 - `await app.overview()`: Loads and returns base currency, categories, expenses, and reports.

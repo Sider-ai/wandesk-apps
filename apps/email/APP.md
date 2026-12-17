@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="email", topic="database")` before using `db_sql` with `database="email"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Cloud email client supporting inbox, drafts, and rich-text composition. Control via `desktop_app_run(app_id="email", code)`.
+Cloud email client supporting inbox, drafts, and rich-text composition. Control via `app_run(app_id="email", code)`.
 
 ## Exposed `app` API
 - `app.compose({ to, cc?, subject, body })`: Open the composer pre-filled with recipient, subject, and body (auto-saved as a draft).

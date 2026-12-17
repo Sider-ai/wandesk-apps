@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="help-desk", topic="database")` before using `db_sql` with `database="help-desk"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Team support ticketing system with ticket creation, priority/status routing, agent replies, and internal notes. Control via `desktop_app_run(app_id="help-desk", code)`.
+Team support ticketing system with ticket creation, priority/status routing, agent replies, and internal notes. Control via `app_run(app_id="help-desk", code)`.
 
 ## Exposed `app` API
 - `app.overview()`: Active desk metadata, agent info, tickets, and customers.

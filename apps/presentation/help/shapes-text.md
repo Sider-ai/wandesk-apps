@@ -1,62 +1,63 @@
-# 形状、文字与表格
+# Shapes, text, and tables
 
-按英寸定位对象，用磅值设置字号和轮廓，按 ID 修改文字。
+Position objects in inches, set font sizes and outlines in points, and edit text by ID.
 
-## 定位
+## Positioning
 
-- `await app.tool("add_text", {slide,text,x,y,w,h})` 添加文本框。
-- 左上角为原点，x 向右、y 向下，坐标和宽高以英寸计。
-- `app.P.getSlideSize(app.pres)` 返回 EMU 尺寸，1 英寸为 914400 EMU。
-- w 和 h 至少 0.05 英寸，最大为页面对应尺寸的三倍。
-- `add_line` 用 x1、y1、x2、y2 指定两端，width 为 pt，arrow 为布尔值。
-- `read_slide` 的 content 列出对象 ID，编辑时连同 slide 一起传入。
+- `await app.tool("add_text", {slide,text,x,y,w,h})` adds a text box.
+- The origin is at the top left; x increases to the right and y downward. Coordinates, widths, and heights are in inches.
+- `app.P.getSlideSize(app.pres)` returns dimensions in EMU; 1 inch equals 914400 EMU.
+- w and h must be at least 0.05 inches and at most three times the corresponding slide dimension.
+- `add_line` uses x1, y1, x2, and y2 for the endpoints; width is in pt and arrow is a boolean.
+- `read_slide` lists object IDs in content; pass the ID along with slide when editing.
+- `setShapePosition(shape, x, y)` takes three positional arguments: shape, finite numeric x in EMU, and finite numeric y in EMU. Never pass an object for the coordinates.
 
-## 形状
+## Shapes
 
-- `await app.tool("add_shape", args)` 需要 shape、x、y、w、h，可加 slide、text。
-- 常用 rect、roundRect、ellipse、triangle、rtTriangle、diamond。
-- 其他形状有 pentagon、hexagon、octagon、star5、heart、cloud、plus、wedgeRectCallout。
-- 箭头有 rightArrow、leftArrow、upArrow、downArrow、leftRightArrow、chevron。
-- fill 和 outline_color 接受 #RRGGBB 或 none，outline_width 用 pt。
-- `add_table` 用 rows 二维文字数组，最多 60 行 20 列，header_row 默认 true。
+- `await app.tool("add_shape", args)` requires shape, x, y, w, and h; slide and text are optional.
+- Common shapes include rect, roundRect, ellipse, triangle, rtTriangle, and diamond.
+- Other shapes include pentagon, hexagon, octagon, star5, heart, cloud, plus, and wedgeRectCallout.
+- Arrows include rightArrow, leftArrow, upArrow, downArrow, leftRightArrow, and chevron.
+- fill and outline_color accept #RRGGBB or none; outline_width is in pt.
+- `add_table` takes rows as a two-dimensional array of text, with up to 60 rows and 20 columns; header_row defaults to true.
 
-## 文字
+## Text
 
-- `set_text` 使用 slide、id、text，换行新建段落，表格文字用 set_table_cells。
-- `format_text` 使用 slide、ids 数组和格式参数。
-- font 为 1 到 64 字符字体名，size 为 1 到 400 pt，精确到 0.1 pt。
-- color 传 #RRGGBB，bold、italic、underline、strikethrough 为布尔值。
-- align 取 left、center、right、justify。
-- vertical_align 取 top、middle、bottom，list 取 bullet、number、none。
-- 文本不会自动缩到框内，每行预留约字号乘 1.2 再除以 72 英寸。
+- `set_text` takes slide, id, and text; newlines create paragraphs. Use set_table_cells for table text.
+- `format_text` takes slide, an ids array, and formatting parameters.
+- font is a font name of 1 to 64 characters; size is 1 to 400 pt, to 0.1 pt precision.
+- color takes #RRGGBB; bold, italic, underline, and strikethrough are booleans.
+- align accepts left, center, right, or justify.
+- vertical_align accepts top, middle, or bottom; list accepts bullet, number, or none.
+- Text does not automatically shrink to fit its box. Allow approximately the font size multiplied by 1.2 and divided by 72 inches per line.
 
-## 在当前页放置标题
+## Place a title on the current slide
 
 ```js
 const slide = app.overview().slideIndex + 1;
-const r = await app.tool("add_text",{slide,x:0.7,y:0.4,w:8,h:0.8,text:"产品路线图",size:32,bold:true});
+const r = await app.tool("add_text",{slide,x:0.7,y:0.4,w:8,h:0.8,text:"Product roadmap",size:32,bold:true});
 if (!r.ok) throw Error(r.content);
 return await app.tool("read_slide",{slide});
 ```
 
-## 放置流程节点
+## Place a process node
 
 ```js
 const slide = app.overview().slideIndex + 1;
-const r = await app.tool("add_shape",{slide,shape:"roundRect",text:"交付",
+const r = await app.tool("add_shape",{slide,shape:"roundRect",text:"Delivery",
   x:1,y:2,w:2.6,h:1,fill:"#DDEAFE",outline_color:"#2255AA"});
 if (!r.ok) throw Error(r.content);
 return r.content;
 ```
 
-## 核对结果
+## Verify the result
 
-1. 先检查目标位置是否空闲。
-2. 区分单个 id 和数组 ids。
-3. 检查换行、居中和字体替代。
-4. 在截图中确认形状没有遮挡已有内容。
+1. Check that the target area is clear.
+2. Distinguish a single id from an ids array.
+3. Check line breaks, centering, and font substitution.
+4. Confirm in a screenshot that shapes do not obscure existing content.
 
-## 源码位置
+## Source files
 
 - `src/wandesk-app.js`
 - `src/app-tools.js`

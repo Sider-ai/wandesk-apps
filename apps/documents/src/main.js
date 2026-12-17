@@ -17,6 +17,7 @@ import { importFiles, nothingImportable } from './lib/importfiles.js';
 import { imageFilesFrom } from './lib/images.js';
 import { customTemplatePath } from './lib/customtemplates.js';
 import { DOCUMENT_EXIT, createCloseWindow, documentName } from './views/window-close.js';
+import { createDocumentsCommands } from './commands.js';
 
 const appRoot = document.getElementById('app');
 let current = null; // { kind: 'home' | 'editor' | 'gate', view }
@@ -708,23 +709,23 @@ const replaceInDocFile = async (fs, replacements, path) => {
   return { ok: true, path: target, changed, stats, length: next.length };
 };
 
-window.wandesk?.app?.expose?.((fs) => ({
-  get kind() { return current?.kind || null; },
-  get path() { return current?.kind === 'editor' ? current.view?.doc?.path || null : null; },
-  get doc() { return current?.kind === 'editor' ? current.view?.doc || null : null; },
-  get engine() { return current?.kind === 'editor' ? current.view?.engine || null : null; },
-  overview() {
-    const d = current?.kind === 'editor' ? current.view?.doc : null;
+window.wandesk?.app?.expose?.((fs) => {
+  const getDoc = () => (current?.kind === 'editor' ? current.view?.doc || null : null);
+  const getEngine = () => (current?.kind === 'editor' ? current.view?.engine || null : null);
+  const overview = () => {
+    const d = getDoc();
+    const e = getEngine();
     return {
       kind: current?.kind || null,
       path: d?.path || null,
       name: d?.name || null,
       title: document.title,
       dirty: Boolean(d?.dirty),
+      canUndo: Boolean(e?.session?.history?.length),
+      canRedo: Boolean(e?.session?.future?.length),
     };
-  },
-  getText: getLiveText,
-  openPath: async (path) => {
+  };
+  const openPath = async (path) => {
     const target = resolveDocPath(path);
     if (current?.kind === 'editor' && current.view?.doc?.path === target) {
       await nav.reopen(target);
@@ -734,18 +735,52 @@ window.wandesk?.app?.expose?.((fs) => ({
     }
     await waitForEditorReady();
     return { ok: true, path: target, liveTextLength: getLiveText().length };
-  },
-  reopen: async (path) => {
-    const target = resolveDocPath(path);
-    await nav.reopen(target);
-    await waitForEditorReady();
-    return { ok: true, path: target, liveTextLength: getLiveText().length };
-  },
-  readFile: readDocText,
-  writeMarkdown: (markdown, path) => writeDocMarkdown(fs, markdown, path),
-  replaceInFile: (replacements, path) => replaceInDocFile(fs, replacements, path),
-  saveAs: (path, opts) => saveDocAs(fs, path, opts),
-  insertImage: (source, opts) => insertDocImage(fs, source, opts),
-}));
+  };
+  const writeMarkdown = (markdown, path) => writeDocMarkdown(fs, markdown, path);
+  const saveAs = (path, opts) => saveDocAs(fs, path, opts);
+  const insertImage = (source, opts) => insertDocImage(fs, source, opts);
+
+  const registry = createDocumentsCommands({
+    getDoc,
+    getEngine,
+    overview,
+    getText: getLiveText,
+    openPath,
+    readFile: readDocText,
+    writeMarkdown,
+    saveAs,
+    insertImage,
+  });
+
+  return {
+    get kind() { return current?.kind || null; },
+    get path() { return getDoc()?.path || null; },
+    get doc() { return getDoc(); },
+    get engine() { return getEngine(); },
+    overview,
+    getText: getLiveText,
+    openPath,
+    reopen: async (path) => {
+      const target = resolveDocPath(path);
+      await nav.reopen(target);
+      await waitForEditorReady();
+      return { ok: true, path: target, liveTextLength: getLiveText().length };
+    },
+    readFile: readDocText,
+    writeMarkdown,
+    replaceInFile: (replacements, path) => replaceInDocFile(fs, replacements, path),
+    saveAs,
+    saveToCloud: (path, opts) => registry.exec('file.save', { path, ...(opts || {}) }),
+    insertImage,
+    // Unified 2-layer Command Registry + L1 shortcuts
+    commands: registry.commands,
+    exec: registry.exec,
+    undo: (steps = 1) => registry.exec('edit.undo', { steps }),
+    redo: (steps = 1) => registry.exec('edit.redo', { steps }),
+    formatText: (args) => registry.exec('format.text', args),
+    formatParagraph: (args) => registry.exec('format.paragraph', args),
+    replaceText: (args) => registry.exec('edit.replace', args),
+  };
+});
 
 start();

@@ -1,39 +1,39 @@
-# 工作表与结构化表格
+# Worksheets and Structured Tables
 
-按名称切换工作表，将连续数据区转换成带筛选的表格。
+Switch worksheets by name and convert a contiguous data range into a table with filters.
 
-## 定位工作表
+## Find a worksheet
 
-- `app.overview()` 返回 activeSheet 和 sheets。
-- sheets 每项含 id 和 name，工具的 sheet 参数用 name。
-- `app.wb.sheet(id)` 通过内部 ID 读取工作表。
-- `app.env.sheetId()` 是界面当前表，`app.aiEnv.sheetId()` 用于工具上下文。
-- `await app.tool("get_workbook_info")` 查看工作簿结构。
-- `await app.tool("get_sheet_details", {sheet})` 查看表格以外的规则和对象。
+- `app.overview()` returns activeSheet and sheets.
+- Each entry in sheets has an id and name. Use the name for a tool's sheet parameter.
+- `app.wb.sheet(id)` reads a worksheet by its internal ID.
+- `app.env.sheetId()` identifies the current worksheet in the UI; `app.aiEnv.sheetId()` identifies it in the tool context.
+- Use `await app.tool("get_workbook_info")` to inspect the workbook structure.
+- Use `await app.tool("get_sheet_details", {sheet})` to inspect rules and objects outside tables.
 
-## 工作表管理
+## Manage worksheets
 
-- `await app.tool("manage_sheet", {action, sheet, new_name})` 按操作提供参数。
-- add 的 sheet 是新表名，省略可自动命名。
-- rename 用 sheet 指定原名，new_name 指定新名。
-- duplicate 复制，delete 删除。删除前核对引用与授权。
-- activate 切换当前表，隐藏表要先在界面取消隐藏。
-- 结构保护会阻止新增、重命名、复制与删除。
-- `freeze_panes` 使用 sheet、rows、columns，后两者是冻结行列数，0 取消。
+- `await app.tool("manage_sheet", {action, sheet, new_name})` accepts these parameters as appropriate for the action.
+- For add, sheet is the new worksheet name; omit it to generate a name automatically.
+- For rename, pass sheet as the current name and new_name as the new name.
+- duplicate copies a worksheet; delete removes it. Check references and authorization before deleting.
+- activate switches the current worksheet. Unhide a hidden worksheet in the UI first.
+- Workbook structure protection prevents adding, renaming, duplicating, and deleting worksheets.
+- `freeze_panes` accepts sheet, rows, and columns. The latter two specify the number of rows and columns to freeze; 0 removes the freeze.
 
-## 建立表格
+## Create a table
 
-- `await app.tool("create_table", {range, name, totals_row})` 作用于已有数据。
-- range 必填，第一行作为表头，使用唯一、非空的文字标题。
-- name 可选，使用字母、数字和下划线，避免重名与单元格地址。
-- totals_row 为布尔值，默认 false。启用前检查表格下方空间。
-- 创建后提供筛选与隔行底色，公式可按表名引用。
-- 图表工作表没有可编辑的单元格。
+- `await app.tool("create_table", {range, name, totals_row})` operates on existing data.
+- range is required. The first row becomes the header, so use unique, nonempty text headings.
+- name is optional. Use letters, numbers, and underscores, and avoid duplicate names and cell addresses.
+- totals_row is a boolean and defaults to false. Check the space below the table before enabling it.
+- The table provides filters and alternating row colors, and formulas can reference it by name.
+- Chart sheets do not have editable cells.
 
-## 添加并切换工作表
+## Add and activate a worksheet
 
 ```js
-const sheet = "销售";
+const sheet = "Sales";
 const add = await app.tool("manage_sheet",{action:"add",sheet});
 if (!add.ok) throw Error(add.content);
 const active = await app.tool("manage_sheet",{action:"activate",sheet});
@@ -41,23 +41,23 @@ if (!active.ok) throw Error(active.content);
 return app.overview();
 ```
 
-## 将已有数据转换为表格
+## Convert existing data into a table
 
 ```js
-const range = "销售!A1:D12";
+const range = "Sales!A1:D12";
 const r = await app.tool("create_table",{range,name:"SalesData",totals_row:false});
 if (!r.ok) throw Error(r.content);
 return await app.tool("get_workbook_info");
 ```
 
-## 核对结果
+## Check the result
 
-1. 新建后核对实际表名，必要时显式激活。
-2. 检查首行数据没有被当成表头。
-3. 确认新表范围与现有表格没有重叠。
-4. 批量任务尽量带表名，避免用户切换工作表时写错位置。
+1. Check the actual worksheet name after creation and explicitly activate it if necessary.
+2. Check that the first row of data was not mistaken for a header.
+3. Confirm that the new table range does not overlap an existing table.
+4. Include worksheet names in batch tasks where possible to avoid writing to the wrong location if the user switches worksheets.
 
-## 源码位置
+## Source files
 
 - `src/lib/wandesk-app.js`
 - `src/core/aitools.js`

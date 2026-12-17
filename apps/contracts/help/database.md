@@ -1,12 +1,12 @@
-# contracts · 业务数据
+# contracts · Business data
 
-合同的 contactId 关联联系人，履约义务、续期历史与附件按父记录关联。deletedAt 非空为回收站。
+A contract’s contactId links to a contact; obligations, renewal history, and attachments link through their parent record. A non-null deletedAt indicates an item in the trash.
 
-value 为合同币种主单位，按 billing 周期理解。termMonths 为月数，noticeDays 为天数。 日历日期按应用当地日期读取，数值型 createdAt、updatedAt 为 Unix 毫秒，布尔值为 1 或 0。
+value is in the major unit of the contract currency and must be interpreted according to the billing cycle. termMonths is in months and noticeDays in days. Read calendar dates in the application’s local date; numeric createdAt and updatedAt are Unix milliseconds, and booleans are 1 or 0.
 
-使用 db_sql 访问此应用的独立数据库，参数 database="contracts"，无需打开窗口。首次使用前可能尚未建表。先核对 sqlite_master 和 PRAGMA table_info。所有表名用双引号引用。
+Use db_sql with database="contracts" to access this application’s separate database without opening a window. Tables may not exist before first use. Check sqlite_master and PRAGMA table_info first. Quote all table names with double quotes.
 
-| 表 | 业务列（名称后为 SQLite 类型） |
+| Table | Business columns (SQLite types follow names) |
 |---|---|
 | contracts | title TEXT, contactId TEXT, type TEXT, status TEXT, value REAL, currency TEXT, billing TEXT, startDate TEXT, endDate TEXT, autoRenew REAL, termMonths REAL, noticeDays REAL, notes TEXT, createdAt REAL, updatedAt REAL, deletedAt REAL |
 | contacts | name TEXT, email TEXT, company TEXT, phone TEXT, notes TEXT, deletedAt REAL |
@@ -15,17 +15,17 @@ value 为合同币种主单位，按 billing 周期理解。termMonths 为月数
 | terms | start TEXT, end TEXT, ending TEXT |
 | decisions | kind TEXT, date TEXT |
 
-recordId 为业务标识，有独立 id 的记录沿用原值。无独立编号的子项按父记录和 positionIndex 排序定位。id 和 revision 只用于数据库行和并发控制。scopeKey 区分集合或分区，子项以相同 scopeKey 和 parentKey = 父行.rowKey 精确关联，parentRecordId 是父记录标识。
+recordId is the business identifier; records with their own id retain its original value. Locate child items without independent identifiers by parent record and positionIndex order. id and revision are used only for database rows and concurrency control. scopeKey distinguishes collections or partitions. Match children precisely using the same scopeKey and parentKey = parent row.rowKey; parentRecordId identifies the parent record.
 
 - contracts.obligations → obligations
 - contracts.documents → documents
 - contracts.termHistory → terms
 - contracts.decision → decisions
 
-details 保存其余嵌套项，relationKey 指明所属字段，scalar 为单值，attributes 为扩展标量。shape 描述字段类型和顺序。partitions 记录分区版本，不计入业务统计。
+details stores other nested items; relationKey identifies the owning field, scalar holds a single value, and attributes holds extended scalar values. shape describes field types and order. partitions tracks partition versions and is excluded from business statistics.
 
 ~~~sql
 SELECT currency,billing,SUM(value) FROM contracts WHERE deletedAt IS NULL GROUP BY currency,billing
 ~~~
 
-跨应用分析需有明确外部标识或用户核实的唯一映射，不能按同名、相同本地编号推断。金额按币种分别统计。写入前核对关联记录、分区版本和业务规则。跨应用查询需分别读取各库。
+Cross-app analysis requires an explicit external identifier or a unique mapping verified by the user; do not infer links from matching names or local IDs. Aggregate amounts separately by currency. Before writing, verify related records, partition versions, and business rules. Query each database separately for cross-app analysis.

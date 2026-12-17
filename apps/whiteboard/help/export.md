@@ -1,62 +1,62 @@
-# 同步与导出
+# Sync and export
 
-确认云端同步状态，按画板、选区或画框导出图片、PDF 和可编辑文件。
+Confirm cloud sync status and export images, PDFs, and editable files by board, selection, or frame.
 
-## 保存当前画板
+## Save the current board
 
-- `app.save({outlined = false} = {})` 触发保存，不能据此确认云端已写入。
-- `await app.saveToCloud(title)` 可选传入新标题，先确认当前画板。
-- 非空标题会去除首尾空格并截到 120 个字符串代码单元。
-- `await app.tool("save_cloud", {title})` 调用同一保存入口。
-- 返回 ok、id、title、cloudSynced、itemCount。
-- 没有打开画板时 saveToCloud 抛错，未连接云盘时 cloudSynced 可能为 false。
+- `app.save({outlined = false} = {})` triggers a save but does not confirm that it was written to the cloud.
+- `await app.saveToCloud(title)` optionally accepts a new title; confirm the current board first.
+- A nonempty title is trimmed and truncated to 120 string code units.
+- `await app.tool("save_cloud", {title})` calls the same save entry point.
+- It returns ok, id, title, cloudSynced, and itemCount.
+- saveToCloud throws if no board is open; cloudSynced may be false if cloud drive is not connected.
 
-## 导出范围
+## Export scope
 
-- `app.tools` 列出可调用动作，文件导出使用界面 Export board。
-- board 包含整张画板，远处零散对象可能扩大边界。
-- selection 要求先选中对象，region 要先定义导出区域。
-- frames 用于分画框导出，检查顺序与范围。
-- PNG 与 JPEG 输出位图，最长边上限 16384 像素。
-- SVG 保留可选文字和嵌入图片，多个画框纵向排列。
-- JSON 可重新导入，XLSX 和 CSV 用于表格数据。
+- `app.tools` lists callable actions; use Export board in the interface to export files.
+- board includes the entire board; distant objects may expand its bounds.
+- selection requires objects to be selected first; region requires an export region to be defined first.
+- frames exports by frame; check the order and scope.
+- PNG and JPEG produce bitmaps with a maximum side length of 16384 pixels.
+- SVG retains selectable text and embedded images; multiple frames are arranged vertically.
+- JSON can be reimported; XLSX and CSV are for tabular data.
 
-## PDF 选项
+## PDF options
 
-- 页面可选 Letter、Legal、Tabloid、A4、A3 或适应内容。
-- 方向可自动判断或指定横向、纵向。
-- 比例可选可读细节、每个区域一页，或 25%、50%、75%、100%、150%、200%。
-- 边距 narrow、normal、wide 分别为 18、28、48 pt。
-- raster 保持画板像素外观，vector 支持文字选择，字体替换可能影响间距。
-- 较大区域可能拆页，先检查预计页数和分界线。
+- Choose Letter, Legal, Tabloid, A4, A3, or fit to content for the page size.
+- Orientation can be automatic, landscape, or portrait.
+- Scale options include readable detail, one page per region, or 25%, 50%, 75%, 100%, 150%, and 200%.
+- Margins narrow, normal, and wide are 18, 28, and 48 pt respectively.
+- raster preserves the board's pixel appearance; vector supports text selection, though font substitution may affect spacing.
+- Large regions may span pages; check the estimated page count and page breaks first.
 
-## 导出前确认画板范围
+## Confirm board scope before export
 
 ```js
 const b = await app.tool("get_board");
-if (!b.open) throw Error("请先打开画板");
+if (!b.open) throw Error("Please open a board first");
 if (b.itemCount) app.fit();
 return {id:b.id,title:b.title,count:b.itemCount};
 ```
 
-## 保留原标题并检查同步
+## Keep the original title and check sync
 
 ```js
 const id = app.current?.id;
-if (!id) throw Error("没有打开画板");
+if (!id) throw Error("No board is open");
 const saved = await app.saveToCloud();
-if (id !== saved.id || !saved.cloudSynced) throw Error("请核对云端画板");
+if (id !== saved.id || !saved.cloudSynced) throw Error("Please check the cloud board");
 return saved;
 ```
 
-## 核对结果
+## Check the result
 
-1. 对照画板 ID 与标题，避免重名误判。
-2. 确认导出范围包含连接线、标签和必要的上下文。
-3. 放大检查 PDF 边缘、字号和分页。
-4. 需要后续编辑时保留画板或 JSON。
+1. Check the board ID and title to avoid confusing boards with the same name.
+2. Confirm the export scope includes connectors, labels, and necessary context.
+3. Zoom in to check PDF edges, font sizes, and pagination.
+4. Keep the board or JSON if further editing is needed.
 
-## 源码位置
+## Source files
 
 - `src/main.js`
 - `src/features.js`

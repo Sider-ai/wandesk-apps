@@ -1,6 +1,6 @@
 # Building Design (`building-design`)
 
-Native BIM & architectural floor-plan modeling tool supporting levels, walls, doors/windows, room area calculations, element parameters, views, and schedules. Control via `desktop_app_run(app_id="building-design", code)`.
+Native BIM & architectural floor-plan modeling tool supporting levels, walls, doors/windows, room area calculations, element parameters, views, and schedules. Control via `app_run(app_id="building-design", code)`.
 
 ## Exposed `app` API
 - `app.app` / `app.doc` / `app.activeView`: BIM core, active document, and view.

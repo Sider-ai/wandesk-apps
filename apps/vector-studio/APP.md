@@ -1,6 +1,6 @@
 # Vector Studio (`vector-studio`)
 
-Professional browser vector graphics & SVG editor supporting layers, Bezier paths, gradients, typography, and SVG import/export. Control via `desktop_app_run(app_id="vector-studio", code)`.
+Professional browser vector graphics & SVG editor supporting layers, Bezier paths, gradients, typography, and SVG import/export. Control via `app_run(app_id="vector-studio", code)`.
 
 ## Exposed `app` API
 - `app.overview()`: Returns open documents and active artboard dimensions/layers.

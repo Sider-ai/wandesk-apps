@@ -1,63 +1,63 @@
-# 页面顺序与版式
+# Slide order and layouts
 
-选用标题页、内容页、分栏页或空白页，插入、移动并核对页码。
+Choose a title, content, columns, or blank layout; insert and move slides; and verify slide numbers.
 
-## 页码
+## Slide numbers
 
-- `app.overview().slideIndex` 是当前页的零基索引。
-- `app.P.getSlides(app.pres)` 返回按当前顺序排列的页面。
-- `await app.tool("get_presentation")` 获取整篇概要和页面尺寸。
-- `await app.tool("read_slide", {slide})` 的 slide 从 1 开始，省略时读当前页。
-- `await app.tool("select", {slide, ids})` 跳转并可选择对象。
-- 页面增删后重新读取顺序，避免沿用旧页码。
+- `app.overview().slideIndex` is the zero-based index of the current slide.
+- `app.P.getSlides(app.pres)` returns slides in their current order.
+- `await app.tool("get_presentation")` retrieves an overview of the presentation and its slide dimensions.
+- In `await app.tool("read_slide", {slide})`, slide numbers start at 1; omit slide to read the current slide.
+- `await app.tool("select", {slide, ids})` navigates to a slide and can select objects.
+- Recheck the order after adding or deleting slides to avoid using outdated slide numbers.
 
-## 添加
+## Adding slides
 
-- `await app.tool("add_slide", args)` 使用 layout 和可选 position。
-- position 范围为 1 到当前页数加 1，默认在当前页后。工具上限 300 页。
-- title 版式用 title 和 body 表示大标题与副标题。
-- content 版式用 title 和 body 表示标题和正文，正文以换行分段。
-- section 用作章节分隔，blank 只保留背景。
-- columns 须给 columns 数组，1 到 3 项，每项含 heading，可加 body。
-- kicker 为标题上方短标签，footer 为页脚，notes 为演讲者备注。
+- `await app.tool("add_slide", args)` takes layout and an optional position.
+- position ranges from 1 to the current slide count plus 1; it defaults to after the current slide. The tool supports up to 300 slides.
+- The title layout uses title and body for the main title and subtitle.
+- The content layout uses title and body for the heading and body text; newlines separate paragraphs.
+- Use section as a section divider; blank retains only the background.
+- columns requires a columns array of 1 to 3 items, each with a heading and optional body.
+- kicker is a short label above the title, footer is the footer, and notes are speaker notes.
 
-## 管理
+## Managing slides
 
-- `duplicate_slide` 接收 slide 与可选 position，默认复制到原页之后。
-- `move_slide` 接收 slide 和目标页码 to。
-- `delete_slides` 接收页码数组 slides，至少保留一页。
-- `set_notes` 接收 slide 和 notes 字符串。
-- `set_slide_properties` 用 slides 数组指定页面或设 all 为 true。
-- hidden 控制放映时跳过，background 为 #RRGGBB。
-- transition 支持 none、fade、push、zoom。
+- `duplicate_slide` takes slide and an optional position, defaulting to immediately after the original.
+- `move_slide` takes slide and the destination slide number to.
+- `delete_slides` takes an array of slide numbers, slides; at least one slide must remain.
+- `set_notes` takes slide and a notes string.
+- `set_slide_properties` targets slides using a slides array or all set to true.
+- hidden controls whether slides are skipped during the show; background is #RRGGBB.
+- transition supports none, fade, push, and zoom.
 
-## 追加双栏对比
+## Append a two-column comparison
 
 ```js
 const position = app.slides.length + 1;
-const columns = [{heading:"上月",body:"完成调研"},{heading:"本月",body:"开始交付"}];
-const r = await app.tool("add_slide",{layout:"columns",position,title:"进展",columns});
+const columns = [{heading:"Last month",body:"Completed research"},{heading:"This month",body:"Begin delivery"}];
+const r = await app.tool("add_slide",{layout:"columns",position,title:"Progress",columns});
 if (!r.ok) throw Error(r.content);
 return await app.tool("read_slide",{slide:position});
 ```
 
-## 给当前页加演讲提示
+## Add speaker notes to the current slide
 
 ```js
 const slide = app.overview().slideIndex + 1;
-const r = await app.tool("set_notes",{slide,notes:"先说明口径，再看两组数据。"});
+const r = await app.tool("set_notes",{slide,notes:"First explain the methodology, then review the two data sets."});
 if (!r.ok) throw Error(r.content);
 return await app.tool("read_slide",{slide});
 ```
 
-## 核对结果
+## Verify the result
 
-1. 工具返回 ok、changed 和字符串 content。
-2. 复核页数和页面顺序，再决定是否删除原空白页。
-3. 截图检查长标题和分栏正文有没有截断。
-4. 按当前顺序检查备注与放映隐藏状态。
+1. The tool returns ok, changed, and a string content.
+2. Check the slide count and order before deciding whether to delete the original blank slide.
+3. Check a screenshot for clipped long titles and column text.
+4. Check notes and slideshow visibility in the current slide order.
 
-## 源码位置
+## Source files
 
 - `src/wandesk-app.js`
 - `src/app-tools.js`

@@ -1,12 +1,12 @@
-# cap-table · 业务数据
+# cap-table · Business data
 
-registry.activeId 指向 companies.recordId。按 scopeKey 中 captable:公司编号: 限定单一公司，securities.stakeholderId 和 classId 指向该公司持有人和股类的 recordId。转让、拆股、行权、到期、注销与清算需用应用计算，不能简单相加。events 为审计事件，按相同事务编号核对 decisions 的 completed 状态。
+registry.activeId points to companies.recordId. Restrict scopeKey to captable:<company ID>: for a single company; securities.stakeholderId and classId point to the recordId of that company’s stakeholder and share class. Transfers, splits, exercises, expirations, cancellations, and liquidations must be calculated by the application, not simply added together. events contains audit events; check the completed status of decisions using the same transaction ID.
 
-参数为 captable:公司编号:securities:v1。quantity 为证券单位数，单价和投资额按 company.currency 主单位，recordedAt 为 ISO 时间，date 与 effectiveDate 是业务日期。 日历日期按应用当地日期读取，数值型 createdAt、updatedAt 为 Unix 毫秒，布尔值为 1 或 0。
+The parameter is captable:<company ID>:securities:v1. quantity is the number of security units; unit prices and investments are in the major unit of company.currency. recordedAt is an ISO timestamp; date and effectiveDate are business dates. Read calendar dates in the application’s local date; numeric createdAt and updatedAt are Unix milliseconds, and booleans are 1 or 0.
 
-使用 db_sql 访问此应用的独立数据库，参数 database="cap-table"，无需打开窗口。首次使用前可能尚未建表。先核对 sqlite_master 和 PRAGMA table_info。所有表名用双引号引用。
+Use db_sql with database="cap-table" to access this application’s separate database without opening a window. Tables may not exist before first use. Check sqlite_master and PRAGMA table_info first. Quote all table names with double quotes.
 
-| 表 | 业务列（名称后为 SQLite 类型） |
+| Table | Business columns (SQLite types follow names) |
 |---|---|
 | registry | activeId TEXT |
 | companies | label TEXT, createdAt REAL |
@@ -26,10 +26,10 @@ registry.activeId 指向 companies.recordId。按 scopeKey 中 captable:公司�
 | events | companyId TEXT, recordedAt TEXT, effectiveDate TEXT, operation TEXT, source TEXT, explanation TEXT |
 | nodes | companyId TEXT, previous TEXT, recordedAt TEXT, operation TEXT |
 | decisions | status TEXT, at TEXT |
-| intents | scalar（单值）或 attributes（扩展属性） |
+| intents | scalar (single value) or attributes (extended attributes) |
 | changes | field TEXT, effectiveDate TEXT |
 
-recordId 为业务标识，有独立 id 的记录沿用原值。无独立编号的子项按父记录和 positionIndex 排序定位。id 和 revision 只用于数据库行和并发控制。scopeKey 区分集合或分区，子项以相同 scopeKey 和 parentKey = 父行.rowKey 精确关联，parentRecordId 是父记录标识。
+recordId is the business identifier; records with their own id retain its original value. Locate child items without independent identifiers by parent record and positionIndex order. id and revision are used only for database rows and concurrency control. scopeKey distinguishes collections or partitions. Match children precisely using the same scopeKey and parentKey = parent row.rowKey; parentRecordId identifies the parent record.
 
 - registry.companies → companies
 - company.plans → plans
@@ -37,10 +37,10 @@ recordId 为业务标识，有独立 id 的记录沿用原值。无独立编号�
 - company.splits → splits
 - events.changes → changes
 
-details 保存其余嵌套项，relationKey 指明所属字段，scalar 为单值，attributes 为扩展标量。shape 描述字段类型和顺序。partitions 记录分区版本，不计入业务统计。
+details stores other nested items; relationKey identifies the owning field, scalar holds a single value, and attributes holds extended scalar values. shape describes field types and order. partitions tracks partition versions and is excluded from business statistics.
 
 ~~~sql
 SELECT kind,COUNT(*) FROM "securities" WHERE scopeKey=? GROUP BY kind
 ~~~
 
-跨应用分析需有明确外部标识或用户核实的唯一映射，不能按同名、相同本地编号推断。金额按币种分别统计。写入前核对关联记录、分区版本和业务规则。跨应用查询需分别读取各库。
+Cross-app analysis requires an explicit external identifier or a unique mapping verified by the user; do not infer links from matching names or local IDs. Aggregate amounts separately by currency. Before writing, verify related records, partition versions, and business rules. Query each database separately for cross-app analysis.

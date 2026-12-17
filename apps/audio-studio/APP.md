@@ -1,6 +1,6 @@
 # Audio Studio (`audio-studio`)
 
-Native browser multitrack digital audio workstation (DAW) with waveform editing, effects chains, diagnostics, and batch processing. Control via `desktop_app_run(app_id="audio-studio", code)`.
+Native browser multitrack digital audio workstation (DAW) with waveform editing, effects chains, diagnostics, and batch processing. Control via `app_run(app_id="audio-studio", code)`.
 
 ## Exposed `app` API
 - `app.app` / `app.commands`: Audio Studio core and command registry.

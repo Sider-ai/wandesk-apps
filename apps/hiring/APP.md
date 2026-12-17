@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="hiring", topic="database")` before using `db_sql` with `database="hiring"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Applicant tracking system (ATS) for job openings, candidate pipelines, interviews, scorecards, and offers. Control via `desktop_app_run(app_id="hiring", code)`.
+Applicant tracking system (ATS) for job openings, candidate pipelines, interviews, scorecards, and offers. Control via `app_run(app_id="hiring", code)`.
 
 ## Exposed `app` API
 - `app.overview()`: Company name, job openings, and candidates.

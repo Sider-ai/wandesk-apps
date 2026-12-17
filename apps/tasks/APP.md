@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="tasks", topic="database")` before using `db_sql` with `database="tasks"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Personal and collaborative to-do lists with custom lists, due dates, priorities, and completion tracking. Control via `desktop_app_run(app_id="tasks", code)`.
+Personal and collaborative to-do lists with custom lists, due dates, priorities, and completion tracking. Control via `app_run(app_id="tasks", code)`.
 
 ## Exposed `app` API
 - `app.listLists()` / `app.listTasks()`: Read all lists and tasks.

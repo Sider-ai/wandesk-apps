@@ -1,32 +1,34 @@
-# 电子表格（`spreadsheet`）
+# Spreadsheets (`spreadsheet`)
 
-编辑多表工作簿、公式、格式和图表。网格中的值请用 read_range 读取，图表和裁切情况用截图检查。
+Edit multi-sheet workbooks, formulas, formatting, and charts. Use read_range to inspect grid values and screenshots to check charts and clipping.
 
-在 `desktop_app_run` 的异步代码中直接使用 `app`。
+Use `app` directly in asynchronous `app_run` code.
 
-## 常用操作
+## Common operations
 
-- `app.overview()` 查看 name、path、status、activeSheet 和 sheets。
-- `app.wb.sheet(app.aiEnv.sheetId())` 读取工具当前工作表对象。
-- `await app.tool("read_range", {range:"A1:D10"})` 查看计算结果。
-- `await app.tool("write_cells", {start_cell:"A1", values:[["数量"],[3]]})` 写二维数组。
-- `await app.tool("format_cells", {range:"A1:D1", bold:true})` 修改格式。
-- `await app.saveToCloud(nameOrPath)` 保存 XLSX。省略参数沿用当前 XLSX 路径，未绑定时在应用目录命名。
-普通工具返回 ok、changed、content。检查 ok 后再执行后续步骤。
+- `app.overview()` returns name, path, status, activeSheet, and sheets.
+- `app.wb.sheet(app.aiEnv.sheetId())` reads the tool's current worksheet object.
+- `await app.tool("read_range", {range:"A1:D10"})` shows calculated results.
+- `await app.tool("write_cells", {start_cell:"A1", values:[["Quantity"],[3]]})` writes a two-dimensional array.
+- `await app.tool("format_cells", {range:"A1:D1", bold:true})` changes formatting.
+- `await app.tool("manage_sheet", {action, sheet, new_name})` manages sheets. For rename, pass the existing name as `sheet` and the new name as `new_name`.
+- `await app.saveToCloud(nameOrPath)` saves the XLSX. With no argument, it uses the current XLSX path or names the file in the app directory if no path is bound.
 
-## 示例
+Ordinary tools return ok, changed, and content. Check ok before continuing.
+
+## Example
 
 ```js
-const r = await app.tool("manage_sheet",{action:"add",sheet:"月报"});
+const r = await app.tool("manage_sheet",{action:"add",sheet:"Monthly Report"});
 if (!r.ok) throw Error(r.content);
-const w = await app.tool("write_cells",{start_cell:"月报!A1",values:[["收入","成本","利润"],[800,300,"=A2-B2"]]});
+const w = await app.tool("write_cells",{start_cell:"'Monthly Report'!A1",values:[["Revenue","Cost","Profit"],[800,300,"=A2-B2"]]});
 if (!w.ok) throw Error(w.content);
-return await app.tool("read_range",{range:"月报!A1:C2"});
+return await app.tool("read_range",{range:"'Monthly Report'!A1:C2"});
 ```
 
-## 专题目录
+## Guides
 
-- [单元格与公式](help/cells-formulas.md)（`cells-formulas`） 按 A1 地址读写二维数据，保留编号并按相对引用填充公式。
-- [单元格格式与尺寸](help/formatting.md)（`formatting`） 设置字体、数字格式、边框、行高和列宽。
-- [工作表与结构化表格](help/sheets-tables.md)（`sheets-tables`） 按名称切换工作表，将连续数据区转换成带筛选的表格。
-- [图表与数据系列](help/charts.md)（`charts`） 通过数据区域创建图表，用图表 ID 修改图例、尺寸和系列样式。
+- [Cells and formulas](help/cells-formulas.md) (`cells-formulas`) Read and write two-dimensional data using A1 addresses, preserve identifiers, and fill formulas with relative references.
+- [Cell formatting and dimensions](help/formatting.md) (`formatting`) Set fonts, number formats, borders, row heights, and column widths.
+- [Worksheets and structured tables](help/sheets-tables.md) (`sheets-tables`) Switch sheets by name and turn contiguous data into a filterable table.
+- [Charts and data series](help/charts.md) (`charts`) Create charts from data ranges and change legends, dimensions, and series styles by chart ID.

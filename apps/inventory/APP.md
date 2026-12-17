@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="inventory", topic="database")` before using `db_sql` with `database="inventory"`. Check relationships and revision fields before writing. No open window is required.
 
 
-SKU inventory and multi-warehouse stock manager. Control via `desktop_app_run(app_id="inventory", code)`.
+SKU inventory and multi-warehouse stock manager. Control via `app_run(app_id="inventory", code)`.
 
 ## Exposed `app` API
 - `app.overview()`: Product count, warehouse locations, and product list.

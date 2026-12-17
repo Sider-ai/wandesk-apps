@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="projects", topic="database")` before using `db_sql` with `database="projects"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Kanban & task project workspace supporting multiple projects, custom status columns, priorities, due dates, and ordering. Control via `desktop_app_run(app_id="projects", code)`.
+Kanban & task project workspace supporting multiple projects, custom status columns, priorities, due dates, and ordering. Control via `app_run(app_id="projects", code)`.
 
 ## Exposed `app` API
 - `app.listProjects()`: List all projects.

@@ -1,61 +1,61 @@
-# 图表与数据系列
+# Charts and Data Series
 
-通过数据区域创建图表，用图表 ID 修改图例、尺寸和系列样式。
+Create charts from data ranges, then use chart IDs to change legends, dimensions, and series styles.
 
-## 创建图表
+## Create a chart
 
-- `await app.tool("create_chart", args)` 使用 data_range 与 type。
-- data_range 是 A1 地址，须包含有效数据。
-- anchor_cell 对应图表左上角，必须和数据在同一张表。
-- 省略锚点时引擎在已用数据右侧安排位置。
-- title、x_title、y_title 分别设置图名和横纵轴标题。
-- stacked 为布尔值，创建柱形、条形或面积图时可启用。
+- `await app.tool("create_chart", args)` uses data_range and type.
+- data_range is an A1 address and must contain valid data.
+- anchor_cell specifies the chart's upper-left corner and must be on the same worksheet as the data.
+- If the anchor is omitted, the engine positions the chart to the right of the used data.
+- title, x_title, and y_title set the chart title and horizontal and vertical axis titles, respectively.
+- stacked is a boolean that can be enabled for column, bar, or area charts.
 
-## 类型与方向
+## Types and orientation
 
-- 基础类型有 column、bar、line、area、pie、donut。
-- 还可用 scatter、combo、histogram、waterfall、radar、bubble。
-- 层次和统计类型包括 treemap、sunburst、boxWhisker、funnel、stock、surface。
-- series_in 取 columns 或 rows，省略时推断。
-- first_column 取 categories、series 或 auto。
-- 年份等连续数字易被推断为分类，需要绘成数据时指定 series。
+- Basic types include column, bar, line, area, pie, and donut.
+- Other types include scatter, combo, histogram, waterfall, radar, and bubble.
+- Hierarchical and statistical types include treemap, sunburst, boxWhisker, funnel, stock, and surface.
+- series_in accepts columns or rows; if omitted, the orientation is inferred.
+- first_column accepts categories, series, or auto.
+- Sequential numbers such as years may be inferred as categories. Specify series when they should be plotted as data.
 
-## 更新
+## Update a chart
 
-- `await app.tool("update_chart", args)` 的 chart 传图表 ID 或唯一标题。
-- 用 `get_sheet_details` 或 `get_workbook_info` 查 ID。
-- width、height 为像素，最小宽度 160，最小高度 120。
-- legend 可选 bottom、top、right、none。
-- series_styles 数组中每项的 series 是名称或从 1 开始的序号。
-- color 用 #rrggbb，marker_size 为 2 到 72 pt，line_width 为 0.25 到 15 pt。
-- 更新数据范围须留在原工作表。
+- Pass a chart ID or unique title as chart to `await app.tool("update_chart", args)`.
+- Use `get_sheet_details` or `get_workbook_info` to find the ID.
+- width and height are in pixels, with minimums of 160 and 120, respectively.
+- legend accepts bottom, top, right, or none.
+- In each entry of the series_styles array, series is a name or a 1-based index.
+- color uses #rrggbb; marker_size ranges from 2 to 72 pt, and line_width from 0.25 to 15 pt.
+- An updated data range must remain on the original worksheet.
 
-## 从已有数据生成折线图
+## Create a line chart from existing data
 
 ```js
 const r = await app.tool("create_chart",{data_range:"A1:C13",type:"line",
-  title:"月度趋势",anchor_cell:"E2",series_in:"columns",first_column:"categories"});
+  title:"Monthly Trend",anchor_cell:"E2",series_in:"columns",first_column:"categories"});
 if (!r.ok) throw Error(r.content);
 return await app.tool("get_sheet_details",{sheet:app.overview().activeSheet});
 ```
 
-## 调整唯一标题对应的图表
+## Adjust a chart by its unique title
 
 ```js
 const series_styles = [{series:1,color:"#2563EB",line_width:2,marker_size:5}];
-const r = await app.tool("update_chart",{chart:"月度趋势",legend:"bottom",width:640,height:360,series_styles});
+const r = await app.tool("update_chart",{chart:"Monthly Trend",legend:"bottom",width:640,height:360,series_styles});
 if (!r.ok) throw Error(r.content);
 return r.content;
 ```
 
-## 核对结果
+## Check the result
 
-1. 核对横轴分类与系列名。
-2. 检查图表有没有遮住数据。
-3. 标题重复时使用 ID，避免改错对象。
-4. 保存 XLSX 后核对工作表中的图表位置。
+1. Check the horizontal axis categories and series names.
+2. Check that the chart does not cover the data.
+3. If titles are duplicated, use the ID to avoid changing the wrong chart.
+4. After saving the XLSX file, check the chart's position on the worksheet.
 
-## 源码位置
+## Source files
 
 - `src/lib/wandesk-app.js`
 - `src/core/aitools.js`

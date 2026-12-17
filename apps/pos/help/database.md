@@ -1,12 +1,12 @@
-# pos · 业务数据
+# pos · Business data
 
-收银。sales 是收据，按 type 区分销售与退款，排除作废记录。lines.productId 关联 products，sales.customerId 关联 customers，支付拆分见 payments。settlements 只记录库存操作的保存回执，不计入收入。
+Point of sale. sales contains receipts; type distinguishes sales from refunds. Exclude voided records. lines.productId references products, sales.customerId references customers, and payments contains payment splits. settlements records save receipts for inventory operations only and is excluded from revenue.
 
-金额按收据币种主单位，at 为 Unix 毫秒。 日历日期按应用当地日期读取，数值型 createdAt、updatedAt 为 Unix 毫秒，布尔值为 1 或 0。
+Amounts use the receipt currency’s major unit; at is Unix milliseconds. Read calendar dates in the app’s local time zone. Numeric createdAt and updatedAt values are Unix milliseconds; booleans are 1 or 0.
 
-使用 db_sql 访问此应用的独立数据库，参数 database="pos"，无需打开窗口。首次使用前可能尚未建表。先核对 sqlite_master 和 PRAGMA table_info。所有表名用双引号引用。
+Use db_sql with database="pos" to access this app’s separate database without opening a window. Tables may not exist before first use. Check sqlite_master and PRAGMA table_info first. Quote all table names with double quotes.
 
-| 表 | 业务列（名称后为 SQLite 类型） |
+| Table | Business columns (SQLite type follows each name) |
 |---|---|
 | settlements | at REAL |
 | products | name TEXT, sku TEXT, price REAL, cost REAL, stock REAL, categoryId TEXT, taxId TEXT, slot TEXT, barcode TEXT |
@@ -15,13 +15,13 @@
 | discounts | name TEXT, type TEXT, value REAL |
 | customers | name TEXT, email TEXT, phone TEXT |
 | credit | customerId TEXT, receiptId TEXT, amount REAL, at REAL |
-| months | scalar（单值）或 attributes（扩展属性） |
+| months | scalar (single value) or attributes (extended properties) |
 | holds | name TEXT, at REAL |
 | draft | at REAL |
-| drawers | scalar（单值）或 attributes（扩展属性） |
-| stock_months | scalar（单值）或 attributes（扩展属性） |
+| drawers | scalar (single value) or attributes (extended properties) |
+| stock_months | scalar (single value) or attributes (extended properties) |
 | stocktake | startedAt REAL |
-| stocktake_months | scalar（单值）或 attributes（扩展属性） |
+| stocktake_months | scalar (single value) or attributes (extended properties) |
 | snapshots | name TEXT, path TEXT, at REAL |
 | sales | number TEXT, date TEXT, at REAL, currency TEXT, type TEXT, customerId TEXT, subtotal REAL, total REAL, tax REAL, discountAmount REAL, voided REAL, voidedAt REAL, originalId TEXT, note TEXT |
 | lines | productId TEXT, name TEXT, unitPrice REAL, qty REAL, unitCost REAL, subtotal REAL, taxRate REAL, discountAmount REAL, tax REAL, total REAL |
@@ -30,15 +30,15 @@
 | stock | date TEXT, productId TEXT, at REAL, delta REAL, quantity REAL, reason TEXT |
 | counts | date TEXT, at REAL, counted REAL |
 
-recordId 为业务标识，有独立 id 的记录沿用原值。无独立编号的子项按父记录和 positionIndex 排序定位。id 和 revision 只用于数据库行和并发控制。scopeKey 区分集合或分区，子项以相同 scopeKey 和 parentKey = 父行.rowKey 精确关联，parentRecordId 是父记录标识。
+recordId is the business identifier; records with their own id retain its original value. Locate child items without their own identifier by parent record and positionIndex order. id and revision are used only for database rows and concurrency control. scopeKey distinguishes collections or partitions. Match child items exactly using the same scopeKey and parentKey = the parent row’s rowKey; parentRecordId is the parent record identifier.
 
 - sales.lines → lines
 - sales.payments → payments
 
-details 保存其余嵌套项，relationKey 指明所属字段，scalar 为单值，attributes 为扩展标量。shape 描述字段类型和顺序。partitions 记录分区版本，不计入业务统计。
+details stores other nested items; relationKey identifies the owning field, scalar is a single value, and attributes holds extended scalar values. shape describes field types and order. partitions records partition versions and is excluded from business statistics.
 
 ~~~sql
 SELECT type,currency,SUM(total) FROM sales WHERE voidedAt IS NULL GROUP BY type,currency
 ~~~
 
-跨应用分析需有明确外部标识或用户核实的唯一映射，不能按同名、相同本地编号推断。金额按币种分别统计。写入前核对关联记录、分区版本和业务规则。跨应用查询需分别读取各库。
+Cross-app analysis requires an explicit external identifier or a unique mapping verified by the user; do not infer a match from identical names or local IDs. Aggregate amounts separately by currency. Before writing, check related records, partition versions, and business rules. Cross-app queries must read each database separately.

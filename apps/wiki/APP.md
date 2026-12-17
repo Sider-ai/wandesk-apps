@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="wiki", topic="database")` before using `db_sql` with `database="wiki"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Block-based knowledge base supporting spaces and nested page trees. Control via `desktop_app_run(app_id="wiki", code)`.
+Block-based knowledge base supporting spaces and nested page trees. Control via `app_run(app_id="wiki", code)`.
 
 ## Exposed `app` API
 - `app.listSpaces()`: List personal and shared spaces.

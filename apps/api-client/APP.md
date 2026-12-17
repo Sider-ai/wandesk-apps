@@ -1,6 +1,6 @@
 # API Client (`api-client`)
 
-HTTP/REST API client (Postman / Bruno style) with request collections, environments, headers/body editor, and history. Control via `desktop_app_run(app_id="api-client", code)`.
+HTTP/REST API client (Postman / Bruno style) with request collections, environments, headers/body editor, and history. Control via `app_run(app_id="api-client", code)`.
 
 ## Exposed `app` API
 - `app.overview()`: Collections, environments, active environment ID, and history count.

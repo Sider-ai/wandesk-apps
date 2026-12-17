@@ -1,48 +1,48 @@
-# 字符与段落排版
+# Character and paragraph formatting
 
-设置字体、磅值、颜色、对齐和行距，区分选区与后续输入。
+Set fonts, sizes, colors, alignment, and line spacing for selections or subsequent input.
 
-## 编辑入口
+## Editing entry points
 
-- `app.engine.setRunFormat(patch)` 修改当前选区的字符属性。
-- 先确认 `app.engine` 存在，且 readOnly 和 viewOnly 都为假。
-- `app.engine.model.range` 给出选区的起止位置。
-- 起止相同表示光标，改变输入格式不会重排整篇已有文字。
-- `app.engine.execute(action, onFailure, options, quiet = false)` 负责提交输入法、重排和变更通知。
-- 直接改模型对象会绕过编辑会话。
+- `app.engine.setRunFormat(patch)` changes character properties of the current selection.
+- First ensure `app.engine` exists and both readOnly and viewOnly are false.
+- `app.engine.model.range` gives the start and end of the selection.
+- Equal endpoints indicate a cursor; changing input formatting does not reformat existing text throughout the document.
+- `app.engine.execute(action, onFailure, options, quiet = false)` commits IME composition, reflows content, and sends change notifications.
+- Editing model objects directly bypasses the editing session.
 
-## 字符属性
+## Character properties
 
-- `fontSize` 用 pt，1 到 1638，步长 0.5。
-- `bold`、`italic`、`underline` 为布尔值。
-- `color` 使用六位 RGB，如 `"1D4ED8"`，自动色为 `"auto"`。
-- `fontAscii` 和 `fontHAnsi` 分别指定 ASCII 和高位拉丁字体。
-- `fontEastAsia` 指定东亚字体，`fontCs` 指定复杂文字字体。
-- 内置字体名为 `Noto Sans`。其他字体依赖环境，缺字时检查替代效果。
-- 字体名须为 1 到 253 个可打印字符。
+- `fontSize` is in pt, from 1 to 1638 in increments of 0.5.
+- `bold`, `italic`, and `underline` are booleans.
+- `color` uses six-digit RGB, such as `"1D4ED8"`; automatic color is `"auto"`.
+- `fontAscii` and `fontHAnsi` specify the ASCII and high ANSI fonts, respectively.
+- `fontEastAsia` specifies the East Asian font; `fontCs` specifies the complex script font.
+- The built-in font is `Noto Sans`. Other fonts depend on the environment; check fallback rendering for missing glyphs.
+- Font names must contain 1 to 253 printable characters.
 
-## 段落
+## Paragraphs
 
-- `app.engine.setParagraphAlignment(side)` 支持 left、center、right、both、distribute、thaiDistribute。
-- 两端对齐用 both。段落方向用 `app.engine.setParagraphDirection(rtl)`。
-- `app.engine.setParagraphLineSpacing(value)` 接收含 lineRule 和 lineSpacing 的对象。
-- auto 取 0 到 5 倍行高，编码时才按 240 分之一行取整。
-- exact 固定行高，atLeast 设置最小行高，二者均为 0 到 600 pt，步长 0.05。
-- 传 null 清除直接行距设置，恢复继承。
-- 含图片的段落优先用 atLeast，避免固定行高裁切。
+- `app.engine.setParagraphAlignment(side)` supports left, center, right, both, distribute, and thaiDistribute.
+- Use both for justified alignment. Set paragraph direction with `app.engine.setParagraphDirection(rtl)`.
+- `app.engine.setParagraphLineSpacing(value)` accepts an object containing lineRule and lineSpacing.
+- auto accepts 0 to 5 times the line height; it is rounded to 1/240 of a line only when encoded.
+- exact sets a fixed line height, and atLeast sets a minimum; both accept 0 to 600 pt in increments of 0.05.
+- Pass null to clear direct line spacing and restore inheritance.
+- Prefer atLeast for paragraphs containing images to avoid clipping from fixed line height.
 
-## 突出已选文字
+## Emphasize selected text
 
 ```js
 const e = app.engine;
-if (!e || e.readOnly || e.viewOnly) throw Error("请打开可编辑文档");
+if (!e || e.readOnly || e.viewOnly) throw Error("Open an editable document");
 const [a,b] = e.model.range;
-if (a === b) throw Error("请先选择文字");
+if (a === b) throw Error("Select some text first");
 e.setRunFormat({fontSize: 14, bold: true, color: "1D4ED8"});
 return app.overview();
 ```
 
-## 设置正文段落
+## Format body paragraphs
 
 ```js
 const e = app.engine;
@@ -51,14 +51,14 @@ const ok = e.setParagraphLineSpacing({lineRule:"auto", lineSpacing:1.5});
 return {ok, range:e.model.range};
 ```
 
-## 核对结果
+## Verify the result
 
-1. 检查范围是否跨过段落末尾。
-2. 部分编辑器包装方法没有返回值，用工具栏和截图确认字号。
-3. 排版不会改变纯文本，不能用文本相等判断排版是否生效。
-4. 需要持久化确认时等待 `app.doc.flush()`。
+1. Check whether the range crosses a paragraph end.
+2. Some editor wrapper methods return no value; use the toolbar and a screenshot to confirm the font size.
+3. Formatting does not change plain text, so text equality cannot confirm that formatting took effect.
+4. Wait for `app.doc.flush()` when you need to confirm persistence.
 
-## 源码位置
+## Source files
 
 - `src/main.js`
 - `src/engine/canvas-editor.js`

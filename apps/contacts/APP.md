@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="contacts", topic="database")` before using `db_sql` with `database="contacts"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Address book and CRM contact directory supporting batch import, tags, and search. Control via `desktop_app_run(app_id="contacts", code)`.
+Address book and CRM contact directory supporting batch import, tags, and search. Control via `app_run(app_id="contacts", code)`.
 
 ## Exposed `app` API
 - `app.listContacts()`: List all contacts.

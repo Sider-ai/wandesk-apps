@@ -1,6 +1,6 @@
 # Photo Studio (`photo-studio`)
 
-Native raster & PSD layer editor supporting canvases, gradient fills, shapes, text layers, layer styles, filters, and PNG/PSD export. Control via `desktop_app_run(app_id="photo-studio", code)`.
+Native raster & PSD layer editor supporting canvases, gradient fills, shapes, text layers, layer styles, filters, and PNG/PSD export. Control via `app_run(app_id="photo-studio", code)`.
 
 > **Important:** Canvas content is NOT in `document.body.innerText`. Never click menu dialogs to create documents or text; always use the atomic `app.tool(...)` API below.
 

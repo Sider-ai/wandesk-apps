@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="crm", topic="database")` before using `db_sql` with `database="crm"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Customer relationship manager for companies, contacts, sales pipeline deals, activities, and tasks. Control via `desktop_app_run(app_id="crm", code)`.
+Customer relationship manager for companies, contacts, sales pipeline deals, activities, and tasks. Control via `app_run(app_id="crm", code)`.
 
 ## Exposed `app` API
 - `app.overview()`: Returns pipeline `stages`, record counts, companies, contacts, and deals.

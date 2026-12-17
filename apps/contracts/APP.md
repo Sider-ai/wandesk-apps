@@ -3,7 +3,7 @@
 Read `help/database.md` with `app_help(app_id="contracts", topic="database")` before using `db_sql` with `database="contracts"`. Check relationships and revision fields before writing. No open window is required.
 
 
-Contract lifecycle manager for service agreements, vendor contracts, NDAs, renewal notices, and obligations. Control via `desktop_app_run(app_id="contracts", code)`.
+Contract lifecycle manager for service agreements, vendor contracts, NDAs, renewal notices, and obligations. Control via `app_run(app_id="contracts", code)`.
 
 ## Exposed `app` API
 - `app.overview()`: Returns currency, counts, contracts, and counterparty contacts.
