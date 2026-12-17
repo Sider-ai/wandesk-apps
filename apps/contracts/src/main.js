@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -67,26 +68,7 @@ async function boot() {
   mountShell(appRoot);
   if (shouldOnboard(store)) openOnboarding();
 
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      currency: store.settings.currency || 'USD',
-      contractCount: store.contracts.length,
-      contactCount: store.contacts.length,
-      contracts: store.contracts.slice(0, 50),
-      contacts: store.contacts.slice(0, 50),
-    }),
-    listContracts: () => store.contracts,
-    addContract: (data) => store.addContract(data),
-    updateContract: (id, patch) => store.updateContract(id, patch),
-    deleteContract: (id) => store.deleteContract(id),
-    addObligations: (contractId, list) => store.addObligations(contractId, list),
-    setObligation: (contractId, obligationId, patch) => store.setObligation(contractId, obligationId, patch),
-    recordDecision: (contractId, data) => store.recordDecision(contractId, data),
-    listContacts: () => store.contacts,
-    addContact: (data) => store.addContact(data),
-    updateContact: (id, patch) => store.updateContact(id, patch),
-  });
+  window.wandesk?.app?.expose?.(createCommands(store));
 }
 
 // Dev-only handle for console debugging.

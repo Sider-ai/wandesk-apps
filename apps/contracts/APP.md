@@ -1,34 +1,32 @@
 # Contracts (`contracts`)
 
-Read `help/database.md` with `app_help(app_id="contracts", topic="database")` before using `db_sql` with `database="contracts"`. Check relationships and revision fields before writing. No open window is required.
+## Unified Command Registry
 
+Use `app_run(app_id="contracts", code)`. L1 shortcuts remain available alongside L2 commands.
+- `app.commands()` returns the total and IDs by group. Pass a group, comma-separated groups, a keyword, or `"*"` for schemas.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. The outer ID identifies the command. Unknown IDs throw with nearby suggestions.
+- Use `project.overview` to inspect data and `view.open` to navigate. Read the current hash with `view.current`.
 
-Contract lifecycle manager for service agreements, vendor contracts, NDAs, renewal notices, and obligations. Control via `app_run(app_id="contracts", code)`.
+## L1 shortcuts
 
-## Exposed `app` API
-- `app.overview()`: Returns currency, counts, contracts, and counterparty contacts.
-- **Contracts**: `app.listContracts()`, `await app.addContract({ title, counterparty, type?: "service"|"vendor"|"nda"|"employment"|"lease"|"license"|"other", status?: "active"|"draft"|"terminated", startDate?, endDate?, value?, currency?, billingPeriod?: "one-time"|"monthly"|"quarterly"|"annual", autoRenew?, noticeDays?, summary?, notes? })`, `await app.updateContract(id, patch)`, `await app.deleteContract(id)`
-- **Obligations & Decisions**: `await app.addObligations(contractId, [{ title, dueDate, owner?: "us"|"them"|"mutual", repeat?: "none"|"monthly"|"quarterly"|"annually" }])`, `await app.setObligation(contractId, obligationId, patch)`, `await app.recordDecision(contractId, { kind, note?, until? })`
-- **Contacts**: `app.listContacts()`, `await app.addContact({ name, company?, role?, email?, phone? })`
+- `app.overview()`, `app.store`, `app.listContracts()`, `app.listContacts()`.
+- `app.addContract(data)`, `app.updateContract(id, patch)`, `app.deleteContract(id)`, `app.addContact(data)`, `app.updateContact(id, patch)`.
+- `app.addObligations(contractId, list)`, `app.setObligation(contractId, obligationId, patch)`, `app.recordDecision(contractId, data)`. Await all writes.
 
-## Golden Pattern
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- Create a contact, pass its `contact.id` as `contactId`, then use `contract.id` for duties and decisions. Dates use YYYY-MM-DD.
+- `type` defaults to `other`. Alternatives are service, vendor, nda, employment, lease and license. `status` defaults to active and also accepts draft or terminated.
+- `billing` defaults to one-time and accepts monthly, quarterly or annual. Supply `value` in major units. Currency falls back to USD. Renewal defaults are autoRenew false, termMonths 12 and noticeDays 0.
+- Each duty needs `text`. Use `due`, owner us (default), them or mutual, and optional `repeat: { every: 'monthly' }` with monthly, quarterly or annually. A bare `{done:true}` advances a repeating duty.
+- `decisions.record` accepts notice-given, renewing, not-renewing or snoozed as `kind`. Use `until` for a snooze.
+
 ```js
-const c = await app.addContract({
-  title: '2027 Cloud Infrastructure Agreement',
-  counterparty: 'CloudSail Inc.',
-  type: 'vendor',
-  status: 'active',
-  startDate: '2026-12-09',
-  endDate: '2027-12-08',
-  value: 120000,
-  billingPeriod: 'annual',
-  autoRenew: true,
-  noticeDays: 30,
-  summary: 'Includes 99.95% SLA and 24x7 enterprise support',
+const { contact } = await app.exec('contacts.add', { name: 'Example Co' });
+const { contract } = await app.exec('contracts.add', {
+  title: 'Hosting', contactId: contact.id, type: 'vendor', billing: 'annual', endDate: '2027-12-31'
 });
-await app.addObligations(c.id, [
-  { title: 'Initial annual invoice payment', dueDate: '2026-12-20', owner: 'us' },
-  { title: 'Quarterly SLA compliance report', dueDate: '2027-03-31', owner: 'them', repeat: 'quarterly' },
-]);
-return app.overview();
+return app.exec('obligations.add', { contractId: contract.id, list: [{ text: 'Review renewal', due: '2027-11-15' }] });
 ```
+
+Read `help/database.md` before using `db_sql` with `database="contracts"`. Check relationships and revisions before writing.

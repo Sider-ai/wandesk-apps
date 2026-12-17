@@ -1,3 +1,4 @@
+import { createAppApi } from './commands.js';
 import './styles/main.css';
 import { el, mount } from './lib/dom.js';
 import { brandMark } from './ui/components.js';
@@ -33,30 +34,7 @@ async function openWorkspace() {
   // First run on an empty dataset: guided start (or sample data).
   if (shouldOnboard(store)) openOnboarding(store, ctx);
 
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      companyName: store.settings?.companyName || '',
-      jobCount: store.jobs.length,
-      candidateCount: store.candidates.length,
-      interviewCount: store.interviews.length,
-      jobs: store.jobs.slice(0, 40),
-      candidates: store.candidates.slice(0, 60),
-    }),
-    listJobs: () => store.jobs,
-    addJob: (data) => store.addJob(data),
-    updateJob: (id, patch) => store.updateJob(id, patch),
-    deleteJob: (id) => store.deleteJob(id),
-    listCandidates: () => store.candidates,
-    addCandidate: (data) => store.addCandidate(data),
-    updateCandidate: (id, patch) => store.updateCandidate(id, patch),
-    moveStage: (id, stage) => store.moveStage(id, stage),
-    advanceStage: (id) => store.advanceStage(id),
-    rejectCandidate: (id, opts) => store.rejectCandidate(id, opts),
-    addCandidateNote: (id, text) => store.addCandidateNote(id, text),
-    scheduleInterview: (data) => store.scheduleInterview(data),
-    addScorecard: (data) => store.addScorecard(data),
-  });
+  window.wandesk?.app?.expose?.(createAppApi(store));
   // Yesterday's copy, taken now that the app is up. Deliberately not
   // awaited and deliberately quiet: a snapshot is insurance, and nothing
   // about it should delay or interrupt the work on screen.

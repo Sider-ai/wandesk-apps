@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
@@ -44,16 +45,7 @@ async function boot() {
   setMoneyDefaults({ currency: store.state.settings.currency });
   store.subscribe((c) => c.has('settings') && setMoneyDefaults({ currency: store.state.settings.currency }));
   startApp();
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      settings: store.state?.settings || {},
-      customers: (store.state?.customers || []).slice(0, 50),
-      jobs: (store.state?.jobs || []).slice(0, 50),
-      technicians: (store.state?.technicians || []).slice(0, 30),
-    }),
-    getState: () => store.state,
-  });
+  window.wandesk?.app?.expose?.(createCommands(store));
   if (user.uuid) platform.fetchProfilePicture(user.username).then((url) => {
     if (url && url !== app.avatarUrl) {
       app.avatarUrl = url;
@@ -74,16 +66,7 @@ async function startDemo() {
   app.store = store;
   await store.init();
   startApp();
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      settings: store.state?.settings || {},
-      customers: (store.state?.customers || []).slice(0, 50),
-      jobs: (store.state?.jobs || []).slice(0, 50),
-      technicians: (store.state?.technicians || []).slice(0, 30),
-    }),
-    getState: () => store.state,
-  });
+  window.wandesk?.app?.expose?.(createCommands(store));
 }
 
 let shell = null;

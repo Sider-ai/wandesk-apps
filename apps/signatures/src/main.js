@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -54,17 +55,7 @@ async function boot() {
   applyTheme(store.settings.theme || 'system');
   mountShell(appRoot);
 
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      documentCount: store.documents?.length || 0,
-      templateCount: store.templates?.length || 0,
-      documents: (store.documents || []).slice(0, 50),
-      templates: (store.templates || []).slice(0, 30),
-    }),
-    listDocuments: () => store.documents || [],
-    listTemplates: () => store.templates || [],
-  });
+  window.wandesk?.app?.expose?.(createCommands(store));
   if (shouldOnboard(store)) openOnboarding();
 
 }

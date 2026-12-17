@@ -1,3 +1,4 @@
+import { createAppApi } from './commands.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -41,32 +42,7 @@ async function boot() {
   if (shouldOnboard(store)) openOnboarding({ onCapture: () => openCapture() });
   setupOfflineBanner();
 
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: async () => {
-      await store.loadAll();
-      const expenses = store.allExpenses();
-      return {
-        currency: store.settings.baseCurrency || 'USD',
-        categories: store.categories,
-        expenseCount: expenses.length,
-        reportCount: store.reports.length,
-        expenses: expenses.slice(0, 50),
-        reports: store.reports.slice(0, 30),
-      };
-    },
-    listCategories: () => store.categories,
-    addCategory: (data) => store.addCategory(data),
-    listExpenses: async () => { await store.loadAll(); return store.allExpenses(); },
-    addExpense: (data) => store.addExpense(data),
-    updateExpense: (id, patch) => store.updateExpense(id, patch),
-    deleteExpense: (id) => store.deleteExpense(id),
-    listReports: () => store.reports,
-    createReport: (data) => store.createReport(data),
-    updateReport: (id, patch) => store.updateReport(id, patch),
-    transitionReport: (id, to) => store.transitionReport(id, to),
-    setReport: (expenseIds, reportId) => store.setReport(expenseIds, reportId),
-  });
+  window.wandesk?.app?.expose?.(createAppApi(store));
 }
 
 function setupOfflineBanner() {

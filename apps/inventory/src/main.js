@@ -1,3 +1,4 @@
+import { createAppApi } from './commands.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -56,20 +57,7 @@ async function boot() {
      replay as soon as there's a connection to replay them into. */
   if (navigator.onLine) flushQueue().catch(() => {});
 
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      productCount: store.products?.length || 0,
-      locationCount: store.locations?.length || 0,
-      products: (store.products || []).slice(0, 60),
-      locations: store.locations || [],
-    }),
-    listProducts: () => store.products || [],
-    addProduct: (data) => store.addProduct(data),
-    updateProduct: (id, patch) => store.updateProduct(id, patch),
-    deleteProduct: (id) => store.deleteProduct(id),
-    productBySku: (sku) => store.productBySku(sku),
-  });
+  window.wandesk?.app?.expose?.(createAppApi(store));
 }
 
 /* Dev-only handle for the mock harness and console debugging. */

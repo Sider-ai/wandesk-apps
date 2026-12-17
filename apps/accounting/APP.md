@@ -1,21 +1,31 @@
 # Accounting (`accounting`)
 
-Read `help/database.md` with `app_help(app_id="accounting", topic="database")` before using `db_sql` with `database="accounting"`. Check relationships and revision fields before writing. No open window is required.
+## Unified Command Registry
 
+Use `app_run(app_id="accounting", code)` in an open window. L2 groups include project, account, contact, item, txn, ledger, report, view.
+- `app.commands()` returns the count and IDs by group. Pass a group or comma-separated groups for argument schemas, a keyword to search, or `"*"` for all schemas.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. The outer ID identifies the command. Unknown IDs throw with nearby suggestions.
+- Use `project.overview` for a snapshot and `view.open` with `{ page: "home" }` to navigate.
 
-Double-entry bookkeeping app supporting chart of accounts, customers/vendors, items/services, transactions, and financial reports. Control via `app_run(app_id="accounting", code)`.
+For direct database access without a window, read [help/database.md](help/database.md) before using `db_sql` with `database="accounting"`.
 
-## Exposed `app` API
-- `app.overview()`: Company profile, currency, chart of accounts with balances, contact counts, and transaction count.
-- **Accounts**: `app.listAccounts()`, `app.saveAccount(a)`, `app.accountBalance(id)`
-- **Contacts**: `app.listContacts("customer"|"vendor")`, `app.saveContact({ kind: "customer"|"vendor", name, email?, phone? })`
-- **Items**: `app.listItems()`, `app.saveItem({ name, rate, description?, incomeAccountId? })`
-- **Transactions**: `app.listTxns()`, `app.putTxn(record)`, `app.removeTxn(id)`, `await app.flush()`
+## L1 shortcuts
 
-## Golden Pattern
+- `app.overview()`, `listAccounts(opts)`, `saveAccount(data)`, `accountBalance(id, opts)`.
+- `listContacts(kind)`, `saveContact(data)`, `listItems()`, `saveItem(data)`.
+- `listTxns()`, raw `putTxn(record)`, `removeTxn(id)`, `await app.flush()`, `app.store` and `app.sync`. Prefer `txn.put` and `txn.remove` for validation and closed-period checks.
+
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- Company defaults are USD, January fiscal start and month-first display. Supply YYYY-MM-DD dates and integer cents. Ledger postings use positive debits and negative credits.
+- Accounts default to active. Types are `bank`, `ar`, `otherCurrentAsset`, `fixedAsset`, `otherAsset`, `ap`, `creditCard`, `otherCurrentLiability`, `longTermLiability`, `equity`, `income`, `otherIncome`, `cogs`, `expense`, `otherExpense`.
+- Use `displayName` with contact kind `customer` or `vendor`. Items default to `service` and also support `nonInventory`. Pass an existing ID to edit.
+- `ledger.journal` defaults to today. Supply at least two lines with equal debit and credit totals. `ledger.postings` takes the transaction ID.
+- Reports include `report.pnl`, `report.bs`, `report.gl` and `report.tb`. Basis defaults to `accrual` where supported, with `cash` available. Default dates cover January 1 through today or a snapshot today.
+- Create a customer and flush queued writes in one run. Check the remaining pending count.
+
 ```js
-const ov = app.overview();
-const c = app.saveContact({ kind: 'customer', name: 'Horizon Data Inc.', email: 'ap@horizon.example' });
-await app.flush();
-return { company: ov.company, customer: c, accountCount: ov.accounts.length };
+const { contact } = await app.exec('contact.save', { kind: 'customer', displayName: 'Example Studio' });
+const { pending } = await app.exec('project.flush');
+return { customerId: contact.id, pending };
 ```

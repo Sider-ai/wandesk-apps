@@ -1,3 +1,4 @@
+import { createAppApi } from './commands.js';
 /**
  * Boot: theme, the help center (public, no sign-in), or the agent workspace
  * (sign in, choose or create a help desk, then the shell).
@@ -118,29 +119,7 @@ async function enterDesk(server, desk) {
 }
 
 function exposeDesk() {
-  window.wandesk?.app?.expose?.({
-    app,
-    overview: () => ({
-      desk: app.replica?.meta?.name || '',
-      me: app.me,
-      tickets: app.replica ? [...app.replica.tickets.values()].slice(0, 60) : [],
-      users: app.replica ? [...app.replica.users.values()].slice(0, 60) : [],
-    }),
-    listTickets: () => (app.replica ? [...app.replica.tickets.values()] : []),
-    createTicket: async (body) => {
-      const res = await app.api.post('/tickets', body);
-      if (res?.ticket) app.replica?.upsert('t', res.ticket);
-      return res;
-    },
-    updateTicket: (id, body) => app.updateTicket(id, body),
-    replyTicket: (id, body) => app.ticketAction(id, 'reply', typeof body === 'string' ? { body } : body),
-    ticketAction: (id, action, body) => app.ticketAction(id, action, body),
-    createDesk: async ({ name, agentName } = {}) => {
-      const desk = await app.createDesk({ name: name || 'Support', agentName: agentName || app.user?.username || 'Agent' });
-      await enterDesk(LOCAL, desk);
-      return { ok: true, desk };
-    },
-  });
+  window.wandesk?.app?.expose?.(createAppApi(app, enterDesk, LOCAL));
 }
 
 function createFlow() {

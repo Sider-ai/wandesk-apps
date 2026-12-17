@@ -1,29 +1,25 @@
 # Help Desk (`help-desk`)
 
-Read `help/database.md` with `app_help(app_id="help-desk", topic="database")` before using `db_sql` with `database="help-desk"`. Check relationships and revision fields before writing. No open window is required.
+Run JavaScript with `app_run(app_id="help-desk", code)`. For direct SQL without an open window, read [the database guide](help/database.md) before using `db_sql` with `database="help-desk"`.
 
+## Unified Command Registry
 
-Team support ticketing system with ticket creation, priority/status routing, agent replies, and internal notes. Control via `app_run(app_id="help-desk", code)`.
+- **L1 shortcuts** remain available on `app`. Use `app.overview()` for a snapshot. Use `createDesk({ name, agentName })`, `listTickets()`, `createTicket(data)`, `updateTicket(id, patch)`, `replyTicket(id, text)` and `ticketAction(id, action, body)`. The desk instance remains at `app.app`.
+- **L2 discovery** uses `app.commands()` for counts and grouped IDs, `app.commands('ticket')` for group schemas, `app.commands('create')` for keyword search and `app.commands('*')` for all schemas.
+- **L2 execution** uses `await app.exec(id, args)`. Pass named fields directly. Success returns `{ ok: true, id, ...result }` where `id` is the command ID. Unknown IDs throw with nearby suggestions.
+- Use `project.overview` for a snapshot and `view.open` with `{ name }` to navigate. Its schema lists valid names.
 
-## Exposed `app` API
-- `app.overview()`: Active desk metadata, agent info, tickets, and customers.
-- `app.listTickets()`: List all tickets in the current desk.
-- `await app.createTicket({ subject, body, priority?: "low"|"normal"|"high"|"urgent", status?: "open"|"pending"|"solved", requester?: { name, email } })`
-- `await app.updateTicket(id, { status?, priority?, assignee?, tags? })`
-- `await app.replyTicket(id, text)`
-- `await app.ticketAction(id, action, body)` (e.g. `"reply"`, `"note"`)
-- `await app.createDesk({ name, agentName? })`: Initialize a local help desk if none exists.
+## Constants & Direct-Build Reference (Zero-Probe)
 
-## Golden Pattern
+- On first use, `desk.create` opens a desk named `Support` by default. The agent defaults to the current username or `Agent`.
+- `ticket.create` requires a subject and requester (customer ID or `{ name, email }`). The optional `body` is public. Defaults are `new` and `normal` before triggers.
+- Set `priority` to `low|normal|high|urgent`. Submit `new|open|pending|hold|solved`. Use `ticket.update` with `{ id, patch }` and the numeric ticket ID.
+- `ticket.reply` is public and `ticket.note` is internal. Both take `{ id, text }`. `ticket.delete` moves to trash and `ticket.restore` reverses it.
+
 ```js
-const res = await app.createTicket({
-  subject: 'Enterprise SSO callback returns 403',
-  body: 'Okta SAML callback fails with HTTP 403 after certificate rotation.',
-  priority: 'high',
-  requester: { name: 'Sam Taylor', email: 'sam@client.example' },
+if (!app.overview().desk) await app.exec('desk.create');
+const { ticket } = await app.exec('ticket.create', {
+  subject: 'Missing receipt', requester: { name: 'Alex', email: 'alex@example.com' }
 });
-if (res?.ticket?.id) {
-  await app.replyTicket(res.ticket.id, 'Thanks for reporting this. Our team is checking the SAML callback configuration and will update you within 30 minutes.');
-}
-return app.overview();
+return await app.exec('ticket.note', { id: ticket.id, text: 'Check the receipt archive.' });
 ```

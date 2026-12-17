@@ -1,35 +1,30 @@
 # Invoicing (`invoicing`)
 
-Read `help/database.md` with `app_help(app_id="invoicing", topic="database")` before using `db_sql` with `database="invoicing"`. Check relationships and revision fields before writing. No open window is required.
+## Unified Command Registry
 
+Use `app_run(app_id="invoicing", code)` in an open window. L2 groups include project, client, invoice, quote, doc, payment, report, view.
+- `app.commands()` returns the count and IDs by group. Pass a group or comma-separated groups for argument schemas, a keyword to search, or `"*"` for all schemas.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. The outer ID identifies the command. Unknown IDs throw with nearby suggestions.
+- Use `project.overview` for a snapshot and `view.open` with `{ page: "home" }` to navigate.
 
-Invoice, quote, client, and payment tracker. Control via `app_run(app_id="invoicing", code)`.
+For direct database access without a window, read [help/database.md](help/database.md) before using `db_sql` with `database="invoicing"`.
 
-## Exposed `app` API
-- `app.listClients()` / `await app.addClient({ name, email?, address?, phone? })`
-- `app.listDocs()`: List all invoices and quotes.
-- `await app.saveDoc(doc)`: Create or update an invoice/quote and persist to cloud.
-  - Fields: `{ id, kind: 'invoice' | 'quote', number: 'INV-0001', status: 'draft' | 'sent' | 'paid', clientId, issueDate: 'YYYY-MM-DD', dueDate: 'YYYY-MM-DD', currency: 'USD' | 'CNY', lines: [{ id, description, quantity, unitPrice, taxRate? }], notes? }`.
-- `await app.deleteDoc(id)` / `await app.addPayment(docId, { amount, date, method? })`
-- `app.store`: Underlying `Store` instance (`app.store.settings`, `app.store.nextNumber('invoice')`).
+## L1 shortcuts
 
-## Golden Pattern
+- `app.overview()`, `listClients()`, `addClient(data)`, `updateClient(id, patch)`, `deleteClient(id)`.
+- `listDocs()`, `saveDoc(doc)`, `deleteDoc(id)`, `addPayment(docId, data)` and `app.store`. Await all writes. Offline snapshots are read-only.
+
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- `invoice.create` and `quote.create` reserve numbers and save drafts. Provide `clientId` and `items` with `name`, positive `qty` and numeric `rate` in major currency units. Item IDs are generated.
+- Issue date defaults to today. Use YYYY-MM-DD. Client billing defaults override settings. Factory defaults are USD, 14 days to invoice `dueDate`, 30 days to quote `validUntil`, and prefixes `INV-`, `EST-`, `RCT-`.
+- `doc.status` accepts `draft` or `sent` for both kinds, `void` for invoices, and `accepted` or `declined` for quotes. Marking sent does not send email. Use `quote.convert` for a linked invoice.
+- `payment.add` takes `docId` and a positive `amount`. Use `refund: true` for refunds. Read calculated status and totals with `doc.get`. Use `doc.save` with a complete `doc` for edits.
+- Create a client and a numbered draft in one run. The result contains the saved document and calculated totals.
+
 ```js
-const client = await app.addClient({ name: 'Star Tech Ltd.', email: 'finance@star.example' });
-const doc = {
-  id: crypto.randomUUID(),
-  kind: 'invoice',
-  number: 'INV-0001',
-  status: 'draft',
-  clientId: client.id,
-  issueDate: '2026-12-09',
-  dueDate: '2026-12-23',
-  currency: 'USD',
-  lines: [
-    { id: crypto.randomUUID(), description: 'UI Design Services', quantity: 2, unitPrice: 3000, taxRate: 0 },
-    { id: crypto.randomUUID(), description: 'Frontend Engineering', quantity: 1, unitPrice: 12000, taxRate: 0 },
-  ],
-};
-await app.saveDoc(doc);
-return { clientId: client.id, invoiceNumber: doc.number, total: 18000 };
+const { client } = await app.exec('client.add', { name: 'Example Studio' });
+return await app.exec('invoice.create', {
+  clientId: client.id, items: [{ name: 'Design review', qty: 2, rate: 150 }],
+});
 ```

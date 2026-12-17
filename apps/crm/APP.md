@@ -1,24 +1,30 @@
 # CRM (`crm`)
 
-Read `help/database.md` with `app_help(app_id="crm", topic="database")` before using `db_sql` with `database="crm"`. Check relationships and revision fields before writing. No open window is required.
+## Unified Command Registry
 
+Use `app_run(app_id="crm", code)` in an open window. L2 groups include project, company, contact, deal, activity, task, pipeline, view.
+- `app.commands()` returns the count and IDs by group. Pass a group or comma-separated groups for argument schemas, a keyword to search, or `"*"` for all schemas.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. The outer ID identifies the command. Unknown IDs throw with nearby suggestions.
+- Use `project.overview` for a snapshot and `view.open` with `{ page: "home" }` to navigate.
 
-Customer relationship manager for companies, contacts, sales pipeline deals, activities, and tasks. Control via `app_run(app_id="crm", code)`.
+For direct database access without a window, read [help/database.md](help/database.md) before using `db_sql` with `database="crm"`.
 
-## Exposed `app` API
-- `app.overview()`: Returns pipeline `stages`, record counts, companies, contacts, and deals.
-- **Companies**: `app.listCompanies()`, `await app.addCompany({ name, industry?, website?, size?, notes?, tags? })`, `await app.updateCompany(id, patch)`, `await app.deleteCompany(id)`
-- **Contacts**: `app.listContacts()`, `await app.addContact({ name, title?, email?, phone?, companyId?, status?: "lead"|"active"|"customer"|"lost", notes?, tags? })`, `await app.updateContact(id, patch)`, `await app.deleteContact(id)`
-- **Deals**: `app.listDeals()`, `await app.addDeal({ name, value, stage?, companyId?, contactId?, expectedClose?, billing?: "one-time"|"monthly"|"annual", notes?, tags? })`, `await app.updateDeal(id, patch)`, `await app.moveDeal(id, stageId)`, `await app.deleteDeal(id)`
-- **Activities & Tasks**: `await app.addActivity({ type: "meeting"|"call"|"email"|"note", date?, summary, notes?, contactId?, companyId?, dealId? })`, `await app.addTask({ title, due?, contactId?, dealId? })`
+## L1 shortcuts
 
-## Golden Pattern
+- `app.overview()` returns stages, counts and up to 50 companies, contacts and deals each.
+- `listCompanies`, `listContacts`, `listDeals` return full lists. Each has matching `addCompany(data)`, `updateCompany(id, patch)`, `deleteCompany(id)` style methods.
+- Await writes including `moveDeal(id, stage)`, `addActivity(data)` and `addTask(data)`. The live store remains at `app.store`.
+
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- Supply a name for a company, contact or deal. Contact status defaults to `lead`. Other values are `active`, `customer` and `lost`.
+- New deals default to value 0 and the first configured stage. The initial sequence is `new`, `qualified`, `proposal`, `negotiation`. Terminal IDs `won` and `lost` are fixed. Omit stage for a custom pipeline.
+- Use major currency units. Billing defaults to `one-time`. For `monthly` or `annual`, specify `term` in months. Use YYYY-MM-DD for `expectedClose`.
+- Activities require `summary` and default to a `note` today. Other types are `meeting`, `call` and `email`. Tasks require `title` and default to incomplete and due today.
+- Create a company, link a new deal and schedule a follow-up in one run. Writes save automatically. Use `project.sync` to retry queued writes.
+
 ```js
-const ov = app.overview();
-const co = await app.addCompany({ name: 'Star Tech', industry: 'SaaS', size: '200-500' });
-const ct = await app.addContact({ name: 'Lin Chen', title: 'VP Procurement', email: 'lin@star.io', companyId: co.id, status: 'active' });
-const stageId = ov.stages[1]?.id || ov.stages[0]?.id;
-const deal = await app.addDeal({ name: 'Star Tech Annual Enterprise', value: 180000, stage: stageId, companyId: co.id, contactId: ct.id, expectedClose: '2026-12-31' });
-await app.addActivity({ type: 'meeting', summary: 'Completed product demo and pricing review', companyId: co.id, dealId: deal.id });
-return app.overview();
+const { company } = await app.exec('company.add', { name: 'Example Studio' });
+const { deal } = await app.exec('deal.add', { name: 'Pilot', companyId: company.id, value: 2400 });
+return await app.exec('task.add', { title: 'Schedule demo', dealId: deal.id });
 ```

@@ -1,3 +1,4 @@
+import { createAppApi } from './commands.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -59,37 +60,7 @@ async function boot() {
   // First run on an empty dataset → guided start (or sample data).
   if (shouldOnboard(store)) openOnboarding();
 
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      stages: store.stages().map((s) => ({ id: s.id, name: s.name })),
-      counts: {
-        companies: store.companies.length,
-        contacts: store.contacts.length,
-        deals: store.deals.length,
-        activities: store.activities.length,
-        tasks: store.tasks.length,
-      },
-      companies: store.companies.slice(0, 50),
-      contacts: store.contacts.slice(0, 50),
-      deals: store.deals.slice(0, 50),
-    }),
-    listCompanies: () => store.companies,
-    addCompany: (data) => store.addCompany(data),
-    updateCompany: (id, patch) => store.updateCompany(id, patch),
-    deleteCompany: (id) => store.deleteCompany(id),
-    listContacts: () => store.contacts,
-    addContact: (data) => store.addContact(data),
-    updateContact: (id, patch) => store.updateContact(id, patch),
-    deleteContact: (id) => store.deleteContact(id),
-    listDeals: () => store.deals,
-    addDeal: (data) => store.addDeal(data),
-    updateDeal: (id, patch) => store.updateDeal(id, patch),
-    moveDeal: (id, stage) => store.moveDeal(id, stage),
-    deleteDeal: (id) => store.deleteDeal(id),
-    addActivity: (data) => store.addActivity(data),
-    addTask: (data) => store.addTask(data),
-  });
+  window.wandesk?.app?.expose?.(createAppApi(store));
 }
 
 // Dev-only handle for console debugging.

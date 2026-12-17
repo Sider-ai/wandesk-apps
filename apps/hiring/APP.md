@@ -1,21 +1,25 @@
 # Hiring (`hiring`)
 
-Read `help/database.md` with `app_help(app_id="hiring", topic="database")` before using `db_sql` with `database="hiring"`. Check relationships and revision fields before writing. No open window is required.
+Run JavaScript with `app_run(app_id="hiring", code)`. For direct SQL without an open window, read [the database guide](help/database.md) before using `db_sql` with `database="hiring"`.
 
+## Unified Command Registry
 
-Applicant tracking system (ATS) for job openings, candidate pipelines, interviews, scorecards, and offers. Control via `app_run(app_id="hiring", code)`.
+- **L1 shortcuts** remain available on `app`. Use `app.overview()` for a snapshot. The store is available as `app.store`.
+  - Jobs and candidates support `listJobs()`, `addJob(data)`, `updateJob(id, patch)`, `deleteJob(id)`, `listCandidates()`, `addCandidate(data)` and `updateCandidate(id, patch)`.
+  - Pipeline shortcuts are `moveStage(id, stage)`, `advanceStage(id)`, `rejectCandidate(id, opts)`, `addCandidateNote(id, text)`, `scheduleInterview(data)` and `addScorecard(data)`.
+- **L2 discovery** uses `app.commands()` for counts and grouped IDs, `app.commands('candidate')` for group schemas, `app.commands('create')` for keyword search and `app.commands('*')` for all schemas.
+- **L2 execution** uses `await app.exec(id, args)`. Pass named fields directly. Success returns `{ ok: true, id, ...result }` where `id` is the command ID. Unknown IDs throw with nearby suggestions.
+- Use `project.overview` for a snapshot and `view.open` with `{ name }` to navigate. Its schema lists valid names.
 
-## Exposed `app` API
-- `app.overview()`: Company name, job openings, and candidates.
-- **Jobs**: `app.listJobs()`, `await app.addJob({ title, department?, location?, type?: "Full-time"|"Part-time"|"Contract"|"Internship", workMode?: "Onsite"|"Hybrid"|"Remote", status?: "open"|"draft"|"closed", description?, salaryMin?, salaryMax?, currency? })`, `await app.updateJob(id, patch)`, `await app.deleteJob(id)`
-- **Candidates**: `app.listCandidates()`, `await app.addCandidate({ name, jobId, email?, phone?, source?, notes?, tags? })`, `await app.updateCandidate(id, patch)`, `await app.moveStage(id, stage)`, `await app.advanceStage(id)`, `await app.rejectCandidate(id, { reason? })`, `await app.addCandidateNote(id, text)`
-- **Interviews & Scorecards**: `await app.scheduleInterview({ candidateId, date: "YYYY-MM-DD", start: "14:00", end: "15:00", type?: "video"|"phone"|"onsite", interviewers?, notes? })`, `await app.addScorecard({ candidateId, interviewId?, author, recommendation, notes })`
+## Constants & Direct-Build Reference (Zero-Probe)
 
-## Golden Pattern
+- `job.create` needs a title. Defaults are `Full-time`, `Onsite`, `USD` and `open`. Status accepts `draft|open|closed`.
+- Pass `job.id` to `candidate.create` with a name. The default pipeline is `applied → screen → interview → offer → hired`. Use `candidate.advance` for configured pipelines or `candidate.move` with an explicit stage key.
+- `interview.create` takes `candidateId`, local `date` (YYYY-MM-DD), `start` and `end` (HH:mm). Types are `video` (default), `phone` and `onsite`.
+- `scorecard.create` takes `candidateId`, `author` and `recommendation` (`strong_yes|yes|no|strong_no`).
+
 ```js
-const job = await app.addJob({ title: 'Senior Frontend Engineer', department: 'Engineering', location: 'Remote', type: 'Full-time', workMode: 'Remote', status: 'open', salaryMin: 160000, salaryMax: 210000, currency: 'USD' });
-const c1 = await app.addCandidate({ name: 'Jordan Lee', jobId: job.id, email: 'jordan@example.com', source: 'Referral' });
-await app.advanceStage(c1.id);
-await app.scheduleInterview({ candidateId: c1.id, date: '2026-12-12', start: '14:00', end: '15:00', type: 'video', notes: 'Technical screen' });
-return app.overview();
+const { job } = await app.exec('job.create', { title: 'Designer' });
+const { candidate } = await app.exec('candidate.create', { jobId: job.id, name: 'Alex' });
+return await app.exec('candidate.advance', { id: candidate.id });
 ```

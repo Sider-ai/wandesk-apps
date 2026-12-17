@@ -1,3 +1,4 @@
+import { createAppApi } from './commands.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -31,17 +32,7 @@ function bootOffline() {
   store.loadOffline(snapshot.data, { user: snapshot.user ? { username: snapshot.user } : null });
   applyTheme(store.settings.theme || 'system');
   mountShell(appRoot);
-  window.wandesk?.app?.expose?.({
-    store,
-    listClients: () => store.clients || [],
-    addClient: (input) => store.addClient(input),
-    updateClient: (id, patch) => store.updateClient(id, patch),
-    deleteClient: (id) => store.deleteClient(id),
-    listDocs: (opts) => (typeof store.listDocs === 'function' ? store.listDocs(opts) : store.docs || []),
-    saveDoc: (doc) => store.saveDoc(doc),
-    deleteDoc: (id) => store.deleteDoc(id),
-    addPayment: (docId, input) => store.addPayment(docId, input),
-  });
+  window.wandesk?.app?.expose?.(createAppApi(store));
   watchForNetwork();
   return true;
 }
@@ -149,17 +140,7 @@ async function boot() {
   // Settings win over the pre-paint localStorage value (they sync across devices).
   applyTheme(store.settings.theme || 'system');
   mountShell(appRoot);
-  window.wandesk?.app?.expose?.({
-    store,
-    listClients: () => store.clients || [],
-    addClient: (input) => store.addClient(input),
-    updateClient: (id, patch) => store.updateClient(id, patch),
-    deleteClient: (id) => store.deleteClient(id),
-    listDocs: (opts) => (typeof store.listDocs === 'function' ? store.listDocs(opts) : store.docs || []),
-    saveDoc: (doc) => store.saveDoc(doc),
-    deleteDoc: (id) => store.deleteDoc(id),
-    addPayment: (docId, input) => store.addPayment(docId, input),
-  });
+  window.wandesk?.app?.expose?.(createAppApi(store));
   keepSnapshot();
   if (shouldOnboard(store)) openOnboarding();
 

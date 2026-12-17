@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
@@ -50,17 +51,7 @@ async function boot() {
   setMoneyDefaults({ currency: store.state.settings.currency });
   store.subscribe((c) => c.has('settings') && setMoneyDefaults({ currency: store.state.settings.currency }));
   startApp();
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      settings: store.state?.settings || {},
-      vehicles: (store.state?.vehicles || []).slice(0, 50),
-      drivers: (store.state?.drivers || []).slice(0, 50),
-      maintenance: (store.state?.maintenance || []).slice(0, 50),
-      fuel: (store.state?.fuel || []).slice(0, 50),
-    }),
-    getState: () => store.state,
-  });
+  window.wandesk?.app?.expose?.(createCommands(store));
   if (user.uuid) platform.fetchProfilePicture(user.username).then((url) => {
     if (url && url !== app.avatarUrl) {
       app.avatarUrl = url;
@@ -105,17 +96,7 @@ async function startDemo() {
   app.store = store;
   await store.init();
   startApp();
-  window.wandesk?.app?.expose?.({
-    store,
-    overview: () => ({
-      settings: store.state?.settings || {},
-      vehicles: (store.state?.vehicles || []).slice(0, 50),
-      drivers: (store.state?.drivers || []).slice(0, 50),
-      maintenance: (store.state?.maintenance || []).slice(0, 50),
-      fuel: (store.state?.fuel || []).slice(0, 50),
-    }),
-    getState: () => store.state,
-  });
+  window.wandesk?.app?.expose?.(createCommands(store));
 }
 
 let shell = null;
