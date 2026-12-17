@@ -1,3 +1,6 @@
+import * as React from 'react';
+import { useExposedCommands } from '../../../shared/expose-commands.js';
+import { ledgerCommands } from './commands.js';
 import { database } from './database.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './style.css';
@@ -57,6 +60,8 @@ export default function Finance({ appId }: { appId: string }) {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month]);
+
+  useExposedCommands(React, ledgerCommands({ month, thisMonth, setMonth, readAllRows, writeAllRows, load }));
 
   function shiftMonth(delta: number) {
     if (delta > 0 && isCurrent) return;

@@ -793,7 +793,7 @@ export function renderApp(root, ctx) {
     }
     toast(
       `Moved ${describe(moved.length)} to ${label}${failed ? `. ${describe(failed)} could not be moved` : ''}.`,
-      { iconName: failed ? 'alert' : 'folder', action: { label: 'Undo', onSelect: () => undo(moved) } },
+      { iconName: failed ? 'alert' : 'folder', action: { label: 'Undo', onSelect: rememberUndo(moved) } },
     );
   };
 
@@ -2124,6 +2124,19 @@ export function renderApp(root, ctx) {
     return { moved, failed };
   };
 
+  // The toast and the command share a single-use action.
+  let lastUndo = null;
+  const rememberUndo = (moved) => {
+    let used = false;
+    const restore = async () => {
+      if (used) return;
+      used = true;
+      if (lastUndo === restore) lastUndo = null;
+      return undo(moved);
+    };
+    lastUndo = restore;
+    return restore;
+  };
   const undo = async (moved) => {
     let failed = 0;
     const restoredSnoozes = [];
@@ -2192,6 +2205,7 @@ export function renderApp(root, ctx) {
         + snoozeFallback(restoredSnoozes),
       { iconName: failed ? 'alert' : 'undo' },
     );
+    return { restored: moved.length - failed, failed };
   };
 
   // A folder that has just lost its last row needs its empty panel; anything
@@ -2426,7 +2440,7 @@ export function renderApp(root, ctx) {
     }
     toast(`Snoozed until ${snoozeTime(until)}.${failed ? ` ${failed} could not be snoozed.` : ''}`
       + snoozeFallback(moved), {
-      iconName: 'clock', action: { label: 'Undo', onSelect: () => undo(moved) },
+      iconName: 'clock', action: { label: 'Undo', onSelect: rememberUndo(moved) },
     });
   };
 
@@ -2509,8 +2523,9 @@ export function renderApp(root, ctx) {
     toast(
       `${ACTIONS[id].done}${count > 1 ? ` ${describe(moved.length)}` : ''}${where}`
       + `${failed ? `. ${describe(failed)} could not be moved` : ''}.`,
-      { iconName: failed ? 'alert' : ACTIONS[id].icon, action: { label: 'Undo', onSelect: () => undo(moved) } },
+      { iconName: failed ? 'alert' : ACTIONS[id].icon, action: { label: 'Undo', onSelect: rememberUndo(moved) } },
     );
+    return { moved: moved.length, failed };
   };
 
   // The target of a row or toolbar action: the ticked conversations if there
@@ -5510,6 +5525,33 @@ export function renderApp(root, ctx) {
   pullFlags(true);
   return {
     mailWrite,
+    compose,
+    discardOpenDraft: id => discardComposer({ username: ctx.account.username, mailPath: ctx.mailPath, id }),
+    overview: () => ({ folder, folders: VIEWS.map(v => v.id), draftCount: draftStore?.count ?? 0, canUndo: !!lastUndo }),
+    draftsChanged: () => invalidate('drafts'),
+    openDraft: draft => compose(null, { draft }),
+    async openFolder(id) {
+      if (!VIEWS.some(v => v.id === id)) throw new Error('Unknown folder');
+      return setFolder(id);
+    },
+    async search(value) {
+      clearTimeout(searchTimer);
+      searchInput.value = value;
+      await runSearch(value);
+    },
+    conversations: () => shownUnits().filter(matches).map(({ latest, messages }) => ({
+      messageId: latest.draft?.id ?? flagId(latest.name), subject: latest.subject, count: messages.length,
+    })),
+    async fileConversation(messageId, action) {
+      if (!['archive', 'trash', 'restore', 'unsnooze'].includes(action) || !ACTIONS_BY_VIEW[folder].includes(action))
+        throw new Error('Action unavailable in this folder');
+      const unit = shownUnits().find(u => matches(u) && flagId(u.latest.name) === messageId);
+      if (!unit || searching()) throw new Error('Select a visible conversation outside search');
+      const result = await runAction(action, [unit]);
+      if (!result) throw new Error('Conversation was not moved');
+      return result;
+    },
+    undo: () => lastUndo ? lastUndo() : { restored: 0 },
     async refreshInbox() {
       searchInput.value = '';
       clearTimeout(searchTimer);

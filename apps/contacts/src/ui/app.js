@@ -789,6 +789,7 @@ function render() {
   els.filterAll.setAttribute('aria-pressed', String(allActive))
   els.filterFav.classList.toggle('is-active', store.ui.favoritesOnly)
   els.filterFav.setAttribute('aria-pressed', String(store.ui.favoritesOnly))
+  if (els.search.value !== store.ui.query) els.search.value = store.ui.query
   els.clearBtn.hidden = !store.ui.query
   if (!store.selected && !selecting) els.shell.dataset.mobile = 'list'
   renderTags()

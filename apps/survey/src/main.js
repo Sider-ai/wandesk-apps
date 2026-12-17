@@ -1,9 +1,10 @@
+import { createCommands } from './commands.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/app.css';
 import { createBackend, isLocalMode } from './data/backend.js';
-import { createApp } from './app.js';
+import { createApp, parseRoute } from './app.js';
 import { applyTheme, currentTheme } from './lib/theme.js';
 import { h, replace } from './lib/dom.js';
 
@@ -36,10 +37,7 @@ async function boot() {
     const app = createApp({ backend, root });
     await app.start();
     window.__surveys = app;
-    window.wandesk?.app?.expose?.({
-      ui: app,
-      backend,
-    });
+    window.wandesk?.app?.expose?.(createCommands({ ui: app, backend, route: () => parseRoute(location.hash) }));
   };
 
   await startApp();

@@ -1,21 +1,27 @@
 # Hacker News (hackernews)
 
-HN headline reader. Fetches one page at a time via the Algolia HN API, switching between
-Top (front_page), New (sorted by date), and Ask HN. Network-only, no database.
+Browse Algolia headlines, save favorites, and read AI analyses. Favorites and analysis history persist in Wandesk KV.
 
-## Data
+## Unified Command Registry
 
-No local tables. `proxy(appId, url)` fetches `https://hn.algolia.com/api/v1/search…` and parses the `hits` field of the response body JSON.
+Use the open window through `app_run`.
 
-## UI
+- L1 shortcuts — `app.overview()` returns view, source, loading state, error, and headline count.
+- L2 discovery — `app.commands()` returns `{ total, groups }` with IDs by group.
+  Pass one group, comma-separated groups, `all`, or `*` for `{ commands: [{ id, group, summary, args }] }`.
+  Other keywords match IDs, groups, summaries, and argument names.
+- L2 execution — `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Unknown IDs throw with suggestions.
+- Groups — `news`, `feed`, `story`, `favorite`, `history`, `view`.
 
-Top segmented control (Top/New/Ask) + list: rank, title, score, author, comment count, source domain.
-Clicking the title does `window.open` to the original article; clicking comments does `window.open` to
-`news.ycombinator.com/item?id=…`.
+## Constants & Direct-Build Reference (Zero-Probe)
 
-## Layout & editing
+- The initial view is `list` and the source is Top. `feed.load` accepts Top (front page), New (stories by date), or Ask (Ask HN). Omit source to refresh. Requests ask for 30 hits and skip untitled items.
+- `feed.list` reads the current snapshot. Await `feed.load` for fresh results. Pass a hit's string `objectID` as `storyId` to story and favorite commands.
+- `story.open` opens the article or falls back to its discussion. Set `comments: true` to go straight to comments. `story.analyze` reuses saved analysis before requesting AI.
+- `view.show` accepts list, fav, or history. Keep up to 200 favorites and 100 analyses. Use the history row's `story_id` as `storyId` for `history.open`.
+- Load Ask HN and save the first available headline in one run.
 
-- `app.json` manifest · `APP.md` this file · `server.js` backend (Worker, table-creation script is inside) · `public/` frontend build output · `src/` frontend source (React)
-- **Frontend changes**: edit `src/`, then run `npm install && npm run build` in this directory; the build output lands back in `public/`, and refreshing the window picks it up. Requires Node.js locally; skip this if you're not changing the frontend.
-- **Backend changes**: edit `server.js` directly; it takes effect on the next request, no restart needed.
-- **Data**: `data.db` is this app's SQLite database — query it directly with `sqlite3 data.db`; see the SCHEMA at the top of `server.js` for the table structure.
+```js
+const { hits } = await app.exec('feed.load', { source: 'Ask' });
+return hits.length ? await app.exec('favorite.add', { storyId: hits[0].objectID }) : hits;
+```

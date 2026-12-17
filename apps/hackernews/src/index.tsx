@@ -1,3 +1,6 @@
+import * as React from 'react';
+import { useExposedCommands } from '../../../shared/expose-commands.js';
+import { newsCommands } from './commands.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Md } from './md';
 import * as data from './db';
@@ -47,27 +50,34 @@ export default function HackerNews({ appId, lang }: { appId: string; lang: strin
 
   useEffect(() => { data.favSet().then(setFavs).catch(() => {}); }, []);
 
-  useEffect(() => {
-    if (view !== 'list') return;
-    let cancelled = false;
-    setLoading(true); setErr('');
-    const url = `https://hn.algolia.com/api/v1/${SOURCES[src][1]}&hitsPerPage=30`;
-    fetch(url)
-      .then(async (r) => {
-        if (cancelled) return;
-        if (!r.ok) throw new Error(`Request failed (HTTP ${r.status})`);
-        const list = ((await r.json()).hits as Hit[]).filter((h) => h.title);
-        setHits(list);
-        setAnalyses(await data.cachedAnalyses(list.map((x) => x.objectID)));
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setErr(e instanceof SyntaxError ? 'Invalid response'
-          : e instanceof TypeError ? 'Failed to fetch' : String(e.message || e));
-      })
-      .finally(() => !cancelled && setLoading(false));
-    return () => { cancelled = true; };
-  }, [appId, src, view]);
+  const request = React.useRef(0);
+  async function loadFeed(index: number) {
+    const token = ++request.current;
+    setView('list'); setSrc(index); setHits([]); setLoading(true); setErr('');
+    try {
+      const response = await fetch(`https://hn.algolia.com/api/v1/${SOURCES[index][1]}&hitsPerPage=30`);
+      if (!response.ok) throw new Error(`Request failed (HTTP ${response.status})`);
+      const list = ((await response.json()).hits as Hit[]).filter(h => h.title);
+      const cached = await data.cachedAnalyses(list.map(h => h.objectID));
+      if (token !== request.current) return;
+      setHits(list);
+      setAnalyses(cached);
+      return list;
+    } catch (e: any) {
+      if (token !== request.current) return;
+      setErr(e instanceof SyntaxError ? 'Invalid response'
+        : e instanceof TypeError ? 'Failed to fetch' : String(e.message || e));
+    } finally {
+      if (token === request.current) setLoading(false);
+    }
+  }
+  useEffect(() => { void loadFeed(0); }, [appId]);
+  function showView(next: View) {
+    if (next === 'list') return loadFeed(src);
+    request.current++;
+    setLoading(false);
+    setView(next);
+  }
 
   useEffect(() => {
     if (view !== 'fav') return;
@@ -83,7 +93,7 @@ export default function HackerNews({ appId, lang }: { appId: string; lang: strin
   const open = (u: string) => window.open(u, '_blank', 'noopener');
 
   async function analyzeStory(h: Hit) {
-    if (analyses[h.objectID] || analyzing.has(h.objectID)) return;
+    if (analyzing.has(h.objectID)) return;
     setAnalyzing((s) => new Set(s).add(h.objectID));
     try {
       const res = await (window as any).wandesk.ai.run({
@@ -93,6 +103,7 @@ export default function HackerNews({ appId, lang }: { appId: string; lang: strin
       const text = String(res?.text || '').trim();
       setAnalyses((a) => ({ ...a, [h.objectID]: text || { error: null } }));
       if (text) await data.saveAnalysis(h.objectID, h.title, text);
+      return text;
     } catch (e: any) {
       setAnalyses((a) => ({ ...a, [h.objectID]: { error: e?.message || 'Unknown error' } }));
     } finally {
@@ -106,6 +117,11 @@ export default function HackerNews({ appId, lang }: { appId: string; lang: strin
     if (has) { await data.removeFav(h.objectID); if (view === 'fav') setFavHits((l) => l.filter((x) => x.objectID !== h.objectID)); }
     else await data.addFav(h);
   }
+
+  useExposedCommands(React, newsCommands({
+    view, src, hits, loading, err, sources: SOURCES, loadFeed, showView, open, itemUrl: HN_ITEM,
+    analyzeStory, setFavs, setFavHits, setHistory, setOpenHist,
+  }));
 
   const card = (h: Hit, i: number) => {
     const dom = domainOf(h.url);
@@ -151,15 +167,15 @@ export default function HackerNews({ appId, lang }: { appId: string; lang: strin
         <span className="hn-logo">Y</span>
         <span className="hn-brand">Hacker News</span>
         <div className="hn-seg">
-          <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>Top</button>
-          <button className={view === 'fav' ? 'on' : ''} onClick={() => setView('fav')}>Favorites</button>
-          <button className={view === 'history' ? 'on' : ''} onClick={() => setView('history')}>Analysis History</button>
+          <button className={view === 'list' ? 'on' : ''} onClick={() => showView('list')}>Top</button>
+          <button className={view === 'fav' ? 'on' : ''} onClick={() => showView('fav')}>Favorites</button>
+          <button className={view === 'history' ? 'on' : ''} onClick={() => showView('history')}>Analysis History</button>
         </div>
       </header>
 
       {view === 'list' && (
         <div className="hn-src">
-          {SOURCES.map(([label], i) => <button key={label} className={src === i ? 'on' : ''} onClick={() => setSrc(i)}>{label}</button>)}
+          {SOURCES.map(([label], i) => <button key={label} className={src === i ? 'on' : ''} onClick={() => loadFeed(i)}>{label}</button>)}
         </div>
       )}
 

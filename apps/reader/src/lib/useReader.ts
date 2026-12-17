@@ -82,7 +82,8 @@ export function useReader(appId: string) {
     setPages([{ idx: 0, narrative: turn.narrative, chosen: '', choices: turn.choices }]);
     setChoices(turn.choices);
     setBusy(false);
-    loadShelf();
+    await loadShelf();
+    return { bookId, title, status, page: { idx: 0, narrative: turn.narrative, choices: turn.choices } };
   }
 
   // ── Advance one page (choice click / custom action) ──
@@ -122,7 +123,8 @@ export function useReader(appId: string) {
     setBook((st) => (st ? { ...st, status: ended ? 'ended' : 'ongoing' } : st));
     setChoices(turn.choices);
     setBusy(false);
-    loadShelf();
+    await loadShelf();
+    return { bookId: book.id, status: ended ? 'ended' : 'ongoing', page: { idx: nextIdx, narrative: turn.narrative, choices: turn.choices } };
   }
 
   // ── Reopen an existing book: load its pages and restore any pending choices at the decision point ──
@@ -137,6 +139,7 @@ export function useReader(appId: string) {
     // If stopped at a decision point (the last page has no chosen action yet), just show the stored pending choices.
     const last = sc[sc.length - 1];
     setChoices(last && !last.chosen && s.status !== 'ended' ? last.choices : []);
+    return { book: s, pages: sc };
   }
 
   // Stopped at a decision point but with no persisted pending choices (legacy data or an anomaly) → have the engine give fresh choices based on the current state.
@@ -154,13 +157,14 @@ export function useReader(appId: string) {
     }
     setChoices(turn.choices);
     setBusy(false);
+    return { choices: turn.choices };
   }
 
   async function deleteBook(id: number, e: React.MouseEvent) {
     e.stopPropagation();
     if (!confirm('Delete this story? This cannot be undone.')) return;
     await data.deleteBook(appId, id);
-    loadShelf();
+    await loadShelf();
   }
 
   const ended = book?.status === 'ended';
@@ -173,7 +177,7 @@ export function useReader(appId: string) {
     book, pages, choices, busy, error, setError, custom, setCustom, premise, setPremise,
     idxOfNew, fontStep, setFontStep, theme, setTheme, lastPageRef, genre,
     startBook, advance, openBook, resumeChoices, deleteBook,
-    ended, awaitingResume, showChoiceBlock,
+    loadShelf, ended, awaitingResume, showChoiceBlock,
   };
 }
 

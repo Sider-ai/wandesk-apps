@@ -1,3 +1,4 @@
+import { timeCommands } from './commands.js';
 import './styles/index.css';
 import { el } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -74,18 +75,7 @@ async function boot() {
   syncTheme();
   store.addEventListener('change', syncTheme);
   mountShell(appRoot);
-  window.wandesk?.app?.expose?.({
-    store,
-    get projects() {
-      return store.projects || [];
-    },
-    get entries() {
-      return store.entries || [];
-    },
-    get clients() {
-      return store.clients || [];
-    },
-  });
+  window.wandesk?.app?.expose?.(timeCommands(store));
   dismissSplash();
   // First run on an empty dataset: guided start (or sample data).
   if (shouldOnboard(store)) {

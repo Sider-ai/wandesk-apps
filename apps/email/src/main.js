@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import { database } from './database.js';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -138,20 +139,13 @@ async function start() {
   });
 
   demoSession = { fs: wandesk.fs, mailPath, app };
-  window.wandesk?.app?.expose?.({
+  window.wandesk?.app?.expose?.(createCommands({
     ui: app,
     drafts,
     settings,
     mailPath,
-    compose: (prefill = {}) =>
-      openCompose({
-        username, address,
-        mailPath,
-        prefill,
-        drafts,
-        draft: null,
-      }),
-  });
+    compose: (prefill = {}) => app.compose(prefill),
+  }));
   openClicked = (click) => app.openMessage(clickedMessage(click));
   if (heldClick) {
     openClicked(heldClick);

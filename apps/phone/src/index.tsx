@@ -1,3 +1,6 @@
+import * as React from 'react';
+import { useAppCommands } from '../../../shared/app-commands';
+import { register } from './commands';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PhoneShell } from './components/PhoneShell';
 import {
@@ -91,7 +94,10 @@ export default function Phone({ appId }: { appId: string }) {
     setCustom('');
     setBusy(false);
     setLoading(false);
+    return s;
   }, [appId, busy, ask]);
+
+  useAppCommands(React, { appId, screen, loading, busy, clock, choose }, register);
 
   return (
     <PhoneShell

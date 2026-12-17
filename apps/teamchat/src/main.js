@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import './styles/index.css';
 import { Store } from './lib/store.js';
 import { getDraft, draftKey, setDraft } from './lib/drafts.js';
@@ -119,7 +120,7 @@ function composer() {
 }
 
 function render() {
-  if (active !== store.channel) {
+  if (active !== store.channel || (parent && !store.messages.some(m => m.id === parent))) {
     active = store.channel;
     parent = null;
     pinned = false;
@@ -149,12 +150,17 @@ async function start() {
   if (store.prefs.theme) applyTheme(store.prefs.theme);
   store.addEventListener('change', render);
   render();
-  window.wandesk.app.expose({
+  const shortcuts = {
     store,
     get profile() { return store.profile; },
     get workspaces() { return store.workspaces; },
     get channels() { return store.channels; },
-  });
+  };
+  window.wandesk.app.expose(Object.assign(shortcuts, createCommands(shortcuts, (thread, pins) => {
+    parent = thread;
+    pinned = pins;
+    render();
+  })));
   loadEmoji().then(render).catch(() => {});
 }
 

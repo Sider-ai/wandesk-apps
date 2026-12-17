@@ -1,21 +1,30 @@
 # Email (`email`)
 
-Read `help/database.md` with `app_help(app_id="email", topic="database")` before using `db_sql` with `database="email"`. Check relationships and revision fields before writing. No open window is required.
+Read mail, organize conversations and prepare drafts. Run JavaScript with `app_run(app_id="email", code)`.
 
+Before using `db_sql` with `database="email"`, read [the database guide](help/database.md) and check relationships and revisions.
 
-Cloud email client supporting inbox, drafts, and rich-text composition. Control via `app_run(app_id="email", code)`.
+## Unified Command Registry
 
-## Exposed `app` API
-- `app.compose({ to, cc?, subject, body })`: Open the composer pre-filled with recipient, subject, and body (auto-saved as a draft).
-- `app.drafts`: Drafts store.
-- `app.ui` / `app.settings` / `app.mailPath`: UI and account settings instances.
+**L1 shortcuts** — `app.overview()`, `app.compose({ to, cc, subject, body })` and `await app.undo()` are available alongside `app.ui`, `app.drafts`, `app.settings` and `app.mailPath`.
 
-## Golden Pattern
+**L2 discovery and execution**
+- `app.commands()` returns `{ total, groups: { group: [ids] } }`.
+- Pass a group, comma-separated groups such as `'mail,draft'`, `'all'` or `'*'` for `{ commands: [{ id, group, summary, args }] }`.
+- A keyword matches IDs, groups, summaries and argument names, ignoring case.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Unknown IDs throw with nearby suggestions.
+
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- The initial folder is `inbox`. Other folder IDs are `starred`, `sent`, `drafts`, `snoozed`, `archive` and `trash`. Availability depends on the mailbox.
+- Use `view.search` with an empty `query` to clear search. Outside search, pass a visible `mail.list` conversation's `messageId` to `mail.file`. Actions are `archive`, `trash`, `restore` and `unsnooze`, subject to the folder. `history.undo` reverses the latest move.
+- Drafts are account-scoped in browser storage, newest first, up to 50. Supply at least one nonblank string among `to`, `cc`, `subject` and `body`. Updating `body` replaces rich formatting.
+- `undoSend` defaults to 5 seconds and accepts 0, 5, 10, 20 or 30. `autoAdvance` defaults to false.
+- Create a draft and open it by the returned `draftId` for review. Sending requires a separate user action.
+
 ```js
-app.compose({
-  to: 'ceo@company.example',
-  subject: 'Q4 Review & Budget Summary',
-  body: 'Hi team, attached is our Q4 review and next-quarter budget summary.',
+const { draftId } = await app.exec('draft.create', {
+  to: 'team@example.com', subject: 'Review', body: 'Can we review this on Friday?'
 });
-return { ok: true };
+return await app.exec('draft.open', { draftId });
 ```

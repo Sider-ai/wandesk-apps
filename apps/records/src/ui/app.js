@@ -95,7 +95,7 @@ export class App {
     if (`#/${hash}` === location.hash) return;
     if (replace) {
       history.replaceState(null, '', url);
-      this.route();
+      return this.route();
     } else {
       location.hash = `/${hash}`;
     }

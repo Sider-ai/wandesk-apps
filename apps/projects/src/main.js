@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import './styles/index.css';
 import { el } from './lib/dom.js';
 import { icon } from './ui/icons.js';
@@ -39,7 +40,7 @@ async function boot() {
   // Settings win over the pre-paint localStorage value (they sync across devices).
   applyTheme(store.settings.theme || 'system');
   mountShell(appRoot);
-  window.wandesk?.app?.expose?.({
+  const shortcuts = {
     store,
     listProjects: () => (store.projects || []).map((p) => ({ id: p.id, name: p.name, color: p.color, archived: !!p.archived })),
     createProject: async (opts) => {
@@ -64,7 +65,8 @@ async function boot() {
     },
     deleteTask: (projectId, taskId) => store.deleteTask(projectId, taskId),
     flush: () => store.flushAll(),
-  });
+  };
+  window.wandesk?.app?.expose?.(Object.assign(shortcuts, createCommands(shortcuts)));
 
   // Trash is a grace period: sweep expired projects once per boot, in the
   // background — the UI must not wait on it, and a failure is not fatal.

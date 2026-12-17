@@ -1,3 +1,6 @@
+import * as React from 'react';
+import { useAppCommands } from '../../../shared/app-commands';
+import { register } from './commands';
 import { useWeather } from './lib/useWeather';
 import { isPlaceName } from './lib/weather';
 import WeatherScene from './WeatherScene';
@@ -17,6 +20,7 @@ import './style.css';
 
 export default function Weather({ appId, lang }: { appId: string; lang: string }) {
   const wx = useWeather(appId, lang);
+  useAppCommands(React, wx, register);
   const { forecast, error, loading, cond, isDay, sky, bg, active } = wx;
 
   return (

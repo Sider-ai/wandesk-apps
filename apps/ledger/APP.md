@@ -1,22 +1,28 @@
 # Ledger (ledger)
 
-Read `help/database.md` with `app_help(app_id="ledger", topic="database")` before using `db_sql` with `database="ledger"`. Check relationships and revision fields before writing. No open window is required.
+Track income, expenses, and monthly balances. Each change writes to the transactions table.
 
-A skeuomorphic black leather passbook: leather spine + gold-stamped title, metal binding,
-cream ledger pages + blue watermark pattern, dot-matrix printer font.
-Browse by month (◄ ►, can't go past the current month), a single transactions table,
-double-click a row inline to edit, one entry row at the bottom to record.
+Before using `db_sql` with `database="ledger"`, read `help/database.md` for relationships and revision checks.
 
-## Data
+## Unified Command Registry
 
-`transactions`: one row per entry. `type` income/expense, `amount` the amount,
-`note` a description, `date` stored as `YYYY-MM-DDT12:00:00` (grouped by month via
-`substr(date,1,7)`). The ledger starts empty.
+Use the open window through `app_run`.
 
-## Interface
+- L1 shortcuts — `await app.overview()` returns month, count, income, expense, and balance.
+- L2 discovery — `app.commands()` returns `{ total, groups }` with IDs by group.
+  Pass one group, comma-separated groups, `all`, or `*` for `{ commands: [{ id, group, summary, args }] }`.
+  Other keywords match IDs, groups, summaries, and argument names.
+- L2 execution — `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Unknown IDs throw with suggestions.
+- Groups — `ledger`, `transaction`, `view`.
 
-- Header: month navigation + summary box (this month's income / expense / balance).
-- Ledger table: date / note / withdrawn / deposited / action. Expenses are recorded in the
-  "Withdrawn" column (red), income in the "Deposited" column (green); double-click a cell to
-  edit date/note/amount, fill in the bottom row and press Enter to add an entry, hover to reveal
-  delete. Trailing blank rows keep the passbook look.
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- The ledger starts empty in the current local month. `view.month` accepts YYYY-MM through the current month.
+- Use `transaction.add` with type `income` or `expense`, a positive amount in major currency units, and a YYYY-MM-DD date. Notes default to an empty string. Dates are stored at local noon.
+- Pass the numeric `transaction.id` to `transaction.get`, `transaction.update` or `transaction.delete`. Updates take changed fields alongside the ID.
+- To record and verify an expense in one run, list the same month. Balance equals income minus expenses.
+
+```js
+await app.exec('transaction.add', { type: 'expense', amount: 12.5, date: '2025-04-09', note: 'Lunch' });
+return await app.exec('transaction.list', { month: '2025-04' });
+```

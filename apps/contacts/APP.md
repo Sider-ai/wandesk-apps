@@ -1,20 +1,33 @@
 # Contacts (`contacts`)
 
-Read `help/database.md` with `app_help(app_id="contacts", topic="database")` before using `db_sql` with `database="contacts"`. Check relationships and revision fields before writing. No open window is required.
+Use `app_run(app_id="contacts", code)` in the open app.
+For direct database access, read `help/database.md` via `app_help(app_id="contacts", topic="database")` before using `db_sql` with `database="contacts"`.
 
+## Unified Command Registry
 
-Address book and CRM contact directory supporting batch import, tags, and search. Control via `app_run(app_id="contacts", code)`.
+- L1 shortcuts remain available directly on `app`.
+- L2 discovery with `app.commands()` returns `{ total, groups: { group: [ids] } }`.
+- Pass one group, comma-separated groups such as `'contact,tag'`, `'all'` or `'*'` for `{ commands: [{ id, group, summary, args }] }`.
+- Other keywords search IDs, groups, summaries and argument names without regard to case.
+- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Unknown IDs throw with nearby suggestions.
+- Groups include `contact`, `tag`, `view`, `import`, `export`.
 
-## Exposed `app` API
-- `app.listContacts()`: List all contacts.
-- `app.getContact(id)`: Fetch a contact by ID.
-- `await app.saveContact(contact)` / `await app.saveMany(contacts)`: Create or batch-save contacts (`{ firstName, lastName, company, title, emails: [{ value, label }], phones: [{ value, label }], tags: [] }`).
-- `await app.deleteContact(id)`: Delete a contact.
+## L1 shortcuts
 
-## Golden Pattern
+- `app.overview()`, `app.listContacts()`, `app.getContact(id)` and `app.store` read the current book.
+- Await `app.saveContact(contact)`, `app.saveMany(contacts)` and `app.deleteContact(id)` for writes.
+
+## Constants & Direct-Build Reference (Zero-Probe)
+
+- Supply a first or last name, nickname, company, email or phone. Use `jobTitle` for role, `YYYY-MM-DD` for birthday and strings in `tags`.
+- Entries in `emails`, `phones` and `urls` use `{ value, label }`. Default labels are `Personal`, `Mobile` and `Website` respectively.
+- `contact.save` creates an ID if omitted or replaces a full record. Use `contact.update` with `contactId` and `patch` for partial edits. Batch saves report `saved` and `failed`.
+- `contact.list` and `export.vcard` accept `query`, `tag`, `favoritesOnly` and `sort` (`first` by default, `last`, `recent` or `created`).
+- In one run, save a tagged contact and export the matching group as vCard 3.0 text.
+
 ```js
-await app.saveMany([
-  { firstName: 'Alex', lastName: 'Chen', company: 'Star Tech', title: 'VP Product', emails: [{ value: 'alex@star.example', label: 'work' }], phones: [{ value: '+1-555-0101', label: 'mobile' }], tags: ['VIP'] },
-]);
-return { total: app.listContacts().length };
+await app.exec('contact.save', { contact: {
+  firstName: 'Alex', emails: [{ value: 'alex@example.com' }], tags: ['Launch']
+} });
+return (await app.exec('export.vcard', { tag: 'Launch' })).text;
 ```

@@ -11,28 +11,21 @@ function distance(a, b) {
   return row[b.length];
 }
 
-export function createRegistry(shortcuts, register) {
+export function createCommandRegistry(register) {
   const entries = new Map();
   const groups = {};
   function add(id, summary, args, run) {
     const group = id.split('.')[0];
     if (entries.has(id)) throw new Error('Duplicate command ' + id);
     (groups[group] ??= []).push(id);
-    entries.set(id, { schema: { id, group, summary, args }, run });
+    entries.set(id, { schema: { id, group, summary, args: args ?? {} }, run });
   }
-  add('project.overview', 'Inspect the current project', {}, shortcuts.overview);
-  add('project.save', 'Save pending changes to the cloud', {}, async () => {
-    if (await shortcuts.saveToCloud() === false) throw new Error('Cloud save failed');
-    return { saved: true };
-  });
-  add('history.undo', 'Undo the last edit', {}, shortcuts.undo);
-  add('history.redo', 'Redo the last undone edit', {}, shortcuts.redo);
   register(add);
 
   function commands(query) {
     const q = String(query ?? '').trim().toLowerCase();
     if (!q) return { total: entries.size, groups: structuredClone(groups) };
-    const wanted = q.split(',').map(s => s.trim());
+    const wanted = q.split(',').map(s => s.trim()).filter(Boolean);
     const matches = [...entries.values()].map(entry => entry.schema).filter(({ id, group, summary, args }) => {
       if (q === '*' || q === 'all') return true;
       if (wanted.length > 1 || Object.hasOwn(groups, q)) return wanted.includes(group);
@@ -50,7 +43,33 @@ export function createRegistry(shortcuts, register) {
       throw new Error(`Unknown command "${id}". Did you mean ${near.join(', ')}?`);
     }
     const result = await entry.run(args ?? {});
-    return { ok: true, id, ...result };
+    return result && typeof result === 'object' ? { ok: true, id, ...result } : { ok: true, id, result };
   }
-  return { ...shortcuts, commands, exec };
+  return { commands, exec };
+}
+
+export const commandRegistry = createCommandRegistry;
+
+export function createRegistry(shortcuts, register) {
+  return {
+    ...shortcuts,
+    ...createCommandRegistry((add) => {
+      if (shortcuts?.overview) {
+        add('project.overview', 'Inspect the current project', {}, shortcuts.overview);
+      }
+      if (shortcuts?.saveToCloud) {
+        add('project.save', 'Save pending changes to the cloud', {}, async () => {
+          if (await shortcuts.saveToCloud() === false) throw new Error('Cloud save failed');
+          return { saved: true };
+        });
+      }
+      if (shortcuts?.undo) {
+        add('history.undo', 'Undo the last edit', {}, shortcuts.undo);
+      }
+      if (shortcuts?.redo) {
+        add('history.redo', 'Redo the last undone edit', {}, shortcuts.redo);
+      }
+      register(add);
+    }),
+  };
 }

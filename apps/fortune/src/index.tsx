@@ -1,3 +1,6 @@
+import * as React from 'react';
+import { useAppCommands } from '../../../shared/app-commands';
+import { register } from './commands';
 import { useEffect, useRef, useState } from 'react';
 import { Backdrop } from './components/Backdrop';
 import { Altar } from './components/Altar';
@@ -43,8 +46,8 @@ export default function Fortune({ appId }: { appId: string }) {
 
   const busy = phase === 'shaking' || phase === 'reading';
 
-  async function divine() {
-    const q = question.trim();
+  async function divine(input = question) {
+    const q = input.trim();
     if (!q || busy) return;
     askedRef.current = q;
 
@@ -92,9 +95,11 @@ export default function Fortune({ appId }: { appId: string }) {
     setPhase('done');
 
     // cache ONLY the last cast
+    const result = { question: q, hexName: name, yaos: dispYaos, changing: dispChg, pair: pr, reading: rd };
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ question: q, hexName: name, yaos: dispYaos, changing: dispChg, pair: pr, reading: rd }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify(result));
     } catch { /* storage full / disabled — fine, it's just a cache */ }
+    return result;
   }
 
   function restart() {
@@ -108,6 +113,9 @@ export default function Fortune({ appId }: { appId: string }) {
   }
 
   const tone = reading ? toneOf(reading.signName) : 'dim';
+  const prompt = phase === 'idle' ? question : askedRef.current;
+  const cast = { question: prompt, hexName, yaos, changing, pair, reading };
+  useAppCommands(React, { phase, question: prompt, hexName, tone, cast, coins, castIdx, busy, divine, restart }, register);
   const casting = phase === 'shaking';
 
   return (
@@ -133,7 +141,7 @@ export default function Fortune({ appId }: { appId: string }) {
                 rows={2}
                 placeholder="Write what's on your mind here… (career, love, gain and loss, staying or leaving)"
               />
-              <button className="fo-cast" onClick={divine} disabled={!question.trim()}>
+              <button className="fo-cast" onClick={() => divine()} disabled={!question.trim()}>
                 <span className="fo-cast-coin">☯</span>Cast the Hexagram
               </button>
             </div>

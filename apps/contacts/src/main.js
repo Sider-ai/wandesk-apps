@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js'
 // One exception: when another WanDesk app launches us as its contacts API (see
 // src/api/), there is no UI to mount — see bootService() at the bottom.
 import './styles.css'
@@ -67,14 +68,15 @@ async function boot() {
   } catch (_e) {
     // store.error is set; render() shows a retry affordance.
   }
-  window.wandesk?.app?.expose?.({
+  const shortcuts = {
     store,
     listContacts: () => store.all || [],
     getContact: (id) => store.get(id),
     saveContact: (contact) => store.save(contact),
     saveMany: (contacts) => store.saveMany(contacts),
     deleteContact: (id) => (typeof store.remove === 'function' ? store.remove(id) : null),
-  })
+  }
+  window.wandesk?.app?.expose?.(Object.assign(shortcuts, createCommands(shortcuts)))
 }
 
 /* ---- App-to-app API ------------------------------------------------------ */

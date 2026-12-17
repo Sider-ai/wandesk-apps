@@ -1,3 +1,6 @@
+import * as React from 'react';
+import { useExposedCommands } from '../../../shared/expose-commands.js';
+import { readerCommands } from './commands.js';
 import { useReader } from './lib/useReader';
 import { Shelf } from './components/Shelf';
 import { ReaderView } from './components/ReaderView';
@@ -17,5 +20,6 @@ import './style.css';
 
 export default function Reader({ appId }: { appId: string }) {
   const rd = useReader(appId);
+  useExposedCommands(React, readerCommands(appId, rd));
   return rd.view === 'shelf' ? <Shelf rd={rd} /> : <ReaderView rd={rd} />;
 }

@@ -1,3 +1,4 @@
+import { createCommands } from './commands.js';
 import '@fontsource-variable/inter';
 import './styles/base.css';
 import './styles/home.css';
@@ -83,7 +84,7 @@ const ctx = {
    * start has failed (and been reported); the caller only needs to know
    * when to stop saying "Starting…".
    */
-  async startInstantMeeting() {
+  async startInstantMeeting({ reportFailure = false } = {}) {
     const from = unmount; // the view the click came from
     // A device that has never joined from here may still be waiting on the
     // saved name to come down from wandesk.kv.
@@ -127,6 +128,7 @@ const ctx = {
       console.error('[app] could not start an instant meeting', started.reason);
       media.stopAll();
       if (unmount === from) toast(friendlyError(started.reason), { icon: 'info' });
+      if (reportFailure) throw started.reason;
       return;
     }
     const call = started.value;
@@ -667,8 +669,4 @@ window.addEventListener('hashchange', route);
 // preference await it through prefsReady), then route.
 if (hasWandesk()) void syncPrefsFromCloud();
 route();
-window.wandesk?.app?.expose?.({
-  startInstantMeeting: () => appCtx.startInstantMeeting(),
-  openPrejoin: (opts) => appCtx.openPrejoin(opts),
-  goHome: () => appCtx.goHome(),
-});
+window.wandesk?.app?.expose?.(createCommands(ctx, () => activeCall));

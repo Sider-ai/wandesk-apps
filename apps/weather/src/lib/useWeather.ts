@@ -5,6 +5,12 @@ import * as data from '../db';
 import { DEFAULT_CITY, FORECAST_URL, GEO_URL, SKY_GRADIENT, describe, parseForecast, parseGeo } from './weather';
 import type { Candidate, City, Forecast, SkyKind } from './types';
 
+async function fetchForecast(lat: number, lon: number) {
+  const res = await fetch(FORECAST_URL(lat, lon));
+  if (!res.ok) throw new Error(`Request failed (HTTP ${res.status})`);
+  return parseForecast(await res.text());
+}
+
 export function useWeather(appId: string, lang: string) {
   const [cities, setCities] = useState<City[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -37,36 +43,56 @@ export function useWeather(appId: string, lang: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── fetch forecast whenever the active city changes ──
+  const forecastSeq = useRef(0);
   useEffect(() => {
-    if (active) loadForecast(active.lat, active.lon);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setForecast(null);
+    if (active) void loadForecast(active.lat, active.lon).catch(() => {});
   }, [activeId]);
 
   async function loadForecast(lat: number, lon: number) {
+    const seq = ++forecastSeq.current;
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(FORECAST_URL(lat, lon));
-      if (!res.ok) {
-        setError(`Request failed (HTTP ${res.status})`);
-        setLoading(false);
-        return;
+      const next = await fetchForecast(lat, lon);
+      if (seq === forecastSeq.current) {
+        setForecast(next);
+        setMorphKey((k) => k + 1);
       }
-      setForecast(parseForecast(await res.text()));
-      setMorphKey((k) => k + 1);
+      return next;
     } catch (e) {
-      setError(e instanceof SyntaxError ? 'The weather service returned an error'
-        : e instanceof TypeError ? 'Failed to fetch'
-        : e instanceof Error ? e.message : 'The network seems unreliable right now');
+      if (seq === forecastSeq.current) {
+        setError(e instanceof SyntaxError ? 'The weather service returned an error'
+          : e instanceof TypeError ? 'Failed to fetch'
+          : e instanceof Error ? e.message : 'The network seems unreliable right now');
+      }
+      throw e;
     } finally {
-      setLoading(false);
+      if (seq === forecastSeq.current) setLoading(false);
     }
   }
 
-  const retry = () => { if (active) loadForecast(active.lat, active.lon); };
+  const retry = () => { if (active) void loadForecast(active.lat, active.lon).catch(() => {}); };
 
   // ── city search (geocoding) ──
+  async function searchCities(term: string) {
+    const searchLang = /[\u4e00-\u9fff]/.test(term)
+      ? 'zh'
+      : /[\u3040-\u30ff]/.test(term)
+        ? 'ja'
+        : /[\uac00-\ud7af]/.test(term)
+          ? 'ko'
+          : lang;
+    const res = await fetch(GEO_URL(term, searchLang));
+    if (!res.ok) throw new Error('Search failed, try again later');
+    let items = parseGeo(await res.text());
+    if (items.length === 0 && searchLang.split('-')[0] !== 'en') {
+      const fb = await fetch(GEO_URL(term, 'en'));
+      if (fb.ok) items = parseGeo(await fb.text());
+    }
+    return items;
+  }
+
   async function runSearch(q: string) {
     const term = q.trim();
     if (!term) { setResults([]); setSearchErr(''); setSearching(false); return; }
@@ -74,26 +100,8 @@ export function useWeather(appId: string, lang: string) {
     setSearching(true);
     setSearchErr('');
     try {
-      const searchLang = /[\u4e00-\u9fff]/.test(term)
-        ? 'zh'
-        : /[\u3040-\u30ff]/.test(term)
-          ? 'ja'
-          : /[\uac00-\ud7af]/.test(term)
-            ? 'ko'
-            : lang;
-      const res = await fetch(GEO_URL(term, searchLang));
+      const items = await searchCities(term);
       if (seq !== searchSeq.current) return;
-      if (!res.ok) {
-        setSearchErr('Search failed, try again later');
-        setResults([]);
-        return;
-      }
-      let items = parseGeo(await res.text());
-      if (items.length === 0 && searchLang.split('-')[0] !== 'en') {
-        const fb = await fetch(GEO_URL(term, 'en'));
-        if (seq !== searchSeq.current) return;
-        if (fb.ok) items = parseGeo(await fb.text());
-      }
       setResults(items);
     } catch {
       if (seq === searchSeq.current) {
@@ -116,12 +124,13 @@ export function useWeather(appId: string, lang: string) {
 
   async function addCity(c: Candidate) {
     const dup = cities.find((x) => Math.abs(x.lat - c.lat) < 0.01 && Math.abs(x.lon - c.lon) < 0.01);
-    if (dup) { setActiveId(dup.id); closeSearch(); return; }
+    if (dup) { setActiveId(dup.id); closeSearch(); return dup.id; }
     const nextSort = cities.reduce((m, x) => Math.max(m, x.sort), 0) + 1;
     const id = await data.insertCity(appId, c.name, c.lat, c.lon, 0, nextSort);
     setCities((s) => [...s, { id, name: c.name, lat: c.lat, lon: c.lon, is_default: 0, sort: nextSort }]);
     setActiveId(id);
     closeSearch();
+    return id;
   }
 
   async function removeCity(id: number) {
@@ -167,7 +176,7 @@ export function useWeather(appId: string, lang: string) {
     cities, activeId, active, forecast, loading, error, morphKey,
     searchOpen, setSearchOpen, query, setQuery, results, searching, searchErr,
     cond, sky, isDay, bg, frac,
-    retry, addCity, removeCity, makeDefault, switchCity, closeSearch,
+    fetchForecast, searchCities, loadForecast, retry, addCity, removeCity, makeDefault, switchCity, closeSearch,
   };
 }
 
