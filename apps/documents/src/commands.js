@@ -846,8 +846,9 @@ export function createDocumentsCommands(ctx) {
     {
       id: 'layout.page_setup',
       group: 'layout',
-      summary: 'Configure page orientation, paper size (cm), margins (cm), and column count.',
+      summary: 'Configure paper size ("A4"|"Letter"|"Legal" or widthCm/heightCm), orientation, margins (cm), and column count.',
       args: {
+        size: '"A4"|"Letter"|"Legal"?',
         orientation: '"portrait"|"landscape"?',
         widthCm: 'number?',
         heightCm: 'number?',
@@ -856,23 +857,36 @@ export function createDocumentsCommands(ctx) {
         marginLeftCm: 'number?',
         marginRightCm: 'number?',
         columns: 'int 1..4?',
-        scope: '"section"|"whole"?',
+        scope: '"document"|"section"|"forward"|"selection"?',
       },
       run(args = {}) {
         const engine = requireEngine(ctx);
+        const PAPER_PRESETS = { A4: [11906, 16838], Letter: [12240, 15840], Legal: [12240, 20160] };
         const patch = {};
         if (args.orientation) patch.orientation = args.orientation;
+        if (args.size !== undefined) {
+          const key = Object.keys(PAPER_PRESETS).find((k) => k.toLowerCase() === String(args.size).trim().toLowerCase());
+          if (!key) throw new Error('layout.page_setup size must be "A4", "Letter", or "Legal".');
+          const [w, h] = PAPER_PRESETS[key];
+          const orient = args.orientation || engine.model?.sectionPageSettings?.orientation || 'portrait';
+          patch.width = orient === 'landscape' ? h : w;
+          patch.height = orient === 'landscape' ? w : h;
+        }
         if (args.widthCm !== undefined) patch.width = cmToTwips(args.widthCm);
         if (args.heightCm !== undefined) patch.height = cmToTwips(args.heightCm);
-        if (args.marginTopCm !== undefined) patch.marginTop = cmToTwips(args.marginTopCm);
-        if (args.marginBottomCm !== undefined) patch.marginBottom = cmToTwips(args.marginBottomCm);
-        if (args.marginLeftCm !== undefined) patch.marginLeft = cmToTwips(args.marginLeftCm);
-        if (args.marginRightCm !== undefined) patch.marginRight = cmToTwips(args.marginRightCm);
-        if (Number.isInteger(args.columns)) patch.columns = { count: args.columns };
-        if (!Object.keys(patch).length) {
-          throw new Error('layout.page_setup requires at least one setting (e.g. orientation, marginTopCm, columns).');
+        if (args.marginTopCm !== undefined) patch.top = cmToTwips(args.marginTopCm);
+        if (args.marginBottomCm !== undefined) patch.bottom = cmToTwips(args.marginBottomCm);
+        if (args.marginLeftCm !== undefined) patch.left = cmToTwips(args.marginLeftCm);
+        if (args.marginRightCm !== undefined) patch.right = cmToTwips(args.marginRightCm);
+        if (Number.isInteger(args.columns)) {
+          if (args.columns < 1 || args.columns > 45) throw new Error('layout.page_setup columns must be an integer between 1 and 45.');
+          patch.columns = args.columns === 1 ? null : { count: args.columns, equalWidth: true, space: 720, separator: false };
         }
-        const ok = engine.setPageSettings(patch, args.scope ? { scope: args.scope } : undefined);
+        if (!Object.keys(patch).length) {
+          throw new Error('layout.page_setup requires at least one setting (e.g. size, orientation, marginTopCm, columns).');
+        }
+        const rawScope = args.scope === 'whole' ? 'document' : args.scope;
+        const ok = engine.setPageSettings(patch, rawScope ? { scope: rawScope } : undefined);
         return { changed: Boolean(ok), applied: Object.keys(patch) };
       },
     },
