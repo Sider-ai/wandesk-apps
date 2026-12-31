@@ -1171,7 +1171,7 @@ export function createWhiteboardCommands(ctx) {
       lineType: "elbow (default)|curved|straight",
       x: "number?",
       y: "number?",
-      title: "string?, for a new board",
+      title: "string?",
     },
     (args) => {
       const { nodes, links, direction = "right" } = args;
