@@ -75,12 +75,13 @@ export function outlineSubpaths(runs) {
  * them. With `images`, characters the font has no glyphs for are left out of
  * the outlines and drawn as the canvas draws them (in the system font that
  * stands in) into `runs.images`: [{ m, width, height, data, url }], where m
- * maps the image's unit square (y down) to document space.
+ * maps the image's unit square (y down) to document space. With `standIn` too,
+ * type in a system font, whose outlines cannot be read, is drawn that way.
  */
-export async function textOutlines(app, doc, node, { images = false } = {}) {
+export async function textOutlines(app, doc, node, { images = false, standIn = false } = {}) {
   if (!app?.textOutlines) return null;
   try {
-    const r = await app.textOutlines(node, { doc });
+    const r = await app.textOutlines(node, { doc, standIn });
     const runs = normalizeTextOutlines(r, node, { fallback: images });
     if (runs.fallback) {
       runs.images = [];
@@ -177,7 +178,7 @@ function graphemes(str) {
  * characters the fonts lack are placed as images (see textOutlines) and the
  * user is told which ones.
  */
-export async function collectTextOutlines(app, doc, rootIds, { images = false, quiet = false } = {}) {
+export async function collectTextOutlines(app, doc, rootIds, { images = false, quiet = false, standIn = () => false } = {}) {
   const out = new Map();
   if (!app?.textOutlines) return out;
   const missing = new Set();
@@ -185,7 +186,7 @@ export async function collectTextOutlines(app, doc, rootIds, { images = false, q
     const n = doc.get(id);
     if (!n || n.hidden) return;
     if (n.type === 'text') {
-      const s = await textOutlines(app, doc, n, { images });
+      const s = await textOutlines(app, doc, n, { images, standIn: images && standIn(n) });
       if (s) out.set(n.id, s);
       for (const g of s?.fallback || []) for (const c of graphemes(g.ch)) if (c.trim()) missing.add(c);
     }

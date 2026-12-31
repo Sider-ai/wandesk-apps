@@ -4,7 +4,7 @@
  * `app.exporters`.
  */
 import { editorSVG } from './svg-export.js';
-import { writePDF, textBeyondStandardFonts } from './pdf.js';
+import { writePDF, textBeyondStandardFonts, standardFontsCover } from './pdf.js';
 import { rasterExport, exportRegion } from './raster.js';
 import { collectTextOutlines } from './outlines.js';
 import { selectionBounds } from '../../model/geometry.js';
@@ -69,7 +69,7 @@ export async function outlinesFor(app, editor, ids, wanted, { pdf = false } = {}
   const roots = ids || editor.doc.root.children;
   const pick = wanted ? roots : pdf ? textBeyondStandardFonts(editor.doc, roots) : [];
   if (!pick.length) return null;
-  const map = await collectTextOutlines(app, editor.doc, pick, { images: true });
+  const map = await collectTextOutlines(app, editor.doc, pick, { images: true, standIn: (n) => pdf && !standardFontsCover(n.text) });
   return map.size ? map : null;
 }
 

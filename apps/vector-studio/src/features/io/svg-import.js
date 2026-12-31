@@ -1971,11 +1971,13 @@ class Importer {
       this.warn('The artwork is too large for an artboard; the artboard covers part of it.');
       artboard = { x: Math.max(-MAX_ARTBOARD, Math.min(MAX_ARTBOARD, artboard.x || 0)), y: Math.max(-MAX_ARTBOARD, Math.min(MAX_ARTBOARD, artboard.y || 0)), w: Math.min(MAX_ARTBOARD, artboard.w), h: Math.min(MAX_ARTBOARD, artboard.h) };
     }
-    return { artboard, layers, nodes: this.nodes, assets: this.assets, warnings: [...this.warnings] };
+    // A drawing sized in millimeters, centimeters or inches stays in that unit.
+    const units = sized ? /^\s*[\d.+eE-]+(mm|cm|in)\s*$/.exec(svg.getAttribute('width') || '')?.[1] : undefined;
+    return { artboard, units, layers, nodes: this.nodes, assets: this.assets, warnings: [...this.warnings] };
   }
 }
 
-/** Parse SVG text into { artboard, layers: [{ name, ids }], nodes: Map, assets: Map, warnings }. */
+/** Parse SVG text into { artboard, units (mm, cm or in when its size uses one), layers: [{ name, ids }], nodes: Map, assets: Map, warnings }. */
 export function convertSVG(text) {
   return new Importer(text).run();
 }
@@ -2028,7 +2030,7 @@ export async function svgToDocumentAsync(text, { name = 'Untitled', onProgress, 
 }
 
 function documentFrom(r, name) {
-  const doc = VDocument.create({ name, width: r.artboard.w, height: r.artboard.h, units: 'px' });
+  const doc = VDocument.create({ name, width: r.artboard.w, height: r.artboard.h, units: r.units || 'px' });
   const root = doc.root;
   for (const id of root.children) doc.nodes.delete(id);
   const layerIds = [];

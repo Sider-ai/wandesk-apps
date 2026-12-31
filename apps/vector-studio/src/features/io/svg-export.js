@@ -17,6 +17,7 @@ import { UserError } from '../../lib/errors.js';
 import { gradientGeometry, localGradientGeometry, nodeBounds, visualBounds, rectsIntersect, selectionBounds, inflate } from '../../model/geometry.js';
 import { shapeAnchors } from '../../model/shapes.js';
 import { multiply, translate, isIdentity } from '../../lib/matrix.js';
+import { toUnit } from '../../lib/units.js';
 import { pathLength } from '../../model/bezier.js';
 import { pathDataFromSubpaths, numberFormatter } from './svg-path.js';
 import { exportView } from './export-view.js';
@@ -798,7 +799,10 @@ export function exportSVG(source, opts) {
   }
   const f = w.n.bind(w);
   const nl = o.minify ? '' : '\n';
-  const size = o.responsive ? '' : ` width="${f(rect.w)}" height="${f(rect.h)}"`;
+  // Documents in millimeters, centimeters or inches keep their printed size.
+  const unit = ['mm', 'cm', 'in'].includes(o.unit) ? o.unit : '';
+  const length = (v) => (unit ? `${Number(toUnit(v, unit).toFixed(unit === 'mm' ? 2 : 3))}${unit}` : f(v));
+  const size = o.responsive ? '' : ` width="${length(rect.w)}" height="${length(rect.h)}"`;
   const xlink = w.needsXlink ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : '';
   let head = o.minify ? '' : '<?xml version="1.0" encoding="UTF-8"?>\n';
   if (o.comment) head += `<!-- ${String(o.comment).replace(/--/g, '-')} -->${nl}`;
@@ -853,6 +857,6 @@ export function editorSVG(editor, opts = {}) {
     rect = a ? { x: a.x, y: a.y, w: a.w, h: a.h } : selectionBounds(doc, doc.root.children, true);
   }
   if (!rect || !(rect.w > 0) || !(rect.h > 0)) throw new UserError('Nothing to export.');
-  return exportSVG(doc, { title: opts.title, ...opts, rect, ids });
+  return exportSVG(doc, { title: opts.title, unit: doc.root.units, ...opts, rect, ids });
 }
 

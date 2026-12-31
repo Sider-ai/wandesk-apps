@@ -130,6 +130,7 @@ function ctx() {
   } catch {
     measureCtx = null;
   }
+  if (measureCtx) measureCtx.textRendering = 'geometricPrecision';
   return measureCtx || null;
 }
 

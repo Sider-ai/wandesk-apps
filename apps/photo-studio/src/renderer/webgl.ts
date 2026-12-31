@@ -22,7 +22,8 @@ export class WebGLBackend implements Backend {
       alpha: true,
       premultipliedAlpha: false,
       antialias: false,
-      preserveDrawingBuffer: false,
+      // Screenshots for the assistant read this canvas after the frame was shown.
+      preserveDrawingBuffer: true,
     });
     if (!gl)
       throw new Error(
@@ -275,9 +276,10 @@ export class WebGLBackend implements Backend {
       if (!fence) throw new Error('GPU readback failed.');
       await new Promise<void>((resolve, reject) => {
         const started = performance.now();
+        // Software rendering on a busy computer can take over half a minute.
         const poll = () => {
           const result = g.clientWaitSync(fence, 0, 0);
-          if (result === g.WAIT_FAILED || performance.now() - started > 30000)
+          if (result === g.WAIT_FAILED || performance.now() - started > 120000)
             reject(new Error('GPU readback timed out.'));
           else if (result === g.TIMEOUT_EXPIRED) setTimeout(poll, 4);
           else resolve();

@@ -7,11 +7,11 @@ import type { PhotoDocument } from '../../model/document';
 import { projectExtras, serialize } from '../../model/serialization';
 import { describePsdLosses, flatLosses, psdLosses, type PsdLoss } from '../../model/psd-losses';
 import { download } from '../../persistence/cloud';
-import { cloudRead, cloudSaveAs, cloudWrite, pickCloudFiles, wandeskError, wandeskMissing, runAfterPicker, type CloudItem } from './cloud';
+import { cloudDelete, cloudRead, cloudSaveAs, cloudWrite, pickCloudFiles, wandeskError, wandeskMissing, runAfterPicker, type CloudItem } from './cloud';
 import { openFile } from './open';
 import { leftOutOfFile } from './left-out';
 import { noteRecent, removeRecent, setRecentOpener, type RecentSource } from './recent';
-import { emitAppEvent } from '../../app/app-events';
+import { emitAppEvent, openedFiles } from '../../app/app-events';
 import { flatSaveFormat, formatInfo, type FlatSaveFormat } from './formats';
 import { askChoice } from '../preferences/warnings';
 
@@ -174,6 +174,8 @@ async function store(e: Editor, s: DocumentSession, w: Written, to: { pick?: boo
 }
 
 const pending = new WeakMap<DocumentSession, Promise<void>>();
+/** Project files this window named and placed itself, in the app's own folder. */
+const placed = new WeakMap<DocumentSession, string>();
 export async function save(e: Editor, s = e.session): Promise<void> {
   while (pending.has(s)) await pending.get(s);
   if (!s.dirty) return;
@@ -196,6 +198,7 @@ export async function save(e: Editor, s = e.session): Promise<void> {
     else {
       const item = await createFile('Pictures', projectName(stem(s, written.doc)), written.blob);
       markSaved(e, s, written, item);
+      placed.set(s, item.path);
     }
     status.textContent = 'Saved';
   })().catch(error => {
@@ -203,6 +206,30 @@ export async function save(e: Editor, s = e.session): Promise<void> {
     throw error;
   }).finally(() => pending.delete(s));
   pending.set(s, job);
+  return job;
+}
+/** Save to a known path without asking: a project, or a PSD when the path says
+ * so. Without a path the document's own project file is written, or a new one
+ * next to the file it was opened from. Returns the path written. */
+export async function saveTo(e: Editor, path?: string): Promise<string> {
+  const s = e.session;
+  while (pending.has(s)) await pending.get(s);
+  const source = openedFiles.get(s)?.path;
+  const current = s.storage.path && nameFormat(s.storage.path).match(/^(photo|psd)$/) ? s.storage.path : undefined;
+  // The first automatic save puts the project in the app's own folder; a project saved here takes its place.
+  const automatic = current && placed.get(s) === current ? current : undefined;
+  const own = automatic && source ? undefined : current;
+  const target = path ?? own ?? (source ?? '/Pictures/').replace(/[^/]*$/, '') + projectName(stem(s, s.doc));
+  const job = (async () => {
+    await emitAppEvent('before-save', s);
+    const w = await encode(e, s, isPsdName(target) ? 'psd' : 'photo');
+    if (!w) throw new Error('The document was not saved.');
+    const item = await cloudWrite(target, w.blob, { dedupeName: !path && !own });
+    markSaved(e, s, w, item);
+    if (automatic && automatic !== item.path && w.format === 'photo') await cloudDelete(automatic);
+    return item.path;
+  })().finally(() => pending.delete(s));
+  pending.set(s, job.then(() => {}, () => {}));
   return job;
 }
 /** Save to a new WanDesk location as a project, a PSD, or the single image

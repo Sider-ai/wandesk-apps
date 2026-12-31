@@ -820,6 +820,14 @@ a:hover {
   height: 100%;
   display: block;
 }
+/* In the assistant's screenshots an <img> of already scaled size stands in for
+   #canvas; the stage scales it again, so it has to fill the stage instead. */
+#stage > img {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
 #overlay {
   pointer-events: none;
   overflow: visible;

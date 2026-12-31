@@ -8,10 +8,8 @@ import { Prefs } from './prefs.js';
 import { App } from './app.js';
 import { applyTheme } from './theme.js';
 import { installFeatures } from './features.js';
-import { svgToDocument, svgToNodes } from './features/io/svg-import.js';
 import { recent } from './features/files/recent.js';
-import { placeImported } from './features/io/place.js';
-import { editorSVG } from './features/io/svg-export.js';
+import { assistantApi } from './assistant.js';
 
 const prefs = new Prefs();
 applyTheme(prefs.get('theme'));
@@ -81,62 +79,7 @@ async function boot() {
   if (!app.editors.length && app.prefs.get('showStartScreen') !== false) app.showHome();
   if (import.meta.env.DEV) window.vs = app;
 
-  const api = {
-    app,
-    overview() {
-      const ed = app.editor;
-      const ab = ed?.doc?.artboards?.[0];
-      return {
-        openDocuments: app.editors.map((e) => ({
-          name: e.doc?.name || 'Untitled',
-          width: e.doc?.artboards?.[0]?.w || 0,
-          height: e.doc?.artboards?.[0]?.h || 0,
-          layers: e.doc?.layers().length || 0,
-        })),
-        active: ed
-          ? {
-              name: ed.doc?.name || 'Untitled',
-              width: ab?.w || 0,
-              height: ab?.h || 0,
-              layers: ed.doc?.layers().length || 0,
-            }
-          : null,
-      };
-    },
-    newDocument(opts = {}) {
-      const ed = app.newDocument(opts);
-      const ab = ed?.doc?.artboards?.[0];
-      return { ok: true, name: ed?.doc?.name, width: ab?.w || 0, height: ab?.h || 0 };
-    },
-    importSvg(svgText, { name = 'Untitled' } = {}) {
-      if (typeof svgText !== 'string' || !svgText.trim()) throw new Error('svgText is required');
-      const doc = svgToDocument(svgText, { name });
-      const ed = app.addDocument(doc);
-      const view = app.views.get(ed);
-      ed.fitArtboard();
-      view?.invalidate?.();
-      const ab = ed?.doc?.artboards?.[0];
-      return { ok: true, name: ed?.doc?.name, width: ab?.w || 0, height: ab?.h || 0, layers: ed?.doc?.layers().length || 0 };
-    },
-    addSvgNodes(svgText) {
-      if (!app.editor) throw new Error('No active document');
-      const nodes = svgToNodes(svgText);
-      const placed = placeImported(app, app.editor, nodes);
-      return { ok: !!placed, added: placed ? 1 : 0 };
-    },
-    exportSvg(opts = {}) {
-      if (!app.editor) throw new Error('No active document');
-      return editorSVG(app.editor, opts);
-    },
-    async saveToCloud(path) {
-      if (!app.editor) throw new Error('No active document');
-      const svg = editorSVG(app.editor);
-      const raw = typeof path === 'string' && path.trim() ? path.trim().replace(/^\/+/, '') : `VectorStudio/${(app.editor.doc?.name || 'design').replace(/\.svg$/i, '')}.svg`;
-      const target = /\.svg$/i.test(raw) ? raw : `${raw}.svg`;
-      const written = await window.wandesk.fs.write(target, new Blob([svg], { type: 'image/svg+xml' }), { overwrite: true, createMissingParents: true });
-      return { ok: true, path: written?.path || target };
-    },
-  };
+  const api = assistantApi(app);
   window.wandesk?.app?.expose?.({ ...api, ...createCommands(api) });
 }
 

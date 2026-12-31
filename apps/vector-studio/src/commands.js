@@ -13,7 +13,17 @@ export function createCommands(api) {
   };
   const undo = native('edit.undo');
   const redo = native('edit.redo');
-  const registry = createRegistry(add => {
+  const registry = createRegistry(register => {
+    // A misspelled argument is an error, not a silent default.
+    const add = (id, summary, args, run) => register(id, summary, args, given => {
+      if (!given || typeof given !== 'object' || Array.isArray(given)) throw new Error(`${id} takes one object of arguments: ${JSON.stringify(args)}`);
+      const unknown = Object.keys(given).filter(key => !Object.hasOwn(args, key));
+      if (unknown.length) throw new Error(`${id} has no argument ${unknown.map(key => `"${key}"`).join(', ')}. It takes ${JSON.stringify(args)}`);
+      const missing = Object.keys(args).filter(key => given[key] === undefined && !args[key].endsWith('?'));
+      if (missing.length) throw new Error(`${id} needs ${missing.map(key => `"${key}"`).join(', ')}. It takes ${JSON.stringify(args)}`);
+      return run(given);
+    });
+    const box = { x: 'number?', y: 'number?', width: 'number?', height: 'number?' };
     add('file.overview', 'List open documents and first artboard sizes', {}, api.overview);
     add('file.new', 'Create a blank vector document', {
       name: 'string?', width: 'number?', height: 'number?', units: 'string?', artboards: 'positive integer?',
@@ -31,8 +41,16 @@ export function createCommands(api) {
       ({ svgText, name }) => api.importSvg(svgText, { name }));
     add('file.exportSvg', 'Return SVG markup', { selection: 'boolean?', artboard: 'zero-based index?', rect: '{x,y,w,h}?' },
       args => ({ svg: api.exportSvg(args) }));
-    add('file.saveToCloud', 'Write SVG to cloud storage', { path: 'string?' }, a => api.saveToCloud(a.path));
-    add('insert.svg', 'Place SVG artwork at the view center', { svgText: 'string' }, a => api.addSvgNodes(a.svgText));
+    add('file.open', 'Open an SVG, AI or PDF file from the workspace', { path: 'workspace path' }, a => api.openFile(a.path));
+    add('file.export', 'Write the artboard to a file; the extension of path decides the format', {
+      path: 'workspace path (.svg .pdf .png .jpg .webp)?', artboard: 'zero-based index?', scale: 'pixels per point?', quality: '2..100 percent?', background: '#rrggbb|transparent?',
+    }, api.exportFile);
+    add('insert.svg', 'Place SVG artwork as a group', { svgText: 'string', ...box, name: 'string?' }, api.insertSvg);
+    add('object.list', 'List objects with IDs, text and bounds in document units', {}, () => ({ objects: api.objects() }));
+    add('object.place', 'Move or resize an object by its top left corner', { id: 'object ID', ...box }, api.placeObject);
+    add('format.text', 'Replace the words of a text object', { id: 'object ID', text: 'string' }, api.setText);
+    add('select.objects', 'Select objects by ID', { ids: 'string[]' }, a => api.select(a.ids));
+    add('view.capture', 'Return the artwork as a picture to look at', { maxSize: '64..2048 px?', artboard: 'zero-based index?', id: 'object ID?' }, api.capture);
     add('edit.undo', 'Undo the last edit', {}, undo);
     add('edit.redo', 'Redo the last undone edit', {}, redo);
     for (const [id, summary, command = id] of [

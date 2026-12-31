@@ -10,8 +10,9 @@ export async function documentThumbnail(e: Editor, s: DocumentSession, size = 19
   const out = document.createElement('canvas');
   out.width = Math.max(1, Math.round(doc.width * k));
   out.height = Math.max(1, Math.round(doc.height * k));
+  let drawn = true;
   try {
-    await e.renderer.drawFrame(doc, s.assets, (canvas) => {
+    drawn = await e.renderer.drawFrame(doc, s.assets, (canvas) => {
       const c = out.getContext('2d')!;
       c.imageSmoothingQuality = 'high';
       c.drawImage(canvas, 0, 0, out.width, out.height);
@@ -19,7 +20,7 @@ export async function documentThumbnail(e: Editor, s: DocumentSession, size = 19
   } finally {
     // The visible canvas drew another state; show what it showed again,
     // including a dialog's live preview.
-    await e.render(e.shownDoc);
+    if (drawn) await e.render(e.shownDoc);
   }
   return new Promise((resolve) => out.toBlob((b) => resolve(b ?? undefined), 'image/png'));
 }

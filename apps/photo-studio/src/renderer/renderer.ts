@@ -1724,7 +1724,11 @@ export class Renderer {
       for (const texture of textures) this.backend.destroy(texture);
     }
   }
+  // The document the canvas shows since the last draw.
+  private drawn?: PhotoDocument;
   private async draw(doc: PhotoDocument, assets: Assets, present = true) {
+    const state = present ? doc : undefined;
+    this.drawn = undefined;
     if (present && presentation) doc = presentation(doc);
     this.document = doc;
     this.floating = (doc.bitsPerChannel ?? 8) > 8;
@@ -1779,6 +1783,7 @@ export class Renderer {
       // 32-bit documents can tone-map the presented frame (display only).
       this.backend.colorPass(this.final, this.toSrgb, undefined, false, doc.bitsPerChannel === 32 ? hdrPreviewUniforms(doc.hdrPreview) : undefined);
     else this.backend.pass(this.white, this.final, this.white, u);
+    this.drawn = state;
     // The presented frame can be copied only before this task ends.
     if (!this.exclusiveDepth)
       for (const listener of this.frameListeners) {
@@ -1793,12 +1798,15 @@ export class Renderer {
   // and pattern preview copy it into 2D canvases).
   readonly frameListeners = new Set<(canvas: HTMLCanvasElement, doc: PhotoDocument) => void>();
   /** Composite a document to the canvas and hand the frame to `use` before it
-   * is presented (for previews of documents that are not active). The caller
-   * re-renders the active document afterwards. */
-  drawFrame(doc: PhotoDocument, assets: Assets, use: (canvas: HTMLCanvasElement) => void) {
+   * is presented (for previews of documents that are not active). True when
+   * it was drawn: the caller then re-renders the active document. The WebGL
+   * canvas keeps its frame, so a document it already shows is not drawn again. */
+  drawFrame(doc: PhotoDocument, assets: Assets, use: (canvas: HTMLCanvasElement) => void): Promise<boolean> {
     return this.exclusive(async () => {
-      await this.draw(doc, assets);
+      const draws = this.drawn !== doc || this.backend.name !== 'WebGL2';
+      if (draws) await this.draw(doc, assets);
       use(this.canvas);
+      return draws;
     });
   }
   async pixels() {

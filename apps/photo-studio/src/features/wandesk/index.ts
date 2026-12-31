@@ -46,26 +46,21 @@ export function installWandesk(e: Editor) {
     overview: () => api.tool('get_document'),
     undo: () => api.script('documents.undo', null),
     redo: () => api.script('documents.redo', null),
-    async saveToCloud(path?: string) {
-      const { cloudWrite } = await import('../files/cloud');
-      const image = await api.script('documents.export', null, { format: 'png' }) as { name: string; data: Uint8Array };
-      const raw = path?.trim().replace(/^\/+/, '') || `PhotoStudio/${image.name.replace(/\.[^.]+$/, '')}`;
-      const target = /\.png$/i.test(raw) ? raw : raw + '.png';
-      await cloudWrite(target, new Blob([new Uint8Array(image.data)], { type: 'image/png' }));
-      return { ok: true, path: target };
+    saveToCloud: (path?: string) => api.photo('Export', (ops, host) => ops.exportPath(e, host, { path })),
+    /** Run one of the photo operations as a single undo step. */
+    photo<T>(label: string, run: (ops: typeof import('./photo-ops'), host: import('../scripting/host').ScriptHost) => T | Promise<T>): Promise<T> {
+      return withHost(label, async (host) => run(await import('./photo-ops'), host));
     },
     editor: e,
     tools: [
       'get_document',
       'new_document',
       'fill_gradient',
-      'add_rect',
       'add_text_layer',
       'set_layer',
       'remove_layer',
       'script',
       'search_commands',
-      'run_command',
     ],
     async script(method: string, ...args: unknown[]) {
       return withHost(`AI: ${method}`, (host) => host.call(method, args));
@@ -93,8 +88,10 @@ export function installWandesk(e: Editor) {
 
       if (action === 'fill_gradient') {
         if (!e.hasDocument) throw new Error('No open document. Call new_document first.');
-        const docW = e.doc.width;
-        const docH = e.doc.height;
+        const x = Math.round(Number(args.x ?? 0));
+        const y = Math.round(Number(args.y ?? 0));
+        const width = Math.round(Number(args.width ?? e.doc.width));
+        const height = Math.round(Number(args.height ?? e.doc.height));
         const angleDeg = Number(args.angle ?? 135);
         const rad = (angleDeg * Math.PI) / 180;
         const stops = Array.isArray(args.stops) && args.stops.length >= 2
@@ -103,10 +100,11 @@ export function installWandesk(e: Editor) {
               { offset: 0, color: String(args.from || '#0b1b3a') },
               { offset: 1, color: String(args.to || '#1d4ed8') },
             ];
-        const pixels = drawCanvasPixels(docW, docH, (ctx, cw, ch) => {
+        const pixels = drawCanvasPixels(width, height, (ctx, cw, ch) => {
           const cx = cw / 2;
           const cy = ch / 2;
-          const len = Math.hypot(cw, ch) / 2;
+          // The end colors land on the corners (or edges) the angle points at.
+          const len = (Math.abs(Math.cos(rad)) * cw + Math.abs(Math.sin(rad)) * ch) / 2;
           const dx = Math.cos(rad) * len;
           const dy = Math.sin(rad) * len;
           const g = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
@@ -125,42 +123,7 @@ export function installWandesk(e: Editor) {
               opacity: args.opacity !== undefined ? Number(args.opacity) : 100,
             },
           ])) as { id: string };
-          await host.call('layers.setPixels', [null, created.id, pixels]);
-          return host.call('layers.get', [null, created.id]);
-        });
-        return { ok: true, layer };
-      }
-
-      if (action === 'add_rect') {
-        if (!e.hasDocument) throw new Error('No open document. Call new_document first.');
-        const docW = e.doc.width;
-        const docH = e.doc.height;
-        const x = Number(args.x ?? 0);
-        const y = Number(args.y ?? 0);
-        const rw = Math.max(1, Number(args.width ?? docW));
-        const rh = Math.max(1, Number(args.height ?? 16));
-        const radius = Math.max(0, Number(args.radius ?? 0));
-        const fill = String(args.fill || '#38bdf8');
-        const pixels = drawCanvasPixels(docW, docH, (ctx) => {
-          ctx.fillStyle = fill;
-          if (radius > 0 && typeof ctx.roundRect === 'function') {
-            ctx.beginPath();
-            ctx.roundRect(x, y, rw, rh, radius);
-            ctx.fill();
-          } else {
-            ctx.fillRect(x, y, rw, rh);
-          }
-        });
-        const layer = await withHost('Add Shape', async (host) => {
-          const created = (await host.call('layers.create', [
-            null,
-            {
-              kind: 'pixel',
-              name: args.name ?? 'Shape',
-              opacity: args.opacity !== undefined ? Number(args.opacity) : 100,
-            },
-          ])) as { id: string };
-          await host.call('layers.setPixels', [null, created.id, pixels]);
+          await host.call('layers.setPixels', [null, created.id, { ...pixels, x, y }]);
           return host.call('layers.get', [null, created.id]);
         });
         return { ok: true, layer };
@@ -232,17 +195,6 @@ export function installWandesk(e: Editor) {
           ok: true,
           commands: hits.map((h) => ({ id: h.id, label: h.label, description: h.description || '' })),
         };
-      }
-
-      if (action === 'run_command') {
-        const id = String(args.id || '').trim();
-        if (!id) throw new Error('command id is required');
-        const { findCommand } = await import('../../app/registry');
-        const cmd = findCommand(id);
-        if (!cmd) throw new Error(`Unknown command: ${id}`);
-        await cmd.run(e, args.params);
-        const { describeDocument } = await import('./describe');
-        return { ok: true, executed: id, document: describeDocument(e) };
       }
 
       throw new Error(`Unknown photo-studio action: ${action}`);

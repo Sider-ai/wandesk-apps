@@ -406,6 +406,9 @@ function drawTextLayout(ctx, doc, node, opts, weight = 0) {
   ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
+  // Artwork drawn in mm or inches has type a few units high, scaled up; glyph
+  // advances must not be rounded to whole pixels at that nominal size.
+  ctx.textRendering = 'geometricPrecision';
   const hasLS = 'letterSpacing' in ctx;
   const cache = new Map();
   const outline = opts.outline;

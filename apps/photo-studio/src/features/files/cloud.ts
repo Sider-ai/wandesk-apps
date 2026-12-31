@@ -14,6 +14,7 @@ type ExtendedWandesk = {
   fs: {
     write(path: string, data: Blob, options?: { overwrite?: boolean; dedupeName?: boolean; createMissingParents?: boolean }): Promise<CloudItem>;
     read(path: string): Promise<Blob>;
+    delete(path: string): Promise<unknown>;
   };
   ui: {
     showOpenFilePicker(options: { accept?: string | string[]; multiple?: boolean }): Promise<CloudItem | CloudItem[]>;
@@ -65,6 +66,9 @@ export function cloudWrite(path: string, blob: Blob, opts: { dedupeName?: boolea
 }
 export function cloudRead(path: string) {
   return api().fs.read(path).catch(rethrow);
+}
+export function cloudDelete(path: string) {
+  return api().fs.delete(path).catch(rethrow);
 }
 /** Run what follows a WanDesk picker as a task of its own. The editor was
  * released while the picker was open, so another task may be running: wait

@@ -109,15 +109,16 @@ function stylesOf(lay) {
  * Outlines of a text node in document space: one entry per glyph (and per
  * underline or strikethrough bar) as
  *   { index, fill, stroke, strokeWidth, contours: [{ anchors, closed }] }
- * Fails with an Error naming the font when its outlines are unavailable.
+ * Fails with an Error naming the font when its outlines are unavailable,
+ * unless `standIn` is set: then all its characters are `fallback` entries.
  */
-export async function textToPathData(node) {
+export async function textToPathData(node, { standIn = false } = {}) {
   const lay = layoutText(node);
   const fonts = new Map();
   for (const st of stylesOf(lay)) {
     const key = `${st.fontFamily}|${st.fontWeight}|${st.fontStyle}`;
     const font = await otFontFor(st);
-    if (!font) throw new UserError(`The font "${st.fontFamily}" has no outlines available. Choose a bundled or local font.`);
+    if (!font && !standIn) throw new UserError(`The font "${st.fontFamily}" has no outlines available. Choose a bundled or local font.`);
     fonts.set(key, font);
   }
   return glyphOutlines(node, lay, fonts);
@@ -186,7 +187,7 @@ function glyphOutlines(node, lay, fonts) {
     // A character the font lacks: how the canvas draws it (a system font stands in), for exports to place instead.
     let fallback = null;
     if (g.glyph == null && g.ch) {
-      const miss = missingIn(font, g.ch);
+      const miss = font ? missingIn(font, g.ch) : [...g.ch].filter((c) => c.trim());
       if (miss.length) {
         missing.set([...g.ch].length > 1 ? g.ch : miss[0], st.fontFamily);
         fallback = { ch: g.ch, font: cssFont(st, g.size), size: g.size, seg: g.m, m: multiply(base, g.m) };
@@ -200,9 +201,12 @@ function glyphOutlines(node, lay, fonts) {
     }
     // Shaped glyphs (OpenType substitutions) come from their glyph index; others from the character.
     if (g.glyph == null && /^\s+$/.test(g.ch)) continue; // spaces have no ink (and a font without them would draw boxes)
-    const glyph = g.glyph != null && g.glyph >= 0 ? font.glyphs.get(g.glyph) : null;
-    const path = glyph ? glyph.getPath(0, 0, g.size) : stringPath(font, g.ch, g.size);
-    const contours = commandsToContours(path.commands, gm);
+    let contours = [];
+    if (font) {
+      const glyph = g.glyph != null && g.glyph >= 0 ? font.glyphs.get(g.glyph) : null;
+      const path = glyph ? glyph.getPath(0, 0, g.size) : stringPath(font, g.ch, g.size);
+      contours = commandsToContours(path.commands, gm);
+    }
     if (contours.length || fallback) out.push({ index: g.i, fill: st.fill ?? null, stroke: st.stroke ?? null, strokeWidth: st.strokeWidth ?? 0, contours, ...(fallback ? { fallback } : {}) });
     if (fallback && !g.extra) stand.push({ g, entry: out[out.length - 1] });
   }
