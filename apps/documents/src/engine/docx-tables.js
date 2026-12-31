@@ -459,7 +459,7 @@ export function writeTable(block, doc, writeParagraph) {
     const pr = make('tblPr');
     if (table.styleId) pr.append(prop('tblStyle', { val: table.styleId }));
     pr.append(prop('tblW', widthAttrs(table.width)));
-    const b = make('tblBorders'); for (const side of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) b.append(prop(side, { val: 'single', sz: 4, color: '000000' })); pr.append(b);
+    const b = make('tblBorders'); for (const side of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) { const { style, size, color } = table.borders[side] ?? { style: 'single', size: 4, color: '000000' }; b.append(prop(side, style === 'nil' ? { val: 'nil' } : { val: style, sz: size, color })); } pr.append(b);
     pr.append(prop('tblLayout', { type: table.layout }));
     const margins = make('tblCellMar'); for (const side of ['top', 'left', 'bottom', 'right']) margins.append(prop(side, { type: 'dxa', w: table.margins[side] })); pr.append(margins); node.append(pr);
   }

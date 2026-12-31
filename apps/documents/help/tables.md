@@ -1,66 +1,47 @@
-# Tables and cells
+# Tables
 
-Create a table at the cursor and control column widths, repeating headers, and merged areas.
+Tables are named by number, from 1, in document order; rows and columns count from 1. No cursor is needed. Create a table with a `table` block in `doc.build` or `doc.insert` (`app_help("documents", "build")`).
 
-## Insertion point
+## Format
 
-- `app.engine.insertTable(rows, columns)` inserts a table at the current cursor position.
-- Both arguments are integers: 1 to 500 rows and 1 to 32 columns.
-- The underlying `app.engine.model.insertTable(rows = 2, columns = 2, availableWidth)` accepts an available width.
-- Prefer the editor entry point, which calculates the available width for nested tables from the parent cell.
-- A nonempty text selection is rejected. Place the cursor first.
-- `app.engine.model.tableContext` indicates whether the cursor is already in a table.
-
-## Set widths
-
-- `app.engine.setTableProperties(patch)` applies to the current table.
-- layout supports fixed and autofit; alignment supports left, center, and right.
-- columns is an array of positive integers, one width per column, in twips; 1 inch is 1440 twips.
-- indent is an integer in twips, from -31680 to 31680.
-- width is an object containing type and value; type is auto, nil, dxa, or pct.
-- dxa uses positive integer twips; each pct unit represents 0.02%, so 5000 means 100%.
-- `app.engine.fitTable(mode)` accepts contents or page.
-
-## Table operations
-
-- `app.engine.setTableHeaderRows(count)` repeats rows starting with the first; 0 clears the setting, and count cannot exceed the total row count.
-- Vertical merges may expand the header range.
-- `app.engine.setCellVerticalAlignment(value)` accepts top, center, bottom, or null to clear it.
-- `app.engine.mergeCells()` merges the current cell selection; `app.engine.splitCell()` splits a cell.
-- `app.engine.mergeCellBelow()` attempts to merge downward.
-- `app.engine.insertTableRow()` and `app.engine.insertTableColumn()` operate within a table.
-- `app.engine.tabCell(1)` moves to the next cell; at the last cell it may add a row.
-
-## Create a three-column table
+`table.format` changes the whole table, or only `row` and `column`: a number, a list, `"last"`, and for rows `"header"`.
 
 ```js
-const e = app.engine;
-if (e.model.tableContext) throw Error("Place the cursor outside the table");
-if (!e.insertTable(4, 3)) throw Error("Could not insert table");
-return app.overview();
+await app.exec("table.format", { table: 1, font: "Arial", size: 9.5, borders: "horizontal", borderColor: "#94A3B8", paddingPt: 3 });
+await app.exec("table.format", { table: 1, row: "header", bold: true, color: "white", shading: "#1F3A5F", align: "center" });
+await app.exec("table.format", { table: 1, column: [2, 3], align: "right" });
+await app.exec("table.format", { table: 1, row: "last", shading: "#E2E8F0" });
+return (await app.exec("doc.read", { table: 1 })).cells.slice(0, 5);
 ```
 
-## Configure the current three-column table
+Other properties: `italic`, `underline`, `valign`, `lineSpacing`, `spaceBeforePt`, `spaceAfterPt`, `shading: "none"`, `tableAlign`. The result gives the number of cells and the rows changed.
+
+## Rows and columns
+
+Each call does one thing.
 
 ```js
-const e = app.engine;
-const table = e.model.tableContext?.table;
-if (table?.grid.length !== 3) throw Error("Select a three-column table");
-if (!e.setTableProperties({layout:"fixed", columns:[2400,3600,2400]})) throw Error("Failed to set column widths");
-e.setTableHeaderRows(1);
-return table.rows.length;
+await app.exec("table.rows", { table: 1, insertAfter: 3, data: [["Harbour", "0", "0", "Opens in 2027"], ["Airport", "0", "0", "Planned"]] });
+await app.exec("table.columns", { table: 1, insertAfter: 3, data: [["Stations", "14", "9", "0", "0", "23"]] });
+await app.exec("table.columns", { table: 1, widthsCm: [3, 2.6, 2.6, 2.4, 5.4] });
+await app.exec("table.rows", { table: 1, delete: 5 });
+return (await app.exec("doc.read", { table: 1 })).columnWidthsCm;
 ```
 
-## Verify the result
+- Inserted rows look like the row above, and like the body when they follow the header. The table keeps its width.
+- `table.rows` also sets `heightCm` (with `row`), `headerRows` and `keepOnOnePage: true`. `table.columns` also deletes: `delete: [2, 3]` or `"last"`.
+- One cell's text: `doc.edit { edits: [{ table: 1, row: 2, column: 4, text: "New" }] }`. Line breaks make paragraphs in the cell.
 
-1. Check that the total width fits within the text area.
-2. Check repeating headers across page breaks; headers are not automatically bold.
-3. Before merging, ensure the selection contains no extra data.
-4. When navigating with Tab, avoid adding an empty row at the last cell.
+## Merge and split
 
-## Source files
+```js
+await app.exec("table.cells", { table: 1, row: 4, column: [4, 5], action: "merge" }); // cells of one row, or of one column
+await app.exec("table.cells", { table: 1, row: 4, column: 4, action: "split" });
+return (await app.exec("doc.read", { table: 1 })).cells.length;
+```
 
-- `src/main.js`
-- `src/engine/canvas-editor.js`
-- `src/engine/model.js`
-- `src/engine/cell-alignment.js`
+In `doc.read`, `"\u2190"` (arrow left) marks a position covered by the cell to its left and `"\u2191"` (arrow up) by the cell above. Merging keeps the text of all cells. Merging and deleting tables is refused while changes are tracked.
+
+## A table that breaks across pages
+
+`doc.read` gives `pages` for each table, and `pageStarts[n].continues` names the table and row a page goes on with. Rows never split. For a short table use `table.rows { table: 1, keepOnOnePage: true }`; a long one repeats its header.

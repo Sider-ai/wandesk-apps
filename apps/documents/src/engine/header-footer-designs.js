@@ -12,9 +12,17 @@ const PAGE_COUNT_FIELDS = new Set(['PAGE', 'NUMPAGES', 'SECTIONPAGES']);
 // bars and brackets the page number designs put around it.
 const NUMBER_WORDING = /^(?:[\s|[\]().,:–—-]|\bpage\b|\bof\b)*$/iu;
 
-/** A page field record for header/footer stories, as the DOCX reader produces one, showing `cached`. */
-export function storyPageField(type, cached = '1') {
-  const root = new DOMParser().parseFromString(`<w:p xmlns:w="${W}"><w:fldSimple w:instr=" ${type} "><w:r><w:t>${cached}</w:t></w:r></w:fldSimple></w:p>`, 'application/xml').documentElement;
+const attribute = value => String(value).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/** The look of a line's text as run properties: a page field carries its own, in schema order. */
+function fieldLook({ fontAscii, fontHAnsi, fontEastAsia, bold, italic, color, fontSize } = {}) {
+  const fonts = [['ascii', fontAscii], ['hAnsi', fontHAnsi], ['eastAsia', fontEastAsia]].filter(([, name]) => name).map(([key, name]) => ` w:${key}="${attribute(name)}"`).join('');
+  const properties = `${fonts ? `<w:rFonts${fonts}/>` : ''}${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}${color ? `<w:color w:val="${attribute(color)}"/>` : ''}${fontSize ? `<w:sz w:val="${Math.round(fontSize * 2)}"/><w:szCs w:val="${Math.round(fontSize * 2)}"/>` : ''}`;
+  return properties && `<w:rPr>${properties}</w:rPr>`;
+}
+
+/** A page field record for header/footer stories, as the DOCX reader produces one, showing `cached` in the look of `run`. */
+export function storyPageField(type, cached = '1', run = {}) {
+  const root = new DOMParser().parseFromString(`<w:p xmlns:w="${W}"><w:fldSimple w:instr=" ${type} "><w:r>${fieldLook(run)}<w:t>${cached}</w:t></w:r></w:fldSimple></w:p>`, 'application/xml').documentElement;
   const [segment] = pageFieldSegments(root);
   return { ...segment.field, cachedText: cached };
 }
@@ -63,7 +71,7 @@ const textOf = part => typeof part === 'string' ? part : part.text ?? '';
  * editor transaction. Text placeholders are selected afterwards so typing replaces the first one.
  */
 export function writeStoryLines(model, lines, { append = false, fields = {} } = {}) {
-  const field = type => fields[type] || storyPageField(type);
+  const field = (type, run) => fields[type] || storyPageField(type, '1', run);
   if (append && model.text.trim()) { model.select(model.text.length); model.replace('\n'); }
   else { model.select(0, model.text.length); if (model.text.length) model.replace(''); }
   lines.forEach((line, index) => {
@@ -72,7 +80,7 @@ export function writeStoryLines(model, lines, { append = false, fields = {} } = 
     // Paragraph formatting first, so text and fields typed after it share the paragraph's look.
     model.setParagraphFormat({ alignment: 'left', ...line.paragraph });
     for (const part of line.parts) {
-      if (typeof part === 'object' && part.field) { model.insertFieldRun(field(part.field)); continue; }
+      if (typeof part === 'object' && part.field) { if (line.run) model.setRunFormat(line.run); model.insertFieldRun(field(part.field, line.run)); continue; }
       const text = textOf(part); if (!text) { if (part.run) model.setRunFormat({ ...line.run, ...part.run }); continue; }
       const start = model.range[0];
       model.replace(text);

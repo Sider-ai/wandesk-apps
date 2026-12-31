@@ -4,86 +4,15 @@
 // and self-explaining error messages.
 
 import { countWords } from './core/text.js';
-const TWIPS_PER_INCH = 1440;
-const TWIPS_PER_CM = TWIPS_PER_INCH / 2.54;
-const TWIPS_PER_PT = 20;
+import { cmToTwips, normalizeAlign, paperSize, PARAGRAPH_ARGS, paragraphPatch, ptToTwips, RUN_ARGS, runPatch, toHexColor } from './assistant/values.js';
 
-const NAMED_COLORS = {
-  auto: 'auto',
-  black: '000000',
-  white: 'FFFFFF',
-  red: 'DC2626',
-  blue: '2563EB',
-  green: '16A34A',
-  orange: 'EA580C',
-  yellow: 'CA8A04',
-  purple: '9333EA',
-  pink: 'DB2777',
-  gray: '6B7280',
-  grey: '6B7280',
-  navy: '1E3A8A',
-  teal: '0D9488',
-};
-
-function toHexColor(value, allowAuto = true) {
-  if (value === undefined || value === null) return undefined;
-  const raw = String(value).trim();
-  if (!raw) return undefined;
-  const lower = raw.toLowerCase();
-  if (lower in NAMED_COLORS) {
-    if (lower === 'auto' && !allowAuto) return '000000';
-    return NAMED_COLORS[lower];
-  }
-  const stripped = raw.startsWith('#') ? raw.slice(1) : raw;
-  if (/^[0-9a-fA-F]{3}$/.test(stripped)) {
-    return stripped
-      .split('')
-      .map((c) => c + c)
-      .join('')
-      .toUpperCase();
-  }
-  if (/^[0-9a-fA-F]{6}$/.test(stripped)) {
-    return stripped.toUpperCase();
-  }
-  throw new Error(`Invalid color "${value}". Use "#RRGGBB", "RRGGBB", "auto", or a named color (e.g. "red", "blue").`);
-}
-
-function cmToTwips(cm) {
-  return Math.round(Number(cm) * TWIPS_PER_CM);
-}
-
-function ptToTwips(pt) {
-  return Math.round(Number(pt) * TWIPS_PER_PT);
-}
-
-function normalizeAlign(align) {
-  if (!align) return undefined;
-  const map = {
-    left: 'left',
-    center: 'center',
-    centre: 'center',
-    right: 'right',
-    justify: 'both',
-    justified: 'both',
-    both: 'both',
-    distribute: 'distribute',
-    thaiDistribute: 'thaiDistribute',
-  };
-  const key = String(align).trim();
-  if (!(key in map)) {
-    throw new Error(`Invalid alignment "${align}". Valid values: left, center, right, justify (both), distribute.`);
-  }
-  return map[key];
-}
-
-function paragraphPlainText(p) {
-  return (p?.runs || []).map((r) => r.text || '').join('');
-}
+// Reading and writing document content needs the engine, which loads with the first document.
+const live = () => import('./assistant/live.js');
 
 function requireEngine(ctx, { writable = true } = {}) {
   const engine = ctx.getEngine();
   if (!engine) {
-    throw new Error('No document is currently open in the editor. Call file.open or file.write_markdown first.');
+    throw new Error('No document is currently open in the editor. Call file.open or doc.build first.');
   }
   if (writable && (engine.readOnly || engine.viewOnly)) {
     throw new Error('The current document is read-only or view-only.');
@@ -91,51 +20,26 @@ function requireEngine(ctx, { writable = true } = {}) {
   return engine;
 }
 
-/**
- * Resolve one or more target ranges [start, end] inside the document model.
- * Priority: explicit start/end -> match string -> paragraph index -> all -> current selection.
- */
-function resolveTargets(engine, args = {}, { defaultToParagraph = false } = {}) {
-  const model = engine.model;
-  if (Number.isInteger(args.start) && Number.isInteger(args.end)) {
-    return [[args.start, args.end]];
-  }
-  if (typeof args.match === 'string' && args.match.length > 0) {
-    const matches = model.findMatches(args.match, {
-      matchCase: Boolean(args.matchCase),
-      wholeWord: Boolean(args.wholeWord),
-    });
-    if (!matches.length) {
-      throw new Error(`Text "${args.match}" was not found in the document.`);
-    }
-    if (args.all) {
-      return matches.map((m) => [m.start, m.end]);
-    }
-    const idx = Number.isInteger(args.occurrence) ? args.occurrence - 1 : 0;
-    const chosen = matches[idx];
-    if (!chosen) {
-      throw new Error(`Occurrence ${args.occurrence} out of range (found ${matches.length} match(es) for "${args.match}").`);
-    }
-    return [[chosen.start, chosen.end]];
-  }
-  if (Number.isInteger(args.paragraph)) {
-    const idx = args.paragraph;
-    if (idx < 0 || idx >= model.paragraphs.length) {
-      throw new Error(`Paragraph index ${idx} out of range (0..${Math.max(0, model.paragraphs.length - 1)}).`);
-    }
-    const start = model.paragraphOffset(idx);
-    const len = paragraphPlainText(model.paragraphs[idx]).length;
-    return [[start, start + len]];
-  }
-  if (args.all) {
-    const total = model.paragraphs.reduce((acc, p, i) => acc + paragraphPlainText(p).length + (i > 0 ? 1 : 0), 0);
-    return [[0, total]];
-  }
-  const [a, b] = model.range || [0, 0];
-  if (a === b && defaultToParagraph) {
-    return [[a, a]];
-  }
-  return [[a, b]];
+const WHERE = {
+  match: 'string? (text to find; omit for the current selection)', occurrence: '1-based int? (which one, when it occurs several times)', all: 'boolean? (every occurrence, or the whole document)',
+  paragraph: '0-based int?', table: '1-based int?', row: '1-based int | list | "header" | "last"? (in table)', column: '1-based int | list | "last"? (in table)',
+};
+
+/** The places a call names, and what to report about them. Text found several times is refused unless the call says which. */
+async function resolveTargets(engine, args, options = {}) {
+  const { findPlaces, report } = await live();
+  const found = findPlaces(engine.model, { ...args, ...options });
+  return { targets: found.places.map(({ start, end }) => [start, end]), report: () => report(engine.model, found) };
+}
+
+/** Run one undoable change over the places; an error leaves the document as it was. */
+async function change(engine, targets, action) {
+  const { runEdit } = await live();
+  runEdit(engine, model => {
+    let changed = false;
+    for (const [start, end] of targets) { model.select(start, end); changed = Boolean(action(model)) || changed; }
+    return changed;
+  });
 }
 
 function applySelection(engine, start, end) {
@@ -192,7 +96,7 @@ export function createDocumentsCommands(ctx) {
           return await ctx.saveAs(args.path, { overwrite: args.overwrite ?? true });
         }
         const doc = ctx.getDoc();
-        if (!doc) throw new Error('No document is currently open. Call file.open or file.write_markdown first.');
+        if (!doc) throw new Error('No document is currently open. Call file.open or doc.build first.');
         await doc.flush();
         return { path: doc.path, name: doc.name, dirty: Boolean(doc.dirty) };
       },
@@ -218,6 +122,55 @@ export function createDocumentsCommands(ctx) {
         if (args.path) return { path: args.path, text: await ctx.readFile(args.path) };
         return { text: ctx.getText() };
       },
+    },
+
+    // ================= doc.* =================
+    {
+      id: 'doc.build',
+      group: 'doc',
+      summary: 'Write a whole new .docx from one description and open it: paper, fonts, header, footer, headings, lists, tables, pictures. On any error nothing is written.',
+      args: {
+        path: 'string (required, "/Documents/name.docx")', overwrite: 'boolean? (replace an existing file)', blocks: 'list (required): "text" or { type: "title"|"subtitle"|"heading"|"paragraph"|"list"|"table"|"image"|"toc"|"divider"|"pageBreak", ... }',
+        page: '{ size, orientation, marginsCm, columns }?', theme: '{ font, headingFont, size, color, titleAlign, align, lineSpacing, spaceAfterPt, firstLineIndent, tableSize }?',
+        header: 'as in layout.header_footer', footer: 'as in layout.header_footer', skipFirstPage: 'boolean?', pageNumberStart: 'int?', maxPages: 'int? (tighten spacing and size to fit)', properties: '{ title, subject, creator, keywords }?',
+      },
+      async run(args) { return (await live()).build(ctx, args); },
+    },
+    {
+      id: 'doc.read',
+      group: 'doc',
+      summary: 'Read the open document as data: page count, what starts each page, and every paragraph and table with style, format and page.',
+      args: { from: '0-based paragraph index?', limit: 'int? (blocks, default 150)', table: '1-based int? (one table, every cell with its format)', details: 'boolean? (add spacing and indents)' },
+      async run(args) { return (await live()).read(requireEngine(ctx, { writable: false }), args); },
+    },
+    {
+      id: 'doc.insert',
+      group: 'doc',
+      summary: 'Insert blocks (as in doc.build) at a place in the open document, as one undo step.',
+      args: { blocks: 'list (required)', after: '0-based paragraph index | its text | { table: 1 }?', before: 'the same?', at: '"start"|"end"?' },
+      async run(args) { return (await live()).insert(ctx, requireEngine(ctx), args); },
+    },
+    {
+      id: 'doc.edit',
+      group: 'doc',
+      summary: 'Change chosen paragraphs, table cells or matched text (text and format), several in one step, leaving everything else as it is.',
+      args: { edits: 'list (required) of { paragraph | table, row, column | match, occurrence; text?, style?, and format.text and format.paragraph properties }' },
+      async run(args) { return (await live()).edit(requireEngine(ctx), args); },
+    },
+    {
+      id: 'doc.delete',
+      group: 'doc',
+      summary: 'Delete whole paragraphs or a table without leaving an empty line.',
+      args: { paragraph: '0-based int?', from: '0-based int?', to: '0-based int? (inclusive)', table: '1-based int?' },
+      async run(args) { return (await live()).remove(requireEngine(ctx), args); },
+    },
+
+    {
+      id: 'doc.update_contents',
+      group: 'doc',
+      summary: 'Rebuild the table of contents after headings or pages changed.',
+      args: {},
+      async run() { return (await live()).updateContents(requireEngine(ctx)); },
     },
 
     // ================= edit.* =================
@@ -258,102 +211,64 @@ export function createDocumentsCommands(ctx) {
     {
       id: 'edit.select',
       group: 'edit',
-      summary: 'Select a text match, paragraph index, full document (all: true), or explicit [start, end] range.',
-      args: { match: 'string?', occurrence: '1-based int?', paragraph: '0-based int?', all: 'boolean?', start: 'int?', end: 'int?' },
-      run(args = {}) {
+      summary: 'Select matched text, a paragraph, table cells, the whole document (all: true), or an explicit [start, end] range.',
+      args: { ...WHERE, start: 'int?', end: 'int?' },
+      async run(args) {
         const engine = requireEngine(ctx, { writable: false });
-        const targets = resolveTargets(engine, args);
-        const [start, end] = targets[0];
-        applySelection(engine, start, end);
-        return { range: [start, end] };
+        const { targets, report } = await resolveTargets(engine, args);
+        const range = [targets[0][0], targets.at(-1)[1]];
+        applySelection(engine, ...range);
+        return { range, places: report().places };
       },
     },
     {
       id: 'edit.insert_text',
       group: 'edit',
-      summary: 'Insert text at the cursor, or before/after/replacing a matched string.',
-      args: { text: 'string (required)', match: 'string?', position: '"replace"|"before"|"after" (default "replace")', occurrence: '1-based int?' },
-      run(args = {}) {
+      summary: 'Insert text at the cursor, or before, after or in place of matched text. A line break starts a new paragraph.',
+      args: { text: 'string (required)', match: 'string?', position: '"replace"|"before"|"after" (default "replace")', occurrence: '1-based int?', paragraph: '0-based int?' },
+      async run(args) {
         if (typeof args.text !== 'string') throw new Error('edit.insert_text requires { text: "..." }.');
+        if (args.position !== undefined && !['replace', 'before', 'after'].includes(args.position)) throw new Error('position must be "replace", "before" or "after".');
         const engine = requireEngine(ctx);
-        if (args.match) {
-          const [[start, end]] = resolveTargets(engine, args);
-          const pos = args.position || 'replace';
-          if (pos === 'before') applySelection(engine, start, start);
-          else if (pos === 'after') applySelection(engine, end, end);
-          else applySelection(engine, start, end);
-        }
-        engine.execute(() => engine.model.replace(args.text));
-        engine.focus();
-        return { inserted: args.text.length, range: engine.model.range };
+        const { targets: [[start, end]], report } = await resolveTargets(engine, args);
+        const named = args.match !== undefined || args.paragraph !== undefined;
+        const target = named && args.position === 'before' ? [start, start] : named && args.position === 'after' ? [end, end] : [start, end];
+        await change(engine, [target], (model) => model.replace(args.text));
+        return { inserted: args.text.length, range: engine.model.range, places: report().places };
       },
     },
     {
       id: 'edit.delete_selection',
       group: 'edit',
-      summary: 'Delete the current selection or a matched text range.',
-      args: { match: 'string?', occurrence: '1-based int?', paragraph: '0-based int?' },
-      run(args = {}) {
+      summary: 'Delete the current selection or matched text. For whole paragraphs and tables use doc.delete.',
+      args: { match: 'string?', occurrence: '1-based int?', all: 'boolean?', paragraph: '0-based int? (limits match)' },
+      async run(args) {
         const engine = requireEngine(ctx);
-        if (args.match || Number.isInteger(args.paragraph)) {
-          const [[start, end]] = resolveTargets(engine, args);
-          applySelection(engine, start, end);
-        }
-        engine.deleteSelection();
-        return { range: engine.model.range };
+        const { targets, report } = await resolveTargets(engine, args);
+        const before = report();
+        if (targets.every(([start, end]) => start === end)) throw new Error('Nothing is selected. Pass match, or use doc.delete for whole paragraphs and tables.');
+        await change(engine, [...targets].reverse(), (model) => model.replace(''));
+        return before;
       },
     },
     {
       id: 'edit.find',
       group: 'edit',
-      summary: 'Find all occurrences of a text string in the open document.',
+      summary: 'Find every occurrence of a text and the paragraph or table cell it is in.',
       args: { query: 'string (required)', matchCase: 'boolean?', wholeWord: 'boolean?' },
-      run(args = {}) {
+      async run(args) {
         if (!args.query) throw new Error('edit.find requires { query: "..." }.');
-        const engine = requireEngine(ctx, { writable: false });
-        const matches = engine.model.findMatches(args.query, {
-          matchCase: Boolean(args.matchCase),
-          wholeWord: Boolean(args.wholeWord),
-        });
-        return { count: matches.length, matches: matches.slice(0, 50).map((m) => ({ start: m.start, end: m.end })) };
+        return (await live()).find(requireEngine(ctx, { writable: false }), args);
       },
     },
     {
       id: 'edit.replace',
       group: 'edit',
-      summary: 'Find and replace text in the open document (preserves formatting and undo history).',
-      args: { query: 'string (required)', text: 'string (required)', all: 'boolean (default true)', matchCase: 'boolean?', wholeWord: 'boolean?' },
-      run(args = {}) {
-        if (!args.query || typeof args.text !== 'string') {
-          throw new Error('edit.replace requires { query: "...", text: "...", all?: true }.');
-        }
-        const engine = requireEngine(ctx);
-        const count = engine.replaceMatches(
-          args.query,
-          args.text,
-          { matchCase: Boolean(args.matchCase), wholeWord: Boolean(args.wholeWord) },
-          args.all !== false,
-        );
-        return { replaced: count };
-      },
-    },
-    {
-      id: 'edit.list_paragraphs',
-      group: 'edit',
-      summary: 'List paragraphs with 0-based index, id, styleId, and text preview.',
-      args: { offset: 'int (default 0)', limit: 'int (default 40)' },
-      run(args = {}) {
-        const engine = requireEngine(ctx, { writable: false });
-        const offset = Math.max(0, Number.isInteger(args.offset) ? args.offset : 0);
-        const limit = Math.max(1, Math.min(200, Number.isInteger(args.limit) ? args.limit : 40));
-        const all = engine.model.paragraphs;
-        const slice = all.slice(offset, offset + limit).map((p, i) => ({
-          index: offset + i,
-          id: p.id,
-          styleId: p.styleId || 'Normal',
-          text: paragraphPlainText(p).slice(0, 140),
-        }));
-        return { total: all.length, offset, items: slice };
+      summary: 'Replace text, keeping its formatting: everywhere (headers and footers too), one occurrence, or within one paragraph or table.',
+      args: { query: 'string (required)', text: 'string (required)', all: 'boolean (default true; false = the only one there is)', occurrence: '1-based int? (replace just this one)', paragraph: '0-based int?', table: '1-based int?', row: '1-based int?', column: '1-based int?', matchCase: 'boolean?', wholeWord: 'boolean?' },
+      async run(args) {
+        if (!args.query || typeof args.text !== 'string') throw new Error('edit.replace requires { query: "...", text: "..." }.');
+        return (await live()).replace(requireEngine(ctx), args);
       },
     },
 
@@ -361,187 +276,63 @@ export function createDocumentsCommands(ctx) {
     {
       id: 'format.text',
       group: 'format',
-      summary: 'Format character styles (font, size, bold, italic, underline, strike, color, highlight, shading, superscript/subscript, case) on a matched string, paragraph, or current selection.',
+      summary: 'Format matched text, a paragraph, table cells or the current selection. Returns how many places matched and which were changed.',
       args: {
-        match: 'string? (target text; omit to format current selection)',
-        all: 'boolean? (format all occurrences of match or entire document)',
-        occurrence: '1-based int?',
-        paragraph: '0-based int?',
-        font: 'string? (sets fontAscii, fontHAnsi, fontEastAsia)',
-        size: 'number? (pt, 1..1638, alias fontSize)',
-        bold: 'boolean?',
-        italic: 'boolean?',
-        underline: 'boolean?',
-        underlineStyle: 'string? ("none"|"single"|"double"|"dotted"|"dashed"|"wave")',
-        underlineColor: 'string? ("#RRGGBB"|"auto"|color name)',
-        strike: 'boolean | "none" | "single" | "double"?',
-        color: 'string? ("#RRGGBB"|"auto"|color name like "red", "blue")',
-        highlight: 'string? ("none"|"yellow"|"green"|"cyan"|"magenta"|"blue"|"red"|...)',
-        shading: 'string? ("#RRGGBB"|"auto"|color name)',
-        verticalAlign: '"baseline"|"superscript"|"subscript"?',
+        ...WHERE, ...RUN_ARGS,
+        underlineStyle: '"none"|"single"|"double"|"dotted"|"dashed"|"wave"?',
+        underlineColor: 'string?',
+        shading: 'string? (color behind the text)',
         capitalization: '"normal"|"allCaps"|"smallCaps"?',
         clear: 'boolean? (clear direct text formatting first)',
       },
-      run(args = {}) {
+      async run(args) {
         const engine = requireEngine(ctx);
-        const targets = resolveTargets(engine, args);
-        const patch = {};
-        if (typeof args.font === 'string' && args.font.trim()) {
-          const f = args.font.trim();
-          patch.fontAscii = f;
-          patch.fontHAnsi = f;
-          patch.fontEastAsia = f;
-        }
-        if (args.fontAscii) patch.fontAscii = args.fontAscii;
-        if (args.fontHAnsi) patch.fontHAnsi = args.fontHAnsi;
-        if (args.fontEastAsia) patch.fontEastAsia = args.fontEastAsia;
-        const size = args.size ?? args.fontSize;
-        if (size !== undefined) {
-          patch.fontSize = Number(size);
-          patch.fontSizeCs = Number(size);
-        }
-        if (args.bold !== undefined) {
-          patch.bold = Boolean(args.bold);
-          patch.boldCs = Boolean(args.bold);
-        }
-        if (args.italic !== undefined) {
-          patch.italic = Boolean(args.italic);
-          patch.italicCs = Boolean(args.italic);
-        }
-        if (args.underlineStyle !== undefined) {
-          patch.underlineStyle = args.underlineStyle;
-          patch.underline = args.underlineStyle !== 'none';
-        } else if (args.underline !== undefined) {
-          patch.underline = Boolean(args.underline);
-        }
-        if (args.underlineColor !== undefined) {
-          patch.underlineColor = toHexColor(args.underlineColor, true);
-          if (!('underline' in patch) && !('underlineStyle' in patch)) patch.underline = true;
-        }
-        const strike = args.strike ?? args.strikethrough;
-        if (strike !== undefined) {
-          patch.strikethrough = typeof strike === 'boolean' ? (strike ? 'single' : 'none') : strike;
-        }
-        if (args.color !== undefined) patch.color = toHexColor(args.color, true);
-        if (args.highlight !== undefined) patch.highlight = String(args.highlight);
-        if (args.shading !== undefined) patch.shading = toHexColor(args.shading, true);
-        if (args.verticalAlign !== undefined) patch.verticalAlign = args.verticalAlign;
+        const patch = runPatch(args);
+        if (args.underlineStyle !== undefined) Object.assign(patch, { underlineStyle: args.underlineStyle, underline: args.underlineStyle !== 'none' });
+        if (args.underlineColor !== undefined) Object.assign(patch, { underline: true }, patch, { underlineColor: toHexColor(args.underlineColor) });
+        if (args.shading !== undefined) patch.shading = toHexColor(args.shading);
         if (args.capitalization !== undefined) patch.capitalization = args.capitalization;
-
-        if (!args.clear && !Object.keys(patch).length) {
-          throw new Error('format.text requires at least one formatting property (e.g. color, bold, size, font, highlight, clear).');
-        }
-        engine.execute(() => {
-          let changed = false;
-          for (const [start, end] of targets) {
-            engine.model.select(start, end);
-            if (args.clear) changed = Boolean(engine.model.clearDirectTextFormatting()) || changed;
-            if (Object.keys(patch).length) changed = Boolean(engine.model.setRunFormat(patch)) || changed;
-          }
-          return changed;
+        if (!args.clear && !Object.keys(patch).length) throw new Error('format.text requires at least one property, such as size, bold, color or font.');
+        const { targets, report } = await resolveTargets(engine, args);
+        await change(engine, targets, (model) => {
+          const cleared = args.clear && model.clearDirectTextFormatting();
+          return (Object.keys(patch).length && model.setRunFormat(patch)) || cleared;
         });
-        engine.focus();
-        return { matched: targets.length, applied: Object.keys(patch) };
+        return { ...report(), applied: Object.keys(patch) };
       },
     },
     {
       id: 'format.paragraph',
       group: 'format',
-      summary: 'Format paragraph alignment, line spacing, before/after spacing (pt), indents (cm or pt, positive first-line / negative hanging), RTL, pagination, or shading.',
-      args: {
-        match: 'string? (target paragraph containing text)',
-        paragraph: '0-based int?',
-        all: 'boolean?',
-        align: '"left"|"center"|"right"|"justify"|"distribute"?',
-        lineSpacing: 'number? (multiplier for auto, or pt for exact/atLeast)',
-        lineRule: '"auto"|"exact"|"atLeast"? (default "auto")',
-        spaceBeforePt: 'number? (pt, 0..600)',
-        spaceAfterPt: 'number? (pt, 0..600)',
-        indentLeftCm: 'number? (cm)',
-        indentRightCm: 'number? (cm)',
-        firstLineIndentCm: 'number? (cm; positive = first-line, negative = hanging)',
-        indentLeftPt: 'number? (pt)',
-        indentRightPt: 'number? (pt)',
-        firstLineIndentPt: 'number? (pt; positive = first-line, negative = hanging)',
-        rtl: 'boolean?',
-        shading: 'string? ("#RRGGBB"|"auto"|color name)',
-        keepNext: 'boolean?',
-        keepLines: 'boolean?',
-        pageBreakBefore: 'boolean?',
-        clear: 'boolean?',
-      },
-      run(args = {}) {
+      summary: 'Set alignment, line spacing, space before and after, indents, pagination or shading of paragraphs.',
+      args: { ...WHERE, ...PARAGRAPH_ARGS, rtl: 'boolean?', clear: 'boolean? (clear direct paragraph formatting first)' },
+      async run(args) {
         const engine = requireEngine(ctx);
-        const targets = resolveTargets(engine, args, { defaultToParagraph: true });
-        const patch = {};
-        const align = args.align ?? args.alignment;
-        if (align !== undefined) patch.alignment = normalizeAlign(align);
-        if (args.lineSpacing !== undefined) {
-          patch.lineRule = args.lineRule || 'auto';
-          patch.lineSpacing = Number(args.lineSpacing);
-        }
-        if (args.spaceBeforePt !== undefined) patch.spaceBefore = Number(args.spaceBeforePt);
-        if (args.spaceAfterPt !== undefined) patch.spaceAfter = Number(args.spaceAfterPt);
-        if (args.indentLeftCm !== undefined) patch.indentLeft = cmToTwips(args.indentLeftCm);
-        else if (args.indentLeftPt !== undefined) patch.indentLeft = ptToTwips(args.indentLeftPt);
-        if (args.indentRightCm !== undefined) patch.indentRight = cmToTwips(args.indentRightCm);
-        else if (args.indentRightPt !== undefined) patch.indentRight = ptToTwips(args.indentRightPt);
-        if (args.firstLineIndentCm !== undefined) patch.firstLine = cmToTwips(args.firstLineIndentCm);
-        else if (args.firstLineIndentPt !== undefined) patch.firstLine = ptToTwips(args.firstLineIndentPt);
+        const patch = paragraphPatch(args);
         if (args.rtl !== undefined) patch.bidi = Boolean(args.rtl);
-        if (args.shading !== undefined) patch.paragraphShading = toHexColor(args.shading, true);
-        if (args.keepNext !== undefined) patch.keepNext = Boolean(args.keepNext);
-        if (args.keepLines !== undefined) patch.keepLines = Boolean(args.keepLines);
-        if (args.pageBreakBefore !== undefined) patch.pageBreakBefore = Boolean(args.pageBreakBefore);
-
-        if (!args.clear && !Object.keys(patch).length) {
-          throw new Error('format.paragraph requires at least one property (e.g. align, lineSpacing, indentLeftCm, firstLineIndentCm, spaceAfterPt, clear).');
-        }
-        engine.execute(() => {
-          let changed = false;
-          for (const [start, end] of targets) {
-            engine.model.select(start, end);
-            if (args.clear) changed = Boolean(engine.model.clearDirectParagraphFormatting()) || changed;
-            if (Object.keys(patch).length) changed = Boolean(engine.model.setParagraphFormat(patch)) || changed;
-          }
-          return changed;
+        if (!args.clear && !Object.keys(patch).length) throw new Error('format.paragraph requires at least one property, such as align, lineSpacing, firstLineIndentCm or spaceAfterPt.');
+        const { targets, report } = await resolveTargets(engine, args, { byParagraph: true });
+        await change(engine, targets, (model) => {
+          const cleared = args.clear && model.clearDirectParagraphFormatting();
+          return (Object.keys(patch).length && model.setParagraphFormat(patch)) || cleared;
         });
-        engine.focus();
-        return { matched: targets.length, applied: Object.keys(patch) };
+        return { ...report(), applied: Object.keys(patch) };
       },
     },
     {
       id: 'format.style',
       group: 'format',
-      summary: 'Apply a named paragraph or character style (or list available style IDs).',
-      args: { styleId: 'string? (e.g. "Normal", "Heading1", "Title")', kind: '"paragraph"|"character" (default "paragraph")', match: 'string?', paragraph: '0-based int?', listAvailable: 'boolean?' },
-      run(args = {}) {
+      summary: 'Apply a paragraph or character style, or list the styles this document has (listAvailable: true).',
+      args: { styleId: 'string? (e.g. "Normal", "Heading1", "Title")', ...WHERE, listAvailable: 'boolean?' },
+      async run(args) {
         const engine = requireEngine(ctx, { writable: !args.listAvailable });
         const defs = engine.model.styles?.definitions || {};
-        if (args.listAvailable || !args.styleId) {
-          return {
-            styles: Object.entries(defs).map(([id, def]) => ({ id, name: def.name, type: def.type })),
-          };
-        }
-        if (!(args.styleId in defs)) {
-          const valid = Object.keys(defs).slice(0, 20).join(', ');
-          throw new Error(`Unknown styleId "${args.styleId}". Available styles include: ${valid}`);
-        }
-        const targets = resolveTargets(engine, args, { defaultToParagraph: true });
-        engine.execute(() => {
-          let changed = false;
-          for (const [start, end] of targets) {
-            engine.model.select(start, end);
-            if (args.kind === 'character' || defs[args.styleId]?.type === 'character') {
-              changed = Boolean(engine.model.setCharacterStyle(args.styleId)) || changed;
-            } else {
-              changed = Boolean(engine.model.setParagraphStyle(args.styleId)) || changed;
-            }
-          }
-          return changed;
-        });
-        engine.focus();
-        return { styleId: args.styleId, matched: targets.length };
+        if (args.listAvailable) return { styles: Object.entries(defs).map(([id, def]) => ({ id, name: def.name, type: def.type })) };
+        if (!(args.styleId in defs)) throw new Error(`Unknown styleId "${args.styleId}". This document has: ${Object.keys(defs).slice(0, 30).join(', ')}.`);
+        const character = defs[args.styleId].type === 'character';
+        const { targets, report } = await resolveTargets(engine, args, { byParagraph: !character });
+        await change(engine, targets, (model) => (character ? model.setCharacterStyle(args.styleId) : model.setParagraphStyle(args.styleId)));
+        return { styleId: args.styleId, ...report() };
       },
     },
     {
@@ -549,9 +340,9 @@ export function createDocumentsCommands(ctx) {
       group: 'format',
       summary: 'Toggle bullet or numbered list, change list indentation level, or restart numbering.',
       args: { kind: '"bullet"|"numbered"|"none"?', levelDelta: '1|-1?', restart: 'boolean?', match: 'string?', paragraph: '0-based int?' },
-      run(args = {}) {
+      async run(args) {
         const engine = requireEngine(ctx);
-        const [[start, end]] = resolveTargets(engine, args, { defaultToParagraph: true });
+        const { targets: [[start, end]] } = await resolveTargets(engine, args, { byParagraph: true });
         applySelection(engine, start, end);
         if (args.kind === 'bullet' || args.kind === 'numbered' || args.kind === 'decimal') {
           engine.toggleList(args.kind === 'numbered' ? 'decimal' : args.kind);
@@ -570,11 +361,11 @@ export function createDocumentsCommands(ctx) {
       group: 'format',
       summary: 'Increase (+1) or decrease (-1) paragraph indent by one tab stop.',
       args: { delta: '1 | -1 (required)', match: 'string?', paragraph: '0-based int?' },
-      run(args = {}) {
+      async run(args) {
         const delta = Number(args.delta);
         if (!Number.isFinite(delta) || delta === 0) throw new Error('format.indent_step requires { delta: 1 | -1 }.');
         const engine = requireEngine(ctx);
-        const [[start, end]] = resolveTargets(engine, args, { defaultToParagraph: true });
+        const { targets: [[start, end]] } = await resolveTargets(engine, args, { byParagraph: true });
         applySelection(engine, start, end);
         engine.adjustIndent(delta > 0 ? 1 : -1);
         return { delta: delta > 0 ? 1 : -1 };
@@ -585,9 +376,9 @@ export function createDocumentsCommands(ctx) {
       group: 'format',
       summary: 'Clear direct text and/or paragraph formatting on selection, match, or paragraph.',
       args: { scope: '"all"|"text"|"paragraph" (default "all")', match: 'string?', paragraph: '0-based int?' },
-      run(args = {}) {
+      async run(args) {
         const engine = requireEngine(ctx);
-        const [[start, end]] = resolveTargets(engine, args, { defaultToParagraph: true });
+        const { targets: [[start, end]] } = await resolveTargets(engine, args, { byParagraph: true });
         applySelection(engine, start, end);
         const scope = args.scope || 'all';
         if (scope === 'all' || scope === 'text') engine.clearDirectTextFormatting();
@@ -600,10 +391,10 @@ export function createDocumentsCommands(ctx) {
       group: 'format',
       summary: 'Set paragraph outline level (1..9 for heading levels, or 0/9 for body text).',
       args: { level: 'integer 0..9 (required)', match: 'string?', paragraph: '0-based int?' },
-      run(args = {}) {
+      async run(args) {
         if (!Number.isInteger(args.level)) throw new Error('format.outline_level requires { level: 0..9 }.');
         const engine = requireEngine(ctx);
-        const [[start, end]] = resolveTargets(engine, args, { defaultToParagraph: true });
+        const { targets: [[start, end]] } = await resolveTargets(engine, args, { byParagraph: true });
         applySelection(engine, start, end);
         engine.setOutlineLevel(args.level);
         return { level: args.level };
@@ -628,92 +419,6 @@ export function createDocumentsCommands(ctx) {
       },
     },
     {
-      id: 'insert.table',
-      group: 'insert',
-      summary: 'Insert a table at the cursor (or replacing/after match), optionally filling 2D cell data, header shading, header bold, repeating header rows, page break before, fit mode, or column widths in cm.',
-      args: {
-        rows: 'int 1..500? (inferred from data.length if data is given)',
-        columns: 'int 1..32? (inferred from data[0].length if data is given)',
-        data: 'string[][]? (2D array of cell texts to populate the table in one call)',
-        match: 'string? (replace this placeholder text with the table)',
-        pageBreakBefore: 'boolean? (insert a page break right before the table)',
-        headerRows: 'int? (e.g. 1 for repeating header row across pages)',
-        headerShading: 'string? ("#RRGGBB" or color name for row 0 cell background)',
-        headerBold: 'boolean? (bold row 0 cells, default true when headerShading is set)',
-        fit: '"page"|"contents"?',
-        colWidthsCm: 'number[]?',
-      },
-      run(args = {}) {
-        const data = Array.isArray(args.data) && args.data.length ? args.data : null;
-        const rows = Number(args.rows ?? (data ? data.length : 0));
-        const columns = Number(args.columns ?? (data ? Math.max(...data.map((r) => (Array.isArray(r) ? r.length : 0))) : 0));
-        if (!Number.isInteger(rows) || !Number.isInteger(columns) || rows < 1 || columns < 1) {
-          throw new Error('insert.table requires positive integers { rows, columns } or non-empty 2D array { data: [[...], ...] }.');
-        }
-        const engine = requireEngine(ctx);
-        if (args.match) {
-          const [[start, end]] = resolveTargets(engine, { match: args.match });
-          applySelection(engine, start, end);
-          engine.deleteSelection();
-        } else {
-          const [a, b] = engine.model.range || [0, 0];
-          if (a !== b) applySelection(engine, b, b);
-        }
-        if (args.pageBreakBefore) {
-          engine.insertPageBreak();
-        }
-        const inserted = engine.insertTable(rows, columns);
-        if (!inserted) throw new Error('Could not insert table at current cursor position.');
-
-        const fillHeaderBold = args.headerBold ?? Boolean(args.headerShading);
-        const headerShadeHex = args.headerShading ? toHexColor(args.headerShading, true) : null;
-        if (data || headerShadeHex || fillHeaderBold) {
-          const table = engine.model.tableContext?.table || engine.model.tables?.at(-1);
-          if (table) {
-            engine.execute(() => {
-              const allParas = engine.model.paragraphs;
-              const cellParaIndex = new Map();
-              for (let pi = 0; pi < allParas.length; pi++) {
-                const cid = allParas[pi].cellId;
-                if (cid && !cellParaIndex.has(cid)) cellParaIndex.set(cid, pi);
-              }
-              for (let r = 0; r < table.rows.length; r++) {
-                const row = table.rows[r];
-                for (let c = 0; c < row.cells.length; c++) {
-                  const cell = row.cells[c];
-                  const pi = cellParaIndex.get(cell.id);
-                  if (pi === undefined) continue;
-                  const cellStart = engine.model.paragraphOffset(pi);
-                  if (data && data[r] && data[r][c] !== undefined && data[r][c] !== null) {
-                    const text = String(data[r][c]);
-                    if (text) {
-                      engine.model.select(cellStart, cellStart);
-                      engine.model.replace(text);
-                    }
-                  }
-                  if (r === 0 && (headerShadeHex || fillHeaderBold)) {
-                    const updatedStart = engine.model.paragraphOffset(pi);
-                    const updatedLen = paragraphPlainText(engine.model.paragraphs[pi]).length;
-                    engine.model.select(updatedStart, updatedStart + updatedLen);
-                    if (headerShadeHex) engine.model.setCellShading(headerShadeHex);
-                    if (fillHeaderBold && updatedLen > 0) engine.model.setRunFormat({ bold: true, boldCs: true });
-                  }
-                }
-              }
-              return true;
-            });
-          }
-        }
-        if (Array.isArray(args.colWidthsCm) && args.colWidthsCm.length === columns) {
-          engine.setTableProperties({ layout: 'fixed', columns: args.colWidthsCm.map(cmToTwips) });
-        }
-        if (args.fit) engine.fitTable(args.fit);
-        if (Number.isInteger(args.headerRows) && args.headerRows >= 0) engine.setTableHeaderRows(args.headerRows);
-        engine.focus();
-        return { rows, columns, filled: Boolean(data) };
-      },
-    },
-    {
       id: 'insert.break',
       group: 'insert',
       summary: 'Insert a page break or section break at the cursor.',
@@ -731,10 +436,10 @@ export function createDocumentsCommands(ctx) {
       group: 'insert',
       summary: 'Add or remove a hyperlink on the current selection or matched text.',
       args: { url: 'string? (required unless remove: true)', text: 'string?', remove: 'boolean?', match: 'string?' },
-      run(args = {}) {
+      async run(args) {
         const engine = requireEngine(ctx);
         if (args.match) {
-          const [[start, end]] = resolveTargets(engine, args);
+          const { targets: [[start, end]] } = await resolveTargets(engine, args);
           applySelection(engine, start, end);
         }
         if (args.remove) {
@@ -778,79 +483,45 @@ export function createDocumentsCommands(ctx) {
 
     // ================= table.* =================
     {
-      id: 'table.structure',
+      id: 'table.format',
       group: 'table',
-      summary: 'Insert or delete rows, columns, or the entire current table.',
-      args: { action: '"insert_row"|"insert_column"|"delete_row"|"delete_column"|"delete_table" (required)' },
-      run(args = {}) {
-        const engine = requireEngine(ctx);
-        if (!engine.model.tableContext) throw new Error('Place the cursor inside a table first.');
-        switch (args.action) {
-          case 'insert_row': engine.insertTableRow(); break;
-          case 'insert_column': engine.insertTableColumn(); break;
-          case 'delete_row': engine.deleteTablePart('row'); break;
-          case 'delete_column': engine.deleteTablePart('column'); break;
-          case 'delete_table': engine.deleteTablePart('table'); break;
-          default: throw new Error('table.structure requires action: "insert_row"|"insert_column"|"delete_row"|"delete_column"|"delete_table".');
-        }
-        return { action: args.action };
+      summary: 'Format a whole table, its header, or chosen rows and columns: text, alignment, shading, padding, borders. No cursor needed.',
+      args: {
+        table: '1-based int (required)', row: '1-based int | list | "header" | "last"? (omit = all)', column: '1-based int | list | "last"? (omit = all)', ...RUN_ARGS,
+        align: '"left"|"center"|"right"|"justify"? (text)', valign: '"top"|"center"|"bottom"?', shading: 'string? (color or "none")', lineSpacing: 'number?', spaceBeforePt: 'number?', spaceAfterPt: 'number?',
+        paddingPt: 'number? (above and below the text)', borders: '"all"|"horizontal"|"none"?', borderColor: 'string?', tableAlign: '"left"|"center"|"right"? (the table on the page)',
       },
+      async run(args) { return (await live()).tableFormat(requireEngine(ctx), args); },
+    },
+    {
+      id: 'table.rows',
+      group: 'table',
+      summary: 'Insert rows with their text, delete rows, or set row height, repeating header rows or keeping the table on one page. One of these a call.',
+      args: { table: '1-based int (required)', insertAfter: '1-based int?', data: 'string[][]? (one list a new row)', delete: '1-based int | list | "last"?', row: '1-based int | list? (with heightCm)', heightCm: 'number? (minimum height)', headerRows: 'int?', keepOnOnePage: 'boolean?' },
+      async run(args) { return (await live()).tableLines(requireEngine(ctx), 'rows', args); },
+    },
+    {
+      id: 'table.columns',
+      group: 'table',
+      summary: 'Insert columns with their text, delete columns, or set the column widths. One of these a call.',
+      args: { table: '1-based int (required)', insertAfter: '1-based int?', data: 'string[][]? (one list a new column, header first)', delete: '1-based int | list | "last"?', widthsCm: 'number[]?' },
+      async run(args) { return (await live()).tableLines(requireEngine(ctx), 'columns', args); },
     },
     {
       id: 'table.cells',
       group: 'table',
-      summary: 'Merge/split table cells or set cell vertical alignment, shading, or borders.',
-      args: { action: '"merge"|"merge_below"|"split"?', verticalAlign: '"top"|"center"|"bottom"|null?', shading: 'string? ("#RRGGBB"|"auto")', borders: 'object?' },
-      run(args = {}) {
-        const engine = requireEngine(ctx);
-        if (!engine.model.tableContext) throw new Error('Place the cursor inside a table first.');
-        if (args.action === 'merge') engine.mergeCells();
-        else if (args.action === 'merge_below') engine.mergeCellBelow();
-        else if (args.action === 'split') engine.splitCell();
-        if (args.verticalAlign !== undefined) engine.setCellVerticalAlignment(args.verticalAlign);
-        if (args.shading !== undefined) engine.setCellShading(toHexColor(args.shading, true));
-        if (args.borders !== undefined) engine.setCellBorders(args.borders);
-        return { ok: true };
-      },
-    },
-    {
-      id: 'table.properties',
-      group: 'table',
-      summary: 'Update table layout, alignment, column widths (cm), repeating header rows, row height (pt), or fit mode.',
-      args: { layout: '"fixed"|"autofit"?', align: '"left"|"center"|"right"?', colWidthsCm: 'number[]?', headerRows: 'int?', rowHeightPt: 'number?', fit: '"page"|"contents"?' },
-      run(args = {}) {
-        const engine = requireEngine(ctx);
-        if (!engine.model.tableContext) throw new Error('Place the cursor inside a table first.');
-        const patch = {};
-        if (args.layout) patch.layout = args.layout;
-        if (args.align) patch.alignment = args.align;
-        if (Array.isArray(args.colWidthsCm)) patch.columns = args.colWidthsCm.map(cmToTwips);
-        if (Object.keys(patch).length) engine.setTableProperties(patch);
-        if (args.fit) engine.fitTable(args.fit);
-        if (Number.isInteger(args.headerRows)) engine.setTableHeaderRows(args.headerRows);
-        if (args.rowHeightPt !== undefined) engine.setTableRowHeight(ptToTwips(args.rowHeightPt));
-        return { ok: true };
-      },
-    },
-    {
-      id: 'table.navigate',
-      group: 'table',
-      summary: 'Move cursor to next (+1) or previous (-1) table cell.',
-      args: { direction: '1 | -1 (default 1)' },
-      run(args = {}) {
-        const engine = requireEngine(ctx);
-        engine.tabCell(args.direction === -1 ? -1 : 1);
-        return { range: engine.model.range };
-      },
+      summary: 'Merge neighbouring cells of one row or one column, or split a merged cell.',
+      args: { table: '1-based int (required)', row: '1-based int | list (required)', column: '1-based int | list (required)', action: '"merge"|"split" (required)' },
+      async run(args) { return (await live()).tableCells(requireEngine(ctx), args); },
     },
 
     // ================= layout.* =================
     {
       id: 'layout.page_setup',
       group: 'layout',
-      summary: 'Configure paper size ("A4"|"Letter"|"Legal" or widthCm/heightCm), orientation, margins (cm), and column count.',
+      summary: 'Configure paper size (a name, or widthCm and heightCm), orientation, margins (cm), and column count.',
       args: {
-        size: '"A4"|"Letter"|"Legal"?',
+        size: '"A4"|"A3"|"A5"|"Letter"|"Legal"?',
         orientation: '"portrait"|"landscape"?',
         widthCm: 'number?',
         heightCm: 'number?',
@@ -863,17 +534,9 @@ export function createDocumentsCommands(ctx) {
       },
       run(args = {}) {
         const engine = requireEngine(ctx);
-        const PAPER_PRESETS = { A4: [11906, 16838], Letter: [12240, 15840], Legal: [12240, 20160] };
         const patch = {};
         if (args.orientation) patch.orientation = args.orientation;
-        if (args.size !== undefined) {
-          const key = Object.keys(PAPER_PRESETS).find((k) => k.toLowerCase() === String(args.size).trim().toLowerCase());
-          if (!key) throw new Error('layout.page_setup size must be "A4", "Letter", or "Legal".');
-          const [w, h] = PAPER_PRESETS[key];
-          const orient = args.orientation || engine.model?.sectionPageSettings?.orientation || 'portrait';
-          patch.width = orient === 'landscape' ? h : w;
-          patch.height = orient === 'landscape' ? w : h;
-        }
+        if (args.size !== undefined) Object.assign(patch, paperSize(args.size, args.orientation ?? engine.model.sectionPageSettings?.orientation));
         if (args.widthCm !== undefined) patch.width = cmToTwips(args.widthCm);
         if (args.heightCm !== undefined) patch.height = cmToTwips(args.heightCm);
         if (args.marginTopCm !== undefined) patch.top = cmToTwips(args.marginTopCm);
@@ -881,7 +544,7 @@ export function createDocumentsCommands(ctx) {
         if (args.marginLeftCm !== undefined) patch.left = cmToTwips(args.marginLeftCm);
         if (args.marginRightCm !== undefined) patch.right = cmToTwips(args.marginRightCm);
         if (Number.isInteger(args.columns)) {
-          if (args.columns < 1 || args.columns > 45) throw new Error('layout.page_setup columns must be an integer between 1 and 45.');
+          if (args.columns < 1 || args.columns > 4) throw new Error('layout.page_setup columns must be an integer between 1 and 4.');
           patch.columns = args.columns === 1 ? null : { count: args.columns, equalWidth: true, space: 720, separator: false };
         }
         if (!Object.keys(patch).length) {
@@ -895,13 +558,35 @@ export function createDocumentsCommands(ctx) {
     {
       id: 'layout.header_footer',
       group: 'layout',
-      summary: 'Configure header/footer options such as different first page, odd/even pages, or page numbering.',
-      args: { section: 'int?', firstPageDifferent: 'boolean?', evenAndOdd: 'boolean?', pageNumbering: 'object?' },
-      run(args = {}) {
-        const engine = requireEngine(ctx);
-        engine.setStoryOptions(args);
-        return { ok: true };
+      summary: 'Write the header and footer, with page numbers, and set a different first page or where numbering starts.',
+      args: {
+        header: 'string | { left, center, right } | { text, align, size, color, line } | null? ({page} and {pages} become the numbers; null empties it)', footer: 'the same',
+        skipFirstPage: 'boolean? (none on the first page)', evenAndOdd: 'boolean?', pageNumberStart: 'int?', pageNumberFormat: '"decimal"|"lowerRoman"|"upperRoman"|"lowerLetter"|"upperLetter"?',
       },
+      async run(args) { return (await live()).headerFooter(requireEngine(ctx), ctx.getPackage(), args); },
+    },
+
+    // ================= review.* =================
+    {
+      id: 'review.track',
+      group: 'review',
+      summary: 'Turn Track Changes on or off. While it is on, every edit is recorded as a change to accept or reject.',
+      args: { on: 'boolean (required)' },
+      async run(args) { return (await live()).track(ctx, requireEngine(ctx), args); },
+    },
+    {
+      id: 'review.changes',
+      group: 'review',
+      summary: 'List the tracked changes, or accept or reject one (number) or all of them.',
+      args: { action: '"list"|"accept"|"reject" (default "list")', number: '1-based int? (from the list; omit = all)' },
+      async run(args) { return (await live()).changes(requireEngine(ctx, { writable: (args.action ?? 'list') !== 'list' }), args); },
+    },
+    {
+      id: 'review.comment',
+      group: 'review',
+      summary: 'List comments, add one about a text, paragraph or table cell, reply to, resolve or delete one.',
+      args: { action: '"list"|"add"|"reply"|"resolve"|"delete" (default "list")', text: 'string?', id: 'string? (from the list)', match: 'string?', occurrence: '1-based int?', paragraph: '0-based int?', table: '1-based int?', row: '1-based int?', column: '1-based int?' },
+      async run(args) { return (await live()).comment(ctx, requireEngine(ctx, { writable: (args.action ?? 'list') !== 'list' }), args); },
     },
 
     // ================= view.* =================
@@ -1020,7 +705,14 @@ export function createDocumentsCommands(ctx) {
         `Unknown command "${id}". ${suggestions.length ? `Did you mean: ${suggestions.join(', ')}? ` : ''}Available groups: ${groups}. Call app.commands("<keyword>") to search.`,
       );
     }
-    const result = await cmd.run(args || {});
+    const engine = ctx.getEngine();
+    const show = engine?.onError;
+    let failure = null;
+    // The editor shows an error and carries on; the caller has to be told that nothing changed.
+    if (engine) engine.onError = (error) => { failure ||= error; };
+    let result;
+    try { result = await cmd.run(args || {}); } finally { if (engine) engine.onError = show; }
+    if (failure) throw failure;
     return { ok: true, id, ...(result && typeof result === 'object' ? result : { value: result }) };
   }
 

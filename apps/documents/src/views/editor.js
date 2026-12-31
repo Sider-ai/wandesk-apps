@@ -2111,6 +2111,7 @@ export function editorView({ doc, goHome, newDoc, importFile, openPath, newFromT
   return {
     el: root, doc, ready,
     get engine() { return engine; },
+    get pkg() { return pkg; },
     /** Whether the document opened as a read-only preview or not at all, so that nothing here can save it. */
     get unsaveable() { return settled && !doc.exporter; },
     get commands() { return editorCommands; },

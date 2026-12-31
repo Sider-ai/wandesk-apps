@@ -18,6 +18,8 @@ import { imageFilesFrom } from './lib/images.js';
 import { customTemplatePath } from './lib/customtemplates.js';
 import { DOCUMENT_EXIT, createCloseWindow, documentName } from './views/window-close.js';
 import { createDocumentsCommands } from './commands.js';
+import { defaultPageSettings } from './lib/page-defaults.js';
+import { saveVersion } from './lib/versions.js';
 
 const appRoot = document.getElementById('app');
 let current = null; // { kind: 'home' | 'editor' | 'gate', view }
@@ -486,10 +488,12 @@ const getLiveText = () => {
   }
 };
 
-const waitForEditorReady = async (timeoutMs = 8000) => {
-  const end = Date.now() + timeoutMs;
+/** Wait until the editor can be used; with a path, until it shows that file rather than the one before it. */
+const waitForEditorReady = async (path = null, timeoutMs = 20000) => {
+  const end = Date.now() + timeoutMs, name = path?.split('/').pop();
   while (Date.now() < end) {
-    if (current?.kind === 'editor' && current.view?.engine?.exportText && current.view?.doc?.exporter) return true;
+    if (current?.kind === 'editor' && current.view?.engine?.exportText && current.view?.doc?.exporter
+      && (!path || String(current.view.doc.path || '').split('/').pop() === name)) return true;
     await new Promise((r) => setTimeout(r, 80));
   }
   return false;
@@ -733,8 +737,29 @@ window.wandesk?.app?.expose?.((fs) => {
       current?.view?.doc?.discardEdits?.();
       nav.openPath(target);
     }
-    await waitForEditorReady();
+    if (!await waitForEditorReady(target)) throw new Error(`${target} did not open. Check the path with file.open again, or whether the file is damaged.`);
     return { ok: true, path: target, liveTextLength: getLiveText().length };
+  };
+  /** The file doc.build will write, before the work of building it. */
+  const checkTarget = async (path, overwrite) => {
+    const target = normalizeCloudDocPath(path);
+    if (!/\.docx$/i.test(target)) throw new Error('doc.build writes .docx files: { path: "/Documents/name.docx" }.');
+    if (!overwrite && await P.fileExists(target)) throw new Error(`${target} already exists. Pass overwrite: true to replace it, or choose another name.`);
+    const open = getDoc();
+    // Unsaved typing goes to disk first, so that replacing the open file keeps it in the version history.
+    if (open?.dirty) await open.flush();
+    return target;
+  };
+  /** Write a finished document and open it. The file it replaces goes to its version history. */
+  const putDocument = async (target, blob, overwrite) => {
+    const before = await P.statFile(target);
+    if (before) {
+      if (!overwrite) throw new Error(`${target} was created meanwhile. Pass overwrite: true to replace it.`);
+      await saveVersion(target, await P.readFile(target), { uid: before.uid });
+    }
+    if (getDoc()?.path === target) getDoc().discardEdits();
+    await P.writeFile(target, blob, { overwrite });
+    await openPath(target);
   };
   const writeMarkdown = (markdown, path) => writeDocMarkdown(fs, markdown, path);
   const saveAs = (path, opts) => saveDocAs(fs, path, opts);
@@ -751,6 +776,12 @@ window.wandesk?.app?.expose?.((fs) => {
     writeMarkdown,
     saveAs,
     insertImage,
+    loadImage: (source) => loadImageAsFile(fs, source),
+    getPackage: () => current.view.pkg,
+    author: () => session.username,
+    defaultPage: defaultPageSettings,
+    checkTarget,
+    putDocument,
   });
 
   return {
