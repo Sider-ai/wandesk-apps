@@ -96,7 +96,7 @@ const OBJECTS = ["text", "shape", "line", "table", "chart", "image"];
 
 // Whole slides in one call. A mistake anywhere takes back what the call
 // added, so it can be corrected and sent again.
-async function buildSlides(ctx, exec, { slides, theme, replace }) {
+async function buildSlides(ctx, exec, { slides, theme, replace, minSize }) {
   const count = () => P.getSlides(ctx.pres()).length;
   if (!Array.isArray(slides) || !slides.length)
     throw new Error(
@@ -177,17 +177,18 @@ async function buildSlides(ctx, exec, { slides, theme, replace }) {
     problems: checkSlides(
       ctx.pres(),
       built.map((s) => s.slide),
+      minSize,
     ),
     ...(ignored.length ? { ignored } : {}),
   };
 }
 
-function checkSlides(pres, numbers) {
+function checkSlides(pres, numbers, minSize) {
   const all = P.getSlides(pres);
   return (numbers ?? all.map((_, i) => i + 1)).flatMap((n) => {
     if (!all[n - 1])
       throw new Error(`There is no slide ${n}; the deck has ${all.length}.`);
-    return checkSlide(pres, all[n - 1], n);
+    return checkSlide(pres, all[n - 1], n, minSize);
   });
 }
 
@@ -288,10 +289,10 @@ export function createPresentationCommands(ctx) {
   );
   add(
     "file.check",
-    "List text that overflows its box or is under 14 pt, objects off the slide and overlapping content.",
-    { slides: "integer[]? (default every slide)" },
-    ({ slides }) => {
-      const problems = checkSlides(ctx.pres(), slides);
+    "List text that overflows its box or is too small, objects off the slide and overlapping content.",
+    { slides: "integer[]? (default every slide)", minSize: "points, default 14" },
+    ({ slides, minSize }) => {
+      const problems = checkSlides(ctx.pres(), slides, minSize);
       return { problems, clean: !problems.length };
     },
   );
@@ -341,6 +342,7 @@ export function createPresentationCommands(ctx) {
       theme: Object.keys(THEMES).join("|") + "?",
       replace:
         "true deletes the slides that were there before (default false: append)",
+      minSize: "smallest text the check accepts, in points (default 14)",
     },
     (args) => buildSlides(ctx, exec, args),
   );

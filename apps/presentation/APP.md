@@ -47,14 +47,14 @@ It returns `{ slideCount, built: [{ slide, objectIds }], problems, ignored? }`. 
 ## Layouts and themes
 | layout | takes |
 | --- | --- |
-| `title` | `title` (2 lines), `body`: opening slide |
+| `title` | `title` (2 lines), `body` (21 pt): opening slide |
 | `canvas` | `title` (1 line, about 40 CJK or 60 Latin characters): free area for objects |
 | `content` | `title`, `body` (up to 6 lines at 25 pt) |
 | `columns` | `title`, `columns: [{ heading, body }]`, 1 to 3 |
 | `section` | `title`, `body` on the accent color |
 | `blank` | nothing; place all text yourself |
 
-All take `kicker` (small label on top), `footer` (adds the page number), `notes`, and in `slide.build` also `background` and `transition`.
+All take `kicker` (14 pt label on top), `footer` (9 pt, adds the page number), `notes`, and in `slide.build` also `background` and `transition`. When the user needs large type, pass `minSize` (points) to `slide.build` and `file.check`, leave `kicker` out, and enlarge what they report with `format.text`.
 
 | theme | background | text | accent | muted | panel |
 | --- | --- | --- | --- | --- | --- |

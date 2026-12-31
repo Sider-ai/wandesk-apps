@@ -14,9 +14,8 @@ import {
 const EMU = 914400;
 const inches = (emu) => Math.round((emu / EMU) * 100) / 100;
 const SLACK = 0.03 * EMU;
-const READABLE = 14;
 
-export function checkSlide(pres, slide, number) {
+export function checkSlide(pres, slide, number, minSize = 14) {
   const size = P.getSlideSize(pres) || { width: 12192000, height: 6858000 };
   const parents = groupParents(slide);
   const problems = [];
@@ -49,10 +48,10 @@ export function checkSlide(pres, slide, number) {
             problem: `The text needs a box ${inches(extent.needed)} in high, not ${inches(b.h)}. Make it higher or wider, the font smaller or the text shorter.`,
           });
         // The footer and the slide number may be small.
-        if (extent.smallest < READABLE && b.y < size.height * 0.9)
+        if (extent.smallest < minSize && b.y < size.height * 0.9)
           problems.push({
             ...about,
-            problem: `The text is ${Math.round(extent.smallest * 10) / 10} pt, too small for a projected slide. Use at least ${READABLE} pt; shorten or drop text to make room.`,
+            problem: `The text is ${Math.round(extent.smallest * 10) / 10} pt, too small to read. Use at least ${minSize} pt; shorten or drop text to make room.`,
           });
         area = { x: b.x, y: extent.y, w: b.w, h: extent.h };
       }

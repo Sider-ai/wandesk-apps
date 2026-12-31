@@ -35,8 +35,7 @@ Place nodes using canvas coordinates and calculate horizontal, vertical, and rev
 - When specifying start and end points, subtract the start from the end to get w and h.
 - Only arrows with startId and endId follow their nodes; update free arrows when moving nodes.
 - `await app.exec("view.fit")` fits the content to the viewport.
-- `app.current.items` provides lineType, startCap, and endCap.
-- Positions returned by `file.overview` are sufficient to calculate endpoints, but do not include those three properties.
+- `file.overview` returns positions, lineType, lineWidth, lineStyle and joined ends. `app.current.items` also has startCap and endCap.
 
 ## Create a top-down flow
 

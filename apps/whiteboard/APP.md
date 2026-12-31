@@ -6,7 +6,8 @@ Use `await app.exec(id, args)` inside asynchronous `app_run` code. Commands thro
 
 - Use unscaled canvas pixels relative to board origin (0, 0). Positive x goes right and positive y goes down. A node starts at its top-left corner. Pan and zoom affect only the view.
 - Node types are `note` (fallback), `rect`, `ellipse`, and `text`. Custom types such as `diamond` become shaped rectangles. Default width and height are 220 by 140 px, or 320 by 48 for text. Minimum size is 40 by 24.
-- Join two items by ID: `{type:"arrow", startId, endId, lineType:"elbow", text:"yes"}`. Ends land on the item borders and follow when an item moves. Give nodes an `id` first. Prefer this to coordinates in every diagram.
+- Join two items by ID: `{type:"arrow", startId, endId, lineType:"elbow", text:"yes"}`. Ends land on the item borders and follow when an item moves. Give nodes an `id` first. Prefer this to coordinates in every diagram. Set `color`, `lineWidth` (1 to 12, default 2.5) and `lineStyle` (`solid`, `dashed`, `dotted`) to make a path stand out.
+- An `elbow` turns halfway between the two ends. Lines do not route around other items: place the nodes in columns by order, 120 px or more apart, so that no node lies between two joined ones, and give long links a free lane above or below.
 - A free `arrow` runs from (x, y) to (x + w, y + h). Supply all four numbers. Signed offsets allow reverse arrows. Use `lineType` of `straight` (default), `elbow`, or `curved`. Each cap accepts `none` or `arrow`. Defaults are `startCap: "none"` and `endCap: "arrow"`.
 - Use `color` in `#RRGGBB`. Default fills are note `#fef08a`, rect `#dbeafe`, and ellipse `#dcfce7`. Default text and arrow color fields are `#0f172a` and `#475569`.
 - Light and dark canvas backgrounds are `#f3f4f6` and `#19212d`. Template fills include `#f6e7a4`, `#d9e9d2`, `#dce5f7`, `#eadcf0`, `#f3d6c8`, and `#ffffff`. Template stroke colors include `#a2aaa0` and `#337ab7`.

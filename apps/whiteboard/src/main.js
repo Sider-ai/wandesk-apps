@@ -11667,6 +11667,10 @@ try {
 
   // 向 Wandesk 云桌面 AI 总线开放原生白板画布控制能力（支持实时渲染、撤销与云端同步）
   const WB_TYPES = new Set(["note", "rect", "ellipse", "text", "arrow"]);
+  const setLineLook = (item, { lineWidth, lineStyle }) => {
+    if (Number.isFinite(Number(lineWidth ?? NaN))) item.lineWidth = Math.min(12, Math.max(1, Number(lineWidth)));
+    if (["solid", "dashed", "dotted"].includes(lineStyle)) item.lineStyle = lineStyle;
+  };
   const WB_LINE_TYPES = new Set(["straight", "elbow", "curved"]);
   const WB_CAPS = new Set(["none", "arrow"]);
   const WB_COLORS = {
@@ -11712,6 +11716,7 @@ try {
     if (type === "rect" && customShape) item.shape = customShape;
     if (type === "arrow") {
       if (WB_LINE_TYPES.has(raw?.lineType)) item.lineType = raw.lineType;
+      setLineLook(item, raw);
       if (WB_CAPS.has(raw?.startCap)) item.startCap = raw.startCap;
       if (WB_CAPS.has(raw?.endCap)) item.endCap = raw.endCap;
       if (typeof raw?.text === "string" && raw.text.trim()) item.text = raw.text.slice(0, 200);
@@ -11796,6 +11801,9 @@ try {
           color: i.color,
           text: i.text,
           fontSize: i.fontSize,
+          lineType: i.lineType,
+          lineWidth: i.lineWidth,
+          lineStyle: i.lineStyle,
           startId: i.startId,
           endId: i.endId,
         })),
@@ -11839,6 +11847,7 @@ try {
           if (item.type === "rect" && typeof u.shape === "string" && CUSTOM_SHAPES.has(u.shape)) item.shape = u.shape;
           if (item.type === "arrow") {
             if (WB_LINE_TYPES.has(u.lineType)) item.lineType = u.lineType;
+            setLineLook(item, u);
             if (WB_CAPS.has(u.startCap)) item.startCap = u.startCap;
             if (WB_CAPS.has(u.endCap)) item.endCap = u.endCap;
             if (typeof u.text === "string") item.text = u.text.slice(0, 200);

@@ -1060,7 +1060,7 @@ export function createWhiteboardCommands(ctx) {
   }
 
   const items =
-    "Array of up to 200 {id?, type: note|rect|ellipse|text|arrow|shape name, x?, y?, w?, h?, text?, color?: #RRGGBB, fontSize?}; an arrow takes {startId, endId, lineType?, text?} instead of coordinates to join two items by ID";
+    "Array of up to 200 {id?, type: note|rect|ellipse|text|arrow|shape name, x?, y?, w?, h?, text?, color?: #RRGGBB, fontSize?}; an arrow takes {startId, endId, lineType?, lineWidth?: 1..12, lineStyle?: solid|dashed|dotted, text?} instead of coordinates to join two items by ID";
   add(
     "file.overview",
     "Inspect the open board, item IDs, coordinates, zoom and history.",
@@ -1131,7 +1131,7 @@ export function createWhiteboardCommands(ctx) {
     "Update items or connectors by ID.",
     {
       updates:
-        "Array of {id, x?, y?, w?, h?, text?, color?, fontSize?, shape?, lineType?, startCap?, endCap?, startId?, endId?}",
+        "Array of {id, x?, y?, w?, h?, text?, color?, fontSize?, shape?, lineType?, lineWidth?, lineStyle?, startCap?, endCap?, startId?, endId?}",
     },
     ({ updates }) => {
       if (!Array.isArray(updates)) throw new Error("Provide an updates array.");
@@ -1172,6 +1172,8 @@ export function createWhiteboardCommands(ctx) {
       w: "number, as x",
       h: "number, as x",
       lineType: "straight|elbow|curved?",
+      lineWidth: "1..12?",
+      lineStyle: "solid|dashed|dotted?",
       startCap: "none|arrow?",
       endCap: "none|arrow?",
       color: "#RRGGBB?",
