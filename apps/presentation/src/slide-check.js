@@ -1,5 +1,6 @@
 // What the assistant cannot see in the numbers alone: text that runs out of
-// its box, objects off the slide, and content that covers other content.
+// its box or is too small to read from a seat, objects off the slide, and
+// content that covers other content.
 import {
   P,
   displayShapeText,
@@ -13,6 +14,7 @@ import {
 const EMU = 914400;
 const inches = (emu) => Math.round((emu / EMU) * 100) / 100;
 const SLACK = 0.03 * EMU;
+const READABLE = 14;
 
 export function checkSlide(pres, slide, number) {
   const size = P.getSlideSize(pres) || { width: 12192000, height: 6858000 };
@@ -45,6 +47,12 @@ export function checkSlide(pres, slide, number) {
           problems.push({
             ...about,
             problem: `The text needs a box ${inches(extent.needed)} in high, not ${inches(b.h)}. Make it higher or wider, the font smaller or the text shorter.`,
+          });
+        // The footer and the slide number may be small.
+        if (extent.smallest < READABLE && b.y < size.height * 0.9)
+          problems.push({
+            ...about,
+            problem: `The text is ${Math.round(extent.smallest * 10) / 10} pt, too small for a projected slide. Use at least ${READABLE} pt; shorten or drop text to make room.`,
           });
         area = { x: b.x, y: extent.y, w: b.w, h: extent.h };
       }

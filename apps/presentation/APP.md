@@ -38,6 +38,7 @@ return { deck, file: await app.saveToCloud("/Documents/Reading habits.pptx") };
 It returns `{ slideCount, built: [{ slide, objectIds }], problems, ignored? }`. `problems` must be empty: each names the slide, object id and the height needed. If any object is wrong the call throws, naming e.g. `slides[1].objects[0] (chart)`, and adds nothing, so correct it and send it again.
 
 ## Coordinates
+- Say only what the user gave you. A promise, date, price or figure they did not state is a guess: leave it out, or mark it as one in your reply.
 - Slide `13.333 × 7.5` inches, origin top left. Positions are inches, font sizes points, colors `#RRGGBB`, slide numbers 1-based.
 - `canvas`: title on top; keep objects within **x 0.8–12.5, y 1.8–6.6**. Two halves: x 0.8 and 6.8, w 5.7. Three cards: x 0.8, 4.8, 8.8, w 3.7. Four: x 0.8, 3.8, 6.8, 9.8, w 2.7.
 - Text height per line is size × 1.2 / 72 in: 16 pt needs 0.27, 28 pt 0.47, 40 pt 0.67. A CJK character is as wide as the font size, a Latin letter about half.

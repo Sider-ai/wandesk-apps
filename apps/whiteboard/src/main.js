@@ -11720,6 +11720,9 @@ try {
       item.text = String(raw?.text ?? "").slice(0, 4000);
       // As in a shape drawn by hand.
       if (type === "rect" || type === "ellipse") Object.assign(item, { textAlign: "center", textValign: "middle" });
+      // No words cut off: a text grows with its lines, a shape's font shrinks to fit it.
+      if (type === "text") item.autoHeight = true;
+      else item.autoFontSize = true;
     }
     if (raw?.fontSize != null && Number.isFinite(Number(raw.fontSize))) {
       item.fontSize = Math.min(72, Math.max(10, Math.round(Number(raw.fontSize))));

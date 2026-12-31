@@ -288,7 +288,7 @@ export function createPresentationCommands(ctx) {
   );
   add(
     "file.check",
-    "List text that overflows its box, objects off the slide and overlapping content.",
+    "List text that overflows its box or is under 14 pt, objects off the slide and overlapping content.",
     { slides: "integer[]? (default every slide)" },
     ({ slides }) => {
       const problems = checkSlides(ctx.pres(), slides);

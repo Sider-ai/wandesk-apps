@@ -311,7 +311,7 @@ function dressDesignedSlide(
     0.55,
     11.7,
     0.4,
-    11,
+    14,
     t.accent,
     true,
   );
@@ -1247,6 +1247,13 @@ function textFit(pres, shape, scale, reduction) {
     text: bottom - top,
     box: input.boxHpx,
     emuPerPx: rect.h / input.boxHpx || 9525,
+    smallest:
+      scale *
+      Math.min(
+        ...model.paraData.flatMap((p) =>
+          p.runs.filter((r) => r.text.trim()).map((r) => r.sizePt),
+        ),
+      ),
   };
 }
 // Where the shape's text lies on the slide, in EMU, and how far it runs past
@@ -1279,6 +1286,7 @@ export function textExtent(pres, shape) {
     h,
     needed: Math.round(h + inset),
     over: Math.round((fit.text - fit.box) * fit.emuPerPx),
+    smallest: fit.smallest,
   };
 }
 // The font scales and line spacing reductions Shrink text on overflow tries
