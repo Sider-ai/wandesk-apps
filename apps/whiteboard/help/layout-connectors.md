@@ -12,11 +12,18 @@ Place nodes using canvas coordinates and calculate horizontal, vertical, and rev
 - When y is omitted, positions start at 120 and increase by 200 per row.
 - Default positions when appending also depend on the current object count.
 
-## Arrow geometry
+## Join two items
+
+- `await app.exec("insert.connector", {startId, endId, lineType, text})`, or batch `{type:"arrow", startId, endId}` items with the nodes. The nodes need an `id` when they are in the same batch.
+- The ends sit on the borders of the two items and follow them when they move, so coordinates are not needed.
+- Change ends with `edit.update_items` and `{id, startId, endId}`; `null` releases an end.
+- Two arrows between the same two items lie on top of each other unless their lineType differs.
+
+## Free arrows by coordinates
 
 - Use `await app.exec("insert.connector", {x, y, w, h, lineType, startCap, endCap})` or batch `type:"arrow"` items with the nodes.
 - The start is (x, y); the end is (x + w, y + h).
-- Batched arrows default to w = 120 and h = 0. The connector command requires both offsets. Use h = 0 for horizontal arrows and w = 0 for vertical arrows.
+- Batched arrows default to w = 120 and h = 0. Without startId and endId, the connector command requires both offsets. Use h = 0 for horizontal arrows and w = 0 for vertical arrows.
 - Use negative w for leftward arrows and negative h for upward arrows. Zero-length arrows may be invisible.
 - lineType is straight, elbow, or curved.
 - startCap and endCap each accept none or arrow.
@@ -26,7 +33,7 @@ Place nodes using canvas coordinates and calculate horizontal, vertical, and rev
 
 - `await app.exec("edit.update_items", {updates})` supports changing arrow coordinates, line type, and endpoints.
 - When specifying start and end points, subtract the start from the end to get w and h.
-- Creating arrows by coordinates does not bind node IDs in the parameters; update arrows when moving nodes.
+- Only arrows with startId and endId follow their nodes; update free arrows when moving nodes.
 - `await app.exec("view.fit")` fits the content to the viewport.
 - `app.current.items` provides lineType, startCap, and endCap.
 - Positions returned by `file.overview` are sufficient to calculate endpoints, but do not include those three properties.
@@ -35,9 +42,9 @@ Place nodes using canvas coordinates and calculate horizontal, vertical, and rev
 
 ```js
 const items = [
-  {type:"rect",x:80,y:60,w:200,h:80,text:"Submit"},
-  {type:"arrow",x:180,y:140,w:0,h:100,lineType:"straight",endCap:"arrow"},
-  {type:"rect",x:80,y:240,w:200,h:80,text:"Review"}
+  {id:"submit",type:"rect",x:80,y:60,w:200,h:80,text:"Submit"},
+  {id:"review",type:"rect",x:80,y:260,w:200,h:80,text:"Review"},
+  {type:"arrow",startId:"submit",endId:"review"}
 ];
 await app.exec("file.create", {title:"Review", items});
 await app.exec("view.fit");
@@ -54,7 +61,7 @@ return arrows.map(i => ({id:i.id,x:i.x+i.w,y:i.y+i.h,line:i.lineType}));
 
 ## Check the result
 
-1. Align arrow endpoints with the midpoints of node edges.
+1. Check that no arrow crosses an unrelated node; move the nodes or change lineType.
 2. Check label readability at different zoom levels.
 3. Check that negative values for reverse arrows are preserved.
 4. If content extends beyond the viewport, fit the view before deciding whether objects are missing.

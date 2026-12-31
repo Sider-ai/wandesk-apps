@@ -100,10 +100,16 @@ export function connectorLabel(i) {
     };
     labels.set(i, metrics);
   }
+  // Centered on the line it labels; where that would leave too little of a short straight line to see, beside it.
+  const straight = !i.lineType || i.lineType === "straight" || !i.w || !i.h;
+  const upright = Math.abs(i.h) > Math.abs(i.w);
+  const covered =
+    straight &&
+    Math.abs(upright ? i.h : i.w) - (upright ? metrics.h : metrics.w) < 40;
   return {
     ...metrics,
-    x: i.x + i.w / 2 - metrics.w / 2,
-    y: i.y + i.h / 2 - metrics.h / 2,
+    x: i.x + i.w / 2 + (covered && upright ? 6 : -metrics.w / 2),
+    y: i.y + i.h / 2 - (covered && !upright ? metrics.h : metrics.h / 2),
   };
 }
 export function clearConnectorLabelCache() {

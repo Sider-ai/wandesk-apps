@@ -432,7 +432,7 @@ import {
   truncate,
   MAX_OBJECTS,
 } from "./model.js";
-import { local, CloudStore } from "./storage.js";
+import { local, CloudStore, boardPath } from "./storage.js";
 import { ASSET, canEditContent, canManage } from "./collaboration/protocol.js";
 import { EXTRA_ICONS } from "./extra-icons.js";
 import { createAI } from "./ai/ai-ui.js";
@@ -2846,7 +2846,7 @@ async function upload(snapshot) {
       // Another device may have saved this board since this page last
       // read or wrote it; that copy is kept rather than written over.
       const held = cloudStamps.get(snapshot.id),
-        path = `whiteboard/${snapshot.id}.json`,
+        path = boardPath(snapshot.id),
         seen = cloudVersions.get(snapshot.id);
       const remote =
         seen && (await cloud.version(path)) === seen
@@ -9654,7 +9654,7 @@ async function loadCloudIndex() {
 // device holds a newer one. The library's WanDesk cards and the notice about
 // a newer copy both use it.
 async function openCloudBoard(f, { replace = false } = {}) {
-  const b = await cloud.read(f.path || `whiteboard/${f.name}`);
+  const b = await cloud.read(boardPath(f.name.slice(0, -5)));
   const existing = boards.find((x) => x.id === b.id);
   if (existing && replace) {
     // Asked for Wandesk's copy outright, after an edit here could not go up:
@@ -11715,8 +11715,11 @@ try {
       if (WB_CAPS.has(raw?.startCap)) item.startCap = raw.startCap;
       if (WB_CAPS.has(raw?.endCap)) item.endCap = raw.endCap;
       if (typeof raw?.text === "string" && raw.text.trim()) item.text = raw.text.slice(0, 200);
+      for (const end of ["startId", "endId"]) if (raw?.[end]) item[end] = String(raw[end]);
     } else {
       item.text = String(raw?.text ?? "").slice(0, 4000);
+      // As in a shape drawn by hand.
+      if (type === "rect" || type === "ellipse") Object.assign(item, { textAlign: "center", textValign: "middle" });
     }
     if (raw?.fontSize != null && Number.isFinite(Number(raw.fontSize))) {
       item.fontSize = Math.min(72, Math.max(10, Math.round(Number(raw.fontSize))));
@@ -11738,6 +11741,7 @@ try {
       const b = board(title);
       if (Array.isArray(args.items) && args.items.length) {
         b.items = args.items.slice(0, 200).map(sanitizeWbItem);
+        updateConnectors(b.items);
       }
       await adoptBoard(b);
       if (current?.items?.length || String(args.title || '').trim()) {
@@ -11777,6 +11781,8 @@ try {
           color: i.color,
           text: i.text,
           fontSize: i.fontSize,
+          startId: i.startId,
+          endId: i.endId,
         })),
       };
     }
@@ -11788,6 +11794,7 @@ try {
       const created = list.slice(0, 200).map((raw, i) => sanitizeWbItem(raw, current.items.length + i));
       mutate(() => {
         current.items.push(...created);
+        updateConnectors(current.items);
       });
       if (current.items.length) fit();
       if (window.wandesk?.fs) await cloudSave().catch(() => {});
@@ -11820,6 +11827,10 @@ try {
             if (WB_CAPS.has(u.startCap)) item.startCap = u.startCap;
             if (WB_CAPS.has(u.endCap)) item.endCap = u.endCap;
             if (typeof u.text === "string") item.text = u.text.slice(0, 200);
+            for (const end of ["startId", "endId"]) {
+              if (u[end]) item[end] = String(u[end]);
+              else if (u[end] === null) delete item[end];
+            }
           } else if (typeof u.text === "string") {
             item.text = u.text.slice(0, 4000);
           }
@@ -11829,6 +11840,7 @@ try {
           }
           updatedIds.push(item.id);
         }
+        updateConnectors(current.items);
       });
       if (window.wandesk?.fs) await cloudSave().catch(() => {});
       return { boardId: current.id, updatedIds, cloudSynced: cloudStamps.has(current.id) && !pendingCloud.has(current.id) };

@@ -825,6 +825,8 @@ const fileVersion = (file) =>
   file?.modified != null && file.size != null
     ? `${file.modified}:${file.size}`
     : null;
+// Where a board is kept in Wandesk.
+export const boardPath = (id) => `/Whiteboards/${id}.json`;
 export class CloudStore {
   constructor(wandesk) {
     this.wandesk = wandesk;
@@ -897,7 +899,7 @@ export class CloudStore {
     return (await this.loadCatalog()).map((b) => ({
       name: b.id + ".json",
       title: b.title,
-      path: "/Whiteboards/" + b.id + ".json",
+      path: boardPath(b.id),
     }));
   }
   async read(path) {
@@ -927,7 +929,7 @@ export class CloudStore {
         // be read or written leaves the board saved, and a later save adds
         // the entry.
         const version = fileVersion(
-          await this.wandesk.fs.write(`/Whiteboards/${id}.json`, snapshot, {
+          await this.wandesk.fs.write(boardPath(id), snapshot, {
             createMissingParents: true,
             overwrite: true,
           }),

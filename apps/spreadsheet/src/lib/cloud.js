@@ -255,6 +255,13 @@ export async function renameFile(path, newName) {
   return sdk().fs.rename(path, newName);
 }
 
+/** Move a file to `target`, in a folder that may not be there yet. */
+export async function moveFile(path, target, fs = sdk().fs) {
+  const dir = target.slice(0, target.lastIndexOf('/'));
+  if (dir && !await statFile(dir)) await fs.mkdir(dir, { createMissingParents: true });
+  return fs.move(path, target);
+}
+
 export async function statFile(path) {
   try {
     return await sdk().fs.stat(path);

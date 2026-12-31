@@ -1040,6 +1040,18 @@ export function createWhiteboardCommands(ctx) {
         throw new Error("Duplicate item ID: " + item.id);
       if (item.id) ids.add(String(item.id));
     }
+    checkEnds(items, [...existing, ...items]);
+  }
+  // The ends an arrow names must be objects a line can meet.
+  function checkEnds(arrows, all) {
+    const types = new Map(all.filter((i) => i.id).map((i) => [String(i.id), i.type]));
+    for (const { startId, endId } of arrows) {
+      if (startId && startId === endId)
+        throw new Error("startId and endId must be different items.");
+      for (const id of [startId, endId].filter(Boolean))
+        if (!types.has(String(id)) || ["arrow", "pen", "frame"].includes(types.get(String(id))))
+          throw new Error(`No item with ID "${id}" to connect. Give the nodes an id first, or read IDs from file.overview.`);
+    }
   }
 
   async function file(action, args) {
@@ -1048,7 +1060,7 @@ export function createWhiteboardCommands(ctx) {
   }
 
   const items =
-    "Array of up to 200 {id?, type: note|rect|ellipse|text|arrow|shape name, x?, y?, w?, h?, text?, color?: #RRGGBB, fontSize?}";
+    "Array of up to 200 {id?, type: note|rect|ellipse|text|arrow|shape name, x?, y?, w?, h?, text?, color?: #RRGGBB, fontSize?}; an arrow takes {startId, endId, lineType?, text?} instead of coordinates to join two items by ID";
   add(
     "file.overview",
     "Inspect the open board, item IDs, coordinates, zoom and history.",
@@ -1119,11 +1131,12 @@ export function createWhiteboardCommands(ctx) {
     "Update items or connectors by ID.",
     {
       updates:
-        "Array of {id, x?, y?, w?, h?, text?, color?, fontSize?, shape?, lineType?, startCap?, endCap?}",
+        "Array of {id, x?, y?, w?, h?, text?, color?, fontSize?, shape?, lineType?, startCap?, endCap?, startId?, endId?}",
     },
     ({ updates }) => {
       if (!Array.isArray(updates)) throw new Error("Provide an updates array.");
       targets(updates.map((u) => u?.id));
+      checkEnds(updates, board(true).items);
       return ctx.tool("update_items", { updates });
     },
   );
@@ -1150,12 +1163,14 @@ export function createWhiteboardCommands(ctx) {
   );
   add(
     "insert.connector",
-    "Draw an arrow from (x,y) to (x+w,y+h) with signed offsets.",
+    "Join two items with an arrow that follows them (startId, endId), or draw one from (x,y) to (x+w,y+h) with signed offsets.",
     {
-      x: "number",
-      y: "number",
-      w: "number",
-      h: "number",
+      startId: "item ID?",
+      endId: "item ID?",
+      x: "number, without startId and endId",
+      y: "number, as x",
+      w: "number, as x",
+      h: "number, as x",
       lineType: "straight|elbow|curved?",
       startCap: "none|arrow?",
       endCap: "none|arrow?",
@@ -1164,8 +1179,8 @@ export function createWhiteboardCommands(ctx) {
       id: "string?",
     },
     (args) => {
-      if (![args.x, args.y, args.w, args.h].every(Number.isFinite))
-        throw new Error("Provide numeric x, y, w and h.");
+      if (!(args.startId && args.endId) && ![args.x, args.y, args.w, args.h].every(Number.isFinite))
+        throw new Error("Provide startId and endId, or numeric x, y, w and h.");
       return insert({ items: [{ endCap: "arrow", ...args, type: "arrow" }] });
     },
   );

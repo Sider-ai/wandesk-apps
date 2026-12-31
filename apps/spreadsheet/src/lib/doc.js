@@ -724,6 +724,8 @@ export class Doc extends EventTarget {
         oldKey = this.draftKey;
         // The name storage chose, at the address it reports (see wandesk.js: one file, one address).
         this.path = P.canonicalPath(`${dir}/${written?.name || P.displayName(written?.path || target)}`, written);
+        // Nobody chose this name: a save under a chosen one takes the file along (see _saveToCloud).
+        this._autoNamed = auto && P.sanitizeName(this.name) === untitledName() ? this.path : null;
         this.name = Doc.nameFor(this.path);
         this._moveDraft(oldKey);
         recordExternal({ path: this.path, uid: this.uid }, this._storageScope, this.wb.externalAllowed);
@@ -1017,6 +1019,16 @@ export class Doc extends EventTarget {
       ? this._exported.blob
       : await workbookToXlsx(this.wb);
     this._exported = { wb: this.wb, version: exportedVersion, blob };
+
+    // The autosave had put the book in a file under the default name: that file becomes the named one, rather than
+    // being left beside it. Only while it holds exactly what was written, and never onto a file already there.
+    if (raw && this._autoNamed && this._autoNamed === this.path && target !== this.path
+      && await this._holdsLastWrite(await P.statFile(this.path).catch(() => null))
+      && !await P.fileExists(target).catch(() => true)) {
+      const moved = await P.moveFile(this.path, target, fs).catch(() => null);
+      if (moved) await moveVersions({ path: this.path, uid: this.uid }, { path: target, uid: this.uid }).catch(() => {});
+    }
+    if (raw) this._autoNamed = null;
 
     const written = await P.writeFile(target, blob, { overwrite: true, dedupe: false, fs });
     this._lostWrite = null;
