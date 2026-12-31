@@ -743,6 +743,7 @@ window.wandesk?.app?.expose?.((fs) => {
   const registry = createDocumentsCommands({
     getDoc,
     getEngine,
+    getEditorCommands: () => (current?.kind === 'editor' ? current.view?.commands || null : null),
     overview,
     getText: getLiveText,
     openPath,

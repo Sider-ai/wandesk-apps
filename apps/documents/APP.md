@@ -33,6 +33,13 @@ Documents exposes a 2-layer Command Registry (`group.action`) covering all edito
 - `await app.insertImage(source, { widthCm?, heightCm?, alt? })` — Insert an image from cloud storage or URL.
 - `await app.saveToCloud(path?, { overwrite? })` — Flush autosave or save a copy to a new cloud path.
 
+## Check the Layout
+
+- `(await app.exec("file.overview")).pages` is the current page count.
+- `await app.exec("view.pages")`, then one `app_screenshot`, shows every page side by side (up to 8; continue with `{ from: 9 }`). Use this once to judge page breaks, tables and spacing.
+- `await app.exec("view.pages", { page: 2, at: 0.5 })` shows page 2 at reading size, starting halfway down. Finish with `{ page: 1 }`.
+- To shorten a document, reduce margins, spacing or font size once and read `pages` again in the same `app_run`; do not scroll and take screenshots page by page.
+
 ## Example (Build, Format and Save a New Report)
 
 ```js

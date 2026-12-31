@@ -3,6 +3,7 @@
 // semantic targeting (match / paragraph / selection), automatic undo-stack integration,
 // and self-explaining error messages.
 
+import { countWords } from './core/text.js';
 const TWIPS_PER_INCH = 1440;
 const TWIPS_PER_CM = TWIPS_PER_INCH / 2.54;
 const TWIPS_PER_PT = 20;
@@ -154,15 +155,16 @@ export function createDocumentsCommands(ctx) {
     {
       id: 'file.overview',
       group: 'file',
-      summary: 'Return document path, name, dirty state, paragraph/word counts, and undo/redo availability.',
+      summary: 'Return document path, name, dirty state, page/paragraph/word counts, and undo/redo availability.',
       args: {},
       run() {
         const base = ctx.overview();
         const engine = ctx.getEngine();
         const text = ctx.getText() || '';
-        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        const words = countWords(text);
         return {
           ...base,
+          pages: engine?.layout?.pageCount ?? 0,
           paragraphs: engine?.model?.paragraphs?.length ?? 0,
           words,
           canUndo: Boolean(engine?.session?.history?.length),
@@ -903,6 +905,31 @@ export function createDocumentsCommands(ctx) {
     },
 
     // ================= view.* =================
+    {
+      id: 'view.pages',
+      group: 'view',
+      summary: 'Lay out up to 8 whole pages side by side for one screenshot, or show one page at reading size.',
+      args: { page: '1-based int? (omit to show all pages)', from: '1-based int? (first page when showing several, default 1)', at: 'number 0..1? (how far down the given page to start, default 0)' },
+      run(args = {}) {
+        const engine = requireEngine(ctx, { writable: false });
+        const total = engine.layout.pageCount;
+        const first = Number(args.page ?? args.from ?? 1);
+        if (!Number.isInteger(first) || first < 1 || first > total) throw new Error(`Page ${first} does not exist; the document has ${total} page(s).`);
+        const host = engine.pages.parentElement;
+        const shown = args.page ? 1 : Math.min(8, total - first + 1);
+        if (args.page) {
+          engine.pages.classList.remove('is-multipage');
+          engine.setZoom(1);
+        } else {
+          const cols = Math.min(4, shown);
+          ctx.getEditorCommands().manyPages(cols, Math.ceil(shown / cols));
+        }
+        const canvas = engine.canvases[first - 1];
+        const top = canvas.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop;
+        host.scrollTo({ top: Math.max(0, top - 12 + canvas.offsetHeight * Math.min(1, Math.max(0, Number(args.at) || 0))), behavior: 'instant' });
+        return { pages: total, showing: args.page ? [first] : [first, first + shown - 1], zoom: engine.zoom };
+      },
+    },
     {
       id: 'view.zoom',
       group: 'view',
