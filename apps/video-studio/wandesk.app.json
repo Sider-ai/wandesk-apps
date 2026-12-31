@@ -27,6 +27,7 @@
   },
   "category": "creative",
   "extensions": [
+    ".video-studio.zip",
     ".mp4",
     ".webm",
     ".mov"

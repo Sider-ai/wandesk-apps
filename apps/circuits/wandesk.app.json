@@ -26,7 +26,12 @@
     "zh-TW": "電子電路模擬器"
   },
   "category": "creative",
-  "extensions": [],
+  "extensions": [
+    ".circuits",
+    ".kicad_pro",
+    ".kicad_sch",
+    ".kicad_pcb"
+  ],
   "source": "puter",
   "license": "AGPL-3.0",
   "database": false

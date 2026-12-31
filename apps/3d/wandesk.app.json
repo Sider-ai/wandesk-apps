@@ -27,10 +27,15 @@
   },
   "category": "creative",
   "extensions": [
+    ".blend",
+    ".p3d",
     ".glb",
     ".gltf",
     ".obj",
-    ".blend"
+    ".stl",
+    ".fbx",
+    ".ply",
+    ".dae"
   ],
   "source": "puter",
   "license": "AGPL-3.0",

@@ -27,9 +27,9 @@
   },
   "category": "creative",
   "extensions": [
-    ".dxf",
     ".dwg",
-    ".stl"
+    ".dxf",
+    ".cad"
   ],
   "source": "puter",
   "license": "AGPL-3.0",

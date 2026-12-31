@@ -27,6 +27,7 @@
   },
   "category": "creative",
   "extensions": [
+    ".photo",
     ".psd",
     ".png",
     ".jpg",

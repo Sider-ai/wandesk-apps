@@ -27,6 +27,8 @@
   },
   "category": "creative",
   "extensions": [
+    ".ai",
+    ".vstudio",
     ".svg"
   ],
   "source": "puter",
