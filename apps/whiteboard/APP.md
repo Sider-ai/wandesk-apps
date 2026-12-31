@@ -15,22 +15,36 @@ Use `await app.exec(id, args)` inside asynchronous `app_run` code. Commands thro
 
 Leave at least 100 px between joined nodes, 120 where the arrow has a label. In one `app_run`, create all final nodes and connectors, fit the view, then call `saveToCloud` and check `cloudSynced`. Skip test shapes. For larger boards, append batches of up to 200 items with `insert.items` before fitting.
 
-## Review workflow in a new board
+## Flowcharts, networks, org charts and trees
+
+Give the nodes and links; `insert.diagram` works out sizes, positions and routes. Do not plan coordinates yourself.
 
 ```js
-await app.exec("file.create", { title: "Document review", items: [
-  { id: "draft", type: "rect", x: 80, y: 80, w: 180, h: 80, text: "Draft", color: "#dce5f7" },
-  { id: "ok", type: "diamond", x: 380, y: 60, w: 180, h: 120, text: "Approved?", color: "#f6e7a4" },
-  { id: "publish", type: "ellipse", x: 680, y: 80, w: 180, h: 80, text: "Publish", color: "#d9e9d2" },
-  { type: "arrow", startId: "draft", endId: "ok" },
-  { type: "arrow", startId: "ok", endId: "publish", text: "Yes" },
-  { type: "arrow", startId: "ok", endId: "draft", lineType: "curved", text: "No" }
+await app.exec("file.create", { title: "Document review" });
+const made = await app.exec("insert.diagram", {
+  direction: "right", // "down" for an org chart or a tree
+  nodes: [
+    { id: "draft", text: "Draft\n2 days", color: "#dce5f7" },
+    { id: "ok", type: "diamond", text: "Approved?", color: "#f6e7a4" },
+    { id: "publish", type: "ellipse", text: "Publish", color: "#d9e9d2" },
+  ],
+  links: [
+    { from: "draft", to: "ok", color: "#c0392b", lineWidth: 4 },
+    { from: "ok", to: "publish", text: "Yes" },
+    { from: "ok", to: "draft", text: "No", lineStyle: "dashed" },
+  ],
+});
+const { x, y, w } = made.bounds;
+await app.exec("insert.items", { items: [
+  { type: "text", x, y: y - 90, w, h: 48, text: "Document review", fontSize: 32 },
 ] });
 await app.exec("view.fit");
 const saved = await app.saveToCloud();
 if (!saved.cloudSynced) throw Error("Cloud sync unconfirmed for " + saved.id);
-return saved;
+return { saved, bounds: made.bounds, linesThroughNodes: made.linesThroughNodes };
 ```
+
+It returns `bounds` and every node's position, for titles, legends and notes beside the diagram. After adding a node and its arrows to an existing diagram, `arrange.diagram` lays it out again. Work out dates, totals and critical paths with code in the same `app_run`, not in your head.
 
 ## Editing an existing board
 

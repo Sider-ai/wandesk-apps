@@ -104,6 +104,7 @@ import {
 } from "./text-blocks.js";
 import { createTextEditor } from "./text-editor.js";
 import { TEXT_STYLE_KEYS, equalTextRuns, formatTextRuns, textSegments, textDifference } from "./rich-text.js";
+import { diagramNodeSize, layoutDiagram } from "./diagram-layout.js";
 import { commandEntries, addCommands, createWhiteboardCommands } from "./commands.js";
 import { createCommandPalette } from "./command-palette.js";
 import { createContextMenu, ALIGN_MENU } from "./context-menu.js";
@@ -11748,6 +11749,18 @@ try {
         .map((id) => ({ id, title: cloudTitles.get(id) })),
     ];
   };
+  const diagramResult = (nodes, { through, crossings }) => {
+    const x = Math.min(...nodes.map((i) => i.x)),
+      y = Math.min(...nodes.map((i) => i.y));
+    return {
+      boardId: current.id,
+      bounds: { x, y, w: Math.max(...nodes.map((i) => i.x + i.w)) - x, h: Math.max(...nodes.map((i) => i.y + i.h)) - y },
+      nodes: nodes.map((i) => ({ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h })),
+      linesThroughNodes: through,
+      crossings,
+      cloudSynced: cloudStamps.has(current.id) && !pendingCloud.has(current.id),
+    };
+  };
   const runWhiteboardTool = async (action, args = {}) => {
     if (action === "list_boards") {
       return { currentId: current?.id || null, boards: await savedBoards() };
@@ -11827,6 +11840,47 @@ try {
         totalItems: current.items.length,
         cloudSynced: cloudStamps.has(current.id) && !pendingCloud.has(current.id),
       };
+    }
+    if (action === "add_diagram") {
+      if (!current) await adoptBoard(board(String(args.title || "Untitled board")));
+      const { nodes, links, direction, lineType = "elbow" } = args;
+      const size = diagramNodeSize(nodes.map((n) => n.text ?? ""), Math.max(16, ...nodes.map((n) => n.fontSize || 0)));
+      const placed = nodes.map((n, i) => {
+        // The slanted sides of other shapes leave less room for text.
+        const room = !n.type || ["rect", "note"].includes(n.type) ? size : { w: size.w * 1.3, h: size.h * 1.4 };
+        return sanitizeWbItem({ fontSize: 16, type: "rect", ...room, ...n }, i);
+      });
+      const arrows = links.map(({ from, to, ...rest }, i) =>
+        sanitizeWbItem({ endCap: "arrow", lineType, ...rest, type: "arrow", startId: from, endId: to }, i));
+      const others = current.items.filter((i) => i.type !== "arrow");
+      const x = args.x ?? (others.length ? Math.min(...others.map((i) => i.x)) : 0);
+      const y = args.y ?? (others.length ? Math.max(...others.map((i) => i.y + i.h)) + 100 : 0);
+      const faults = layoutDiagram(placed, links, arrows, { down: direction === "down", x, y, gap: links.some((l) => l.text) ? 170 : 120 });
+      mutate(() => {
+        // Emphasized links lie over the others.
+        current.items.push(...placed, ...arrows.sort((a, b) => (a.lineWidth || 0) - (b.lineWidth || 0)));
+        updateConnectors(current.items);
+      });
+      fit();
+      if (window.wandesk?.fs) await cloudSave().catch(() => {});
+      return diagramResult(placed, faults);
+    }
+    if (action === "arrange_diagram") {
+      const arrows = current.items.filter((i) => i.type === "arrow" && i.startId && i.endId && (!args.ids || (args.ids.includes(i.startId) && args.ids.includes(i.endId))));
+      const joined = new Set(arrows.flatMap((i) => [i.startId, i.endId]));
+      const nodes = current.items.filter((i) => joined.has(i.id));
+      if (!nodes.length) throw new Error("No items joined by arrows. Join them with startId and endId first.");
+      if (nodes.some((i) => i.locked)) throw new Error("Some of these items are locked.");
+      let faults;
+      mutate(() => {
+        const at = { x: Math.min(...nodes.map((i) => i.x)), y: Math.min(...nodes.map((i) => i.y)) };
+        for (const arrow of arrows) if (!arrow.lineType || arrow.lineType === "straight") arrow.lineType = "elbow";
+        faults = layoutDiagram(nodes, arrows.map((i) => ({ from: i.startId, to: i.endId })), arrows, { down: args.direction === "down", ...at, gap: arrows.some((i) => i.text) ? 170 : 120 });
+        updateConnectors(current.items);
+      });
+      fit();
+      if (window.wandesk?.fs) await cloudSave().catch(() => {});
+      return diagramResult(nodes, faults);
     }
     if (action === "update_items") {
       if (!current) throw new Error("No board is currently open.");

@@ -1162,6 +1162,41 @@ export function createWhiteboardCommands(ctx) {
     insert,
   );
   add(
+    "insert.diagram",
+    "Draw a flowchart, network, org chart or tree from its nodes and links. Positions, sizes and routes are worked out so that lines avoid nodes and each other. Below what is on the board, unless x and y are given.",
+    {
+      nodes: "Array of up to 200 {id, text, type?: rect|ellipse|diamond|shape name, color?, fontSize?, w?, h?}",
+      links: "Array of {from: node id, to: node id, text?, color?, lineWidth?, lineStyle?}",
+      direction: "right (default)|down",
+      lineType: "elbow (default)|curved|straight",
+      x: "number?",
+      y: "number?",
+      title: "string?, for a new board",
+    },
+    (args) => {
+      const { nodes, links, direction = "right" } = args;
+      if (!Array.isArray(nodes) || !nodes.length || !Array.isArray(links)) throw new Error("Provide nodes and links arrays.");
+      if (!["right", "down"].includes(direction)) throw new Error('direction must be "right" or "down".');
+      if (nodes.some((n) => !n?.id)) throw new Error("Every node needs an id.");
+      const known = new Set(nodes.map((n) => String(n.id)));
+      for (const { from, to } of links)
+        for (const id of [from, to]) if (!known.has(String(id))) throw new Error(`links name "${id}", which is not in nodes.`);
+      if (links.some((l) => l.from === l.to)) throw new Error("A link must join two different nodes.");
+      checkItems(nodes, ctx.current() ? board(true).items : []);
+      return ctx.tool("add_diagram", { ...args, nodes: nodes.map((n) => ({ ...n, id: String(n.id) })), links: links.map((l) => ({ ...l, from: String(l.from), to: String(l.to) })) });
+    },
+  );
+  add(
+    "arrange.diagram",
+    "Lay out items already joined by arrows again, for example after adding a step. Moves only joined items.",
+    { ids: "item IDs? (default: every joined item)", direction: "right (default)|down" },
+    ({ ids: chosen, direction }) => {
+      board(true);
+      if (chosen) targets(chosen);
+      return ctx.tool("arrange_diagram", { ids: chosen, direction });
+    },
+  );
+  add(
     "insert.connector",
     "Join two items with an arrow that follows them (startId, endId), or draw one from (x,y) to (x+w,y+h) with signed offsets.",
     {

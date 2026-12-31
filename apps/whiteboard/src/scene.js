@@ -377,7 +377,11 @@ export function updateConnectors(items) {
           Math.min(s[axis] + s[size], e[axis] + e[size]),
         across = gap("x", "w") > 0,
         down = gap("y", "h") > 0;
-      i.routeAxis =
+      // With room both ways a line keeps the way it runs.
+      const kept =
+        (i.routeAxis === "x" && gap("x", "w") >= 24) ||
+        (i.routeAxis === "y" && gap("y", "h") >= 24);
+      if (!kept) i.routeAxis =
         across !== down
           ? across
             ? "x"
