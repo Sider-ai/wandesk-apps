@@ -30,6 +30,7 @@
 import {
   P,
   THEMES,
+  sectionTextColor,
   SHAPES,
   ARROW_SHAPES,
   text as addTextBox,
@@ -73,7 +74,7 @@ const MAX_TABLE_COLS = 20;
 const MAX_FIND = 50;
 const HEX = /^#?[0-9a-f]{6}$/i;
 const TRANSITIONS = ["none", "fade", "push", "zoom"];
-const LAYOUTS = ["title", "content", "columns", "section", "blank"];
+const LAYOUTS = ["title", "content", "canvas", "columns", "section", "blank"];
 const PRESETS = [...SHAPES, ...ARROW_SHAPES].map(([preset]) => preset);
 const PRESET_NAMES = Object.fromEntries(
   [...SHAPES, ...ARROW_SHAPES].map(([preset, label]) => [preset, label]),
@@ -172,7 +173,7 @@ export const TOOLS = [
   ),
   fn(
     "add_slide",
-    'Add a slide designed in the deck\'s palette. Layouts: "title" (large title and a subtitle), "content" (title and body text), "columns" (a title and up to three columns, each with a heading and body), "section" (a divider on the accent color), "blank" (background only; add objects with the other tools). Returns the new slide\'s number and its objects\' ids.',
+    'Add a slide designed in the deck\'s palette. Layouts: "title" (large title and a subtitle), "content" (title and body text), "canvas" (a title line, with x 0.8 to 12.5 and y 1.8 to 6.6 inches free for charts, tables and shapes), "columns" (a title and up to three columns, each with a heading and body), "section" (a divider on the accent color), "blank" (background only; add objects with the other tools). Returns the new slide\'s number and its objects\' ids.',
     {
       layout: str("The slide's layout.", { enum: LAYOUTS }),
       position: int(
@@ -313,6 +314,25 @@ export const TOOLS = [
       },
       ...BOX,
       header_row: bool("Style the first row as a header (default true)."),
+      col_widths: {
+        type: "array",
+        description:
+          "Relative column widths, one per column, e.g. [2, 1, 1]. Equal by default.",
+        items: { type: "number" },
+      },
+      aligns: {
+        type: "array",
+        description:
+          'Alignment of each column: "left", "center" or "right". Left by default.',
+        items: { type: "string", enum: ["left", "center", "right"] },
+      },
+      size: num("Font size in points (default 14)."),
+      color: COLOR("Text color of the body rows"),
+      header_fill: COLOR("Header background (default the palette's accent)"),
+      header_color: COLOR("Header text color"),
+      band_fill: COLOR(
+        "Background of every other body row (default the palette's panel)",
+      ),
     },
     ["rows", "x", "y", "w"],
   ),
@@ -324,7 +344,7 @@ export const TOOLS = [
   ),
   fn(
     "set_table_cells",
-    "Write text into table cells, and add or remove rows. Rows and columns are 1-based. Cells keep their formatting.",
+    "Write text into table cells, and add or remove rows. Rows and columns are 1-based. Cells keep their formatting except for the fill, color and bold given.",
     {
       slide: SLIDE,
       id: ID,
@@ -336,9 +356,12 @@ export const TOOLS = [
           properties: {
             row: int("Row, 1-based."),
             col: int("Column, 1-based."),
-            text: str("The cell's text."),
+            text: str("The cell's text. Left out, it stays."),
+            fill: COLOR("Cell background"),
+            color: COLOR("Text color"),
+            bold: bool("Bold on or off."),
           },
-          required: ["row", "col", "text"],
+          required: ["row", "col"],
           additionalProperties: false,
         },
       },
@@ -689,7 +712,10 @@ function describeObject(pres, shape, parents, { full = true } = {}) {
     const t = tableRows(pres, shape, full ? {} : { maxRows: 4, maxCols: 6 });
     line += `; ${t.rows}×${t.cols} table:\n${t.lines.join("\n")}`;
   } else if (kind === "chart") {
-    line += "; its data cannot be read or edited here";
+    const spec = safe(() => P.getShapeChartSpec(shape));
+    line += spec
+      ? `; ${spec.kind} chart${spec.title ? ` ${quote(spec.title)}` : ""}, categories ${clip(JSON.stringify(spec.categories), 600)}, series ${clip(JSON.stringify(Object.fromEntries(spec.series.map((s) => [s.name, s.values]))), 1200)}`
+      : "; its data cannot be read";
   } else if (smartArtItems(shape).length) {
     // SmartArt: its items, as the Text Pane lists them; replace_text edits
     // them.
@@ -982,7 +1008,7 @@ async function addSlide(pres, args, env) {
   });
   return {
     content: `Added slide ${result.number} (${layout}). Its objects: ${result.summary.join("; ") || "none"}.`,
-    target: { part: result.part, ids: [] },
+    target: { part: result.part, ids: result.ids },
   };
 }
 
@@ -1250,11 +1276,21 @@ function applyOutline(shape, outline, width) {
   )
     throw new ToolError("outline_width must be from 0 to 100 points.");
   if (outline === "none" || Number(width) === 0) P.setShapeNoStroke(shape);
-  else if (outline || widthEmu != null)
+  else if (outline || widthEmu != null) {
+    // A stroke is set whole, so what is not given is given again.
+    const old = P.getShapeStroke(shape);
+    const solid = old?.kind === "solid" ? old : {};
+    const arrows = ["head", "tail"].map((end) => [
+      end,
+      P.getShapeStrokeArrow(shape, end),
+    ]);
     P.setShapeStroke(shape, {
-      ...(outline ? { color: outline } : {}),
-      ...(widthEmu != null ? { widthEmu } : {}),
+      color: outline || solid.color,
+      widthEmu: widthEmu ?? solid.widthEmu,
     });
+    for (const [end, arrow] of arrows)
+      if (arrow) P.setShapeStrokeArrow(shape, end, arrow);
+  }
 }
 
 async function addLine(pres, args, env) {
@@ -1274,10 +1310,11 @@ async function addLine(pres, args, env) {
     args,
     env,
     (slide, pres) => {
-      const s = addLineShape(slide, x1, y1, x2, y2, c || env.textColor(slide), {
+      const stroke = c || env.textColor(slide);
+      const s = addLineShape(slide, x1, y1, x2, y2, stroke, {
         arrow: !!args.arrow,
       });
-      P.setShapeStroke(s, { widthEmu: Math.round(width * 12700) });
+      applyOutline(s, stroke, width);
       return P.getShapeId(s);
     },
   );
@@ -1305,7 +1342,28 @@ function tableValues(rows) {
 
 async function addTable(pres, args, env) {
   const values = tableValues(args.rows);
-  const b = box({ ...args, h: args.h ?? 0.5 * values.length }, pres);
+  const b = box({ ...args, h: args.h ?? 0.45 * values.length }, pres);
+  const cols = values[0].length;
+  for (const [key, list] of Object.entries({
+    col_widths: args.col_widths,
+    aligns: args.aligns,
+  }))
+    if (list != null && (!Array.isArray(list) || list.length !== cols))
+      throw new ToolError(`${key} needs one entry per column (${cols}).`);
+  const widths = args.col_widths ?? Array(cols).fill(1);
+  if (!widths.every((w) => Number.isFinite(w) && w > 0))
+    throw new ToolError("col_widths must be positive numbers.");
+  const share = b.w / widths.reduce((sum, w) => sum + w, 0);
+  const aligns = args.aligns ?? Array(cols).fill("left");
+  if (!aligns.every((a) => ["left", "center", "right"].includes(a)))
+    throw new ToolError("aligns takes left, center or right.");
+  const { size = 14 } = textFormatOf({ size: args.size });
+  const paint = Object.fromEntries(
+    ["color", "header_fill", "header_color", "band_fill"].map((key) => [
+      key,
+      color(args[key], key),
+    ]),
+  );
   const { result, part, number } = await onSlide(
     pres,
     args,
@@ -1321,6 +1379,32 @@ async function addTable(pres, args, env) {
         bandRow: true,
       });
       P.renameShape(s, `Table ${P.getShapeId(s)}`);
+      const t = THEMES[env.theme()] || THEMES.studio;
+      const headed = args.header_row !== false;
+      for (let c = 0; c < cols; c++) {
+        P.setTableColumnWidth(s, c, emu(widths[c] * share));
+        for (let r = 0; r < values.length; r++) {
+          const cell = P.getTableCell(s, r, c);
+          const header = headed && r === 0;
+          P.setTableCellFill(
+            cell,
+            header
+              ? paint.header_fill || t.accent
+              : (r - headed) % 2
+                ? paint.band_fill || t.panel
+                : t.bg,
+          );
+          P.setTableCellTextFormat(cell, {
+            size,
+            bold: header,
+            color: header
+              ? paint.header_color || sectionTextColor(env.theme())
+              : paint.color || t.ink,
+          });
+          P.setTableCellAlignment(cell, aligns[c]);
+          P.setTableCellAnchor(cell, "center");
+        }
+      }
       return P.getShapeId(s);
     },
   );
@@ -1408,9 +1492,17 @@ async function setTableCells(pres, args, env) {
             `Cell row ${cell?.row} col ${cell?.col} is outside the ${dims.rows}×${dims.cols} table.`,
           );
         const target = P.getTableCell(s, r - 1, c - 1);
-        const value = textArg(cell.text, "cell text");
-        if (displayTableCellText(pres, target) === value) continue;
-        P.setTableCellText(target, value);
+        const fill = color(cell.fill, "fill");
+        const format = textFormatOf({ color: cell.color, bold: cell.bold });
+        const value =
+          cell.text == null ? null : textArg(cell.text, "cell text");
+        const rewrite =
+          value != null && displayTableCellText(pres, target) !== value;
+        if (!rewrite && !fill && !Object.keys(format).length) continue;
+        if (rewrite) P.setTableCellText(target, value);
+        if (fill) P.setTableCellFill(target, fill);
+        if (Object.keys(format).length)
+          P.setTableCellTextFormat(target, format);
         written++;
       }
       env.fitTable?.(s);
@@ -1465,7 +1557,7 @@ async function styleObjects(pres, args, env) {
       const kind = P.getShapeKind(s);
       if (kind !== "shape" && kind !== "connector")
         throw new ToolError(
-          `Object ${id} is a ${kindOf(s)}; only shapes, text boxes and lines take a fill or outline here.`,
+          `Object ${id} is a ${kindOf(s)}; only shapes, text boxes and lines take a fill or outline here.${isTable(s) ? " Fill table cells with set_table_cells." : ""}`,
         );
       if (fill != null) {
         if (kind === "connector")

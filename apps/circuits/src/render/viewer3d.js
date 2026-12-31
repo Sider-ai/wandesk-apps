@@ -155,7 +155,7 @@ function compile(gl, type, src) {
 export function createViewer3D(canvas, opts = {}) {
   let gl = null;
   try {
-    gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+    gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   } catch { gl = null; }
 
   let theme = opts.theme === 'light' ? 'light' : 'dark';

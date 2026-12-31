@@ -65,8 +65,20 @@ test("discovers all tools and preserves the native API", async () => {
   const all = app.commands("*").commands;
   expect(all).toHaveLength(total);
   expect(app.commands("all").commands).toEqual(all);
-  for (const tool of TOOLS)
-    expect(all.some((d) => d.summary === tool.function.description)).toBe(true);
+  const required = (args) =>
+    Object.keys(args).filter((key) => args[key].required);
+  for (const { function: tool } of TOOLS)
+    expect(
+      all.some(
+        (d) =>
+          String(Object.keys(d.args)) ===
+            String(Object.keys(tool.parameters.properties)) &&
+          String(required(d.args).sort()) ===
+            String([...tool.parameters.required].sort()),
+      ),
+    ).toBe(true);
+  // Commands speak of each other by the names they are called by.
+  expect(JSON.stringify(all)).not.toMatch(/read_slide/);
   expect(app.commands("slide, INSERT").count).toBe(
     app.commands("slide").count + app.commands("insert").count,
   );
@@ -132,4 +144,86 @@ test("waits for selection and validates editor actions before dispatch", async (
   expect(await app.exec("view.zoom", { zoom: 1.25 })).toMatchObject({
     zoom: 1.25,
   });
+});
+
+test("builds whole slides, reports problems and takes back a failed build", async () => {
+  const { app } = await setup({
+    theme: () => "studio",
+    textColor: () => "#202420",
+    select: async () => {},
+    withTextBody: (shape) => shape,
+  });
+  const chart = {
+    type: "chart",
+    kind: "column",
+    x: 0.8,
+    y: 1.8,
+    w: 5,
+    h: 4,
+    categories: ["A", "B"],
+    series: [{ name: "S", values: [1, 2] }],
+  };
+  await expect(
+    app.exec("slide.build", {
+      slides: [
+        { layout: "canvas", title: "One" },
+        { objects: [{ ...chart, series: [{ name: "S", values: ["1"] }] }] },
+      ],
+    }),
+  ).rejects.toThrow(/slides\[1\]\.objects\[0\] \(chart\).*Nothing was added/s);
+  expect(app.slides).toHaveLength(1);
+  const built = await app.exec("slide.build", {
+    replace: true,
+    slides: [
+      {
+        layout: "canvas",
+        title: "One",
+        footer: "Source",
+        notes: "Say hello",
+        objects: [
+          { ...chart, legendary: 1 },
+          { type: "text", text: "a\nb\nc", x: 7, y: 2, w: 3, h: 0.3, size: 20 },
+          {
+            type: "line",
+            x1: 7,
+            y1: 5,
+            x2: 9,
+            y2: 5,
+            color: "#FF0000",
+            width: 3,
+            arrow: true,
+          },
+        ],
+      },
+    ],
+  });
+  expect(built).toMatchObject({
+    slideCount: 1,
+    ignored: ["slides[0].objects[0] ignored legendary"],
+  });
+  expect(built.problems.map((p) => p.id)).toEqual([
+    built.built[0].objectIds[1],
+  ]);
+  const slide = app.slides[0];
+  expect(P.getSlideNotes(slide)).toBe("Say hello");
+  expect(P.getSlideShapes(slide).map(P.getShapeText)).toContain("01");
+  const line = P.findShapeById(slide, built.built[0].objectIds[2]);
+  expect(P.getShapeStroke(line)).toMatchObject({
+    color: "#FF0000",
+    widthEmu: 38100,
+  });
+  expect(P.getShapeStrokeArrow(line, "tail").type).toBe("triangle");
+  await app.exec("edit.chart", {
+    slide: 1,
+    id: built.built[0].objectIds[0],
+    labels: true,
+  });
+  expect(
+    P.getShapeChartSpec(
+      P.findShapeById(app.slides[0], built.built[0].objectIds[0]),
+    ),
+  ).toMatchObject({ categories: ["A", "B"], dataLabels: { showValue: true } });
+  await expect(app.exec("insert.text", { fontSize: 3 })).rejects.toThrow(
+    /no argument fontSize.*size/,
+  );
 });

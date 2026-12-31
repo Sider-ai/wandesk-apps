@@ -2659,6 +2659,10 @@ async function saveCloud(
       target.path = file.path || target.path;
       if (!target.path)
         throw new Error("Wandesk did not return the saved file location.");
+      // Made by autosave under the default name: a later save to a chosen
+      // path replaces it.
+      if (firstSave && !explicit && /^Untitled presentation/.test(target.name))
+        target.autoPath = target.path;
       if (firstSave)
         target.name = cleanName(file.name || target.path.split("/").pop(), {
           maxLength: Infinity,
@@ -7698,6 +7702,15 @@ function wandeskEnv() {
     redo: (steps) => restoreHistory("redo", steps),
     setView,
     present,
+    endShow: () => {
+      const running = !!closeShow;
+      closeShow?.();
+      return running;
+    },
+    newDeck: async (name, color) => {
+      await newDeck("blank", color, name);
+      return { name: doc.name };
+    },
     setColorMode,
     setVisible: (item, visible) => {
       if (item === "selectionPane") {
@@ -7770,9 +7783,17 @@ function wandeskEnv() {
           savePath = null;
         }
       }
+      clearTimeout(autosaveTimer);
+      // Only while the deck still lives there: once renamed, that name may be another file's.
+      const autoPath = target.autoPath === target.path ? target.autoPath : null;
       const rev = revision;
-      const bytes = await fileBytes(target.pres);
-      const file = await cloud.saveFile(bytes, saveName, savePath, fs);
+      const { bytes, file } = await saveQueue.run(async () => {
+        const bytes = await fileBytes(target.pres);
+        return {
+          bytes,
+          file: await cloud.saveFile(bytes, saveName, savePath, fs),
+        };
+      });
       target.path = file?.path || savePath || target.path;
       target.name = cleanName(
         file?.name || (target.path ? target.path.split("/").pop() : saveName),
@@ -7781,10 +7802,14 @@ function wandeskEnv() {
       noteRemote(target, file || {}, bytes);
       target.conflict = null;
       target.saveError = null;
+      if (autoPath && autoPath !== target.path)
+        await cloud.deleteFile(autoPath).catch(() => {});
+      target.autoPath = null;
       if (doc === target) {
         showDocumentName(target.name);
         rememberOpened(target);
         savedRevision = rev;
+        if (revision !== rev) scheduleSave();
         updateSaveStatus();
         await persistDraft().catch(() => {});
       }
@@ -10760,7 +10785,11 @@ function defaultShapeTextFormat(obj) {
   return {
     font: "Arial",
     size: 18,
-    color: legibleColor(surface, [THEMES[theme].ink, "#ffffff"], 4.5),
+    color: legibleColor(
+      surface,
+      [THEMES[theme].ink, "#ffffff", THEMES[theme].bg],
+      4.5,
+    ),
   };
 }
 // Gives a plain shape its text body before an edit that needs one.
@@ -16953,6 +16982,8 @@ const BACKGROUND_LABELS = {
 // title bar, with a status bar for moving through it.
 // A show on its way up (its inserted media still loading) counts as open.
 let presentOpening = false;
+// Closes the running show; null while none runs.
+let closeShow = null;
 async function present(options = {}) {
   closeAppsPanel();
   // Before anything waits: a window for the audience needs the click.
@@ -17651,8 +17682,10 @@ async function present(options = {}) {
     syncPause();
     session?.shown(n, { finished: backward || !plan.setup.showAnimation });
   }
+  closeShow = close;
   function close() {
     if (!d.isConnected) return;
+    closeShow = null;
     session?.dispose();
     showInserted.dispose();
     animator?.destroy();

@@ -855,6 +855,7 @@ export class App extends Emitter {
           storage.forgetRecent(previous);
         }
         const location = await storage.saveText(this.location, name, text);
+        if (!this.location) this.autoPath = location.path;
         // Only mark saved if nothing changed while writing.
         if (!metaChanged && p.docs.every((d, i) => d.store.revision === revisions[i])) p.markSaved();
         // Another project may have opened while writing: the location, the
@@ -1524,6 +1525,35 @@ export class App extends Emitter {
     } finally { t.close(); }
   }
 
+  /** One export as a file body, without a download or a dialog. */
+  async exportBlob(kind, ext) {
+    const { doc, ed } = this._board();
+    if (kind === 'schematic' || kind === 'board') {
+      const svg = await this._svgOf(this.activeEditor, 'light');
+      return ext === '.svg' ? new Blob([svg], { type: 'image/svg+xml' }) : svgToPng(svg);
+    }
+    if (kind === 'bom') {
+      const { buildBom, toCsv } = await import('../io/bom.js');
+      return new Blob([toCsv(buildBom(this.project.toJSON()))], { type: 'text/csv' });
+    }
+    if (kind === 'pick-place') {
+      const { pickAndPlace, unpopulated } = await import('../io/pnp.js');
+      return new Blob([pickAndPlace(doc.snapshot(), this.project.library, { skip: unpopulated(this.project.toJSON()) })], { type: 'text/csv' });
+    }
+    const netlist = exportShape(this.project.netlist(), this.project.sheetObjects(), this.project.library);
+    if (kind === 'netlist') {
+      const { formatNetlist } = await import('../io/netlist.js');
+      return new Blob([formatNetlist(netlist, { title: this.project.name })], { type: 'text/plain' });
+    }
+    const pourFills = await this._fills(doc, ed), units = this.settings.get('units');
+    if (kind === 'fabrication') {
+      const { buildFabricationZip } = await import('../io/fabrication.js');
+      return new Blob([buildFabricationZip(this.project.toJSON(), doc.id, { pourFills, netlist, untentVias: false, units })], { type: 'application/zip' });
+    }
+    const [{ exportGerbers }, { zipSync, strToU8 }] = await Promise.all([import('../io/gerber.js'), import('fflate')]);
+    return new Blob([zipSync(Object.fromEntries(exportGerbers(doc.snapshot(), this.project.library, { pourFills, units }).map((f) => [f.name, strToU8(f.content)])))], { type: 'application/zip' });
+  }
+
   async exportGerbers() {
     const { doc, ed } = this._board();
     if (!doc) return;
@@ -1603,6 +1633,21 @@ export class App extends Emitter {
       setTimeout(() => frame.remove(), 60_000);
     }, { once: true });
   }
+}
+
+/** Draws an SVG document into a PNG, 2400 pixels on its long side. */
+async function svgToPng(svg) {
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await img.decode();
+  const k = 2400 / Math.max(img.naturalWidth, img.naturalHeight);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.naturalWidth * k); canvas.height = Math.round(img.naturalHeight * k);
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('Could not draw the image'))), 'image/png'));
 }
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };

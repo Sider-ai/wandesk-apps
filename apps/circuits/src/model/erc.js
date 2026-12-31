@@ -67,7 +67,7 @@ export function runErc(sheets, lib, netlist, opts = {}) {
       const f = outputs[1];
       add('error', 'output-conflict', `Net ${n.name} is driven by several outputs (${outputs.map((x) => `${x.ref}-${x.pin}`).join(', ')})`, f.sheetId, f.x, f.y, [f.partId]);
     }
-    const inputs = n.nodes.filter((x) => x.type === 'input');
+    const inputs = n.nodes.filter((x) => x.type === 'input' && !netlist.sheets.get(x.sheetId)?.noErc.has(key(x.x, x.y)));
     const hasDriver = n.nodes.some((x) => DRIVERS.has(x.type) || x.type === 'bidir' || x.type === 'tristate' || x.type === 'passive' || x.type === 'opencollector' || x.type === 'openemitter')
       || n.labels.some((l) => l.kind === 'power' || l.kind === 'port');
     if (inputs.length && !hasDriver) {

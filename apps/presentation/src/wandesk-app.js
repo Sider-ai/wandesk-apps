@@ -107,6 +107,15 @@ export function registerWandeskApp(env) {
           ok: res?.ok !== false,
           changed: Boolean(res?.changed),
           content: typeof res?.content === "string" ? res.content : String(res?.content ?? ""),
+          ...(res?.target
+            ? {
+                slide:
+                  P.getSlides(env.pres()).findIndex(
+                    (s) => P.getSlidePartName(s) === res.target.part,
+                  ) + 1,
+                ids: res.target.ids,
+              }
+            : {}),
         };
       },
     };

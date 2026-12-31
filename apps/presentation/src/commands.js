@@ -1,5 +1,11 @@
 import { TOOLS } from "./app-tools.js";
-import { P } from "./model.js";
+import {
+  CHART_ARGS,
+  chartSpec,
+  ignoredFields,
+} from "./charts/chart-options.js";
+import { P, THEMES } from "./model.js";
+import { checkSlide } from "./slide-check.js";
 
 const toolIds = {
   get_presentation: "file.outline",
@@ -27,6 +33,10 @@ const toolIds = {
   reorder_objects: "arrange.reorder",
 };
 
+// The commands' own names, in text written for the tools behind them.
+const commandNames = (text) =>
+  text.replace(/\b[a-z]+_[a-z_]+\b/g, (name) => toolIds[name] ?? name);
+
 function distance(a, b) {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (const c of a) {
@@ -53,6 +63,134 @@ const frame = {
   name: "string?",
 };
 
+// Chart fields that do not exist would otherwise vanish without a word.
+function unused(spec, shape) {
+  const ignored = ignoredFields(spec, P.getShapeChartSpec(shape));
+  return ignored.length
+    ? {
+        ignored,
+        hint: "These chart fields had no effect. Field names are in app_help topic media-charts.",
+      }
+    : {};
+}
+
+async function editChart(
+  env,
+  { slide = env.slideIndex() + 1, id, ...options },
+) {
+  const { result } = await env.edit((pres) => {
+    const target = P.getSlides(pres)[slide - 1];
+    const shape = target && P.findShapeById(target, Number(id));
+    if (!shape || !P.isChartShape(shape))
+      throw new Error(
+        `Slide ${slide} has no chart with id ${id}. slide.read lists the ids.`,
+      );
+    const spec = chartSpec(options, env.theme(), P.getShapeChartSpec(shape));
+    P.setChartSpec({ shape, spec }, spec);
+    return { slide, ids: [Number(id)], ...unused(spec, shape) };
+  });
+  return { changed: true, ...result };
+}
+
+const OBJECTS = ["text", "shape", "line", "table", "chart", "image"];
+
+// Whole slides in one call. A mistake anywhere takes back what the call
+// added, so it can be corrected and sent again.
+async function buildSlides(ctx, exec, { slides, theme, replace }) {
+  const count = () => P.getSlides(ctx.pres()).length;
+  if (!Array.isArray(slides) || !slides.length)
+    throw new Error(
+      'slide.build needs slides: [{ layout, title, notes, objects: [{ type: "text", ... }] }].',
+    );
+  const before = count();
+  const ignored = [];
+  if (theme) await exec("format.theme", { theme });
+  const built = [];
+  try {
+    for (const [
+      i,
+      { objects = [], background, transition, ...page },
+    ] of slides.entries()) {
+      const where = `slides[${i}]`;
+      const step = async (label, run) => {
+        try {
+          return await run();
+        } catch (error) {
+          throw new Error(`${label}: ${error.message}`);
+        }
+      };
+      const number = before + i + 1;
+      await step(where, () =>
+        exec("slide.add", { layout: "blank", ...page, position: number }),
+      );
+      if (background || transition)
+        await step(where, () =>
+          exec("slide.properties", {
+            slides: [number],
+            background,
+            transition,
+          }),
+        );
+      if (!Array.isArray(objects))
+        throw new Error(`${where}.objects must be a list.`);
+      const ids = [];
+      for (const [k, { type, ...args } = {}] of objects.entries())
+        await step(`${where}.objects[${k}] (${type})`, async () => {
+          if (!OBJECTS.includes(type))
+            throw new Error(`type must be one of ${OBJECTS.join(", ")}.`);
+          const made = await exec(`insert.${type}`, { ...args, slide: number });
+          ids.push(...made.ids);
+          if (made.ignored)
+            ignored.push(
+              `${where}.objects[${k}] ignored ${made.ignored.join(", ")}`,
+            );
+        });
+      built.push({ slide: replace ? i + 1 : number, objectIds: ids });
+    }
+  } catch (error) {
+    const added = Array.from(
+      { length: count() - before },
+      (_, i) => before + i + 1,
+    );
+    if (added.length) await exec("slide.delete", { slides: added });
+    throw new Error(
+      `${error.message} Nothing was added; correct it and send the call again.`,
+    );
+  }
+  if (replace)
+    await exec("slide.delete", {
+      slides: Array.from({ length: before }, (_, i) => i + 1),
+    });
+  // The slides printed the numbers they had before the old ones went.
+  if (replace && before)
+    await ctx.edit((pres) => {
+      for (const { slide } of built)
+        for (const shape of P.getSlideShapes(P.getSlides(pres)[slide - 1]))
+          if (P.getShapeName(shape) === "Slide number")
+            P.setShapeText(shape, String(slide).padStart(2, "0"));
+    });
+  await exec("edit.select", { slide: built[0].slide });
+  return {
+    changed: true,
+    slideCount: count(),
+    built,
+    problems: checkSlides(
+      ctx.pres(),
+      built.map((s) => s.slide),
+    ),
+    ...(ignored.length ? { ignored } : {}),
+  };
+}
+
+function checkSlides(pres, numbers) {
+  const all = P.getSlides(pres);
+  return (numbers ?? all.map((_, i) => i + 1)).flatMap((n) => {
+    if (!all[n - 1])
+      throw new Error(`There is no slide ${n}; the deck has ${all.length}.`);
+    return checkSlide(pres, all[n - 1], n);
+  });
+}
+
 async function insertMedia(env, args, image) {
   const {
     slide = env.slideIndex() + 1,
@@ -76,34 +214,22 @@ async function insertMedia(env, args, image) {
     h: P.inches(h),
     name,
   };
-  const {
-    path,
-    fit,
-    kind,
-    categories,
-    series,
-    title,
-    spec = { kind, categories, series, title },
-  } = args;
+  const { path, fit = "contain" } = args;
+  let spec;
   let bytes;
   if (image) {
     if (typeof path !== "string" || !path.startsWith("/"))
       throw new Error(
         'insert.image requires a cloud path such as "/Pictures/photo.png".',
       );
-    if (fit !== undefined && !["contain", "fill"].includes(fit))
+    if (!["contain", "fill"].includes(fit))
       throw new Error("Use fit 'contain' or 'fill'.");
     const file = await env.fs.read(path);
     bytes = new Uint8Array(file?.arrayBuffer ? await file.arrayBuffer() : file);
     if (!bytes.length) throw new Error("The image file is empty.");
-  } else if (
-    !spec?.kind ||
-    !Array.isArray(spec.series) ||
-    !spec.series.length
-  ) {
-    throw new Error(
-      "insert.chart requires kind and a non-empty series array, directly or inside spec.",
-    );
+  } else {
+    const { slide, x, y, w, h, name, spec: native, ...options } = args;
+    spec = chartSpec({ ...native, ...options }, env.theme());
   }
   const { applied, result } = await env.edit((current) => {
     // The user may have changed decks or reordered slides during the cloud read.
@@ -115,7 +241,13 @@ async function insertMedia(env, args, image) {
     const shape = image
       ? P.addSlideImage(slides[index], bytes, { ...bounds, fit })
       : P.addSlideChart(slides[index], { ...bounds, spec });
-    return { slide: index + 1, shapeId: P.getShapeId(shape) };
+    const id = P.getShapeId(shape);
+    return {
+      slide: index + 1,
+      shapeId: id,
+      ids: [id],
+      ...(image ? {} : unused(spec, shape)),
+    };
   });
   if (!applied)
     throw new Error(
@@ -141,6 +273,28 @@ export function createPresentationCommands(ctx) {
     { path: "string?", name: "string?" },
     ({ path, name }) => ctx.saveToCloud(path || name),
   );
+  add(
+    "file.new",
+    "Close the open presentation, saving its edits, and start a blank one.",
+    { name: "string?", theme: Object.keys(THEMES).join("|") + "?" },
+    async ({ name, theme = "studio" }) => {
+      if (!THEMES[theme])
+        throw new Error(
+          `theme must be one of ${Object.keys(THEMES).join(", ")}.`,
+        );
+      await ctx.newDeck(name, theme);
+      return ctx.overview();
+    },
+  );
+  add(
+    "file.check",
+    "List text that overflows its box, objects off the slide and overlapping content.",
+    { slides: "integer[]? (default every slide)" },
+    ({ slides }) => {
+      const problems = checkSlides(ctx.pres(), slides);
+      return { problems, clean: !problems.length };
+    },
+  );
   for (const action of ["undo", "redo"]) {
     add(
       "edit." + action,
@@ -162,30 +316,53 @@ export function createPresentationCommands(ctx) {
   for (const {
     function: { name, description, parameters },
   } of TOOLS) {
+    const schemas = JSON.parse(
+      commandNames(JSON.stringify(parameters.properties)),
+    );
     const args = Object.fromEntries(
-      Object.entries(parameters.properties).map(([key, schema]) => [
+      Object.entries(schemas).map(([key, schema]) => [
         key,
         { ...schema, required: parameters.required.includes(key) },
       ]),
     );
-    add(toolIds[name], description, args, async (input) => {
+    add(toolIds[name], commandNames(description), args, async (input) => {
       const { ok, ...result } = await ctx.tool(name, input);
-      if (!ok) throw new Error(result.content);
+      if (!ok)
+        throw new Error(commandNames(result.content).replace(/^Error: /, ""));
       return result;
     });
   }
   add(
+    "slide.build",
+    "Add whole slides with their objects in one call, then check them.",
+    {
+      slides:
+        "{ ...slide.add fields, background?, transition?, objects?: { type: text|shape|line|table|chart|image, ...arguments of insert.<type> without slide }[] }[]",
+      theme: Object.keys(THEMES).join("|") + "?",
+      replace:
+        "true deletes the slides that were there before (default false: append)",
+    },
+    (args) => buildSlides(ctx, exec, args),
+  );
+  add(
     "insert.chart",
-    "Insert an editable chart in inches as one undo step.",
+    "Insert an editable chart in inches as one undo step. Any other ChartSpec field may be added at the top level.",
     {
       ...frame,
-      kind: "column|bar|line|pie|doughnut|area|scatter|radar|bubble",
-      categories: "string[]",
-      series: "{name, values: (number|null)[]}[]",
-      title: "string?",
-      spec: "Alternatively pass a native ChartSpec instead of top-level chart fields.",
+      ...CHART_ARGS,
+      spec: "A native ChartSpec, instead of the fields above.",
     },
     (args) => insertMedia(ctx, args, false),
+  );
+  add(
+    "edit.chart",
+    "Change a chart's data or look. Give only the fields to change.",
+    {
+      slide: frame.slide,
+      id: "The chart's id, as slide.read lists it.",
+      ...CHART_ARGS,
+    },
+    (args) => editChart(ctx, args),
   );
   add(
     "insert.image",
@@ -193,7 +370,7 @@ export function createPresentationCommands(ctx) {
     {
       ...frame,
       path: "required cloud file path",
-      fit: "contain|fill?",
+      fit: "contain|fill? (default contain, keeping proportions)",
     },
     (args) => insertMedia(ctx, args, true),
   );
@@ -278,10 +455,14 @@ export function createPresentationCommands(ctx) {
     "from",
     ["beginning", "current"],
     async (from) => {
+      // Resolves when the show is up; it covers the editor until view.endShow.
       await ctx.present({ from });
       return { from };
     },
   );
+  add("view.endShow", "Leave the running slide show.", {}, () => ({
+    wasRunning: ctx.endShow(),
+  }));
   const items = [
     "thumbnails",
     "notes",
@@ -387,6 +568,14 @@ export function createPresentationCommands(ctx) {
         `Unknown command "${id}". Did you mean ${suggestions.join(", ")}? Available groups: ${groups.join(", ")}. Search with app.commands("<keyword>").`,
       );
     }
+    // Chart commands take any ChartSpec field and report the ones unused.
+    const unknown = id.endsWith(".chart")
+      ? []
+      : Object.keys(args || {}).filter((key) => !(key in cmd.args));
+    if (unknown.length)
+      throw new Error(
+        `${id} has no argument ${unknown.join(", ")}. It takes ${Object.keys(cmd.args).join(", ") || "none"}.`,
+      );
     const result = await cmd.run(args || {});
     return { ok: true, id, ...result };
   }

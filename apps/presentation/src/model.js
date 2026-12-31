@@ -365,6 +365,8 @@ function dressDesignedSlide(
       22,
       contrast,
     );
+  } else if (layout === "canvas") {
+    heading(slide, content.title, 0.8, 0.9, 11.7, 0.65, 28, t.ink, true);
   } else if (layout === "columns") {
     heading(
       slide,
@@ -426,7 +428,7 @@ function dressDesignedSlide(
     9,
     footerColor,
   );
-  text(
+  const number = text(
     slide,
     String(content.number || P.getSlides(pres).length).padStart(2, "0"),
     11.85,
@@ -436,6 +438,7 @@ function dressDesignedSlide(
     9,
     footerColor,
   );
+  P.renameShape(number, "Slide number");
   if (titled) markForReading(slide, title);
   // Template geometry follows the imported deck's aspect ratio.
   const size = P.getSlideSize(pres);
@@ -1244,6 +1247,38 @@ function textFit(pres, shape, scale, reduction) {
     text: bottom - top,
     box: input.boxHpx,
     emuPerPx: rect.h / input.boxHpx || 9525,
+  };
+}
+// Where the shape's text lies on the slide, in EMU, and how far it runs past
+// its box's top and bottom; null for text not laid out in plain lines.
+export function textExtent(pres, shape) {
+  const params = P.getShapeTextAutoFitParams(shape);
+  const fit = textFit(
+    pres,
+    shape,
+    params?.fontScale ?? 1,
+    params?.lnSpcReduction ?? 0,
+  );
+  const bounds = P.getShapeBoundsResolved(pres, shape);
+  if (!fit || !bounds) return null;
+  const h = Math.round(fit.text * fit.emuPerPx);
+  const inset = bounds.h - fit.box * fit.emuPerPx;
+  const anchor = P.getShapeTextAnchor(shape) ?? "top";
+  const room = bounds.h - h;
+  return {
+    x: bounds.x,
+    y: Math.round(
+      bounds.y +
+        (anchor === "center"
+          ? room / 2
+          : anchor === "bottom"
+            ? room - inset / 2
+            : inset / 2),
+    ),
+    w: bounds.w,
+    h,
+    needed: Math.round(h + inset),
+    over: Math.round((fit.text - fit.box) * fit.emuPerPx),
   };
 }
 // The font scales and line spacing reductions Shrink text on overflow tries
