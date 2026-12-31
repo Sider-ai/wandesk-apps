@@ -4,7 +4,7 @@
 import { app } from '../app/app';
 import type { BezierPoint, MeshData, ShapeKey, Spline, SplinePoint } from '../data/types';
 import { defaultGPStyle } from '../greasepencil/data';
-import { MeshStruct, ObjectStruct, bpyData, dataRecord, uniqueName, wrapId } from './api';
+import { IDMaterials, ID_MIXINS, MeshStruct, ObjectStruct, bpyData, dataRecord, uniqueName, wrapId } from './api';
 import { insertKey } from './api_anim';
 import { PropCollection, Struct, arrayFactories, boundVector, kwMethod, mixin, proxify, pyError, toPlain, touched, expectId, type Raw } from './rna';
 
@@ -29,6 +29,16 @@ arrayFactories.unshift(
   { match: /^bpy\.data\.curves\[\]\.splines\[\]\.bezier_points$/, make: () => bezierPoint() },
   { match: /^bpy\.data\.curves\[\]\.splines\[\]\.points$/, make: () => nurbsPoint() },
 );
+
+/** Material slots of curves and text: append / pop / clear, like a mesh. */
+class CurveMaterials {
+  get materials() {
+    const id = (this as unknown as { __id: string }).__id;
+    const curve = () => app.doc.curves[id];
+    return new IDMaterials(curve, `bpy.data.curves[${q(curve()?.name ?? '?')}].materials`);
+  }
+}
+(ID_MIXINS.curves ??= []).push(CurveMaterials);
 
 // ---------------------------------------------------------------------------
 // shape keys

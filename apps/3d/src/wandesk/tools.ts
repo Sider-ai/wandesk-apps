@@ -26,7 +26,7 @@ export interface ToolResult {
   /** The document changed. */
   changed?: boolean;
   /** A screenshot (data URL) the model should look at. */
-  image?: string;
+  dataUrl?: string;
 }
 
 export const VIEWS = ['CURRENT', 'FRONT', 'BACK', 'LEFT', 'RIGHT', 'TOP', 'BOTTOM', 'ISOMETRIC', 'CAMERA'] as const;
@@ -482,8 +482,8 @@ export const TOOLS: ToolDef[] = [
     }),
     ui: true,
     run: async (a, h) => {
-      const image = await h.ui!.capture(viewOptions(a));
-      return { ok: true, content: 'Screenshot taken; it follows.', image };
+      const dataUrl = await h.ui!.capture(viewOptions(a));
+      return { ok: true, content: 'Screenshot taken; it follows.', dataUrl };
     },
   },
   {

@@ -73,7 +73,8 @@ export class RenderEngine {
       antialias: prefs.viewport_aa !== 'OFF',
       alpha: false,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: false,
+      // screenshots for the assistant read this canvas after the frame was shown
+      preserveDrawingBuffer: true,
       stencil: true,
     });
     this.renderer.outputColorSpace = SRGBColorSpace;

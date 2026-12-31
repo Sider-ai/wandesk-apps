@@ -1228,7 +1228,7 @@ class MeshUVLayers extends PropCollection<unknown> {
 kwMethod(MeshUVLayers.prototype, 'new', ['name', 'do_init']);
 
 /** Material slots of mesh/curve data: append / pop / clear. */
-class IDMaterials extends PropCollection<unknown> {
+export class IDMaterials extends PropCollection<unknown> {
   constructor(
     readonly owner: () => { materials: (ID | null)[] },
     path: string,
