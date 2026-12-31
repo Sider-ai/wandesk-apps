@@ -69,7 +69,7 @@ function unused(spec, shape) {
   return ignored.length
     ? {
         ignored,
-        hint: "These chart fields had no effect. Field names are in app_help topic media-charts.",
+        note: "These chart fields had no effect. Field names are in app_help topic media-charts.",
       }
     : {};
 }

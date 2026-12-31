@@ -110,6 +110,30 @@ function sameEnds(a, b) {
   while (tail && (inside(a, a.length - tail) || inside(b, b.length - tail))) tail--;
   return [head, tail];
 }
+/**
+ * What turns `a` into `b`: [[from in a, to in a, from in b, to in b], ...], in whole words. Unchanged words between
+ * two changes are left alone, so they keep their own formatting. Texts with little in common are one change.
+ */
+function changesBetween(a, b) {
+  const [head, tail] = sameEnds(a, b), one = [[head, a.length - tail, head, b.length - tail]];
+  const split = text => text.match(/[\u2e80-\u9fff]|[\p{L}\p{M}\p{N}\ud800-\udfff]+|[^]/gu) ?? [];
+  const x = split(a.slice(head, a.length - tail)), y = split(b.slice(head, b.length - tail)), n = y.length + 1;
+  if (!x.length || !y.length || x.length * y.length > 4e6) return one;
+  const same = new Uint32Array((x.length + 1) * n);
+  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) same[i * n + j] = x[i] === y[j] ? same[(i + 1) * n + j + 1] + 1 : Math.max(same[(i + 1) * n + j], same[i * n + j + 1]);
+  if (same[0] * 2 < Math.min(x.length, y.length)) return one;
+  const changes = []; let i = 0, j = 0, from = head, to = head;
+  while (i < x.length || j < y.length) {
+    if (i < x.length && j < y.length && x[i] === y[j]) { from += x[i++].length; to += y[j++].length; continue; }
+    const start = [from, to];
+    while ((i < x.length || j < y.length) && !(i < x.length && j < y.length && x[i] === y[j])) {
+      if (j >= y.length || (i < x.length && same[(i + 1) * n + j] >= same[i * n + j + 1])) from += x[i++].length;
+      else to += y[j++].length;
+    }
+    changes.push([start[0], from, start[1], to]);
+  }
+  return changes;
+}
 const indexOf = (model, id) => model.paragraphs.findIndex(p => p.id === id);
 function locatePlace(model, place) {
   const a = indexOf(model, place.first), b = indexOf(model, place.last);
@@ -127,9 +151,10 @@ export function applyEdits(model, plan) {
       if (former !== text) {
         // Only what differs is replaced: the rest keeps its formatting, and a tracked change shows the words that
         // changed. Tracked text that brings its own formatting goes in whole, beside the deleted text.
-        const whole = model.trackChanges && formatted, [head, tail] = whole ? [0, 0] : sameEnds(former, text);
-        model.select(start + head, end - tail); model.replace(text.slice(head, text.length - tail));
-        end = Math.max(start, model.selection.focus + tail);
+        const whole = model.trackChanges && formatted, before = model.text.length;
+        // From the last to the first, so that the places still to come do not move.
+        for (const [a, b, c, d] of whole ? [[0, former.length, 0, text.length]] : changesBetween(former, text).reverse()) { model.select(start + a, start + b); model.replace(text.slice(c, d)); }
+        end = Math.max(start, end + model.text.length - before);
         if (whole) from = end - text.length;
       }
       if (formatted) for (const line of runs) {

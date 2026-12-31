@@ -65,7 +65,7 @@ function collect(dir) {
         } else {
           const s = node.text;
           // Command argument schemas describe types and IDs, not visible labels.
-          if (file === "src/commands.js" && ts.isPropertyAssignment(node.parent)) {
+          if (ts.isPropertyAssignment(node.parent)) {
             const field = node.parent.name.getText(ast);
             if (field === "title" && /^(?:string|text)\?$/.test(s)) return;
           }

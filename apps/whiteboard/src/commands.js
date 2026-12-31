@@ -1060,7 +1060,7 @@ export function createWhiteboardCommands(ctx) {
   }
 
   const items =
-    "Array of up to 200 {id?, type: note|rect|ellipse|text|arrow|shape name, x?, y?, w?, h?, text?, color?: #RRGGBB, fontSize?}; an arrow takes {startId, endId, lineType?, lineWidth?: 1..12, lineStyle?: solid|dashed|dotted, text?} instead of coordinates to join two items by ID";
+    "Array of up to 200 {id?, type: note|rect|ellipse|text|arrow|shape name, x?, y?, w?, h?, text?, color?: #RRGGBB, textColor?: #RRGGBB, fontSize?}; an arrow takes {startId, endId, lineType?, lineWidth?: 1..12, lineStyle?: solid|dashed|dotted, text?} instead of coordinates to join two items by ID";
   add(
     "file.overview",
     "Inspect the open board, item IDs, coordinates, zoom and history.",
@@ -1131,7 +1131,7 @@ export function createWhiteboardCommands(ctx) {
     "Update items or connectors by ID.",
     {
       updates:
-        "Array of {id, x?, y?, w?, h?, text?, color?, fontSize?, shape?, lineType?, lineWidth?, lineStyle?, startCap?, endCap?, startId?, endId?}",
+        "Array of {id, x?, y?, w?, h?, text?, color?, textColor?, fontSize?, shape?, lineType?, lineWidth?, lineStyle?, startCap?, endCap?, startId?, endId?}",
     },
     ({ updates }) => {
       if (!Array.isArray(updates)) throw new Error("Provide an updates array.");
@@ -1223,20 +1223,20 @@ export function createWhiteboardCommands(ctx) {
   );
   add(
     "format.items",
-    "Set color or font size across items.",
-    { ids, color: "#RRGGBB?", fontSize: "10..72?" },
-    ({ ids, color, fontSize }) => {
-      if (color === undefined && fontSize === undefined)
-        throw new Error("Provide color or fontSize.");
-      if (color !== undefined && !/^#[\da-f]{6}$/i.test(color))
-        throw new Error("Use #RRGGBB for color.");
+    "Set color, text color or font size across items.",
+    { ids, color: "#RRGGBB?", textColor: "#RRGGBB?", fontSize: "10..72?" },
+    ({ ids, color, textColor, fontSize }) => {
+      if ([color, textColor, fontSize].every((value) => value === undefined))
+        throw new Error("Provide color, textColor or fontSize.");
+      if ([color, textColor].some((value) => value !== undefined && !/^#[\da-f]{6}$/i.test(value)))
+        throw new Error("Use #RRGGBB for colors.");
       if (
         fontSize !== undefined &&
         (!Number.isFinite(fontSize) || fontSize < 10 || fontSize > 72)
       )
         throw new Error("Use fontSize 10..72.");
       return ctx.tool("update_items", {
-        updates: targets(ids).map(({ id }) => ({ id, color, fontSize })),
+        updates: targets(ids).map(({ id }) => ({ id, color, textColor, fontSize })),
       });
     },
   );

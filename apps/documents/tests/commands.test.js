@@ -83,6 +83,14 @@ test('table.format reaches the whole table, the header, a row or a column withou
   expect((await a.exec('doc.read')).blocks[1].size).toBe(15.5);
 });
 
+test('doc.edit keeps the formatting of unchanged words between two changes', async () => {
+  await a.exec('doc.edit', { edits: [{ paragraph: 2, text: '**第十五条** 从第 16 天起按第十四条标准的 80% 发放，逾期按第二十二条处理。' }] });
+  await a.exec('doc.edit', { edits: [{ paragraph: 2, text: '第十六条 从第 16 天起按第十五条标准的 80% 发放，逾期按第二十三条处理。' }] });
+  const block = (await a.exec('doc.read')).blocks[2];
+  expect(block.text).toBe('第十六条 从第 16 天起按第十五条标准的 80% 发放，逾期按第二十三条处理。');
+  expect(block.mixed.filter(r => r.bold).map(r => r.text)).toEqual(['第十六条']);
+});
+
 test('doc.edit changes only what it names, and all of it or nothing', async () => {
   const before = await texts();
   await expect(a.exec('doc.edit', { edits: [{ paragraph: 2, text: 'Broken' }, { table: 1, row: 99, column: 1, text: 'x' }] })).rejects.toThrow(/edits\[1\]: row 99 does not exist.*Nothing was changed/);

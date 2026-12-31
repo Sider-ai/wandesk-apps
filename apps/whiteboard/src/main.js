@@ -11672,6 +11672,11 @@ try {
     if (Number.isFinite(Number(lineWidth ?? NaN))) item.lineWidth = Math.min(12, Math.max(1, Number(lineWidth)));
     if (["solid", "dashed", "dotted"].includes(lineStyle)) item.lineStyle = lineStyle;
   };
+  // The color of a text is that of its letters; elsewhere textColor sets them apart from the fill.
+  const setTextColor = (item, { color, textColor }) => {
+    const letters = textColor ?? (item.type === "text" ? color : null);
+    if (/^#[\da-f]{6}$/i.test(letters ?? "")) item.textColor = letters;
+  };
   const WB_LINE_TYPES = new Set(["straight", "elbow", "curved"]);
   const WB_CAPS = new Set(["none", "arrow"]);
   const WB_COLORS = {
@@ -11715,6 +11720,7 @@ try {
       color,
     };
     if (type === "rect" && customShape) item.shape = customShape;
+    setTextColor(item, raw ?? {});
     if (type === "arrow") {
       if (WB_LINE_TYPES.has(raw?.lineType)) item.lineType = raw.lineType;
       setLineLook(item, raw);
@@ -11811,7 +11817,8 @@ try {
           y: i.y,
           w: i.w,
           h: i.h,
-          color: i.color,
+          color: (i.type === "text" && i.textColor) || i.color,
+          textColor: i.type === "text" ? undefined : i.textColor || undefined,
           text: i.text,
           fontSize: i.fontSize,
           lineType: i.lineType,
@@ -11913,6 +11920,7 @@ try {
             item.text = u.text.slice(0, 4000);
           }
           if (typeof u.color === "string" && /^#[\da-f]{6}$/i.test(u.color)) item.color = u.color;
+          setTextColor(item, u);
           if (u.fontSize != null && Number.isFinite(Number(u.fontSize))) {
             item.fontSize = Math.min(72, Math.max(10, Math.round(Number(u.fontSize))));
           }

@@ -9,7 +9,7 @@ Use `await app.exec(id, args)` inside asynchronous `app_run` code. Commands thro
 - Join two items by ID: `{type:"arrow", startId, endId, lineType:"elbow", text:"yes"}`. Ends land on the item borders and follow when an item moves. Give nodes an `id` first. Prefer this to coordinates in every diagram. Set `color`, `lineWidth` (1 to 12, default 2.5) and `lineStyle` (`solid`, `dashed`, `dotted`) to make a path stand out.
 - An `elbow` turns halfway between the two ends. Lines do not route around other items: place the nodes in columns by order, 120 px or more apart, so that no node lies between two joined ones, and give long links a free lane above or below.
 - A free `arrow` runs from (x, y) to (x + w, y + h). Supply all four numbers. Signed offsets allow reverse arrows. Use `lineType` of `straight` (default), `elbow`, or `curved`. Each cap accepts `none` or `arrow`. Defaults are `startCap: "none"` and `endCap: "arrow"`.
-- Use `color` in `#RRGGBB`. Default fills are note `#fef08a`, rect `#dbeafe`, and ellipse `#dcfce7`. Default text and arrow color fields are `#0f172a` and `#475569`.
+- Use `color` in `#RRGGBB`: the fill of notes and shapes, the letters of a `text`, the line of an arrow. `textColor` sets the letters inside a note or shape. Default fills are note `#fef08a`, rect `#dbeafe`, and ellipse `#dcfce7`. Default text and arrow color fields are `#0f172a` and `#475569`.
 - Light and dark canvas backgrounds are `#f3f4f6` and `#19212d`. Template fills include `#f6e7a4`, `#d9e9d2`, `#dce5f7`, `#eadcf0`, `#f3d6c8`, and `#ffffff`. Template stroke colors include `#a2aaa0` and `#337ab7`.
 - Set `fontSize` in whole pixels from 10 to 72. Defaults are 28 for text, 16 for arrow labels, and 19 for notes and shapes.
 
