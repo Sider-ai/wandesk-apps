@@ -511,3 +511,104 @@ export function glyphStrokes(cp) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Characters the stroke font lacks (Chinese, Japanese, Korean and others) are
+// drawn as the outlines of a light system font.
+
+const EM_PX = 72;
+/** Em size in glyph units, so ideographs stand about as tall as capitals. */
+const EM = 1.18;
+const FAMILIES = '"PingFang SC", "Microsoft YaHei Light", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif';
+const outlines = new Map();
+let context;
+
+/** Outline glyph { strokes: number[][], advance } of a code point, or null where the box is drawn instead. */
+export function outlineGlyph(cp) {
+  if (!outlines.has(cp)) outlines.set(cp, traceGlyph(cp));
+  return outlines.get(cp);
+}
+
+function traceGlyph(cp) {
+  if (typeof OffscreenCanvas === 'undefined') return null;
+  const size = EM_PX * 1.5;
+  context ??= new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true });
+  const c = context;
+  const ch = String.fromCodePoint(cp);
+  c.font = `300 ${EM_PX}px ${FAMILIES}`;
+  const advance = c.measureText(ch).width;
+  if (!(advance > 0) || advance > size) return null;
+  const [ox, oy] = [Math.floor((size - advance) / 2), Math.round(EM_PX * 1.1)];
+  c.clearRect(0, 0, size, size);
+  c.fillText(ch, ox, oy);
+  const px = c.getImageData(0, 0, size, size).data;
+  const k = EM / EM_PX;
+  const strokes = contours((x, y) => px[(y * size + x) * 4 + 3], size)
+    // Baseline of ideographs sits a little above their lowest ink.
+    .map((ring) => simplify(ring, 0.3).map((v, i) => (i % 2 ? (oy - v) * k + 0.04 : (v - ox) * k)));
+  return strokes.length ? { strokes, advance: advance * k } : null;
+}
+
+/** Closed rings (first point repeated) along the half-ink level of an image, by marching squares. */
+function contours(ink, size) {
+  const LEVEL = 128;
+  const next = new Map();
+  const cut = (a, b) => (LEVEL - a) / (b - a);
+  for (let y = 0; y < size - 1; y++) {
+    for (let x = 0; x < size - 1; x++) {
+      const [a, b, c, d] = [ink(x, y), ink(x + 1, y), ink(x + 1, y + 1), ink(x, y + 1)];
+      const code = (a >= LEVEL ? 1 : 0) | (b >= LEVEL ? 2 : 0) | (c >= LEVEL ? 4 : 0) | (d >= LEVEL ? 8 : 0);
+      if (code === 0 || code === 15) continue;
+      const side = {
+        t: () => [`h${x},${y}`, x + cut(a, b), y],
+        r: () => [`v${x + 1},${y}`, x + 1, y + cut(b, c)],
+        b: () => [`h${x},${y + 1}`, x + cut(d, c), y + 1],
+        l: () => [`v${x},${y}`, x, y + cut(a, d)],
+      };
+      // Each pair is walked with the ink on the same hand, so rings close.
+      for (const pair of ['', 'lt', 'tr', 'lr', 'rb', 'ltrb', 'tb', 'lb', 'bl', 'bt', 'trbl', 'br', 'rl', 'rt', 'tl'][code].match(/../g)) {
+        const [from, to] = [side[pair[0]](), side[pair[1]]()];
+        next.set(from[0], { to: to[0], x: from[1], y: from[2] });
+      }
+    }
+  }
+  const rings = [];
+  while (next.size) {
+    const ring = [];
+    let [key, p] = next.entries().next().value;
+    while (p) {
+      next.delete(key);
+      ring.push(p.x, p.y);
+      key = p.to;
+      p = next.get(key);
+    }
+    ring.push(ring[0], ring[1]);
+    if (ring.length > 8) rings.push(ring);
+  }
+  return rings;
+}
+
+/** Drop points closer than tol to the line between the points kept around them. */
+function simplify(pts, tol) {
+  const n = pts.length / 2;
+  const keep = new Uint8Array(n);
+  const mid = n >> 1;
+  keep[0] = keep[mid] = keep[n - 1] = 1;
+  const spans = [[0, mid], [mid, n - 1]];
+  while (spans.length) {
+    const [i, j] = spans.pop();
+    const [ax, ay] = [pts[2 * i], pts[2 * i + 1]];
+    const [dx, dy] = [pts[2 * j] - ax, pts[2 * j + 1] - ay];
+    const l = Math.hypot(dx, dy) || 1;
+    let far = tol, at = 0;
+    for (let m = i + 1; m < j; m++) {
+      const e = Math.abs((pts[2 * m] - ax) * dy - (pts[2 * m + 1] - ay) * dx) / l;
+      if (e > far) [far, at] = [e, m];
+    }
+    if (at) {
+      keep[at] = 1;
+      spans.push([i, at], [at, j]);
+    }
+  }
+  return pts.filter((_, i) => keep[i >> 1]);
+}

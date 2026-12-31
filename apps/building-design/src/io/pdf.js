@@ -60,6 +60,7 @@ export class PdfPage {
   }
 
   text(at, str, sizeMM, rot = 0, align = 'left', bold = false) {
+    if ([...str].some((ch) => ch.codePointAt(0) > 255 && ch !== '–' && ch !== '—')) return this.drawnText(at, str, sizeMM, rot, align, bold);
     const s = sizeMM * MM;
     const w = approxWidth(str, s);
     const dx = align === 'center' ? -w / 2 : align === 'right' ? -w : 0;
@@ -68,6 +69,32 @@ export class PdfPage {
     const x = at[0] * MM + dx * c - (-s * 0.35) * sn;
     const y = at[1] * MM + dx * sn + (-s * 0.35) * c;
     this.ops.push(`BT /${bold ? 'F2' : 'F1'} ${n(s)} Tf ${n(c)} ${n(sn)} ${n(-sn)} ${n(c)} ${n(x)} ${n(y)} Tm ${pdfString(str)} Tj ET`);
+  }
+
+  /** Text the standard fonts lack (such as Chinese), stamped in the current fill colour from a drawn mask. */
+  drawnText(at, str, sizeMM, rot, align, bold) {
+    const px = 96;
+    const font = `${bold ? 600 : 400} ${px}px Helvetica, Arial, sans-serif`;
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    ctx.font = font;
+    const w = Math.ceil(ctx.measureText(str).width) + 8;
+    const h = Math.ceil(px * 1.4);
+    ctx.canvas.width = w;
+    ctx.canvas.height = h;
+    ctx.font = font;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(str, 4, h / 2);
+    const { data } = ctx.getImageData(0, 0, w, h);
+    const row = Math.ceil(w / 8);
+    const mask = new Uint8Array(row * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 127) mask[y * row + (x >> 3)] |= 128 >> (x & 7);
+    const name = `Im${this.images.length + 1}`;
+    this.images.push({ name, mask, wPx: w, hPx: h });
+    const k = (sizeMM * MM) / px;
+    const dx = align === 'center' ? -w / 2 : align === 'right' ? -w : 0;
+    const c = Math.cos(rot) * k;
+    const s = Math.sin(rot) * k;
+    this.ops.push(`q ${n(w * c)} ${n(w * s)} ${n(-h * s)} ${n(h * c)} ${n(at[0] * MM + dx * c + (h / 2) * s)} ${n(at[1] * MM + dx * s - (h / 2) * c)} cm /${name} Do Q`);
   }
 
   /** JPEG bytes placed in a rectangle (mm). */
@@ -100,7 +127,9 @@ export function buildPdf(pages, title = 'Drawing') {
   for (const p of pages) {
     const xo = [];
     for (const im of p.images) {
-      const id = add({ dict: `<< /Type /XObject /Subtype /Image /Width ${im.wPx} /Height ${im.hPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpeg.length} >>`, bytes: im.jpeg });
+      const id = im.mask
+        ? add({ dict: `<< /Type /XObject /Subtype /Image /ImageMask true /Width ${im.wPx} /Height ${im.hPx} /BitsPerComponent 1 /Decode [1 0] /Length ${im.mask.length} >>`, bytes: im.mask })
+        : add({ dict: `<< /Type /XObject /Subtype /Image /Width ${im.wPx} /Height ${im.hPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpeg.length} >>`, bytes: im.jpeg });
       xo.push(`/${im.name} ${id} 0 R`);
     }
     const gs = p.gstates ? [...p.gstates].map(([k, a]) => `/${k} << /Type /ExtGState /ca ${n(a)} /CA ${n(a)} >>`).join(' ') : '';
@@ -110,7 +139,7 @@ export function buildPdf(pages, title = 'Drawing') {
     pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${n(p.w * MM)} ${n(p.h * MM)}] /Resources ${res} /Contents ${cid} 0 R >>`));
   }
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map((i) => `${i} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
-  const info = add(`<< /Title ${pdfString(title)} /Producer (Building Design) >>`);
+  const info = add(`<< /Title <FEFF${[...title].flatMap((ch) => ch.split('')).map((u) => u.charCodeAt(0).toString(16).padStart(4, '0')).join('')}> /Producer (Building Design) >>`);
   const catalog = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
   const chunks = [enc.encode('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')];
   let offset = chunks[0].length;

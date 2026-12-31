@@ -14,6 +14,7 @@ import {
   ADVANCES,
   COORDS,
   DESCENDER,
+  FALLBACK_GLYPH,
   GLYPH_STROKES,
   MONO_ADVANCE,
   MONO_SCALE,
@@ -21,6 +22,7 @@ import {
   SPACE_GLYPH,
   STROKE_STARTS,
   glyphIndex,
+  outlineGlyph,
 } from './font.js';
 
 /** Baseline-to-baseline distance of mtext lines, in text heights. */
@@ -57,13 +59,20 @@ function codeAt(s, i) {
   return c;
 }
 
+/** Advance of a code point in glyph units; outline glyphs keep their own in the mono variant. */
+function advanceOf(cp, mono) {
+  const g = glyphIndex(cp);
+  const outline = g === FALLBACK_GLYPH ? outlineGlyph(cp) : null;
+  return outline ? outline.advance : mono ? MONO_ADVANCE : ADVANCES[g];
+}
+
 /** Sum of advances of a decoded string in glyph units. */
 function advanceUnits(s, mono) {
   let w = 0;
   for (let i = 0; i < s.length; i++) {
     const cp = codeAt(s, i);
     if (cp > 0xffff) i++;
-    w += mono ? MONO_ADVANCE : ADVANCES[glyphIndex(cp)];
+    w += advanceOf(cp, mono);
   }
   return w;
 }
@@ -103,6 +112,21 @@ function emit(s, mono, a, b, c, d, e, f, out) {
     const cp = codeAt(s, i);
     if (cp > 0xffff) i++;
     const g = glyphIndex(cp);
+    const outline = g === FALLBACK_GLYPH ? outlineGlyph(cp) : null;
+    if (outline) {
+      for (const ring of outline.strokes) {
+        const pts = new Array(ring.length);
+        for (let o = 0; o < ring.length; o += 2) {
+          const u = ring[o] + pen,
+            v = ring[o + 1];
+          pts[o] = a * u + c * v + e;
+          pts[o + 1] = b * u + d * v + f;
+        }
+        out.push(pts);
+      }
+      pen += outline.advance;
+      continue;
+    }
     const k1 = GLYPH_STROKES[g + 1];
     let sc = 1,
       sh = pen;
@@ -257,7 +281,7 @@ function wrapLines(str, limit, mono) {
         let piece = '',
           pw = 0;
         for (const ch of chars) {
-          const cw = mono ? MONO_ADVANCE : ADVANCES[glyphIndex(ch.codePointAt(0))];
+          const cw = advanceOf(ch.codePointAt(0), mono);
           if (piece && pw + cw > limit + eps) {
             texts.push(piece);
             widths.push(pw);

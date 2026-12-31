@@ -216,11 +216,9 @@ export function offsetPolygon(poly, d) {
     const a = p[(i - 1 + n) % n];
     const b = p[i];
     const c = p[(i + 1) % n];
-    const n1 = norm(perp(sub(b, a)));
-    const n2 = norm(perp(sub(c, b)));
     // Outward normals of a CCW polygon point to the right of travel.
-    const o1 = [n1[1], -n1[0]];
-    const o2 = [n2[1], -n2[0]];
+    const o1 = norm(perp(sub(a, b)));
+    const o2 = norm(perp(sub(b, c)));
     const l1a = add(a, scale(o1, d));
     const l2a = add(b, scale(o2, d));
     const hit = lineIntersect(l1a, sub(b, a), l2a, sub(c, b));

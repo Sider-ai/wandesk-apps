@@ -12,6 +12,7 @@ import {
   cloudList,
   cloudRead,
   cloudWrite,
+  cloudDelete,
   isExistsError,
   deviceOpen,
   download,
@@ -84,12 +85,23 @@ export async function confirmDiscard(app) {
   return save(app);
 }
 
+async function load(app, buffer, file) {
+  const doc = await decodeProject(buffer);
+  await recovery.delete(app.docId);
+  app.setDoc(doc, file);
+  if (file?.path) addRecent({ name: file.name, path: file.path, source: file.source });
+}
+
+/** Open a project file by its path; throws when it cannot be read. */
+export async function openPath(app, path) {
+  if (!(await save(app))) throw new Error('The open project could not be saved first');
+  const buffer = await cloudRead(path);
+  await load(app, buffer, { name: baseName(path), path, source: 'cloud' });
+}
+
 async function loadBuffer(app, buffer, file) {
   try {
-    const doc = await decodeProject(buffer);
-    await recovery.delete(app.docId);
-    app.setDoc(doc, file);
-    if (file?.path) addRecent({ name: file.name, path: file.path, source: file.source });
+    await load(app, buffer, file);
     toast(`Opened ${file?.name || 'project'}.`, { kind: 'success' });
     return true;
   } catch (err) {
@@ -242,7 +254,7 @@ async function writeCloud(app, path, name) {
       const moved = await wandesk.fs.rename(path, safeFileName(projectName) + NATIVE_EXT);
       path = moved.path;
       name = baseName(moved.name);
-      app.file = { ...app.file, name, path, projectName };
+      app.file = { ...app.file, name, path, projectName, draft: false };
       app.sync.attach(app.sync.base, null, true);
       addRecent({ name, path, source: 'cloud' });
     } catch (err) {
@@ -272,7 +284,8 @@ async function writeCloud(app, path, name) {
     }
     doc.markSaved(rev);
     if (doc !== app.doc) return true;
-    app.file = { ...app.file, name, path, projectName, source: 'cloud' };
+    // A file the app named by itself, until the user picks a place.
+    app.file = { ...app.file, name, path, projectName, source: 'cloud', draft: app.file?.draft || !app.file?.path };
     app.sync.attach(snapshot);
     addRecent({ name, path, source: 'cloud' });
     app.updateTitle();
@@ -283,6 +296,42 @@ async function writeCloud(app, path, name) {
     toast(`Could not save: ${err.message || err}`, { kind: 'error' });
     return false;
   }
+}
+
+/** Save the project at a path and keep saving there; throws when it cannot be written. */
+export async function saveTo(app, path, overwrite = false) {
+  const doc = app.doc;
+  while (doc.pendingSave) await doc.pendingSave;
+  if (app.sync.state === 'syncing') await app.sync.sync({ quiet: true });
+  const draft = app.file?.draft ? app.file.path : null;
+  let failed = null;
+  let item = null;
+  doc.syncState = 'Saving…';
+  app.updateTitle();
+  doc.pendingSave = (async () => {
+    try {
+      const rev = doc.revision;
+      const snapshot = new Map(doc.items);
+      item = await cloudWrite(path, await encodeProject(doc), overwrite || path === app.file?.path);
+      doc.markSaved(rev);
+      app.file = { name: baseName(item.name), path: item.path, projectName: doc.project.name, source: 'cloud' };
+      app.sync.attach(snapshot);
+      return true;
+    } catch (err) {
+      failed = err;
+      return false;
+    } finally {
+      doc.pendingSave = null;
+    }
+  })();
+  await doc.pendingSave;
+  doc.syncState = failed ? 'Save failed' : 'Saved';
+  app.updateTitle();
+  if (failed) throw failed;
+  if (draft && draft !== item.path) await cloudDelete(draft).catch(() => {});
+  addRecent({ name: app.file.name, path: item.path, source: 'cloud' });
+  scheduleRecovery(app);
+  return item.path;
 }
 
 export async function saveAs(app) {
@@ -360,8 +409,12 @@ export async function importDXF(app) {
 export function exportScheduleCSV(app, id) {
   const view = app.doc.get(id);
   if (!view || view.kind !== 'schedule') return;
+  download(scheduleCSV(app, view), `${safeFileName(view.name)}.csv`);
+}
+
+export function scheduleCSV(app, view) {
   const cols = scheduleColumns(app.doc, view);
   const rows = scheduleRows(app, view);
-  const csv = toCSV(cols, rows, app.doc.units);
-  download(new Blob([csv], { type: 'text/csv' }), `${safeFileName(view.name)}.csv`);
+  // The mark at the start tells spreadsheets the text is UTF-8.
+  return new Blob(['\ufeff', toCSV(cols, rows, app.doc.units)], { type: 'text/csv' });
 }

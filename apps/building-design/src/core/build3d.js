@@ -5,7 +5,7 @@
  * ctx: { doc, walls: WallSolver, material(id) }
  */
 import { MeshBuilder, Frame, hexToRgba } from './mesh.js';
-import { add, scale, sub, dot, norm, perp, len, clipHalfPlane, triangulate } from './geom.js';
+import { add, scale, sub, dot, norm, perp, len, clipHalfPlane, triangulate, distToSegment } from './geom.js';
 import { verticalExtent, openingSize, hostedBy, levelElevation, stairLayout, wallAxis, rampLayout } from './model.js';
 import { cutFace, segmentInside, segmentOutside } from './roofcut.js';
 import { buildSweep } from './sweeps.js';
@@ -422,8 +422,8 @@ export function attachedTop(doc, w, base) {
   if (!roof || roof.kind !== 'roof' || !roof.boundary?.length) return null;
   const g = roofGeometry(doc, roof);
   return (p) => {
-    const inside = pointInPoly(p, g.poly);
-    if (!inside) return null;
+    // The outer half of a wall under the eaves line meets the roof plane carried on.
+    if (!pointInPoly(p, g.poly) && !g.poly.some((q, i) => distToSegment(p, q, g.poly[(i + 1) % g.poly.length]) < 400)) return null;
     const z = g.base + (g.planes.length ? roofHeightAt(g.planes, p) : 0);
     return z > base + 10 ? z : null;
   };

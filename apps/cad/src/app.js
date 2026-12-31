@@ -729,6 +729,8 @@ export class App {
         const kind = doc.file?.kind === 'dxf' ? 'dxf' : 'dwg';
         const item = await createFile(storage.CLOUD_DIR, doc.name + kindExt(kind), await this.encode(doc, kind));
         doc.file = { source: 'cloud', path: item.path, kind, name: item.name };
+        // Saved without a place chosen for it (see file.save in commands.js).
+        doc.draft = item.path;
         doc.name = baseName(item.name);
         storage.addRecent(doc.file);
         this.saved(doc, rev, item.name);

@@ -1,4 +1,5 @@
 import { createRegistry } from '../../../shared/command-registry.js';
+import { assistantCommands } from './assistant.js';
 /**
  * Command registry. Every ribbon button, menu item, keyboard shortcut and
  * command search entry runs a command by name.
@@ -485,12 +486,7 @@ export function buildingCommands(app, tools, save) {
     undo: () => { requireProject(); app.undo(); },
     redo: () => { requireProject(); app.redo(); },
   }, add => {
-    add('project.new', 'Start a project from the home screen', { system: 'metric|imperial?' }, ({ system = 'metric' }) => {
-      if (app.doc) throw new Error('A project is already open');
-      if (!['metric', 'imperial'].includes(system)) throw new Error('Expected metric or imperial');
-      app.newProject(system);
-      return overview();
-    });
+    assistantCommands(app, add);
     const groups = {
       project_summary: 'project', find_elements: 'query', get_element: 'query',
       room_areas: 'query', model_warnings: 'query', set_parameters: 'model',

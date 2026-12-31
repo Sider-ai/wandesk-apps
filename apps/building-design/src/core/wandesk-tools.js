@@ -14,11 +14,13 @@ import { COMMANDS } from '../commands.js';
 const round = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v);
 const pt = (p) => (Array.isArray(p) ? p.map(round) : p);
 
+const typeName = (t) => [t?.familyName, t?.name].filter(Boolean).join(' ');
+
 /** A compact, readable summary of an element for the model. */
 function brief(doc, el) {
   const type = doc.get(el.typeId);
   const out = { id: el.id, kind: el.kind, label: KIND_LABEL[el.kind] || VIEW_LABEL[el.kind] || el.kind };
-  if (type) out.type = type.name;
+  if (type) out.type = typeName(type);
   if (el.name) out.name = el.name;
   if (el.number) out.number = el.number;
   if (el.mark) out.mark = el.mark;
@@ -82,7 +84,7 @@ export const TOOLS = [
         if (kind && el.kind !== kind) continue;
         if (lv && el.levelId !== lv.id) continue;
         if (q) {
-          const hay = `${doc.get(el.typeId)?.name || ''} ${el.name || ''} ${el.number || ''} ${el.mark || ''}`.toLowerCase();
+          const hay = `${typeName(doc.get(el.typeId))} ${el.name || ''} ${el.number || ''} ${el.mark || ''}`.toLowerCase();
           if (!hay.includes(q)) continue;
         }
         if (!kind && !categoryOf(el, doc)) continue;

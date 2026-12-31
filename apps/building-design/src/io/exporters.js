@@ -13,7 +13,7 @@ import { bbox, bboxUnion } from '../core/geom.js';
 import { MODEL_KINDS } from '../core/scene.js';
 import { sheetSize } from '../core/sheet.js';
 import { toast } from '../ui/dialog.js';
-import { exportScheduleCSV } from './files.js';
+import { scheduleCSV } from './files.js';
 import { writeIFC } from './ifc.js';
 
 const WEIGHT_MM = [0.13, 0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1.0];
@@ -24,16 +24,29 @@ function baseName(app) {
   return safeFileName(`${app.file?.name || app.doc.project.name || 'Project'}${v ? ` - ${v.name}` : ''}`);
 }
 
+const MODEL_FILES = ['bdp', 'ifc', 'obj', 'glb'];
+
+/** Export the active view (or the whole model) and download it. */
 export async function exportAs(app, format) {
+  try {
+    const blob = await renderExport(app, format);
+    download(blob, `${MODEL_FILES.includes(format) ? safeFileName(app.file?.name || app.doc.project.name) : baseName(app)}${format === 'bdp' ? NATIVE_EXT : `.${format}`}`);
+  } catch (err) {
+    toast(err.message || String(err), { kind: 'error' });
+  }
+}
+
+/** File contents of an export of the active view or the model; throws when the view does not suit the format. */
+export async function renderExport(app, format, { width = null } = {}) {
   const view = app.activeView;
   switch (format) {
     case 'bdp':
-      return download(await encodeProject(app.doc), `${safeFileName(app.file?.name || app.doc.project.name)}${NATIVE_EXT}`);
+      return encodeProject(app.doc);
     case 'csv':
-      if (view?.kind !== 'schedule') return toast('Open a schedule to export it as CSV.', { kind: 'error' });
-      return exportScheduleCSV(app, view.id);
+      if (view?.kind !== 'schedule') throw new Error('Open a schedule to export it as CSV.');
+      return scheduleCSV(app, view);
     case 'png':
-      return exportPNG(app);
+      return exportPNG(app, width);
     case 'pdf':
       return exportPDF(app);
     case 'svg':
@@ -41,35 +54,63 @@ export async function exportAs(app, format) {
     case 'dxf':
       return exportDXF(app);
     case 'ifc':
-      return download(new Blob([writeIFC(app)], { type: 'application/x-step' }), `${safeFileName(app.file?.name || app.doc.project.name)}.ifc`);
+      return new Blob([writeIFC(app)], { type: 'application/x-step' });
     case 'obj':
       return exportOBJ(app);
     case 'glb':
-      return exportGLB(app);
+      return buildGLB(app);
     default:
-      return null;
+      throw new Error(`Unknown export format ${format}`);
   }
 }
 
-function requireGraphical(app) {
+function graphical(app) {
   const c = app.vc;
-  if (!c?.graphical) {
-    toast('Open a plan, sheet, section, elevation or 3D view to export it.', { kind: 'error' });
-    return null;
-  }
+  if (!c?.graphical) throw new Error('Open a plan, sheet, section, elevation or 3D view to export it.');
   return c;
 }
 
 // Raster -------------------------------------------------------------------------------
 
-async function exportPNG(app) {
-  const c = requireGraphical(app);
-  if (!c) return;
-  const vp = app.viewport;
-  const scale = 2;
-  const { canvas } = renderViewImage(app, app.activeView, vp.width * scale, vp.height * scale, { fit: false, camera: scaleCamera(c, scale) });
-  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
-  download(blob, `${baseName(app)}.png`);
+/** What is on screen at twice its size, or the whole view at a given width. */
+async function exportPNG(app, width) {
+  const c = graphical(app);
+  const { canvas } = width || app.activeView.kind === 'sheet' ? await viewImage(app, width || app.viewport.width * 2) : renderViewImage(app, app.activeView, app.viewport.width * 2, app.viewport.height * 2, { fit: false, camera: scaleCamera(c, 2) });
+  return new Promise((r) => canvas.toBlob(r, 'image/png'));
+}
+
+/** The active view as an image of a given width that shows all of it. */
+export async function viewImage(app, width) {
+  const c = graphical(app);
+  const view = app.activeView;
+  if (view.kind === 'sheet') {
+    const { w, h } = sheetSize(view);
+    const url = URL.createObjectURL(exportSVG(app));
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width, height: Math.round((width * h) / w) });
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      return { canvas };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  if (c.is3D) return renderViewImage(app, view, width, width * 0.625, { fit: false, camera: c.cam });
+  if (!c.is2D) {
+    // Elevations and sections: the model with room for the level names on the right.
+    const frame = c.frame();
+    const r = c.modelRange(frame);
+    const [u0, u1] = [(frame.u0 ?? r.u0) - 1500, (frame.u1 ?? r.u1) + 5000];
+    const [z0, z1] = [r.z0 - 1000, r.z1 + 1000];
+    const zoom = width / (u1 - u0);
+    return renderViewImage(app, view, width, (z1 - z0) * zoom, { camera: { cx: (u0 + u1) / 2, cy: (z0 + z1) / 2, zoom } });
+  }
+  c.sync();
+  const b = c.extents();
+  const aspect = b ? Math.max(0.4, Math.min(1.6, (b.y1 - b.y0) / Math.max(1, b.x1 - b.x0))) : 0.7;
+  return renderViewImage(app, view, width, width * aspect);
 }
 
 /** Camera for rendering the current view at a higher pixel density. */
@@ -151,8 +192,7 @@ function pageFor(app, c) {
 }
 
 async function exportPDF(app) {
-  const c = requireGraphical(app);
-  if (!c) return;
+  const c = graphical(app);
   const view = app.activeView;
   let page;
   if (c.is2D) {
@@ -207,7 +247,7 @@ async function exportPDF(app) {
     page.color([0, 0, 0], false);
     page.text([(w - iw) / 2, 10], view.name, 4, 0, 'left', true);
   }
-  download(buildPdf([page], view.name), `${baseName(app)}.pdf`);
+  return buildPdf([page], view.name);
 }
 
 function hatch(page, poly, pattern) {
@@ -236,10 +276,9 @@ function esc(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }
 
-async function exportSVG(app) {
-  const c = requireGraphical(app);
-  if (!c) return;
-  if (!c.is2D) return toast('SVG export works for plans and sheets. Use PNG or PDF for this view.', { kind: 'error' });
+function exportSVG(app) {
+  const c = graphical(app);
+  if (!c.is2D) throw new Error('SVG export works for plans and sheets. Use PNG or PDF for this view.');
   const P = pageFor(app, c);
   const out = [];
   const F = (p) => `${(+p[0]).toFixed(3)},${(P.h - p[1]).toFixed(3)}`;
@@ -257,18 +296,23 @@ async function exportSVG(app) {
       const [x, y] = F(at).split(',');
       const rot = (-(t.rot || 0) * 180) / Math.PI;
       const anchor = t.align === 'left' ? 'start' : t.align === 'right' ? 'end' : 'middle';
-      out.push(`<text x="${x}" y="${y}" font-family="Helvetica, Arial, sans-serif" font-size="${size.toFixed(3)}"${t.bold ? ' font-weight="600"' : ''} text-anchor="${anchor}" dominant-baseline="middle"${rot ? ` transform="rotate(${rot.toFixed(3)} ${x} ${y})"` : ''}>${esc(t.text)}</text>`);
+      out.push(`<text x="${x}" y="${y}" font-family="Helvetica, Arial, sans-serif" font-size="${size.toFixed(3)}"${t.bold ? ' font-weight="600"' : ''} text-anchor="${anchor}" dominant-baseline="middle" xml:space="preserve"${rot ? ` transform="rotate(${rot.toFixed(3)} ${x} ${y})"` : ''}>${esc(t.text)}</text>`);
     },
   });
+  for (const m of c.modelViewports || []) {
+    const [w, h] = [m.rect.x1 - m.rect.x0, m.rect.y1 - m.rect.y0];
+    const { canvas } = renderViewImage(app, m.view, w * 8, h * 8, { fit: true });
+    out.push(`<image x="${m.rect.x0}" y="${P.h - m.rect.y1}" width="${w}" height="${h}" href="${canvas.toDataURL('image/jpeg', 0.9)}"/>`);
+  }
   const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${P.w}mm" height="${P.h}mm" viewBox="0 0 ${P.w} ${P.h}">\n<rect width="100%" height="100%" fill="#fff"/>\n${out.join('\n')}\n</svg>\n`;
-  download(new Blob([svg], { type: 'image/svg+xml' }), `${baseName(app)}.svg`);
+  return new Blob([svg], { type: 'image/svg+xml' });
 }
 
 // DXF ------------------------------------------------------------------------------------
 
 async function exportDXF(app) {
-  const c = requireGraphical(app);
-  if (!c?.is2D || app.activeView.kind === 'sheet') return toast('DXF export works for plan views.', { kind: 'error' });
+  const c = graphical(app);
+  if (!c.is2D || app.activeView.kind === 'sheet') throw new Error('DXF export works for plan views.');
   c.sync();
   const out = ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4', '0', 'ENDSEC', '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LTYPE', '70', '1', '0', 'LTYPE', '2', 'CONTINUOUS', '70', '0', '3', 'Solid line', '72', '65', '73', '0', '40', '0.0', '0', 'ENDTAB', '0', 'TABLE', '2', 'LAYER'];
   const layers = new Set();
@@ -281,10 +325,15 @@ async function exportDXF(app) {
     if (app.flagsOf(id) & 4) continue;
     const L = layerName(it.kind);
     for (const l of it.g.lines) out.push('0', 'LINE', '8', L, '10', f(l.a[0]), '20', f(l.a[1]), '30', '0', '11', f(l.b[0]), '21', f(l.b[1]), '31', '0');
-    for (const t of it.g.texts) out.push('0', 'TEXT', '8', L, '10', f(t.at[0]), '20', f(t.at[1]), '30', '0', '40', f(t.size), '1', String(t.text).split('\n')[0].replace(/[\r\n]/g, ' '), '50', f(((t.rot || 0) * 180) / Math.PI), '72', t.align === 'left' ? '0' : t.align === 'right' ? '2' : '1', '11', f(t.at[0]), '21', f(t.at[1]), '31', '0');
+    for (const t of it.g.texts) out.push('0', 'TEXT', '8', L, '10', f(t.at[0]), '20', f(t.at[1]), '30', '0', '40', f(t.size), '1', dxfText(t.text), '50', f(((t.rot || 0) * 180) / Math.PI), '72', t.align === 'left' ? '0' : t.align === 'right' ? '2' : '1', '11', f(t.at[0]), '21', f(t.at[1]), '31', '0');
   }
   out.push('0', 'ENDSEC', '0', 'EOF');
-  download(new Blob([out.join('\r\n')], { type: 'application/dxf' }), `${baseName(app)}.dxf`);
+  return new Blob([out.join('\r\n')], { type: 'application/dxf' });
+}
+
+/** First line of a text, with characters outside ASCII as the \\U+ codes of DXF. */
+function dxfText(text) {
+  return String(text).split(/[\r\n]/)[0].replace(/[^ -~]/g, (c) => `\\U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
 }
 
 function layerName(kind) {
@@ -314,7 +363,7 @@ async function exportOBJ(app) {
     for (let t = 0; t < n; t += 3) lines.push(`f ${base + t}//${base + t} ${base + t + 1}//${base + t + 1} ${base + t + 2}//${base + t + 2}`);
     base += n;
   }
-  download(new Blob([lines.join('\n')], { type: 'model/obj' }), `${safeFileName(app.doc.project.name)}.obj`);
+  return new Blob([lines.join('\n')], { type: 'model/obj' });
 }
 
 /** glTF 2.0 binary: one mesh per element, metres, Y up, vertex colours. */
@@ -408,10 +457,6 @@ export function buildGLB(app) {
   bin.setUint32(0, byteLength + bpad, true);
   bin.setUint32(4, 0x004e4942, true);
   return new Blob([head.buffer, json, bin.buffer, ...bufs, new Uint8Array(bpad)], { type: 'model/gltf-binary' });
-}
-
-async function exportGLB(app) {
-  download(buildGLB(app), `${safeFileName(app.doc.project.name)}.glb`);
 }
 
 export { layerItems, bboxUnion, KIND_Z };

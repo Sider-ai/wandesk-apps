@@ -9,6 +9,7 @@ import { viewMatrix2D } from '../render/renderer2d.js';
 import { viewFrame, viewClip, elevationAnnotations, sectionCuts } from '../core/elevation.js';
 import { pointInPolygon, distToSegment, bboxContains, bboxIntersects } from '../core/geom.js';
 import { drawLayerTexts } from './overlay.js';
+import { categoryOf } from '../core/catalog.js';
 import { sunDirection } from '../core/sun.js';
 
 const SECTION_BOX_PAD = 0;
@@ -410,16 +411,29 @@ export class ModelController {
 
   zoomExtents(render = true, initial = false, ids = null) {
     this.app.syncModel();
+    // Hidden categories do not count.
+    const hidden = this.view?.hiddenCats;
+    if (!ids && hidden?.length) ids = new Set([...this.vp.r3.items.keys()].filter((id) => !hidden.includes(categoryOf(this.app.doc.get(id) ?? {}, this.app.doc))));
     const b = this.vp.r3.bounds(ids);
     if (this.is3D) {
       if (!b) return;
-      const c = [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2];
-      const r = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) / 2 || 5000;
-      const fov = ((this.cam.fov || 45) * Math.PI) / 180;
-      const aspect = this.vp.width / this.vp.height;
-      const f = Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * aspect));
-      this.cam.target = c;
-      this.cam.dist = (r / Math.sin(f / 2)) * 0.82;
+      const top = Math.max(b.min[2], Math.min(b.max[2], this.view?.sectionBox?.max[2] ?? Infinity));
+      const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1 ? b.max[0] : b.min[0], i & 2 ? b.max[1] : b.min[1], i & 4 ? top : b.min[2]]);
+      const { back, right, up } = this.basis();
+      const along = (p, axis) => p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2];
+      const tanY = Math.tan(((this.cam.fov || 45) * Math.PI) / 360) * 0.88;
+      const tanX = tanY * (this.vp.width / this.vp.height);
+      // Across and up, the outermost corners fix where the camera must stand; the farther of the two shows both.
+      const fit = (axis, tan) => {
+        const hi = Math.max(...corners.map((p) => along(p, axis) + along(p, back) * tan));
+        const lo = Math.min(...corners.map((p) => along(p, axis) - along(p, back) * tan));
+        return { centre: (hi + lo) / 2, depth: (hi - lo) / (2 * tan) };
+      };
+      const x = fit(right, tanX);
+      const y = fit(up, tanY);
+      const depth = corners.reduce((n, p) => n + along(p, back) / 8, 0);
+      this.cam.target = [0, 1, 2].map((k) => right[k] * x.centre + up[k] * y.centre + back[k] * depth);
+      this.cam.dist = Math.max(500, x.depth - depth, y.depth - depth);
       if (initial) this.cam.fitted = true;
     } else {
       const frame = this.frame();
