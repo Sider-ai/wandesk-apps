@@ -33,8 +33,11 @@ await app.exec("chart.create", {
   data_range: "Sales!A1:D4", type: "column", title: "Monthly sales and profit",
   anchor_cell: "Sales!F2", series_in: "columns", first_column: "categories"
 });
+await app.exec("view.select", { range: "Sales!A1" });
 return await app.saveToCloud("Sales.xlsx");
 ```
+
+The file reopens where it was left. Before the last save, `view.select` the top of the sheet the user should see first.
 
 ## Editing an existing workbook
 
