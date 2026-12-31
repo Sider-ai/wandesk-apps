@@ -999,14 +999,14 @@ async function exportAudio(project, library, s, duration, base, { onProgress, si
 
 /**
  * Render frames of [start, end) at a size and frame rate, one at a time
- * (GIF and image exports). Yields { canvas, index, total }; the canvas is
- * reused, so read it before asking for the next frame.
+ * (GIF and image exports), or at the given times. Yields { canvas, index, total };
+ * the canvas is reused, so read it before asking for the next frame.
  */
-export async function* renderFrames(project, library, { width, height, fps, start = 0, end, signal } = {}) {
+export async function* renderFrames(project, library, { width, height, fps, start = 0, end, times, signal } = {}) {
   checkAbort(signal);
   const snap = structuredClone(project);
   const stop = end ?? projectDuration(snap);
-  const total = Math.max(1, frameCount(stop - start, fps));
+  const total = times ? times.length : Math.max(1, frameCount(stop - start, fps));
   // Imported .cube LUTs, as the video export and stills load them.
   await abortable(() => ensureLuts(snap, library).catch(() => {}), signal);
   checkAbort(signal);
@@ -1017,7 +1017,7 @@ export async function* renderFrames(project, library, { width, height, fps, star
     let lastYield = performance.now();
     for (let i = 0; i < total; i++) {
       checkAbort(signal);
-      await r.render(Math.min(stop - 1, start + Math.round((i * US) / fps)));
+      await r.render(Math.min(stop - 1, times ? times[i] : start + Math.round((i * US) / fps)));
       checkAbort(signal);
       yield { canvas: r.canvas, index: i, total };
       // Include the consumer's GIF encoding work in the frame budget. Cached

@@ -86,7 +86,7 @@ const GIF_FPS = [8, 10, 12, 15, 20, 25];
 const EXTRA_DEFAULTS = { scope: 'all', gif: false, gifWidth: 480, gifFps: 12, gifLoop: true, captions: false };
 
 /** Encode [project] as an animated GIF. */
-async function exportGif(project, library, s, { signal, onProgress }) {
+export async function exportGif(project, library, s, { signal, onProgress }) {
   const { width: pw, height: ph } = project.settings;
   const width = Math.min(s.gifWidth, pw);
   const height = Math.max(2, Math.round((ph * width) / pw / 2) * 2);
