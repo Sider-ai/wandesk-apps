@@ -11727,14 +11727,22 @@ try {
     return item;
   };
 
+  // The boards on this device, and those only kept in Wandesk so far.
+  const savedBoards = async () => {
+    await loadCloudIndex();
+    const here = new Set(boards.map((b) => b.id));
+    return [
+      ...boards
+        .filter((b) => !b.deletedAt)
+        .map((b) => ({ id: b.id, title: b.title, itemCount: b.items?.length || 0 })),
+      ...[...cloudIndex]
+        .filter((id) => !here.has(id))
+        .map((id) => ({ id, title: cloudTitles.get(id) })),
+    ];
+  };
   const runWhiteboardTool = async (action, args = {}) => {
     if (action === "list_boards") {
-      return {
-        currentId: current?.id || null,
-        boards: boards
-          .filter((b) => !b.deletedAt)
-          .map((b) => ({ id: b.id, title: b.title, itemCount: b.items?.length || 0 })),
-      };
+      return { currentId: current?.id || null, boards: await savedBoards() };
     }
     if (action === "create_board") {
       const title = String(args.title || "Untitled board").trim() || "Untitled board";
@@ -11759,13 +11767,17 @@ try {
     }
     if (action === "open_board") {
       const target = boards.find((b) => b.id === args.id && !b.deletedAt);
-      if (!target) throw new Error(`Board not found: ${args.id}`);
-      await openBoard(target);
+      if (target) await openBoard(target);
+      else {
+        if (!(await savedBoards()).some((b) => b.id === args.id))
+          throw new Error(`Board not found: ${args.id}. Read IDs from file.list_boards.`);
+        await openCloudBoard({ name: `${args.id}.json` });
+      }
       if (current?.items?.length) fit();
-      return { id: target.id, title: target.title, itemCount: target.items?.length || 0 };
+      return { id: current.id, title: current.title, itemCount: current.items.length };
     }
     if (action === "get_board") {
-      if (!current) return { open: false, boards: boards.filter((b) => !b.deletedAt).map((b) => ({ id: b.id, title: b.title })) };
+      if (!current) return { open: false, boards: await savedBoards() };
       return {
         open: true,
         id: current.id,
