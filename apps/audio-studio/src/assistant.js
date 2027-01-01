@@ -351,6 +351,16 @@ export function createAssistant(app) {
     return doc;
   };
 
+  /** A tab showing the replaced file would save its old content back over the new one: it lets go of the file. */
+  async function release(path, except) {
+    for (const d of app.documents) if (d !== except && d.source?.type === 'wandesk' && d.source.path === path) {
+      clearTimeout(d.syncTimer);
+      await d.writing;
+      d.source = { type: 'new' };
+      d.markSaved(d.state);
+    }
+  }
+
   const EXPORT = ['path', 'bitrate', 'sampleRate', 'channels', 'bitDepth', 'from', 'to', 'overwrite'];
 
   function formatOf(path) {
@@ -382,8 +392,7 @@ export function createAssistant(app) {
       if (id === 'm4a' || id === 'opus') throw new Error(`This computer cannot write .${f.ext} (${err.message}). Use .mp3, .wav or .flac`);
       throw err;
     }
-    // A tab showing the replaced file would save its old audio back over the new one.
-    for (const d of app.documents) if (d.source?.type === 'wandesk' && d.source.path === spec.path) d.source = { type: 'new' };
+    await release(spec.path);
     const item = await cloud.writeFile(spec.path, blob, { overwrite: Boolean(spec.overwrite || spec.path === original) });
     ours.add(spec.path);
     rememberRecent(app, { name: baseName(spec.path), path: spec.path });
@@ -717,6 +726,7 @@ export function createAssistant(app) {
       await doc.writing;
       if (doc.dirty) await app.syncDocument(doc);
     }
+    await release(path, doc);
     ours.add(path);
     doc.source = { type: 'wandesk', path };
     doc.rename(baseName(path));

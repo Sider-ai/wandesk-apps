@@ -221,6 +221,7 @@ export class WindowManager {
   }
   renderTabs() {
     const e = this.e;
+    document.title = e.views.length ? `${e.activeView.session.doc.name} - Photo Studio` : 'Photo Studio';
     if (!this.multi) {
       const strip = e.el('.document-tabs');
       setTabs(strip, e.views.map((v) => this.tabHTML(v)).join(''));

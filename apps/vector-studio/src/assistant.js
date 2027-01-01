@@ -88,9 +88,12 @@ export function assistantApi(app) {
     insertSvg({ svgText, x, y, width, height, name }) {
       const editor = current();
       const placed = svgToNodes(svgText);
-      const id = placeImported(app, editor, placed, { name });
-      if (!id) throw new Error('The SVG has no visible artwork, or the active layer is locked.');
-      return api.placeObject({ id, x, y, width, height });
+      // One step to undo.
+      return editor.doc.transact('Place', () => {
+        const id = placeImported(app, editor, placed, { name });
+        if (!id) throw new Error('The SVG has no visible artwork, or the active layer is locked.');
+        return api.placeObject({ id, x, y, width, height });
+      });
     },
     placeObject({ id, x, y, width, height }) {
       const editor = current();

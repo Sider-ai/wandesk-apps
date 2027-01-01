@@ -209,6 +209,8 @@ function applyFields(clip, spec, asset, settings, where) {
     applyLook(clip, spec, where);
   }
   applyFades(clip, spec, where, picture);
+  // Scale keys replace the size that `fit` chose, and smaller ones would uncover the edges.
+  if (spec.fit === 'cover' && spec.keys?.scale?.some?.((k) => k?.[1] < clip.transform.scale * 0.999)) throw new Error(`${where}.keys.scale: with fit "cover" this picture fills the frame from scale ${Math.ceil(clip.transform.scale * 1000) / 1000} up; use values from there, or animate: { loop: "push-in" }`);
   if (spec.keys !== undefined) keyframes(spec.keys, clip, picture ? KEY_PROPS : ['volume'], `${where}.keys`);
 }
 
