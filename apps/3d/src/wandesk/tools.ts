@@ -31,7 +31,7 @@ export interface ToolResult {
 
 export const VIEWS = ['CURRENT', 'FRONT', 'BACK', 'LEFT', 'RIGHT', 'TOP', 'BOTTOM', 'ISOMETRIC', 'CAMERA'] as const;
 export type CaptureView = (typeof VIEWS)[number];
-export const SHADINGS = ['SOLID', 'MATERIAL', 'WIREFRAME'] as const;
+export const SHADINGS = ['SOLID', 'MATERIAL', 'RENDERED', 'WIREFRAME'] as const;
 export type CaptureShading = (typeof SHADINGS)[number];
 
 export interface ViewOptions {
@@ -41,10 +41,23 @@ export interface ViewOptions {
   frame?: 'ALL' | 'SELECTED' | 'NONE' | string[];
 }
 
+export interface PictureOptions {
+  /** pixels; default the render format, 1280 on the long edge */
+  width?: number;
+  height?: number;
+  /** image type, default image/jpeg */
+  type?: string;
+  shading?: CaptureShading;
+}
+
 /** What the tools need from the page around the scene; missing when running without one (tests). */
 export interface WandeskUI {
   /** A screenshot of the 3D Viewport (the user's view is restored afterwards). */
   capture(o: ViewOptions): Promise<string>;
+  /** What the scene camera sees, as a data URL. */
+  picture(o?: PictureOptions): string;
+  /** Lets the user's 3D Viewport look through the scene camera, with the scene's lights. */
+  showCamera(): void;
   /** Changes the user's 3D Viewport; says what it did. */
   setView(o: ViewOptions): string;
 }
@@ -477,7 +490,7 @@ export const TOOLS: ToolDef[] = [
       "Take a screenshot of the 3D Viewport to see the scene, e.g. to check shapes, proportions, placement and materials after building. The user's own view is left as it was. Use view ISOMETRIC (a 3/4 perspective) for an overview, an axis view (orthographic) to check alignment, CAMERA to see the render framing.",
     parameters: obj({
       view: S('Viewpoint (default CURRENT: what the user sees)', { enum: [...VIEWS] }),
-      shading: S('Viewport shading (default: the viewport\'s). MATERIAL shows material colors and textures with lighting.', { enum: [...SHADINGS] }),
+      shading: S('Viewport shading (default: the viewport\'s). MATERIAL shows material colors and textures with lighting; RENDERED uses the scene\'s own lights and sky.', { enum: [...SHADINGS] }),
       frame: FRAME,
     }),
     ui: true,
@@ -491,7 +504,7 @@ export const TOOLS: ToolDef[] = [
     description: "Change the user's 3D Viewport: point of view, framing and shading. Use it when the user asks to see something, or to show them the result.",
     parameters: obj({
       view: S('Viewpoint (CURRENT keeps it)', { enum: [...VIEWS] }),
-      shading: S('Viewport shading', { enum: [...SHADINGS, 'RENDERED'] }),
+      shading: S('Viewport shading', { enum: [...SHADINGS] }),
       frame: FRAME,
     }),
     ui: true,
@@ -503,7 +516,7 @@ function viewOptions(a: Obj): ViewOptions {
   const view = String(a.view ?? 'CURRENT').toUpperCase();
   if (!(VIEWS as readonly string[]).includes(view)) throw new ToolError(`view must be one of ${VIEWS.join(', ')}.`);
   const shading = a.shading === undefined ? undefined : String(a.shading).toUpperCase();
-  if (shading !== undefined && ![...SHADINGS, 'RENDERED'].includes(shading)) throw new ToolError(`shading must be one of ${SHADINGS.join(', ')}.`);
+  if (shading !== undefined && !(SHADINGS as readonly string[]).includes(shading)) throw new ToolError(`shading must be one of ${SHADINGS.join(', ')}.`);
   const f = a.frame;
   const frame = Array.isArray(f) ? f.map(String) : f === undefined ? undefined : (String(f).toUpperCase() as 'ALL' | 'SELECTED' | 'NONE');
   if (typeof frame === 'string' && !['ALL', 'SELECTED', 'NONE'].includes(frame)) throw new ToolError('frame must be ALL, SELECTED, NONE or a list of object names.');

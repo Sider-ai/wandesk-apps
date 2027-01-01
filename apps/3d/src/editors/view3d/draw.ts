@@ -420,7 +420,7 @@ export function drawViewport(app: App, ctx: RenderContext, view: DrawView, x: nu
   if (rendered || material) {
     if (useWorld && world) {
       scene.environment = ctx.world(world, (wd: WorldData) => evaluateWorldForViewport(doc, wd));
-      if (rendered && !doc.scene.render.film_transparent) {
+      if (!(rendered && doc.scene.render.film_transparent)) {
         const b = ctx.worldBackground;
         if (b instanceof Color) bg = b;
         else if (b) scene.background = b;

@@ -1,42 +1,98 @@
 # 3D Studio (`3d`)
 
-Use `app_run` with app ID `3d` to build and inspect a scene with the Blender-style bpy API.
+Build, check, picture and export 3D scenes. Everything runs through `app_run`, where `app` is ready to use. Describe the whole scene in one call: where things are, what they face, what they stand on. Coordinates, ground height, spacing, light and camera are worked out for you. Do not write modeling scripts for things these commands can make.
 
-## Unified Command Registry
+Units are meters. `[x, y]`: the viewer stands in front, so +x is right and +y is away from the viewer; z is up. Directions in degrees: 0 front (toward the viewer), 90 right, 180 back, 270 left.
 
-- L1 shortcuts are `await app.overview()`, `await app.saveToCloud()`, `await app.undo()` and `await app.redo()`.
-- L2 discovery via `app.commands()` returns `{ total, groups: { scene: [ids], ... } }`.
-- Pass a group, comma-separated groups such as `"scene,view"`, `"all"` or `"*"` for `{ commands: [{ id, group, summary, args }] }`. Keywords match IDs, groups, summaries and argument names.
-- `await app.exec(id, args)` returns `{ ok: true, id, ...result }`. Unknown IDs raise an error with nearby IDs.
-- Native access remains available through `app.app`, `app.ui`, `app.tools` and the legacy tool dispatcher.
+## Build a scene in one call
+```js
+return await app.exec("scene.build", {
+  name: "Cafe terrace", ground: "flat", light: "morning",
+  things: [
+    { type: "round-table", name: "Table", at: [0, 0] },
+    { type: "chair", name: "Chair", count: 3, around: "Table" },          // seats turn to what they stand around
+    { type: "mug", on: "Table" }, { type: "vase", on: "Table" },          // share the top without touching
+    { type: "bench", name: "Bench", at: [-3, 1.5], face: "Table" },
+    { type: "streetlamp", beside: "Bench", side: "left" },
+    { type: "person", name: "Waiter", at: [1.9, 0.6], face: "Table", color: "#35556b" },
+    { type: "tree", name: "Tree", count: 4, around: "all" },              // behind and beside everything, clear of it
+  ],
+});
+```
+It starts a new scene (the open one is saved first), saves it and returns `{ path, things, moved, problems }` with the picture. `things` says where each one ended up, what it faces and how much of it is visible; `moved` what was shifted to keep things apart. Look at the picture, fix `problems` with one `scene.edit`, and finish: the scene is already saved. A mistake throws, naming the field, and nothing is changed.
 
-## Constants & Direct-Build Reference (Zero-Probe)
+- **Place** each thing in one way: `at: [x, y]`; `on: "Table"` (`level: 2` = second board of a shelf from below); `beside: "Bench"` with `side`; `around: "Table"`, `"all"` or `[x, y]` (`radius`, `from`, `to` in degrees); `scatter: 6` (within 6 m) or `[3, 6]` (between); in a room `against: "back" | "left" | "right"`.
+- **Turn**: `face: "Table"`, `"viewer"` or `[x, y]`; or `turn: 90`. Without it seats face what they stand around or beside, everything else faces the viewer.
+- **Look**: `size: [width, depth, height]` or one number (height); `color: "#b5573c"`, a material (`"marble"`) or both (`"wood #5b3a22"`); `count`; `gap` (free space to keep, in meters).
+- `ground`: `"flat"`, `"hills"`, `"studio"` (plain backdrop), or `{ type, material, bumps, hills }`. Things always stand on it. `light`: `morning day dusk night indoor studio`.
+- Ready-made `type`s: tent campfire pine tree palm bush grass flower rock log firewood fence bench streetlamp house car chair folding-chair stool armchair sofa table coffee-table round-table desk bed shelf cabinet wardrobe nightstand counter pedestal podium lantern table-lamp floor-lamp pendant plant vase picture mirror window door rug books tv laptop mug plate bowl bottle jar box bag candle backpack person. Sizes and materials: `scene.catalog`.
+- Anything else: give `parts` instead of `type` (below). All options: `app_help("3d", "things")` (help/things.md).
 
-- Coordinates are right-handed XYZ with Z up. One scene unit defaults to one meter. Use radians for bpy rotations. The UI displays degrees.
-- The default render is 1920 x 1080 at 100%, 24 fps, frames 1 through 250.
-- `get_scene` takes no arguments. `get_object` and `get_material` take `{ name }`. `api_help` takes `{ topic }`, for example `"bpy.ops.mesh"`.
-- `run_script` takes `{ code, description, language, dry_run }`. Languages are `javascript` (default) and `python`. Set `dry_run: true` to roll back a test. Errors roll back the script.
-- `set_view` and `capture_view` accept `CURRENT` (default), `FRONT`, `BACK`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, `ISOMETRIC` or `CAMERA` for `view`. Use `ALL`, `SELECTED`, `NONE` or an array of names for `frame`.
-- Shading options are `SOLID`, `MATERIAL` and `WIREFRAME`. Only `set_view` also advertises `RENDERED`.
-- After `bpy.ops.mesh.primitive_*_add({...})` the new object is `C.active_object`. A cube with `size: 1` and `scale = [x, y, z]` is a box of exactly that size, centered on `location`.
-- `capture_view` returns the picture itself. Return its result directly to see it: `return await app.exec("capture_view", { view: "ISOMETRIC", shading: "MATERIAL", frame: "ALL" })`. ISOMETRIC looks from the front right (+X, -Y), slightly above.
-- Material: `const m = D.materials.new("Oak"); m.use_nodes = true; m.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = [r, g, b, 1]; m.diffuse_color = [r, g, b, 1]; ob.data.materials.append(m);`. Colors are linear 0..1; SOLID shading shows `diffuse_color`. Meshes, curves and text all take materials this way.
-
-## Making a scene
-
-1. Delete the default cube. Fix the overall size first (for a room: width x depth = the requested area), then place the large parts, then furniture, then a few details. Work out positions from those dimensions so nothing overlaps, floats or sticks through a wall, and leave walking space.
-2. The user sees the scene from ISOMETRIC. For a room, build the floor, the back wall (+Y) and the left wall (-X) only. Leave out the ceiling and the front and right walls, unless asked for, because they hide everything inside. Do not add ground or streets around the model: they make it small in the frame.
-3. Define small helpers (`box`, `cylinder`, `sphere`, `material`) and one function per repeated item (`chair(x, y, angle)`, `plant(x, y, size)`), then call them. Clear shapes with 5 to 10 matching materials look better than many tiny parts; 100 to 250 objects are plenty. Keep meshes light so the viewport stays fluid: 12 to 24 `vertices` for cylinders, `segments: 16, ring_count: 8` for spheres, few leaves per plant, under about 50,000 vertices in all. Use JavaScript; Python loads slowly and is much slower on many objects. `rotation_euler` always takes three radians, e.g. `[0, 0, angle]`.
-4. Build in two or three scripts (shell, furniture, details), so the user sees it grow. The API is close to Blender: write the script first and look up `api_help` only for what an error names.
-5. Finish with `set_view` (ISOMETRIC, MATERIAL, frame ALL), look once with `capture_view`, fix what is wrong, then `return await app.exec("file.save", { name: "Lakeside cafe" })`. It returns the saved path, which is all you need to report: no copies, exports or checks in the shell.
-
-This example leaves the original objects in place.
+## Rooms, displays, your own shapes
+A room shows its floor, back and left wall; the camera looks in from the front right.
 
 ```js
-const result = await app.exec("run_script", {
-  description: "Place a two-meter cube on the ground",
-  code: "bpy.ops.mesh.primitive_cube_add({ size: 2, location: [3, 0, 1] });"
+return await app.exec("scene.build", {
+  name: "Study", room: { size: [4, 3.2], floor: "wood", wall: "plaster #c9d3cf" },
+  things: [
+    { type: "desk", name: "Desk", against: "back", along: 0.3 },           // along = meters from the wall's middle
+    { type: "chair", beside: "Desk", side: "front" },
+    { type: "laptop", on: "Desk" }, { type: "table-lamp", on: "Desk" },
+    { type: "shelf", name: "Shelf", against: "left", levels: 5 },
+    { type: "books", count: 2, on: "Shelf", level: 3 },
+    { type: "rug", size: [2, 1.3, 0.02], at: [0.3, -0.5], color: "#a8583f" },
+    { type: "plant", at: [1.6, -0.9] },
+  ],
 });
-await app.exec("set_view", { view: "ISOMETRIC", shading: "SOLID", frame: "ALL" });
-return result;
 ```
+
+```js
+return await app.exec("scene.build", {
+  name: "Perfume display", ground: "studio", light: "studio", camera: { look: "front", ratio: "4:5" },
+  things: [
+    { type: "podium", name: "Stand", size: [1.6, 0.7, 0.3], at: [0, 0] },
+    { name: "Perfume", count: 3, on: "Stand", parts: [                     // one thing made of parts, standing on z = 0
+      { shape: "box", size: [0.16, 0.08, 0.2], material: "glass #d99a5b" },
+      { shape: "cylinder", size: [0.06, 0.06, 0.08], at: [0, 0, 0.2], material: "gold" },
+    ] },
+  ],
+});
+```
+`at` of a part is the middle of its underside. Shapes: box cylinder cone sphere cushion dome torus roof bar sheet turned; `repeat` copies a part in a row or a ring.
+
+## Change the open scene
+```js
+return await app.exec("scene.edit", {
+  add: [{ type: "candle", on: "Stand" }],
+  set: [{ name: "Perfume 2", scale: 1.3 }, { name: "Stand", color: "marble" }], // only what changes; what stands on or around a thing moves along
+  remove: ["Perfume 3"],
+  light: "dusk",
+});
+```
+Names are the ones in `things`; `count: 3` makes "Perfume 1" to "Perfume 3". The camera is fitted again, unless the user moved it. It is one undo step (`await app.undo()`).
+
+## Check and frame
+```js
+return await app.exec("scene.check");
+```
+Returns `things`, `problems` and the picture. It finds what is out of the picture or cut off, hidden, floating, sunk, running into something, too close, a seat with its back to the table, or without a material. It also works on scenes that were opened or scripted.
+
+```js
+return await app.exec("scene.camera", { look: "front-left", high: 20, ratio: "9:16" });
+```
+Everything, or only the names in `include`, ends up wholly in the picture with a margin, in any format. `look`: `auto` or a side; also `margin` (0.05), `lens` (35), `size: [width, height]`.
+
+## Files
+```js
+const saved = await app.exec("file.save", { name: "Perfume display final" });   // renames the scene's file; or { path: "/Documents/display.blend" }
+const shot = await app.exec("file.export", { path: "/Pictures/display.png", size: [1200, 1500] });
+const model = await app.exec("file.export", { path: "/Documents/display.glb" });
+const opened = await app.exec("file.open", { path: "/Documents/display.glb" });  // .blend .glb .obj .stl .fbx …; add: true keeps the open scene
+return { saved, shot, model, opened };
+```
+- Export by ending: `.png .jpg .webp` (what the camera sees), `.glb .gltf .obj .stl .fbx .ply .usdz`, `.blend` (a copy).
+- An existing file is an error unless you pass `overwrite: true`; do that only if the user wants it replaced.
+- Opening never changes the file: later changes go to a copy in this app's folder until `file.save` with a `path`.
+
+## Anything else
+Detailed modeling, modifiers, animation and materials by script, and views of the viewport: `app_help("3d", "script")` (help/script.md).

@@ -5,8 +5,12 @@
 import { Box3, Vector3 } from 'three';
 import { app } from '../app/app';
 import { View3D, worldBounds } from '../editors/view3d/view3d';
+import { roleOf } from './scene/view';
 import { renderContext } from '../render/context';
-import { type WandeskUI, type ViewOptions, ToolError } from './tools';
+import { renderCamera } from '../render/final/camera';
+import { NavCamera } from '../render/navcam';
+import { drawViewport, type DrawView } from '../editors/view3d/draw';
+import { type WandeskUI, type PictureOptions, type ViewOptions, ToolError } from './tools';
 
 /** Long edge of a screenshot sent to the model. */
 const SHOT_EDGE = 1280;
@@ -42,8 +46,8 @@ function frameBox(o: ViewOptions, defaultFrame: 'ALL' | 'NONE'): Box3 | null {
     if (!ids.length) throw new ToolError('Nothing is selected to frame.');
   } else {
     const visible = [...app.graph.objects.values()].filter((e) => e.visible);
-    // Frame the model, not the lights and camera around it, when there is one.
-    const solid = visible.filter((e) => e.mesh && e.mesh.positions.length);
+    // Frame the model, not the ground, lights and camera around it, when there is one.
+    const solid = visible.filter((e) => e.mesh && e.mesh.positions.length && roleOf(e.ob) !== 'ground');
     ids = (solid.length ? solid : visible).map((e) => e.id);
   }
   const box = worldBounds(ids);
@@ -51,10 +55,18 @@ function frameBox(o: ViewOptions, defaultFrame: 'ALL' | 'NONE'): Box3 | null {
   return box;
 }
 
+/** Shading with the scene's own lights and sky, drawn in one pass: quick enough without a graphics card. */
+function lit(shading: View3D['shading']) {
+  // a model without any light of its own would be black: the studio light shows it
+  const own = Object.values(app.doc.objects).some((ob) => ob.type === 'LIGHT' && !ob.hide_render);
+  Object.assign(shading, { type: 'MATERIAL', use_scene_lights: own, use_scene_world: own });
+}
+
 /** Points the view as asked; returns the box to frame (null to keep the framing). */
 function aim(v: View3D, o: ViewOptions): Box3 | null {
   const view = o.view ?? 'CURRENT';
-  if (o.shading) v.shading.type = o.shading as View3D['shading']['type'];
+  if (o.shading === 'RENDERED') lit(v.shading);
+  else if (o.shading) v.shading.type = o.shading;
   if (view === 'CAMERA') {
     if (!app.doc.scene.camera || !app.doc.objects[app.doc.scene.camera]) throw new ToolError('The scene has no camera. Add one and set C.scene.camera first.');
     v.cameraView = true;
@@ -94,6 +106,40 @@ function readPixels(v: View3D): string {
   return url;
 }
 
+/** What the scene camera sees, at any size, without the viewport's helpers. */
+function picture(o: PictureOptions = {}): string {
+  const ctx = renderContext;
+  if (!ctx || ctx.engine.lost) throw new ToolError('The 3D view is not available (no graphics context).');
+  if (app.hasPending) app.flush();
+  const r = app.doc.scene.render;
+  const k = SHOT_EDGE / Math.max(r.resolution_x, r.resolution_y);
+  const w = o.width ?? Math.round(r.resolution_x * k);
+  const h = o.height ?? Math.round(r.resolution_y * k);
+  const sceneCamera = renderCamera(app, w, h);
+  if (!sceneCamera) throw new ToolError('The scene has no camera. Run scene.camera to add and aim one.');
+  const engine = ctx.engine;
+  const gl = engine.renderer;
+  const v = targetView();
+  const shading = { ...v.shading };
+  if (o.shading === 'SOLID' || o.shading === 'WIREFRAME') shading.type = o.shading;
+  else lit(shading);
+  const view: DrawView = Object.assign(Object.create(v) as View3D, { nav: new NavCamera(), shading, sceneCamera, cameraView: true, localView: null, pathTracer: null, overlay: { ...v.overlay, show_overlays: false } });
+  try {
+    engine.dpr = 1;
+    gl.setPixelRatio(1);
+    gl.setSize(w, h, false);
+    gl.setViewport(0, 0, w, h);
+    gl.setScissor(0, 0, w, h);
+    gl.setScissorTest(true);
+    drawViewport(app, ctx, view, 0, 0, w, h);
+    return engine.canvas.toDataURL(o.type ?? 'image/jpeg', 0.88);
+  } finally {
+    gl.setRenderTarget(null);
+    gl.setScissorTest(false);
+    engine.resize();
+  }
+}
+
 const describe = (o: ViewOptions, v: View3D) => {
   const view = o.view && o.view !== 'CURRENT' ? `the ${o.view === 'CAMERA' ? 'camera' : o.view.toLowerCase()} view` : 'the same view';
   const f = o.frame;
@@ -102,18 +148,30 @@ const describe = (o: ViewOptions, v: View3D) => {
 };
 
 export const viewportUI: WandeskUI = {
+  picture,
+
+  showCamera() {
+    const v = targetView();
+    v.cameraView = true;
+    v.camZoom = 1;
+    v.camOffset = { x: 0, y: 0 };
+    lit(v.shading);
+    v.updateSceneCamera();
+    v.drawUI();
+    app.changed('view', 'ui');
+  },
+
   async capture(o) {
     if (!renderContext || renderContext.engine.lost) throw new ToolError('The 3D view is not available (no graphics context).');
     if (app.hasPending) app.flush();
+    if (o.view === 'CAMERA') return picture({ shading: o.shading });
     const v = targetView();
     const saved = { nav: v.nav.serialize(), wasAutoOrtho: v.nav.wasAutoOrtho, shading: { ...v.shading }, cameraView: v.cameraView };
     try {
       const box = aim(v, o);
       if (box) v.nav.frame(box.getCenter(new Vector3()), Math.max(box.getSize(new Vector3()).length() / 2, 0.05));
       // Drawn and read in one go, so the user never sees the other viewpoint.
-      const engine = renderContext.engine;
-      engine.drawAll();
-      engine.drawAll();
+      renderContext.engine.drawAll();
       return readPixels(v);
     } finally {
       v.nav.load(saved.nav);
@@ -121,7 +179,6 @@ export const viewportUI: WandeskUI = {
       Object.assign(v.shading, saved.shading);
       v.cameraView = saved.cameraView;
       v.updateSceneCamera();
-      renderContext.engine.drawAll();
       renderContext.engine.requestDraw();
     }
   },
