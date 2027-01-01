@@ -213,6 +213,8 @@ export interface RecoveryEntry {
   bytes: Uint8Array;
   name: string;
   time: number;
+  path?: string;
+  keepOriginal?: boolean;
 }
 
 interface LockManagerLike {
@@ -309,7 +311,9 @@ export function claimRecovery(adopt = true, stillWanted: () => boolean = () => t
         .catch(() => {})
         .finally(() => db.close());
     }
-    return adopted ? { bytes: adopted.bytes, name: adopted.name, time: adopted.time } : null;
+    if (!adopted) return null;
+    const { key: _, ...session } = adopted;
+    return session;
   })();
   claimed = run.catch(() => null);
   return run.catch(() => null);
@@ -338,12 +342,13 @@ export async function readRecovery(key: string): Promise<Omit<RecoveryEntry, 'ke
   }
 }
 
-export async function saveRecovery(bytes: Uint8Array, name: string) {
+/** `path`: the Drive file this session belongs to; `keepOriginal`: Save does not write back to it. */
+export async function saveRecovery(bytes: Uint8Array, name: string, file: { path?: string; keepOriginal?: boolean } = {}) {
   // the slot is known once startup picked it
   await claimed;
   const db = await openDb();
   try {
-    await write(db, (s) => s.put({ bytes, name, time: Date.now() }, recoveryKey));
+    await write(db, (s) => s.put({ bytes, name, time: Date.now(), ...file }, recoveryKey));
   } finally {
     db.close();
   }

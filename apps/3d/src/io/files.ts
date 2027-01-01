@@ -109,7 +109,7 @@ async function writeScene() {
     }
     return true;
   } catch (error) {
-    await saveRecovery(encodeDocument(doc, { ui: projectUiState.save() }), app.filename).catch(console.warn);
+    await saveRecovery(encodeDocument(doc, { ui: projectUiState.save() }), app.filename, { path: openWandeskPath() ?? undefined, keepOriginal: fileEvents.keepOriginal }).catch(console.warn);
     status('Save failed');
     console.error(error);
     return false;

@@ -271,39 +271,6 @@ export function openDroppedFile(f: File): Promise<void> {
 // ---------------------------------------------------------------------------
 // launch
 
-const LAUNCHED_KEY = 'p3d-wandesk-launched';
-
-/**
- * The files the app was launched with. The launch stays in the window's address, so a reload hands
- * the same file over again: when the session that was recovered is that file, it is not opened a
- * second time (that would replace the recovered edits), and Save still writes back to it.
- */
-export async function openLaunchItems(given: unknown) {
-  const keyOf = (it: DriveItem) => `${typeof location === 'undefined' ? '' : location.search}|${it.uid || it.path}`;
-  let seen: string[] = [];
-  try {
-    seen = JSON.parse(sessionStorage.getItem(LAUNCHED_KEY) || '[]');
-  } catch {
-    // storage blocked: every launch is new
-  }
-  const items = driveFiles(given);
-  const fresh: DriveItem[] = [];
-  for (const it of items) {
-    const name = driveName(it);
-    if (seen.includes(keyOf(it)) && app.filename === name) {
-      fileEvents.saveTarget ??= wandeskSaveTarget(it.path!, name);
-      continue;
-    }
-    fresh.push(it);
-  }
-  try {
-    sessionStorage.setItem(LAUNCHED_KEY, JSON.stringify([...seen.filter((k) => !items.some((it) => keyOf(it) === k)), ...items.map(keyOf)].slice(-50)));
-  } catch {
-    // as above
-  }
-  for (const it of fresh) await openDriveFile(it, 'open');
-}
-
 /**
  * Open the files the Wandesk desktop launched the app with (double-click, "Open with"), in a desktop
  * window or a browser tab it opened, once `ready` (startup recovery) is done. The SDK may arrive
@@ -318,7 +285,7 @@ export function installWandeskFiles(ready: Promise<unknown> = Promise.resolve())
     registered = true;
     removeEventListener(WANDESK_LOADED, register);
     try {
-      ui.onLaunchedWithItems((items) => void ready.then(() => openLaunchItems(items)));
+      ui.onLaunchedWithItems((items) => void ready.then(() => openDriveItems(items)));
     } catch {
       // an SDK without launch items
     }

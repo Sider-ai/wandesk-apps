@@ -39,9 +39,9 @@ import './ops/transform';
 import './ops/wm';
 import './ops/data';
 import './io/files';
-import { onFileStatus, scheduleAutosave, autosave, projectUiState } from './io/files';
+import { fileEvents, onFileStatus, scheduleAutosave, autosave, projectUiState } from './io/files';
 import { claimRecovery, decodeDocument } from './io/native';
-import { installWandeskFiles } from './io/desktop-files';
+import { installWandeskFiles, openWandeskPath, wandeskSaveTarget } from './io/desktop-files';
 import { setMode } from './ops/object';
 import { loadFonts } from './io/fonts';
 import { registerModules } from './modules';
@@ -104,6 +104,13 @@ app.subscribe((kinds) => {
   if (kinds.has('doc') || kinds.has('mode') || kinds.has('ui')) shell.drawTop();
   if (kinds.has('doc') || kinds.has('geometry')) scheduleAutosave();
 });
+// the window is titled after the open file: the desktop shows it, and brings that file back next time
+const appTitle = document.title;
+let titled = '';
+app.subscribe(() => {
+  const title = app.filename === 'untitled.blend' && !openWandeskPath() ? appTitle : `${app.filename} - 3D`;
+  if (title !== titled) document.title = titled = title;
+});
 onFileStatus((s) => {
   shell.fileStatus = s;
   shell.drawStatus();
@@ -135,6 +142,8 @@ const recovered = claimRecovery(!factoryStartup, untouched)
       doc.mode = 'OBJECT';
       app.setDocument(doc);
       app.filename = rec.name;
+      if (rec.path) fileEvents.saveTarget = wandeskSaveTarget(rec.path, rec.name);
+      fileEvents.keepOriginal = !!rec.keepOriginal;
       if (extra.ui) projectUiState.load(extra.ui as Record<string, unknown>);
       // re-enter the saved mode through its handler so mode state is initialised
       if (mode !== 'OBJECT' && app.activeObject && setMode(app.doc, mode)) app.changed('mode');
